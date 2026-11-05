@@ -1670,3 +1670,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   - PROSE (benchmark, 1,024 tok): 14.7 tok/s, 2.3 tok/cycle, hit .786, 260 MB/tok, non-wait ~22 ms/token.
 - Implication: cycle GPU+host time ≈ 55 ms regardless of accepted rows; prose with ~2.3 tok/cycle caps at ≈42 tok/s even with zero exposed I/O. Prose reaching 42–47 needs both more accepted tokens per cycle (neither DFlash nor native MTP gives >2.7 on this prose) and ~3× less SSD wait.
 - External storage research (Haiku, unverified for concurrent use): TB5 NVMe ~5–7 GB/s single-drive reads on M4 Pro; internal+TB5 concurrent/aggregate never measured publicly; would need a 2 MB QD16 fio test internal / external / both. Even at ~10 GB/s aggregate, prose at 260 MB/tok is ≈38 tok/s SSD-bound before the ≈42 draft-bound GPU cap.
+
+## 2026-11-06 — user decision and the prose bound
+
+- User (AskUserQuestion): the target workload is free-form prose; no hardware or memory-limit changes (24 GB, internal SSD, ≤16 GB resident).
+- Per-layer slot reallocation (`tools/slot_realloc_sim.py`, greedy 10-slot moves, same 94×48 total, optimized in-sample so optimistic): LRFU .792 → .809 (allocations 54–174/block); Belady .868 → .881.
+- Bound for prose under these constraints: Belady (provably optimal eviction for a fixed-capacity cache) with optimal per-layer allocation leaves ≥ 9.1 × .119 × 48 × 2.08 MB ≈ 108 MB/token → ≤ 44 tok/s at the drive's 4.79 GB/s ceiling, and that assumes perfect future knowledge plus perfect read/compute overlap. Separately, ≈55 ms per verify cycle at ≈2.3 accepted tokens per cycle caps prose at ≈42 tok/s even with zero I/O. Any realizable online policy (LRFU+realloc .809 → ≈174 MB/token) is SSD-bound near ≈26 tok/s before overlap losses. 42–47 tok/s exact on free-form prose is therefore not achievable within these constraints; best measured 14.7 tok/s (LRFU, 1,024 tok).
+- Remaining small polish options: per-layer adaptive slot counts (+~1.7 pts hit), GPU cycle-time work (cycle ≈55 ms vs ≈25 ms memory-bandwidth floor) which only pays once tokens/cycle or I/O improve.
