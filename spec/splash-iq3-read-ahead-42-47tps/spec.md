@@ -148,8 +148,11 @@ and investigate another approach within these restrictions.
   `cold-score-v1` checkpoint is admitted only through a new, disabled-by-default
   call-level path. Its feature is the per-expert maximum across exactly the
   eight target-router score rows for the producing block, matching the frozen
-  training exporter; its output is a sigmoid probability using the frozen
-  block/expert bias and alpha, with fixed `p >= 0.05`. The model may nominate
+  training exporter; its output is a softmax probability over the pre-route
+  eligible experts using the frozen block/expert bias and alpha, with fixed
+  `p >= 0.05`. (Amended by T8a: the trainer and locked evaluator both use a
+  softmax over the eligible set, and every reported offline number is
+  softmax-based; this paragraph previously said "sigmoid".) The model may nominate
   reads only for the next demand block, after filtering experts resident,
   in-flight, or already planned at that pre-route boundary. It must preserve
   authoritative target routing and its output exactly. It is unsupported for

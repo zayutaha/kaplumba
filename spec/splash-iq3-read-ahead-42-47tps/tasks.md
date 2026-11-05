@@ -228,7 +228,7 @@ synthetic fixture tasks.
   partial failure and shutdown; sabotage priority and byte limits to fail.
   No model; preserve fallback on failures.
 
-- [ ] **T8a — Add opt-in call-level cold-score checkpoint inference.** Files:
+- [x] **T8a — Add opt-in call-level cold-score checkpoint inference.** Files:
   Splash `ExpertPredictor.hpp/.cpp`, `ExpertStore.cpp`, focused predictor and
   store fixtures, and native build rules as needed. Add the versioned frozen
   checkpoint reader with hard training/target identity binding; compute the
@@ -239,6 +239,21 @@ synthetic fixture tasks.
   the existing policy. Preserve authoritative route IDs and weights. Prove
   fail-first feature/max-row, identity, active-demand mask, resident/in-flight/
   prior-plan filters, budget, fallback, and output parity; no model load.
+  **Done.** Splash `agent/t8a-cold-score` `a79d9a7` + `287f3b4`
+  (learned admission unions with, rather than replaces, the current prefetch);
+  worktree
+  `/private/tmp/splash-t8a-coldscore` on `c50d7cf`. Added
+  `ColdScorePredictor.hpp/.cpp` (SCM1 reader, SHA-256 + target binding),
+  call-level admission in `ExpertStore.cpp`, focused suite and
+  `test-expert-cold-score` in `dev/native.mk`. The frozen rule is a softmax
+  over the eligible set, not the sigmoid this task text names; the
+  implementation follows `evaluate_locked.cpp`, and the spec wording still needs
+  amending. The real epoch-13 artifact loads
+  (98,324 B, alpha 2.5531251430511475). Focused suite passes and five
+  sabotages failed first (row-zero-only max, exclusive threshold, ignored mask,
+  skipped digest, ignored prior plan). `ExpertStore.cpp` passes
+  `-Wall -Wextra -Werror`. Not run: full `test-engine-cpu`, `expert_store_test.mm`
+  or any model; store budget/fallback paths remain T8b work.
 - [ ] **T8b — Verify call-level integration parity and diagnostics.** Files:
   Splash focused offline/runtime parity tests and this spec's evidence/notes.
   Replay the frozen checkpoint against archived feature rows and compare

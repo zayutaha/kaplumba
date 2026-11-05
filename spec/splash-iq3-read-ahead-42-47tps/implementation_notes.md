@@ -403,3 +403,113 @@ routes, unsupported-geometry fallback and no default enablement. Tasks T8a/T8b
 cover implementation and parity/failure probes. No runtime files have been
 changed yet. Root requested a separate Splash worktree; the existing checkout
 `/private/tmp/splash-read-ahead-42-47` remains untouched.
+
+## T8a implemented (2026-11-05)
+
+Splash branch `agent/t8a-cold-score`, commits `a79d9a7`
+(`…: T8a frozen cold-score admission`) and `287f3b4`
+(`…: T8a union learned and predicted reads`),
+worktree `/private/tmp/splash-t8a-coldscore` (built on read-ahead `c50d7cf`).
+No model was loaded and there is no throughput claim.
+
+Files changed in Splash:
+
+- `runtime/model/ColdScorePredictor.hpp/.cpp` — SCM1 reader and scorer.
+- `runtime/model/ExpertStore.cpp` — disabled-by-default call-level admission.
+- `dev/tests/engine/cold_score_predictor_test.cpp` — focused suite.
+- `dev/native.mk` — `test-expert-cold-score` target, in `test-engine-cpu`.
+
+### Frozen artifact facts (verified, not inferred)
+
+- SCM1 layout is `"SCM1"`, u32 version 1, u32 blocks, u32 experts, f32 alpha,
+  then `f32 bias[blocks*experts]`. No per-block head files, no half payloads;
+  this is not the `KAPEXCP1` per-row format and the `SPLASH_EXPERT_PREDICTOR_*`
+  flags must not be pointed at it.
+- Geometry is 48 blocks x 512 experts + 1 alpha = 24,577 parameters stored as
+  f32: 20 + 98,304 = **98,324 B**, matching
+  `selected-cold-score-epoch13.scm1`. Loading it with its frozen SHA-256
+  `467fdbed…d89ee9` reproduces **alpha = 2.5531251430511475**, the value in
+  `selection-lock.json`.
+
+### Divergence: the frozen rule is softmax, not sigmoid
+
+`spec.md` R3 and `tasks.md` T8a say "sigmoid probability". The trainer
+(`train.cpp:scoresFor/objective`) and the locked evaluator
+(`evaluate_locked.cpp:threshold`) both compute a **softmax over the eligible
+expert set** and admit `p >= 0.05`. All reported offline numbers (63.42%
+validation, 64.60% test candidate precision) are softmax-based. T8a implements
+the evaluator exactly, including ascending expert order and the inclusive
+threshold. The spec text needs amending to say softmax; leaving it as "sigmoid"
+would describe a different policy than the one that produced the frozen
+result.
+
+### Implementation notes and constraining invariants
+
+- Round-0 early-router scores were only captured when
+  `parts.front().capturePrediction` was true, and that flag was
+  `tracePredictions || impl.predictor`. A cold-score-only run would therefore
+  never have seen a score row. `addLoad` now also sets it from
+  `impl.coldScore`.
+- Scores are captured at round zero of producer block `b-1` into
+  `coldScoreScores` (8 x `routerWidth`), but eligibility is computed at the
+  admission boundary at the end of the same load. That is later than feature
+  capture and strictly closer to demand, so it can only mask more, never leak
+  future state.
+- The explicit prior-plan mask comes from `plan.block == demandBlock`
+  (`plan.experts`), which is the plan an earlier call already scheduled for
+  this block. `ahead` is not used: at this boundary it has already been
+  cleared to `kNoSlot`.
+- Admission requires `rows == 8` and `routerWidth == experts`; anything else
+  returns false and the existing per-row policy runs unchanged. A producer that
+  is not `(demandBlock + blocks - 1) % blocks` also falls back.
+- Learned admission **unions** with the current policy instead of replacing it
+  (commit `287f3b4`). The first implementation made the frozen model
+  authoritative, which meant a call whose nominations all fell below `p >= 0.05`
+  stopped reading ahead entirely and could only lose hits. Now learned
+  nominations keep priority and the existing router-based predictions are
+  appended if still eligible and within the experts/bytes budget, so the model
+  can only add coverage. The default nomination cap rose from 8 to 12
+  (`SPLASH_EXPERT_COLD_SCORE_EXPERTS`) to fit roughly the frozen 3.22
+  nominations plus the legacy 6-expert prefetch limit.
+- Enablement is `SPLASH_EXPERT_COLD_SCORE_CHECKPOINT` plus
+  `SPLASH_EXPERT_COLD_SCORE_SHA256`; optional
+  `SPLASH_EXPERT_COLD_SCORE_TARGET_SHA256` binds the loaded target source
+  identity, and `SPLASH_EXPERT_COLD_SCORE_EXPERTS` (default 8) /
+  `_BYTES` (default 256 MiB) bound the admission budget. Unset checkpoint means
+  the feature does not exist at runtime.
+
+### Verification performed
+
+- Focused suite passes: eight-row maximum, inclusive `p == 0.05` at 20 uniform
+  experts, `p == 0.025` at 40 rejected, alpha/bias combination, magic/version/
+  block/expert/size corruption, digest mismatch, NaN/zero alpha, NaN bias,
+  symlink and missing file, nominator guards, environment gating and the
+  resident/in-flight/prior-plan mask builder.
+- Fail-first sabotage, each restored afterwards: row-zero-only max, exclusive
+  threshold, ignored eligibility mask, skipped digest check, ignored prior plan.
+  All five failed with the intended diagnostic; the restored source is
+  byte-identical.
+- `runtime/model/ExpertStore.cpp` compiles clean under `-std=c++20 -O2
+  -Wall -Wextra -Werror`.
+- Candidate-merge sabotage: deleting the predicted-expert append fails
+  "an empty nomination set dropped the existing prefetch"; restored, the
+  rebuilt suite passes.
+- `make -f dev/native.mk BUILD=<separate> test-expert-cold-score` builds and
+  runs the suite. (A first `native.mk` edit broke a `TEST_CPU_TARGETS`
+  continuation line; that was fixed and the commit was amended, so no commit
+  in this branch carries the broken makefile.)
+- The full `test-engine-cpu` suite and `expert_store_test.mm` were **not** run;
+  the store-level budget/fallback paths are exercised only through the pure
+  helpers above. That gap is T8b's job.
+
+### Why this cannot reach 42 tok/s by itself
+
+The audited receipt in `evidence/t0-identity.md` is 28.208 GB of demand-source
+bytes for 128 outputs in 13.053 s: **2.16 GB/s sustained**, which is already at
+the measured whole-device read rate (~2.527 GB/s, system-wide). 42 tok/s from
+the same bytes per output would require about **9.2 GB/s**. The frozen model
+nominates 3.22 experts/call at 64.6% precision on held-out conversations, so it
+can remove part of the demand traffic, but a 4.3x traffic reduction is not a
+property this predictor has shown. 42/47 still needs a measured, interleaved
+T9 screen plus the T10 verified-width work; no result in this evidence set
+supports it yet.
