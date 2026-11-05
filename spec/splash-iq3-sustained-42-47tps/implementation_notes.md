@@ -1693,3 +1693,16 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Draft precision moves prose acceptance by ≤2% (2.3→2.4 tok/cycle) — within noise; the memory it costs the expert cache outweighs it. Keep af4g64. Prose acceptance is limited by the draft model itself, not its quantization.
 - Harness note: macOS cleans /private/tmp nightly; the old harness venv (/private/tmp/splash-t3b1-worktree/.venv) lost `transformers` on 2026-11-06 00:00. Harness now lives at ~/.kaplumba/scratch/harness/{t1,coldscore} and uses ~/.kaplumba/splash-runtime/.venv.
 - Oracle diagnostic (wt-packed fe22ff6, `SPLASH_EXPERT_ORACLE_ROUTES/PREFETCH/PREFETCH_ALL/EVICT`): first attempt misaligned (≈23k/23,376 mismatches) because `--verify-rows auto` refits on measured cycle times (`VerifyBudget.cpp:193-198`), so cycle boundaries differ run to run. Re-running with `SPLASH_VERIFY_ROWS=fixed3` (deterministic) for both trace and replay.
+
+## 2026-11-06 — DEMONSTRATED live ceiling: clairvoyant prefetch + Belady eviction = 24.7 tok/s on prose at 16 GB
+
+- Splash wt-packed fe22ff6 diagnostic oracle (`SPLASH_EXPERT_ORACLE_ROUTES`), deterministic rows `SPLASH_VERIFY_ROWS=fixed3` for both the recording (`evidence/oracle-ceiling/trace3-routes.jsonl.gz`, 22,560 decode routes) and the replays. Every replay: `oracle_mismatches` 0, `oracle_exhausted` 0, content hash c49a9d692434 (identical output). 1,024-tok PROSE, 16 GB isolated config. Runner `evidence/oracle-ceiling/oracle3_run.sh`, raw status/logs alongside.
+
+  | arm | tok/s | hit | read MB/tok | host wait s | non-wait ms/tok |
+  |---|---|---|---|---|---|
+  | trace (LRU, tracing on) | 13.28 | .769 | 304 | 54.2 | 22.4 |
+  | LRFU, oracle loaded only | 14.63 | .794 | 277 | 47.5 | 21.9 |
+  | + perfect prefetch (all of next route) | 18.44 | .794 | 203 | 33.0 | 22.0 |
+  | + perfect prefetch + Belady eviction | **24.68** | **.878** | **120** | 20.7 | 20.3 |
+
+- 120 MB/tok matches the offline Belady estimate (decode-trace sim). With perfect future knowledge the SSD still needs ≈27 ms/token vs ≈20 ms/token compute, so I/O stays exposed. This is the live upper bound for any prefetch + eviction policy at this memory on prose; 42–47 tok/s is not reachable at ≤16 GB on the internal SSD. (auto rows would choose rows differently, but per-token experts and the 55 ms cycle make the bound similar; auto measured 14.7 vs fixed3 14.6 under LRFU.)

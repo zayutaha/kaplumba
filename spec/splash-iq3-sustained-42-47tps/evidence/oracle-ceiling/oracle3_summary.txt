@@ -1,0 +1,9 @@
+trace3 tok/s 13.28 hit 0.769 readMB/tok 304 hostwait s 54.2 nonwait ms/tok 22.4 oracle {'oracle_routes_loaded': None, 'oracle_mismatches': None, 'oracle_exhausted': None}
+trace3 hash c49a9d692434 | output 1,024 · TTFT 11.6s · 13.2 tok/s · 2.2 tok/cycle
+q0 tok/s 14.63 hit 0.794 readMB/tok 277 hostwait s 47.5 nonwait ms/tok 21.9 oracle {'oracle_routes_loaded': 22560, 'oracle_mismatches': 0, 'oracle_exhausted': 0}
+q0 hash c49a9d692434 | output 1,024 · TTFT 12.8s · 14.6 tok/s · 2.2 tok/cycle
+qP tok/s 18.44 hit 0.794 readMB/tok 203 hostwait s 33.0 nonwait ms/tok 22.0 oracle {'oracle_routes_loaded': 22560, 'oracle_mismatches': 0, 'oracle_exhausted': 0}
+qP hash c49a9d692434 | output 1,024 · TTFT 12.7s · 18.3 tok/s · 2.2 tok/cycle
+qPE tok/s 24.68 hit 0.878 readMB/tok 120 hostwait s 20.7 nonwait ms/tok 20.3 oracle {'oracle_routes_loaded': 22560, 'oracle_mismatches': 0, 'oracle_exhausted': 0}
+qPE hash c49a9d692434 | output 1,024 · TTFT 11.1s · 24.5 tok/s · 2.2 tok/cycle
+ORACLE3 DONE
