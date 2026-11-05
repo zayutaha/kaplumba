@@ -8,3 +8,9 @@
 - [x] T7 build the copies under ~/.kaplumba/scratch-repack-test (lockf), fsync, full byte verify vs shard, extent walk -- DONE (see commit below); verify PASS 6144 experts, sabotage (flipped 1 byte in each file) -> FAIL listing layer/expert; extents avg ~10 MiB
 - [x] T8 replay arms A_today_frag/A_today_clean/B_clean/A_pipe2_clean/B_pipe2_clean/B_pipe4_clean: 1 fresh round + 3 aged rounds (>=20 min after write), random 2 MB test; evidence/small-repack.{csv,md}; also coordinator-requested raw k x in-flight sweep (fresh + aged) -- DONE
 - [x] T9 verdict into spec.md + implementation_notes.md + evidence/small-repack.md; DELETE ~/.kaplumba/scratch-repack-test; confirm free disk -- DONE
+- [ ] T10 (live-defrag-ab) plan: does a fresh dd copy of shard 1 raise real Splash tok/s? Harness = /private/tmp/splash-t1/five_theories.py arm `ra-off` flags (binary /private/tmp/splash-t8a-build/splash sha 38942cbe...), 128 -> >=512 outputs. Tasks T11-T15 below.
+- [ ] T11 fresh physical copy of shard 1 only (dd bs=64m, never cp/clone) -> ~/.kaplumba/models/splash-iq3-defrag/; sha256 both under lockf; F_LOG2PHYS_EXT extents; second symlink dir (new shard 1 + original shard 2) and a separate model dir; originals untouched. Test: checksum equal, sabotage = flip 1 byte in a temp copy of a small slice and confirm checksum differs.
+- [ ] T12 live runner (scratchpad, not product code): evict both shards (msync MS_INVALIDATE), record residency, run arm, record per-run table. Test: residency 0 before run; output token ids identical between arms.
+- [ ] T13 interleaved A B A B A B, >=512 outputs, evidence/live-defrag-ab-runs.{jsonl,csv}
+- [ ] T14 read-only 16 KiB alignment audit of Splash read path (WeightSource.cpp, ExpertStore.cpp, SsdReaders.*)
+- [ ] T15 evidence/live-defrag-ab.md write-up, verdict, notes; fresh copy kept
