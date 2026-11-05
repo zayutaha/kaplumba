@@ -1,6 +1,6 @@
 # Handover — five-theory live matrix
 
-Updated: 2026-11-05 10:57:45
+Updated: 2026-11-05 10:58:42
 
 One server process per arm; 18 GiB guard on; only one model process.
 Harness `/private/tmp/splash-t1/five_theories.py`; raw SSE and logs in
@@ -22,6 +22,7 @@ Status: finished
 | 4 | target-prose | H4 | 8.8 | 0.0 | 0.0% | 75.4% | 182.1 | 10.62 | 4.19 |
 | 5 | target-repeat | H4 | 18.2 | 0.0 | 0.0% | 96.1% | 31.9 | 17.45 | 15.78 |
 | 6 | pred-off | H5 | 9.8 | 2.3 | 75.9% | 70.5% | 221.6 | 5.55 | 1.89 |
+| 7 | pred-on | H5 | 9.4 | 2.3 | 76.7% | 70.0% | 236.3 | 5.65 | 3.73 |
 
 ## What each arm showed
 
@@ -31,6 +32,7 @@ Status: finished
 - target-prose (H4): 8.8 tok/s, 0.0 tok/cycle, hit 75.4%, 182.1 MB/token, prefetch 10.62 GB (4.19 GB unused).
 - target-repeat (H4): 18.2 tok/s, 0.0 tok/cycle, hit 96.1%, 31.9 MB/token, prefetch 17.45 GB (15.78 GB unused).
 - pred-off (H5): 9.8 tok/s, 2.3 tok/cycle, hit 70.5%, 221.6 MB/token, prefetch 5.55 GB (1.89 GB unused).
+- pred-on (H5): 9.4 tok/s, 2.3 tok/cycle, hit 70.0%, 236.3 MB/token, prefetch 5.65 GB (3.73 GB unused).
 
 ## Standing findings carried in
 
