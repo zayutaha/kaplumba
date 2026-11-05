@@ -38,3 +38,8 @@ Tool `bench/repack_test.c` (build/verify/frag/replay/rand/sweep). Details, table
 - **Gotcha (cost an hour):** F_NOCACHE reads that are not 16 KiB aligned on both ends still populated the page cache (25-75% of the file resident, fake 8-11 GB/s) for multi-expert reads of orig_layout. Align reads to 16 KiB (read superset) in any engine/harness; always mincore after the run, not just before. The contaminated CSV is kept as `evidence/small-repack-sweep_UNALIGNED_CONTAMINATED.csv`.
 - Implication: the free wins are (1) a defragmented/rewritten shard (+41%), (2) >= 2 layer-sets / >= 6 reads in flight (+10-15%), (3) 16 KiB-aligned reads. A repacked layout is not needed for throughput on this SSD (only if the engine can keep < 6 reads in flight).
 - Sabotage checks recorded: verify FAILs on a flipped byte in either file; replay with SABOTAGE_SHORT exits 3 with mismatch=887.
+
+## T10-T15 live defrag A/B (2026-11-05) -- details in evidence/live-defrag-ab.md
+- Fresh `dd bs=64m` copy of IQ3_S shard 1 (sha256 equal) gave **8.78 -> 10.78 tok/s (+22.8%)** on Splash 9513de3 binary 38942cbe, arm ra-off, 1024 outputs, 3 interleaved runs per arm, byte-identical output; effective read 2.29 -> 2.86 GB/s. Extents 0.28 -> 4.27 MiB avg.
+- Gotchas: Splash accepts only model dirs whose parent is named `.resolved` (install/assembly.py:348) -> separate models root; its log prints the model.json path, not the opened file (use lsof); `time -l` around the server misses the engine, use proc_pid_rusage(ri_lifetime_max_phys_footprint); `pgrep -f live_ab.py` in a wait loop matches the waiting shell itself.
+- Alignment audit: expert reads are 16 KiB-aligned (ExpertStore.cpp:1305-1313); unaligned only in readRepackRows fallback.
