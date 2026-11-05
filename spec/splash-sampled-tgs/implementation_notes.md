@@ -40,3 +40,22 @@ LRFU, packed experts. Nothink preset, seed 42, PROSE prompt, 1,024 tokens, inter
 - Exactness: verifying a prefix of the draft block is standard speculative sampling, so the output
   distribution is unchanged.
 - `splash-chat` was switched to `--verify-rows fixed2`.
+
+## T1.4b — draft q matches sampler (fb369fe, SPLASH_DRAFT_MATCH_SAMPLER=1) A/B (2026-11-06)
+
+Binary `~/.kaplumba/bin/cand/` (fb369fe = f68d28a growth retry + draft filter). Nothink preset, seed 42, 1,024 tokens, ×2 interleaved.
+
+| arm | tg/s | tok/cycle | drafted/accepted | MB/tok | hash |
+|---|---|---|---|---|---|
+| fixed2, flag off | 13.54, 13.37 | 1.7 | 613/410 | 281 | 1e2e744df6f4 (= old binary s2 → flag-off identical) |
+| fixed2 + match | 13.44, 13.76 | 1.7 | 619/404 | 278 | 96b1babdabe7 ×2 |
+| fixed3 + match | **13.62, 13.72** | 2.1 | 974/536 | 289 | de4aa4b81b87 ×2 |
+| fixed1 (target only) | 11.10 | 1.0 | 0 | 296 | 5d38d53b78af |
+
+Matching lifts fixed3 acceptance (497/1052 → 536/974; 1.9 → 2.1 tok/cycle). At fixed2 it makes no difference.
+
+## Sampled cycle breakdown (Haiku; evidence/sampled-cycle-breakdown.md)
+
+fixed2: 125 ms/cycle, GPU compute ~6.8 ms, host-wait window ~79 ms, ~39 ms unattributed (spin past host-step
+windows, ~0.8 ms × 48 steps). SSD 3.76 GB/s (82% of 4.6). Per cycle: demand 198 MB, ahead 272 MB, of which 146 MB
+unused (31% of all bytes). 28% of misses are correct-but-late predictions. Perfect-overlap ceiling 16.4 tok/s at 281 MB/tok.
