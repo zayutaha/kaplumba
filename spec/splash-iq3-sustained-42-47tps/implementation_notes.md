@@ -1596,3 +1596,24 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   a better layout at L2=2,816, followed by interleaved live A/B only if the
   memory gate passes. No speed jump occurred; `/tmp/tokenspeed.txt` was not
   updated.
+
+## 2026-11-05 — ceiling analysis (packed experts + early read-ahead, IQ3_S)
+
+- Packed expert file `~/.kaplumba/models/splash-iq3-packed/experts.{bin,idx}` (51,153,731,584 B, 24,576 experts → 2.08 MB/expert-layer) plus `SPLASH_EXPERT_EARLY_AHEAD=1`, `SPLASH_SSD_READERS=8`, `SPLASH_AHEAD_READERS=4` (wt-packed commit 487b8b4). All runs hash 700f92216637.
+  - 12 GB (`--expert-memory 5200M`), 3 interleaved reps: 8 readers 8.3/8.4/8.3 tok/s, SSD avg 4.34–4.40 GB/s (useful ~3.8), 523–530 MB/tok; 10 readers 8.1×3, 540–543 MB/tok.
+  - 16 GB (9200M), single reps: verify auto 14.2 tok/s (2.2 tok/cycle, hit .764, 282 MB/tok); fixed3 13.5; fixed2 13.5 (1.7 tok/cycle); target-only 11.6.
+- Time split, 16 GB auto, 256 tokens: decode wall 17.84 s, `total_host_wait_ms` 12.07 s → non-wait 5.78 s = 22.6 ms/token → GPU-side ceiling ≈44 tok/s at 2.2 tok/cycle. 42–47 requires ~zero exposed I/O.
+- Cache bound (`tools/cache_bound_sim.py <routes.jsonl.gz> <slots/layer,...>`; replays per-layer verify-step unions from `spec/splash-iq3-expert-prefetch-50tps/evidence/t4-predictor-capture-20261102/medium-routes.jsonl.gz`, 614 steps, 5-row DFlash tiles, 10% warmup excluded):
+
+  | slots/layer | LRU | LRFU(hl32) | Belady (oracle) |
+  |---|---|---|---|
+  | 55 (≈12 GB cfg) | .705 | .727 | .787 |
+  | 80 | .772 | .801 | .868 |
+  | 94 (≈16 GB cfg) | .808 | .830 | .896 |
+  | 116 | .860 | .865 | .924 |
+  | 160 | .920 | .914 | .953 |
+  | 250 | .958 | .956 | .969 |
+
+  At 94 slots even the oracle leaves ≈110 MB/tok → ≈40 tok/s at 4.4 GB/s. Cache policy alone cannot reach 42.
+- Union of experts across verify rows (per layer, medium/short traces): 1 row 10.0/10.0, 2 rows 14.2/13.0, 3 rows 17.5/15.1, 4 rows 20.3/16.8, 5 rows 22.8/18.1. Marginal row ≈+3 experts vs +10 for a new token. Bytes/token therefore fall with accepted-tokens-per-cycle: all-5-accepted ≈4.6 experts/token vs 10. Higher draft acceptance (e.g. native MTP head) is the remaining lossless lever; it also amortizes the ~fixed 8-row GPU cycle.
+- 8-row `decode` records in the same traces show a jump at row 6 (32.5) — those rows are not consecutive draft positions; excluded from the estimate.
