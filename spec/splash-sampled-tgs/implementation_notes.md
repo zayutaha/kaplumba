@@ -22,3 +22,21 @@ fixed at 04:12 by copying `~/.kaplumba/dev/wt-chat/build/host-step.metallib`. Th
 The full report is at `~/.kaplumba/scratch/research/sampled-verify.md`. Key point: a sampled batch disables
 adaptive verify rows, so all 8 rows are verified. fixedN still caps them. The draft's q ignores top_k, top_p,
 min_p and penalties.
+
+## T1.3a — sampled verify rows A/B (2026-11-06, 04:13–04:40)
+
+Engine: `~/.kaplumba/bin/splash-engine` (wt-chat 943a1eb, with all three engine files present). 16 GB config,
+LRFU, packed experts. Nothink preset, seed 42, PROSE prompt, 1,024 tokens, interleaved A 3 2 A 3 2.
+
+| arm | tg/s | MB/tok | drafted | accepted | tok/cycle | hit | hash |
+|---|---|---|---|---|---|---|---|
+| auto (sampled → all 8 rows) | 8.91, 8.52 | 480, 482 | 3095 | 581 | 2.3 | .798 | 20acacdb7097 ×2 |
+| fixed3 | 12.48, 13.01 | 299, 297 | 1052 | 497 | 1.9 | .807 | c555ae6358e9 ×2 |
+| fixed2 | **13.44, 13.36** | 281, 281 | 613 | 410 | 1.7 | .797 | 1e2e744df6f4 ×2 |
+
+- Seeded sampled output is deterministic per config: identical hashes across interleaved repeats.
+- Verifying all 8 rows costs +70% expert bytes per token for +0.4–0.6 tok/cycle. That is a net loss on an
+  SSD-bound box. fixed2 wins: +53% over auto.
+- Exactness: verifying a prefix of the draft block is standard speculative sampling, so the output
+  distribution is unchanged.
+- `splash-chat` was switched to `--verify-rows fixed2`.

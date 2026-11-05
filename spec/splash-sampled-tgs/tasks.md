@@ -27,7 +27,7 @@ Kaplumba commits are on this repo. Speeds marked *greedy* are historical and dia
 | T1.1 | done | (this commit) | sampled harness `bench/probe3.py`, `bench/samp_run.sh` (preset, seed, hash) |
 | T1.2 | running | — | sampled baseline ×2 + determinism check; greedy reference ×1 |
 | T1.3 | done | (next commit) | code read: sampled batch verifies all 8 rows; draft q unfiltered; exact rejection sampling (plan.md) |
-| T1.3a | running | — | sampled A/B auto(=8 rows) vs fixed3 vs fixed2, ×2 interleaved |
+| T1.3a | done | (next commit) | sampled: auto(8 rows) 8.7, fixed3 12.7, fixed2 13.4 tg/s; CLI → fixed2 |
 | T1.4b | in progress | — | draft q applies top_k/top_p/min_p (SPLASH_DRAFT_MATCH_SAMPLER), kernel exactness test |
 | T1.5 | pending | — | re-run arena growth (T0.11) A/B under sampling |
 | T1.6 | pending | — | update splash-chat engine snapshot to best verified config |
