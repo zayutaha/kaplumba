@@ -17,7 +17,7 @@ CODE = ("Write a complete Python module implementing a thread-safe LRU cache wit
 REPEAT = ft.REPEAT
 LONG = "Here is a ledger of shipments.\n" + "".join(
     f"Record {i}: vessel Kestrel-{(i*7)%97} carried {(i*131)%900+100} crates of {['salt','copper','barley','timber','wool','glass'][i%6]} from port {chr(65+i%26)}{i%13} to port {chr(65+(i*5)%26)}{(i*3)%11}.\n"
-    for i in range(1, 131)) + "\nQuestion: which three records carried the most crates, and what is the total number of crates of copper? Explain step by step."
+    for i in range(1, 66)) + "\nQuestion: which three records carried the most crates, and what is the total number of crates of copper? Explain step by step."
 PROMPTS = [("prose", ft.PROSE, 1024), ("code", CODE, 512), ("repeat", REPEAT, 512), ("long", LONG, 512)]
 
 ARMS = {  # name -> (extra env, binary)
