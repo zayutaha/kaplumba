@@ -7,6 +7,7 @@
 //   repack_test replay <file> <A|B> <table> <sets> <layers csv> <window 1..4> <label> <out.csv>
 //        A: 3 reads/expert (table lines "l kind block_off per"), B: 1 read/expert (table lines "l e off len0 len1 len2")
 //   repack_test rand   <file> <size> <threads> <total_bytes> <label> <out.csv>   random aligned reads (Phase-0 style)
+//   repack_test sweep  <file> <A|B> <table> <layers csv> <k experts/unit> <qd units in flight> <label> <out.csv>  (>=2 GB and >=3 s, random units)
 // Layouts: orig_layout.bin = the 3 tensor blocks of each selected layer verbatim, in source-offset order, each
 // block starting at (16 KiB boundary + src_off mod 16 KiB); repacked.bin = per (layer,expert) gate|up|down contiguous,
 // each expert starting on a 16 KiB boundary, natural expert order (layer-major).
@@ -304,6 +305,56 @@ static void cmd_rand(int argc, char **argv) {
   fprintf(stderr, "%s: size=%llu thr=%d %.3f GB/s (%.1fs, resident %.1f%%, err=%llu)\n", label, (unsigned long long)r_size, thr, r_total / s / 1e9, s, 100.0 * rs / 512, (unsigned long long)r_err);
 }
 
+
+// ---------------- sweep: raw random read sweep, unit = k adjacent experts, qd units in flight ----------------
+static uint64_t sw_A[MAXL][3], sw_APER[MAXL][3], sw_BO[MAXL][NE], sw_BT[MAXL][NE]; static int sw_L[MAXL], sw_nl, sw_k; static char sw_arm; static int sw_fd; static uint64_t sw_fsz;
+static volatile uint64_t sw_bytes, sw_reads, sw_short; static volatile int sw_stop; static uint64_t sw_t0, sw_minbytes, sw_minns;
+typedef struct { int id; } SwW;
+static void *sw_worker(void *p) {
+  int id = ((SwW *)p)->id; uint64_t s = ((uint64_t)id + 1) * 0x9E3779B97F4A7C15ull ^ now_ns();
+  uint64_t maxlen = 0; for (int i = 0; i < sw_nl; i++) { int l = sw_L[i]; for (int e = 0; e < NE; e++) { uint64_t len = sw_arm == 'A' ? sw_k * sw_APER[l][id % 3] : 0; if (len > maxlen) maxlen = len; } }
+  if (sw_arm == 'B') maxlen = ((uint64_t)sw_k * 3 << 20) + 2 * AL;
+  maxlen += 2 * AL; void *buf = abuf(maxlen);
+  for (;;) {
+    if (sw_stop) break;
+    s ^= s << 13; s ^= s >> 7; s ^= s << 17; int l = sw_L[s % sw_nl]; s ^= s << 13; s ^= s >> 7; s ^= s << 17; int e = s % (NE - sw_k + 1);
+    uint64_t off, len;
+    if (sw_arm == 'A') { int kind = id % 3; off = sw_A[l][kind] + (uint64_t)e * sw_APER[l][kind]; len = (uint64_t)sw_k * sw_APER[l][kind]; }
+    else { off = sw_BO[l][e]; len = sw_BO[l][e + sw_k - 1] + sw_BT[l][e + sw_k - 1] - off; }
+    // unaligned F_NOCACHE reads were measured to leave 25-75% of the file resident (A, k>=2) => read the 16 KiB-aligned superset
+    uint64_t a0 = off / AL * AL, a1 = up(off + len); if (a1 > sw_fsz) a1 = sw_fsz; uint64_t rl = a1 - a0;
+    uint64_t got = 0; while (got < rl) { ssize_t r = pread(sw_fd, (char *)buf + got, rl - got, a0 + got); if (r <= 0) break; got += r; }
+    __sync_fetch_and_add(&sw_bytes, got >= rl ? len : 0); __sync_fetch_and_add(&sw_reads, 1); if (got != rl) __sync_fetch_and_add(&sw_short, 1);
+    if (sw_bytes >= sw_minbytes && now_ns() - sw_t0 >= sw_minns) sw_stop = 1;
+  }
+  free(buf); return NULL;
+}
+static void cmd_sweep(int argc, char **argv) {
+  if (argc != 10) die("sweep usage: sweep <file> <A|B> <table> <layers> <k> <qd> <label> <out.csv>");
+  const char *path = argv[2]; sw_arm = argv[3][0]; const char *tab = argv[4], *layers = argv[5]; sw_k = atoi(argv[6]); int qd = atoi(argv[7]); const char *label = argv[8], *outp = argv[9];
+  if ((sw_arm != 'A' && sw_arm != 'B') || sw_k < 1 || sw_k > 16 || qd < 1 || qd > 16) die("sweep args");
+  { char *d = strdup(layers), *tok = strtok(d, ","); while (tok) { sw_L[sw_nl++] = atoi(tok); tok = strtok(NULL, ","); } free(d); }
+  FILE *T = fopen(tab, "r"); if (!T) die("table");
+  if (sw_arm == 'A') { int l, k; unsigned long long off, per; while (fscanf(T, "%d %d %llu %llu", &l, &k, &off, &per) == 4) { sw_A[l][k] = off; sw_APER[l][k] = per; } }
+  else { int l, e; unsigned long long off, a, b, c; while (fscanf(T, "%d %d %llu %llu %llu %llu", &l, &e, &off, &a, &b, &c) == 6) { sw_BO[l][e] = off; sw_BT[l][e] = a + b + c; } }
+  fclose(T);
+  int mfd = open(path, O_RDONLY); struct stat st; fstat(mfd, &st); uint64_t sz = st.st_size; uint8_t *map = mmap(NULL, sz, PROT_READ, MAP_SHARED, mfd, 0); if (map == MAP_FAILED) die("mmap");  sw_fsz = sz;
+  double res0 = 0; { char vec[1]; uint64_t rs = 0; for (int i = 0; i < 4000; i++) { mincore(map + (rnd() % (sz / AL)) * AL, AL, vec); rs += vec[0] & 1; } res0 = 100.0 * rs / 4000; }
+  if (res0 > 0) msync(map, sz, MS_INVALIDATE);
+  double res1 = 0; { char vec[1]; uint64_t rs = 0; for (int i = 0; i < 4000; i++) { mincore(map + (rnd() % (sz / AL)) * AL, AL, vec); rs += vec[0] & 1; } res1 = 100.0 * rs / 4000; }
+  sw_fd = open(path, O_RDONLY); if (sw_fd < 0 || fcntl(sw_fd, F_NOCACHE, 1)) die("open/nocache");
+  sw_minbytes = 2ull << 30; sw_minns = 3000000000ull; int nthr = sw_arm == 'A' ? qd * 3 : qd;
+  pthread_t th[64]; SwW w[64]; sw_t0 = now_ns();
+  for (int i = 0; i < nthr; i++) { w[i].id = i; pthread_create(&th[i], 0, sw_worker, &w[i]); }
+  for (int i = 0; i < nthr; i++) pthread_join(th[i], 0);
+  double secs = (now_ns() - sw_t0) / 1e9, gbps = sw_bytes / secs / 1e9;
+  double res2; { char vec[1]; uint64_t rs = 0; for (int i = 0; i < 4000; i++) { mincore(map + (rnd() % (sz / AL)) * AL, AL, vec); rs += vec[0] & 1; } res2 = 100.0 * rs / 4000; }
+  FILE *o = fopen(outp, "a"); if (ftell(o) == 0) fprintf(o, "label,arm,k,qd,threads,reads,bytes,short_reads,secs,gbps,res_before,res_after_evict,res_after_run\n");
+  fprintf(o, "%s,%c,%d,%d,%d,%llu,%llu,%llu,%.3f,%.3f,%.2f,%.2f,%.2f\n", label, sw_arm, sw_k, qd, nthr, (unsigned long long)sw_reads, (unsigned long long)sw_bytes, (unsigned long long)sw_short, secs, gbps, res0, res1, res2); fclose(o);
+  fprintf(stderr, "%s arm=%c k=%d qd=%d: %.3f GB/s (%.1fs, %.2f GB, short=%llu, res %.2f/%.2f/%.2f)\n", label, sw_arm, sw_k, qd, gbps, secs, sw_bytes / 1e9, (unsigned long long)sw_short, res0, res1, res2);
+  exit(sw_short || res1 > 1.0 || res2 > 1.0 ? 3 : 0);
+}
+
 int main(int argc, char **argv) {
   if (argc < 3) die("usage: see header");
   if (!strcmp(argv[1], "build") && argc == 5) cmd_build(argv[2], argv[3], argv[4]);
@@ -311,6 +362,7 @@ int main(int argc, char **argv) {
   else if (!strcmp(argv[1], "frag") && argc == 3) cmd_frag(argv[2]);
   else if (!strcmp(argv[1], "replay")) cmd_replay(argc, argv);
   else if (!strcmp(argv[1], "rand")) cmd_rand(argc, argv);
+  else if (!strcmp(argv[1], "sweep")) cmd_sweep(argc, argv);
   else die("usage: see header");
   return 0;
 }

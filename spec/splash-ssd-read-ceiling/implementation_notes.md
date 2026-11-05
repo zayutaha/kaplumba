@@ -29,3 +29,12 @@ F_NOCACHE: on/off differ <10%; off is slightly better for small/odd reads (512K 
 - Existing shard, any pattern: max 4.25 GB/s (8 MB x QD4, random); today's pattern 3.2-3.4 (N=16) / 2.6 (N=2). Gate NOT met.
 - Repacked, contiguous, fresh file: 5.1-5.9 GB/s measured with 2-8 MB reads at QD 2-4 (QD>=4 is enough); gate MET (>=4.5) but with a decay caveat above. Required: expert-contiguous 2 MB reads, 2-4 outstanding, F_NOCACHE on, pread (not mmap).
 - Dead ends: QoS, RDAHEAD, fd-per-thread, alignment, aio, QD>4, sorting, mmap (all null or worse).
+
+## T-small-repack results (2026-11-05, T6-T9)
+Tool `bench/repack_test.c` (build/verify/frag/replay/rand/sweep). Details, tables, commands: `evidence/small-repack.md`. Scratch copies were deleted after commit.
+- 12 layers 0,4,..,44 (12.14 GB; all expert tensors are in shard 1, shard 2 has none; types g/u/d 18/18/20, 22/22/20, 22/22/42, 18/18/42, 21/21/20). Both copies written in 11.9 s total; extents avg ~10 MiB (orig_layout 1150 extents, repacked 1182) vs 0.2-0.4 MiB on the shard.
+- Trace replay (7386 sets, 79.56 GB/arm, aged median of 3): A_today_frag 3.09, A_today_clean 4.36, B_clean 4.37, A_pipe2 4.93, B_pipe2 4.80, B_pipe4 5.03. Fresh: 3.12/4.44/4.42/5.01/4.87/5.09. **Repack gives 1.00x over the clean original layout; defrag gives 1.41x; pipelining another 1.10-1.15x.**
+- Raw sweep best aged: repacked 5.68 (4 experts x 2 in flight), orig_layout 5.45 (8 experts); 1 expert: 5.40 vs 4.60. Fresh 6.6-6.8 (inflation 18%, decays within minutes-hours as in Phase 0).
+- **Gotcha (cost an hour):** F_NOCACHE reads that are not 16 KiB aligned on both ends still populated the page cache (25-75% of the file resident, fake 8-11 GB/s) for multi-expert reads of orig_layout. Align reads to 16 KiB (read superset) in any engine/harness; always mincore after the run, not just before. The contaminated CSV is kept as `evidence/small-repack-sweep_UNALIGNED_CONTAMINATED.csv`.
+- Implication: the free wins are (1) a defragmented/rewritten shard (+41%), (2) >= 2 layer-sets / >= 6 reads in flight (+10-15%), (3) 16 KiB-aligned reads. A repacked layout is not needed for throughput on this SSD (only if the engine can keep < 6 reads in flight).
+- Sabotage checks recorded: verify FAILs on a flipped byte in either file; replay with SABOTAGE_SHORT exits 3 with mismatch=887.

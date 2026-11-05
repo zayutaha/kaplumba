@@ -1,0 +1,33 @@
+fresh_A_today_frag: 3.124 GB/s wall=25.5s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.55ms p99=15.89ms resident before=70.25% after=0.00%
+fresh_A_today_clean: 4.440 GB/s wall=17.9s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.71ms p99=11.50ms resident before=0.00% after=0.00%
+fresh_B_clean: 4.422 GB/s wall=18.0s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.70ms p99=11.74ms resident before=0.00% after=0.00%
+fresh_A_pipe2_clean: 5.008 GB/s wall=15.9s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.87ms p99=20.46ms resident before=0.00% after=0.00%
+fresh_B_pipe2_clean: 4.866 GB/s wall=16.3s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=3.20ms p99=20.70ms resident before=0.00% after=0.00%
+fresh_B_pipe4_clean: 5.087 GB/s wall=15.6s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=6.62ms p99=31.87ms resident before=0.00% after=0.00%
+round fresh done Thu Nov  5 15:03:46 IST 2026
+aged1_A_today_frag: 3.091 GB/s wall=25.7s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.57ms p99=16.24ms resident before=34.83% after=0.00%
+aged1_A_today_clean: 4.360 GB/s wall=18.2s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.73ms p99=11.86ms resident before=36.22% after=0.00%
+aged1_B_clean: 4.357 GB/s wall=18.3s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.71ms p99=12.02ms resident before=0.00% after=0.00%
+aged1_A_pipe2_clean: 4.889 GB/s wall=16.3s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.92ms p99=21.29ms resident before=0.00% after=0.00%
+aged1_B_pipe2_clean: 4.796 GB/s wall=16.6s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=3.22ms p99=21.04ms resident before=0.00% after=0.00%
+aged1_B_pipe4_clean: 5.028 GB/s wall=15.8s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=6.68ms p99=32.82ms resident before=0.00% after=0.00%
+round aged1 done Thu Nov  5 15:22:54 IST 2026
+aged2_A_today_frag: 3.074 GB/s wall=25.9s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.59ms p99=16.63ms resident before=0.00% after=0.00%
+aged2_A_today_clean: 4.351 GB/s wall=18.3s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.73ms p99=12.04ms resident before=0.00% after=0.00%
+aged2_B_clean: 4.422 GB/s wall=18.0s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.70ms p99=11.66ms resident before=0.00% after=0.00%
+aged2_A_pipe2_clean: 5.000 GB/s wall=15.9s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.87ms p99=20.87ms resident before=0.00% after=0.00%
+aged2_B_pipe2_clean: 4.855 GB/s wall=16.4s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=3.21ms p99=20.95ms resident before=0.00% after=0.00%
+aged2_B_pipe4_clean: 5.082 GB/s wall=15.7s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=6.71ms p99=31.24ms resident before=0.00% after=0.00%
+round aged2 done Thu Nov  5 15:24:45 IST 2026
+aged3_A_today_frag: 3.116 GB/s wall=25.5s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.56ms p99=16.01ms resident before=0.00% after=0.00%
+aged3_A_today_clean: 4.392 GB/s wall=18.1s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.72ms p99=11.71ms resident before=0.00% after=0.00%
+aged3_B_clean: 4.371 GB/s wall=18.2s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=1.71ms p99=11.95ms resident before=0.00% after=0.00%
+aged3_A_pipe2_clean: 4.927 GB/s wall=16.1s sets=7386 reads=120534 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=2.90ms p99=20.97ms resident before=0.00% after=0.00%
+aged3_B_pipe2_clean: 4.582 GB/s wall=17.4s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=3.31ms p99=22.81ms resident before=0.00% after=0.00%
+aged3_B_pipe4_clean: 4.941 GB/s wall=16.1s sets=7386 reads=40178 req=79.559GB done=79.559GB (expect 79.559GB) mismatch=0 p50=6.85ms p99=31.83ms resident before=0.00% after=0.00%
+round aged3 done Thu Nov  5 15:26:37 IST 2026
+aged_repacked_2097152: size=2097152 thr=8 5.404 GB/s (0.8s, resident 0.0%, err=0)
+aged_repacked_8388608: size=8388608 thr=8 5.771 GB/s (0.7s, resident 0.0%, err=0)
+aged_orig_layout_2097152: size=2097152 thr=8 5.407 GB/s (0.8s, resident 0.0%, err=0)
+aged_orig_layout_8388608: size=8388608 thr=8 5.667 GB/s (0.8s, resident 0.0%, err=0)
+ALL DONE Thu Nov  5 15:26:41 IST 2026
