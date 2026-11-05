@@ -1,0 +1,40 @@
+# Handover — five-theory live matrix
+
+Updated: 2026-11-05 10:53:08
+
+One server process per arm; 18 GiB guard on; only one model process.
+Harness `/private/tmp/splash-t1/five_theories.py`; raw SSE and logs in
+`/private/tmp/splash-t1/` (ephemeral). Results committed here.
+
+Binary SHA-256 `38942cbeefb944463761223e83be75f4fcf1fa7c007320151f3de0d4fa47b28d`;
+source `/private/tmp/splash-t8a-coldscore` at `9513de3`.
+Model IQ3_S, arena 8,989 MiB / 4,385 slots.
+
+Status: finished
+
+## Arms
+
+| # | arm | theory | tok/s | tok/cycle | accept | hit | MB/token | prefetch GB | unused GB |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | ra-off | H1 | 9.2 | 2.3 | 76.7% | 70.0% | 251.3 | 0.00 | 0.00 |
+
+## What each arm showed
+
+- ra-off (H1): 9.2 tok/s, 2.3 tok/cycle, hit 70.0%, 251.3 MB/token, prefetch 0.00 GB (0.00 GB unused).
+
+## Standing findings carried in
+
+- Prose 9.6–10.0 tok/s at 226.5 MB/token, 70.8% hit; repetition 49.9–56.4 tok/s
+  at 30.4–38.1 MB/token. Cycle time tracks demand bytes at ~2.16 GB/s.
+- Clairvoyant prose bound 113.1 MB/token = 19.1 tok/s; 42 needs 93.4% hit.
+
+## Next
+
+- All arms complete; write the five-theory verdict and update theories.md.
+- Then: scan-protected admission (A3 pollution) and a 1,024-token repetition burn.
+
+## Switching state
+
+- No model process should be running; check `ps aux | grep '[s]plash serve-native'`.
+- Reproduce one arm by copying its `env` from `results.jsonl` into the server launch.
+- Kaplumba HEAD carries this file and the incremental results.
