@@ -202,7 +202,11 @@ static void sysinfo(const char *tag) {
   fprintf(stderr, "---- sysinfo %s ----\n", tag); fflush(stderr);
   system("top -l 1 -n 0 | grep PhysMem; sysctl -n vm.swapusage; pmset -g therm | grep -v '^Note: No' ; pmset -g therm | head -3 >/dev/null");
 }
+static char *smap;
+// evict the whole file from the unified buffer cache without root: msync(MS_INVALIDATE) on a MAP_SHARED mapping (purge needs root)
+static void evict(void) { if (msync(smap, file_size, MS_INVALIDATE)) perror("msync"); }
 static void run_cfg(FILE *out, Cfg c, int nc, int rep, double ms, double mg) {
+  evict();
   rejects = 0; use_nocache = nc; uint64_t budget = 14ull << 30;
   if (!strcmp(c.wl, "today")) { nthreads = 32; plan_bursts(c.N, 0, budget); }
   else if (!strcmp(c.wl, "sorted")) { nthreads = 32; plan_bursts(c.N, 1, budget); }
@@ -218,7 +222,7 @@ static void run_cfg(FILE *out, Cfg c, int nc, int rep, double ms, double mg) {
 static void open_all(const char *path) {
   gguf_open(path); build_experts();
   fd_c = open(path, O_RDONLY); fd_nc = open(path, O_RDONLY); fcntl(fd_nc, F_NOCACHE, 1);
-  map = mmap(NULL, file_size, PROT_READ, MAP_PRIVATE, fd_c, 0); if (map == MAP_FAILED) { perror("mmap"); exit(1); }
+  map = mmap(NULL, file_size, PROT_READ, MAP_PRIVATE, fd_c, 0); smap = mmap(NULL, file_size, PROT_READ, MAP_SHARED, fd_c, 0); if (map == MAP_FAILED) { perror("mmap"); exit(1); }
 }
 static int cfg_wanted(const char *name, const char *filter) { return !filter || strstr(name, filter); }
 
@@ -238,8 +242,8 @@ static void summarize(const char *csv) {
   for (int i = 0; i < nr; i++) { Row *r = &rows[i]; double g[16], a[16], b[16]; memcpy(g, r->g, sizeof g); memcpy(a, r->p50, sizeof a); memcpy(b, r->p99, sizeof b);
     qsort(g, r->n, 8, cmp_d); qsort(a, r->n, 8, cmp_d); qsort(b, r->n, 8, cmp_d);
     char sz[32]; if (r->size) snprintf(sz, 32, r->size >= (1u<<20) ? "%lluMB" : "%lluKB", (unsigned long long)(r->size >= (1u<<20) ? r->size >> 20 : r->size >> 10)); else strcpy(sz, "real-range");
-    printf("| %s | %d | %s | %d | %s | %d | %.3f | %.3f | %.3f | %.0f | %.0f |\n", r->wl, r->N, r->size ? "-" : "-", r->qd, r->nc ? "on" : "off", r->n, g[r->n / 2], g[0], g[r->n - 1], a[r->n / 2], b[r->n / 2]);
-    (void)sz; }
+    printf("| %s | %d | %s | %d | %s | %d | %.3f | %.3f | %.3f | %.0f | %.0f |\n", r->wl, r->N, sz, r->qd, r->nc ? "on" : "off", r->n, g[r->n / 2], g[0], g[r->n - 1], a[r->n / 2], b[r->n / 2]);
+    }
 }
 
 int main(int argc, char **argv) {
@@ -268,6 +272,10 @@ int main(int argc, char **argv) {
     use_nocache = 1; P.n = n; P.gsize = 0; P.ops = malloc(n * sizeof(Op)); for (size_t i = 0; i < n; i++) P.ops[i] = (Op){base + i * (1u << 20), 1u << 20};
     Res q = execute(1e9, 1e9); fprintf(o, "S3b F_NOCACHE re-read of the cached region: %.2f GB/s\n", q.gbps); free(P.ops);
     fprintf(o, "S3c mincore: just-read region resident=%d, untouched region (offset 5GiB) resident=%d\n", resident(base, 1u << 20), resident(data_start + (5ull << 30), 1u << 20));
+    // S4: evict() must really drop the cache: read region cached, evict, mincore says 0, F_NOCACHE re-read is at SSD speed
+    evict(); fprintf(o, "S4 after evict(): previously-cached region resident=%d\n", resident(base, 1u << 20));
+    use_nocache = 1; P.n = n; P.gsize = 0; P.ops = malloc(n * sizeof(Op)); for (size_t i = 0; i < n; i++) P.ops[i] = (Op){base + i * (1u << 20), 1u << 20};
+    q = execute(1e9, 1e9); fprintf(o, "S4b F_NOCACHE re-read after evict(): %.2f GB/s (SSD speed expected)\n", q.gbps); free(P.ops);
     return 0; }
   if (!strcmp(argv[1], "run")) {
     const char *out = argv[3]; int reps = 3; const char *filter = NULL; double ms = 3, mg = 2; int quick = 0;
