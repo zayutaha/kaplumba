@@ -1,0 +1,40 @@
+# Spec: Splash SSD read ceiling (Phase 0 of the IQ3_S 42-47 tok/s effort)
+
+## Goal
+Measure, on this M4 Pro's internal SSD and the real 54.8 GB IQ3_S GGUF shard, the maximum
+effective read throughput (GB/s, with per-read p50/p99 latency) for (i) Splash's current
+expert-miss read pattern and (ii) better patterns (larger/contiguous reads, higher queue
+depth, sorted batches), so the 42-47 tok/s target is gated by a measured number instead of the
+assumed 4.8 GB/s. 42 tok/s needs about 5 GB/s effective (prose: ~550 MB of misses per cycle).
+
+## Clarification answers (interview done by the user before this phase)
+- Acceptance workload for the larger effort: normal prose decode.
+- If the ceiling is too low: research further; no scope change in this phase.
+- A byte-identical repacked expert file on disk is allowed later, NOT in this phase.
+- This phase: no model load, no changes to the Splash source, no downloads, no changes to `reference/`.
+
+## Non-goals / restrictions
+- No Python; the benchmark is a single C file (clang).
+- No model process may run during measurement (it would invalidate both).
+- Buffers < 1 GiB total. Nothing written to the SSD (read-only open of the GGUF).
+- No claim without a sabotage check that the harness can fail (AGENTS section 3).
+
+## Requirements
+R1. Parse the GGUF header itself; compute each expert's 3 byte ranges (`ffn_gate_exps`, `ffn_up_exps`, `ffn_down_exps`, 512 experts, 48 layers) from real offsets.
+R2. Workloads on the real shard, experts uniform over layers x 512, fixed seed:
+ a. `today`: 3 separate preads per expert in bursts of N in {2,4,8,16} experts, 32 threads, barrier between bursts.
+ b. `sweep`: contiguous random aligned reads of 256K,512K,1,2,4,8 MB at QD (threads) 1,2,4,8,16,32,64, no barriers.
+ c. `sorted`: per burst all 3N ranges issued sorted by offset.
+ d. `repack2M`: bursts of N contiguous 2 MB reads (simulates an expert-contiguous repacked file).
+R3. Each config with F_NOCACHE on and off. Cache is defeated by only reading ranges with no resident page (mincore on an mmap of the file; rejected picks counted). 16 KiB-aligned destination buffers; pthreads + pread.
+R4. Each config >= 3 s and >= 2 GB; full sweep repeated 3x, interleaved; report median and min/max.
+R5. Output markdown table and CSV: GB/s (decimal), p50/p99 per-read latency.
+R6. Record PhysMem, swap, thermal before/after; confirm no model process is running.
+R7. Harness sanity: bytes read == requested, content equals mmap content, cached re-read gives impossible numbers, sabotaged short read is flagged.
+R8. Verdict: max realistic GB/s for today's pattern and for the best batched/2 MB pattern; gate "is >= 4.5 GB/s achievable"; required QD/size.
+
+## Acceptance criteria
+A1. CSV + table committed under `evidence/`. A2. Sanity results (R7) recorded. A3. Verdict in `implementation_notes.md` with numbers. A4. dispatch_io is optional and was not required.
+
+## Open questions
+None. (Cache-on mode only covers a subset of the sweep: sizes 512K/2M/8M x QD 1/4/16/64, since cache-on can only read never-cached pages.)
