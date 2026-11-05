@@ -1634,3 +1634,21 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Symptom that exposed it: the same sim on the first 116 steps from an empty cache gave .960 for LRU = LRFU = Belady.
 - Unaffected (live measurements): tok/s, SSD GB/s, MB/tok, host-wait split (22.6 ms/token non-wait at 16 GB), MTP acceptance.
 - Redo: capture a decode trace with `SPLASH_MOE_TRACE` on the PROSE prompt (1,024 tokens) and filter `phase=="decode"` only.
+
+## 2026-11-05 — decode-only cache bound (valid; supersedes the retracted table)
+
+- Trace: `evidence/decode-trace-1k/routes.jsonl.gz` — 1,024-token greedy PROSE run, 16 GB config (9200M, isolate blocks, packed + early-ahead + defer-wait, 8 readers), `SPLASH_MOE_TRACE`; 13.8 tok/s, 2.3 tok/cycle while traced. 487 decode cycles/block; union uses the first `verify_rows[0]` rows of each 8-row tile.
+- `tools/cache_bound_sim.py` now filters `phase=="decode"` and honors `verify_rows`. Validation: simulated LRU at 94 slots = .754 vs live engine .762 (hL/hA runs) — sim matches engine.
+
+  | slots/block | LRU | LRFU hl32 | LRFU hl≥128 | Belady |
+  |---|---|---|---|---|
+  | 55 (12 GB) | .614 | .649 | .653 | .743 |
+  | 94 (16 GB) | .754 | .787 | .792 | .868 |
+  | 116 | .811 | .838 | .844 | .906 |
+  | 160 | .889 | .906 | — | .948 |
+  | 250 | .961 | .965 | — | .979 |
+
+  LRFU half-life sweep at 94: hl4 .763, hl8 .774, hl16 .781, hl32 .787, hl64 .790, hl128+ .792 (plateau = LFU over this 1k window).
+- Union of experts per block vs rows verified: 1:10.0, 2:16.1, 3:21.8, 4:27.1, 5:32.6, 6:37.4, 7:41.6, 8:44.4 → ~+5.5 per extra row (not +3). Mean 19.2 unique/step at ~2.1 tok/step ≈ 9.1 experts/token/block.
+- Ceiling at 16 GB with oracle eviction: 9.1 × .132 × 48 × 2.08 MB ≈ 120 MB/tok → ≈37 tok/s at 4.5 GB/s. 42–47 tok/s exact is not reachable at ≤16 GB even with perfect eviction. LRFU (.792) ≈ −15% reads vs LRU → expected ≈ +10% tok/s.
+- Live A/B, 16 GB, 2 interleaved pairs, all hash 700f92216637: LRU 14.0/14.1 tok/s (hit .762/.761), ARC 14.0/14.2 (hit .762/.763) — ARC ≈ LRU.

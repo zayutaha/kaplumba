@@ -1,14 +1,16 @@
 import sys,json,gzip,collections,heapq,math
-path=sys.argv[1]; caps=[int(x) for x in sys.argv[2].split(',')]
+path=sys.argv[1]
+op=gzip.open if path.endswith('.gz') else open; caps=[int(x) for x in sys.argv[2].split(',')]
 steps=collections.defaultdict(list)  # layer -> list of sets
 rowsseen=collections.Counter()
-for l in gzip.open(path,'rt'):
+for l in op(path,'rt'):
     d=json.loads(l)
     if d.get('type')!='routes': continue
     k=d['top_k']; r=d['rows']; sel=d['selected']; w=len(sel)//r
-    if r>8: continue   # skip big prefill tiles
+    if d['phase']!='decode': continue   # decode verify steps only (prefill chunks have far more locality)
     rowsseen[(d['phase'],r)]+=1
-    steps[d['block']].append(frozenset(e for e in sel if e<512))
+    v=(d.get('verify_rows') or [r])[0]; v=min(v,r)
+    steps[d['block']].append(frozenset(e for e in sel[:v*w] if e<512))
 print('records',dict(rowsseen))
 L=sorted(steps); T=min(len(steps[b]) for b in L)
 print('layers',len(L),'steps/layer',T, 'avg unique/step', sum(len(s) for b in L for s in steps[b][:T])/len(L)/T)
