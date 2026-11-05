@@ -1,0 +1,13 @@
+layer  0: types g/u/d=18/18/20 per-expert=627200/627200/921600 stride=2179072  orig_size=1.11 GB repack_size=1.12 GB (0.8s)
+layer  4: types g/u/d=22/22/20 per-expert=524800/524800/921600 stride=1982464  orig_size=2.12 GB repack_size=2.13 GB (1.6s)
+layer  8: types g/u/d=22/22/42 per-expert=524800/524800/460800 stride=1523712  orig_size=2.90 GB repack_size=2.91 GB (2.3s)
+layer 12: types g/u/d=18/18/42 per-expert=627200/627200/460800 stride=1720320  orig_size=3.78 GB repack_size=3.79 GB (2.9s)
+layer 16: types g/u/d=18/18/20 per-expert=627200/627200/921600 stride=2179072  orig_size=4.89 GB repack_size=4.91 GB (3.9s)
+layer 20: types g/u/d=18/18/42 per-expert=627200/627200/460800 stride=1720320  orig_size=5.77 GB repack_size=5.79 GB (4.7s)
+layer 24: types g/u/d=22/22/20 per-expert=524800/524800/921600 stride=1982464  orig_size=6.78 GB repack_size=6.80 GB (5.7s)
+layer 28: types g/u/d=21/21/20 per-expert=704000/704000/921600 stride=2342912  orig_size=7.97 GB repack_size=8.00 GB (7.1s)
+layer 32: types g/u/d=22/22/20 per-expert=524800/524800/921600 stride=1982464  orig_size=8.98 GB repack_size=9.02 GB (8.4s)
+layer 36: types g/u/d=22/22/42 per-expert=524800/524800/460800 stride=1523712  orig_size=9.75 GB repack_size=9.80 GB (9.2s)
+layer 40: types g/u/d=21/21/20 per-expert=704000/704000/921600 stride=2342912  orig_size=10.95 GB repack_size=11.00 GB (10.7s)
+layer 44: types g/u/d=21/21/20 per-expert=704000/704000/921600 stride=2342912  orig_size=12.14 GB repack_size=12.20 GB (11.8s)
+DONE source_bytes=12137267200 orig=12137841536 repacked=12197036032 fsync=0.10s total=11.9s

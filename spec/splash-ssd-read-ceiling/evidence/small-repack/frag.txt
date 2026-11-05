@@ -1,0 +1,4 @@
+/Users/zayaantaha/.kaplumba/scratch-repack-test/orig_layout.bin: size=12.14 GB extents=1150 avg=10.07 MiB min=0.008 MiB median(count)=8.00 MiB byte-weighted-median=10.22 MiB max=160.0 MiB; full 1GiB windows=11 extents/window min=31 max=133
+  extents < 1 MiB: 27 (2.35%)
+/Users/zayaantaha/.kaplumba/scratch-repack-test/repacked.bin: size=12.20 GB extents=1182 avg=9.84 MiB min=0.266 MiB median(count)=8.00 MiB byte-weighted-median=10.80 MiB max=80.0 MiB; full 1GiB windows=11 extents/window min=35 max=177
+  extents < 1 MiB: 72 (6.09%)
