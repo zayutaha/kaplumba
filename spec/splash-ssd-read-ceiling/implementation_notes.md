@@ -43,3 +43,10 @@ Tool `bench/repack_test.c` (build/verify/frag/replay/rand/sweep). Details, table
 - Fresh `dd bs=64m` copy of IQ3_S shard 1 (sha256 equal) gave **8.78 -> 10.78 tok/s (+22.8%)** on Splash 9513de3 binary 38942cbe, arm ra-off, 1024 outputs, 3 interleaved runs per arm, byte-identical output; effective read 2.29 -> 2.86 GB/s. Extents 0.28 -> 4.27 MiB avg.
 - Gotchas: Splash accepts only model dirs whose parent is named `.resolved` (install/assembly.py:348) -> separate models root; its log prints the model.json path, not the opened file (use lsof); `time -l` around the server misses the engine, use proc_pid_rusage(ri_lifetime_max_phys_footprint); `pgrep -f live_ab.py` in a wait loop matches the waiting shell itself.
 - Alignment audit: expert reads are 16 KiB-aligned (ExpertStore.cpp:1305-1313); unaligned only in readRepackRows fallback.
+
+## T16-T19 default copy (2026-11-05) -- details in evidence/default-copy.md
+- Fragmented original shard 1 deleted (sha256 verified equal to the fresh copy first, 4c1eb2ce...). Final files: `~/.kaplumba/models/splash-iq3/` (shard 1 = the T11 fresh copy, 12,250 extents avg 4.27 MiB; shard 2 `mv`ed, 1,950 extents avg 14.09 MiB). Free disk after: 88.9 GiB (was 37.9).
+- A second `dd` copy made with 88.9 GiB free was WORSE (13,925 extents, avg 3.75 MiB) -> discarded. Free-space total does not buy contiguity on this APFS volume; extents come in a few MiB regardless.
+- Symlink backup (before T18): `.resolved/df8b34.../target/<shard N>` -> `/private/tmp/kaplumba-splash-ggufs/iq3/<shard N>` -> `/Users/zayaantaha/Downloads/<shard N>`. Now both point directly at `/Users/zayaantaha/.kaplumba/models/splash-iq3/<shard N>`. model.json in that dir still names the /private/tmp path (log only; left alone). IQ2_XS and Q2_0 resolved dirs still use /private/tmp/kaplumba-splash-ggufs/{iq2,q2}.
+- Smoke: 11.0 tok/s at 128 tokens through the default path; lsof shows splash-iq3/ opened. Runner needs an absolute OUT dir.
+- Rollback is impossible for the old layout (original deleted by user decision); the md5/sha of the model is in evidence/live-defrag-setup.txt.

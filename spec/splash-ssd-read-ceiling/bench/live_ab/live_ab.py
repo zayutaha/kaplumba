@@ -7,9 +7,8 @@ import five_theories as ft   # reuse prompt/env/helpers; main() not invoked
 
 SP = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]; N = int(sys.argv[2]); ORDER = sys.argv[3].split(",")  # e.g. A,B,A,B,A,B
-MODELS = {"A": ft.MODEL_DIR, "B": os.path.expanduser("~/.kaplumba/models/splash-iq3-defrag/root/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3")}
-SHARDS = [os.path.expanduser("~/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-0000%d-of-00002.gguf" % i) for i in (1, 2)] + \
-         [os.path.expanduser("~/.kaplumba/models/splash-iq3-defrag/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf")]
+MODELS = {"A": ft.MODEL_DIR, "B": ft.MODEL_DIR}  # since T18 both tags use the default path; the defrag B root was removed
+SHARDS = [os.path.expanduser("~/.kaplumba/models/splash-iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-0000%d-of-00002.gguf" % i) for i in (1, 2)]
 LOCK = "/private/tmp/claude-501/kaplumba-disk.lock"
 swap = lambda: subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True).stdout.strip()
 
