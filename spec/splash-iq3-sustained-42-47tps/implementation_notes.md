@@ -1652,3 +1652,12 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Union of experts per block vs rows verified: 1:10.0, 2:16.1, 3:21.8, 4:27.1, 5:32.6, 6:37.4, 7:41.6, 8:44.4 → ~+5.5 per extra row (not +3). Mean 19.2 unique/step at ~2.1 tok/step ≈ 9.1 experts/token/block.
 - Ceiling at 16 GB with oracle eviction: 9.1 × .132 × 48 × 2.08 MB ≈ 120 MB/tok → ≈37 tok/s at 4.5 GB/s. 42–47 tok/s exact is not reachable at ≤16 GB even with perfect eviction. LRFU (.792) ≈ −15% reads vs LRU → expected ≈ +10% tok/s.
 - Live A/B, 16 GB, 2 interleaved pairs, all hash 700f92216637: LRU 14.0/14.1 tok/s (hit .762/.761), ARC 14.0/14.2 (hit .762/.763) — ARC ≈ LRU.
+
+## 2026-11-05 — LRFU eviction (Splash wt-packed e457162 + 985a67e, `SPLASH_EXPERT_CACHE_POLICY=lrfu`)
+
+- Per-key decayed vote score (half-life `SPLASH_EXPERT_LRFU_HALF_LIFE`, default 128 votes-epochs), only decode demand routes vote (985a67e: short prefill chunks are not `longChunk`, so prompt routes voted and squatted → hit .656, 10.8 tok/s; fixed). Default stays LRU.
+- 16 GB isolated (9200M), 256 tok, 3 interleaved pairs, hash 700f92216637: LRU hit .761/.763/.762, 14.1/14.1/14.2 tok/s; LRFU .771×3, 14.4/14.2/14.2.
+- 16 GB isolated, 1,024 tok, 2 interleaved pairs, content hash c49a9d692434 for all 4: LRU hit .760/.760, 278 MB/tok, 14.1/13.9 tok/s; LRFU .786/.785, 261/259 MB/tok, 14.7/14.7 tok/s (+5%). Matches sim (.754→.792 over 1k).
+- 12 GB shared pool (5200M, no isolation; epoch ticks per block route so half-life 6144): LRFU worse, hit .472/.471 vs .508/.509, 8.1/7.6 vs 8.3/8.2 tok/s. Do not use LRFU without isolation. 12 GB cannot use isolation (80 slots/block floor ≈ 8 GB > 5200M; the run hangs at startup).
+- Profile seeding (sim, profile from first half of the same session): cold LFU .773 → seeded .784/.790 on second half — small, in-sample; not pursued.
+- MoE trace aside: `tools/cache_bound_sim.py` replays reproduce the live LRU hit rate within .01; use it to screen eviction ideas before live runs.
