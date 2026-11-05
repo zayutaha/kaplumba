@@ -1661,3 +1661,12 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - 12 GB shared pool (5200M, no isolation; epoch ticks per block route so half-life 6144): LRFU worse, hit .472/.471 vs .508/.509, 8.1/7.6 vs 8.3/8.2 tok/s. Do not use LRFU without isolation. 12 GB cannot use isolation (80 slots/block floor ≈ 8 GB > 5200M; the run hangs at startup).
 - Profile seeding (sim, profile from first half of the same session): cold LFU .773 → seeded .784/.790 on second half — small, in-sample; not pursued.
 - MoE trace aside: `tools/cache_bound_sim.py` replays reproduce the live LRU hit rate within .01; use it to screen eviction ideas before live runs.
+
+## 2026-11-05 — demonstrated: engine reaches 47 tok/s when drafts are accepted; prose is draft- and SSD-bound
+
+- Same 16 GB config + LRFU, 512 tokens, exact DFlash verify path (`probe2.py` `_PROMPT` override):
+  - "Repeat the sentence "The cat sat on the mat." exactly 200 times…": **47.2 tok/s**, 8.0 tok/cycle (448/448 drafts accepted), hit .915, 91 MB/tok, host-wait 7.3 s, non-wait 6.9 ms/token.
+  - "Count from 1 to 400…": 35.9 tok/s, 7.9 tok/cycle, hit .852, 123 MB/tok, non-wait 7.4 ms/token.
+  - PROSE (benchmark, 1,024 tok): 14.7 tok/s, 2.3 tok/cycle, hit .786, 260 MB/tok, non-wait ~22 ms/token.
+- Implication: cycle GPU+host time ≈ 55 ms regardless of accepted rows; prose with ~2.3 tok/cycle caps at ≈42 tok/s even with zero exposed I/O. Prose reaching 42–47 needs both more accepted tokens per cycle (neither DFlash nor native MTP gives >2.7 on this prose) and ~3× less SSD wait.
+- External storage research (Haiku, unverified for concurrent use): TB5 NVMe ~5–7 GB/s single-drive reads on M4 Pro; internal+TB5 concurrent/aggregate never measured publicly; would need a 2 MB QD16 fio test internal / external / both. Even at ~10 GB/s aggregate, prose at 260 MB/tok is ≈38 tok/s SSD-bound before the ≈42 draft-bound GPU cap.
