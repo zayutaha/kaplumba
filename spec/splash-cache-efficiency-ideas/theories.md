@@ -260,3 +260,46 @@ prefetch change under the standing restrictions can reach 42–47 tok/s, because
 the required hit rate exceeds the clairvoyant bound. The remaining paths are
 outside those restrictions: fewer bits per expert (re-quantization), fewer
 routed experts (router change), or a workload with route overlap.
+
+### Five-theory live matrix (2026-11-05)
+
+Seven arms, one server process each, all in
+`evidence/t2-five-theory-matrix-20261105/`:
+
+| Arm | Theory | tok/s | tok/cycle | hit | MB/token | prefetch GB | unused GB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| read-ahead off | H1 | 9.2 | 2.3 | 70.0% | 251.3 | 0.00 | 0.00 |
+| read-ahead bounded:1 | H1 | 9.4 | 2.3 | 69.5% | 231.6 | 5.78 | 1.90 |
+| read-ahead bounded:2 | H1 | 9.8 | 2.3 | 70.1% | 224.4 | 5.71 | 1.89 |
+| target-only prose | H4 | 8.8 | 1.0 | 75.4% | 182.1 | 10.62 | 4.19 |
+| target-only repetition | H4 | 18.2 | 1.0 | 96.1% | 31.9 | 17.45 | 15.78 |
+| predictor off | H5 | 9.8 | 2.3 | 70.6% | 221.6 | 5.55 | 1.89 |
+| predictor on (12 experts, 256 MiB) | H5 | 9.4 | 2.3 | 70.0% | 236.3 | 5.65 | 3.73 |
+
+**H1 confirmed.** Total traffic is demand + prefetch: 32.17 GB off, 35.42 GB at
+bounded:1 (+10.1%), 34.43 GB at bounded:2 (+7.0%). Speed moved 9.2 → 9.4 →
+9.8 tok/s, inside the host's noise band. At 96.1% hit the arm prefetched
+17.45 GB and used 1.67 GB: **90.4% waste**.
+
+**H2/H3 confirmed.** No arm exceeded 2.33 GB/s effective; 4.8 GB/s was never
+observed. Prose is 251.3 MB/token at 2.33 GB/s, 4.9x over the 6.58 GB budget at
+2.16 GB/s, and still 2.23x over the 14.70 GB clairvoyant floor.
+
+**H4 replaced.** Target-only prices the compute floor at 54.9 ms/token at width
+1 (18.2 tok/s) and 17.3–19.9 ms/token at width 8 (49.9–56.4 tok/s). Compute
+amortizes ~3.1x across rows; there is no fixed 9.2 tok/s compute ceiling. Prose
+is read-priced; the binding quantity is bytes per emitted token.
+
+**H5 confirmed, negatively.** Versus the pred-off control in the same build, the
+live predictor added 1.84 GB of unused prefetch (1.89 → 3.73 GB), left the hit
+rate at 70.0% vs 70.6%, and did not improve 9.4 vs 9.8 tok/s. Its nominations
+converted to waste, not hits. Keep it disabled until incremental precision
+clears 50% offline.
+
+**Consequence for the programme.** H1 and H5 say prediction buys no bytes; H2
+and H3 say the byte budget cannot be met at 4,385 slots; H4 says compute can
+sustain the target when routes overlap. The only prose paths left are outside
+the standing restrictions (bits per expert, routed experts, read path). The
+only in-scope cache work left with a measured payoff is scan-resistant
+admission, worth ~1.6x on mixed workloads (prose fell 9.6 → 6.0 tok/s after a
+repetition workload; 433.2 MB/token).

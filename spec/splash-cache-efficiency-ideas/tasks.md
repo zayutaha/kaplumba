@@ -27,6 +27,11 @@ first where applicable (AGENTS.md §3.4).
       correlate `exposedGapNanoseconds` and host-step time per block against
       wall and GPU span. Test: sabotage by forcing a cold miss; the counter must
       move. Record ms/token of exposed read wait.
+      **Status 2026-11-05:** answered indirectly, counter still invalid. The
+      target-only control prices width-1 at 54.9 ms/token and width-8 dflash at
+      17.3–19.9 ms/token, while prose dflash is 113.5 ms/token; the difference
+      is read wait, not compute. `exposedGapNanoseconds` still reads 0/invalid,
+      so the direct sabotage test remains open.
 
 ## P0b — Make replay trustworthy
 
