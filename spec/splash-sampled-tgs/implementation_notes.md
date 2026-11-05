@@ -88,3 +88,23 @@ Binary `~/.kaplumba/bin/cand2/` (42aefd4). All arms use SPLASH_DRAFT_MATCH_SAMPL
 | limit 3 | 14.58, 14.78 | 240, 232 | .81 |
 
 Lowering the prefetch limit saves bytes but loses timeliness, for a net change within noise. Keep 10.
+
+## T1.5 — decode arena growth live, with crash fix 52ef145 (cand3)
+
+Match + adaptive. Growth: SPLASH_EXPERT_DECODE_BYTES=10600000000, SPLASH_HOST_SPARE_RESERVE_BYTES=256M.
+
+| arm | tg/s | hit | MB/tok | arena / slots | peak / decode current |
+|---|---|---|---|---|---|
+| control | 15.20, 14.93 | .813, .815 | 246, 248 | 9.375e9 / 4,464 | 16.996e9 / 15.0e9 |
+| grow | 15.59, 14.64 | .828, .803 | 228, 252 | 10,281,467,904 / 4,896 (102/block) | 16,995,942,400 / 15,914,188,800 |
+
+- Growth is refused at prompt completion, retried and admitted at decode step 16, and reallocated with in-service
+  admission. No crash. Peak is unchanged.
+- Net effect is noise-level, because the rebuild discards every resident expert (cold refill at step 16).
+  Next: non-destructive growth (Sonnet).
+- Adaptive control median over 6 runs (cand2 + cand3): 14.24, 14.65, 14.77, 14.90, 14.93, 15.20 → **14.84**.
+
+## MoEShift comparison (evidence/moeshift-vs-splash.md)
+
+On the same box, MoEShift reports Flash Next IQ3_XXS at 10.44 tok/s: no speculation, 3.3 GB expert cache, q8 KV.
+Splash sampled is at ~14.8. None of its remaining ideas is large.
