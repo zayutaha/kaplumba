@@ -1706,3 +1706,20 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   | + perfect prefetch + Belady eviction | **24.68** | **.878** | **120** | 20.7 | 20.3 |
 
 - 120 MB/tok matches the offline Belady estimate (decode-trace sim). With perfect future knowledge the SSD still needs ≈27 ms/token vs ≈20 ms/token compute, so I/O stays exposed. This is the live upper bound for any prefetch + eviction policy at this memory on prose; 42–47 tok/s is not reachable at ≤16 GB on the internal SSD. (auto rows would choose rows differently, but per-token experts and the 55 ms cycle make the bound similar; auto measured 14.7 vs fixed3 14.6 under LRFU.)
+
+## Decode arena growth: why it never engaged (2026-11-06)
+
+- 9b40e9c growth fired during bootstrap warmup (3 decode warmups) → one-time memory audit failed
+  `runtime_reserve_exceeded` (grown bytes unclassified; width-4 decode warmup on the grown arena peaked at
+  17,702,518,784 B vs baseline peak 16,995,942,400 B) → engine stopped. Fix 943a1eb (wt-packed): growth armed only
+  after the audit + phase checks (`Runtime::armExpertArenaGrowth`, test `testExpertGrowthArmsOnlyAfterWarmupsAndAudit`,
+  sabotage: dropping the arm call fails with "expert arena growth was not armed exactly once after all warmups").
+- After the fix, serving-time growth is refused by the governor (HostPressure), at both targets tried
+  (11,046,899,200 → +1,410,514,944 B; 10,600,000,000 → +906,412,032 B). A/B 1,024 tok prose, LRFU, 16 GB, all
+  hashes c49a9d692434: gB 15.02/15.11/15.08/15.08 tok/s, gG (no growth happened) 15.00/14.88/14.80/14.76.
+- Root cause (SPLASH_EXPERT_GROW_LOG + `[governor] refuse` diagnostics): at the grow call (prompt completion, right
+  after releaseSharedPrefillArena) the governor still charges the released prefill arena —
+  `observed=17122543720` (vs 15,832,025,192 later in decode, Δ = 1,290,518,528 = the released bytes) and host
+  `spare=1453015040` (vs 3,186,098,176 later), `constrained=1`. Growth is not under the engine's Serving mark, so
+  the 1 GiB warning margin over (spare − reserve) applies. The release is not yet reflected when growth is tried.
+- Next: retry growth at a decode step boundary once the release has landed (Sonnet task).
