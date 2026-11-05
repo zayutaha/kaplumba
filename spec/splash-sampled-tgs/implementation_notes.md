@@ -59,3 +59,22 @@ Matching lifts fixed3 acceptance (497/1052 → 536/974; 1.9 → 2.1 tok/cycle). 
 fixed2: 125 ms/cycle, GPU compute ~6.8 ms, host-wait window ~79 ms, ~39 ms unattributed (spin past host-step
 windows, ~0.8 ms × 48 steps). SSD 3.76 GB/s (82% of 4.6). Per cycle: demand 198 MB, ahead 272 MB, of which 146 MB
 unused (31% of all bytes). 28% of misses are correct-but-late predictions. Perfect-overlap ceiling 16.4 tok/s at 281 MB/tok.
+
+## T1.4c — adaptive verify rows for sampled batches (42aefd4) and growth retry live (2026-11-06)
+
+Binary `~/.kaplumba/bin/cand2/` (42aefd4). All arms use SPLASH_DRAFT_MATCH_SAMPLER=1. Nothink, seed 42, 1,024 tokens.
+
+| arm | tg/s | tok/cycle | drafted/accepted | MB/tok | hash |
+|---|---|---|---|---|---|
+| fixed3 | 13.12, 13.77 | 2.1 | 974/536 | 287–289 | de4aa4b81b87 ×2 |
+| auto + SPLASH_VERIFY_ADAPTIVE_SAMPLED=1 | **14.24, 14.90** | 2.0–2.1 | 614/452, 635/463 | 262, 251 | differs per run (timing-fitted rows) |
+| fixed3 + grow 10.6e9 | engine failure | | | | |
+| adaptive + grow 10.6e9 | engine failure | | | | |
+
+- The adaptive row count depends on measured cycle cost, so seeded hashes vary between runs. Each row choice
+  verifies a prefix of the draft block, so the output distribution is unchanged.
+- Growth retry (f68d28a) works: refused at prompt completion, admitted at decode step 16. Then the reallocation
+  of the new arena (after release) and the fallback restore were both refused with HostPressure, and the engine
+  stopped with "unable to restore the expert arena: host memory reserve protected". **Fatal bug.** Fix is in
+  progress (Sonnet): the reallocation and restore are admitted as in-service memory after the net-growth policy check.
+- `splash-chat` now uses `~/.kaplumba/bin/best/` (42aefd4), MATCH_SAMPLER=1, ADAPTIVE_SAMPLED=1, `--verify-rows auto`.
