@@ -149,3 +149,14 @@ These runs overlapped Sonnet `make` builds and Metal kernel tests in wt-packed (
 spread (11.4–14.4) is far larger than the clean adaptive spread (14.24–15.20). The prefill research also
 found reader count null for TTFT (z_driver.log: 10.6/10.8/10.6 s at 16/12/8). Keep 8/4. **Rule from here:**
 deciding A/Bs run only while no build or test is running.
+
+## Memory breakdown (evidence/memory-trim.md, za_1 status)
+
+Decode resident 15.00e9 B: experts 9.375e9 (4,464 slots), non-expert target ~4.18e9, draft 0.52e9, decode arena
+0.29e9 (8 rows × 4 lanes), one lane state 0.28e9, GDN state 0.12e9, expert staging 0.22e9, KV 0.11e9 (8K), PLE 25 MB.
+Prefill peak 16.99e9 = decode resident + **shared prefill arena 1,988,165,632 B, sized for 2,048 rows while
+streamed-expert prefill commands are capped at 6 rows**: prefillGroupRows = floor((93−32)/10).
+- Trim 1 (Sonnet, in progress): size the prefill arena to the slot-limited rows, freeing ~1.9 GB of peak.
+  Use it for a lower footprint and/or a permanently larger expert arena (112 slots/pool → 8 rows/command)
+  without grow/shrink.
+- Smaller trims: prefill group chunks 4→1 (~0.3 GB at peak); disk tier off (113 MB real); decode arena lanes 4→1 (~0.2 GB).
