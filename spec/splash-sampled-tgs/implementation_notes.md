@@ -225,3 +225,18 @@ more than the spread. The 37.6 ms of spin is not removable by idling. Memory 15.
 
 `agent/multiturn-reuse` (0a4c32e server splice + 9a5fe16 idle replay) merged into packed-experts as 9e70f8a, cand7.
 Haiku is running the multi-turn validation: splice only, idle replay with 45 s think time, idle replay with 15 s.
+
+## Multi-turn validation of cand7 (9e70f8a), Haiku-run: idle replay never started
+
+Token-weighted tg/s:
+- splice only: 14.11
+- idle replay, 45 s think: 14.17
+- idle replay, 15 s think: 14.62
+- reference (old build): 12.72
+
+TTFT for turns 2–4 is still 28–31 s. `cached` never covers the previous reply. Memory is 15.52e9 / 15.00e9.
+
+Cause: /status idle_replays=0 in every run. The engine is permanently "Memory: growth paused" (growth_allowed false,
+host_headroom 0, host_spare 2.12 GB vs the 2 GiB host spare reserve; other apps hold RAM), and the replay only
+starts when `!growthPaused()` (Engine.cpp:311). Fix in progress (Sonnet): start regardless and stop quietly on a
+refused allocation. The checkpoint interval becomes configurable.
