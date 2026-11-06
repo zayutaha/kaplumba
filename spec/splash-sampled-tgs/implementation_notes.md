@@ -170,3 +170,11 @@ streamed-expert prefill commands are capped at 6 rows**: prefillGroupRows = floo
 
 Growth wins both pairs (+3–4.5%), with peak unchanged and decode current 15.9e9. `splash-chat` was switched to
 9ae1b22 with growth enabled.
+
+## R9 — memory direction (user, 2026-11-06)
+
+The user rejected the decode growth trade (+0.9 GB decode for +4%). `splash-chat` is back to no growth (9ae1b22 binary,
+growth env off). Active work:
+- Prefill arena right-sizing (−~1.9 GB peak) in wt-packed.
+- Draft presence-penalty matching (zero memory, acceptance↑) in wt-draftpen.
+- Multi-turn reuse (TTFT) in wt-turns.

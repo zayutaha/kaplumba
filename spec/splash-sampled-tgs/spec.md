@@ -59,6 +59,11 @@ long-range target. Every number toward it is now a sampled number.
 - **R8 (user, 2026-11-06):** stretch goal 25 tg/s sampled. The measured clairvoyant ceiling at 16 GB is
   24.7 tok/s (greedy, perfect prefetch + Belady), so 25 requires a structural change.
 
+- **R9 (user, 2026-11-06): memory must go down, never up.** Ceilings are decode resident ≤ 15.0e9 B
+  and prefill peak ≤ 16.99e9 B (memory_actual), and every result reports them. A speedup that raises either
+  ceiling is rejected (decode growth 9ae1b22 was +4% tg/s for +0.9 GB decode, so it was rolled back from the CLI).
+  Freed memory is banked as a reduction.
+
 ## Acceptance criteria
 
 - The sampled baseline and every subsequent lever are recorded in `implementation_notes.md` with medians,
