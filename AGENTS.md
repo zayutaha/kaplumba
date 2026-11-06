@@ -368,3 +368,22 @@ KAPLUMBA_GPU_PROFILE=1 ./target/release/kaplumba --model "$M" --prompt "$PP" \
     --max-new-tokens 1 --temperature 0 --metrics
 ```
 
+
+---
+
+## 11. Talking to the user (mandatory)
+
+The user follows this project at the overview level: making the chat model faster, without hurting its answers or using more memory. They do **not** follow the technical details. All questions, status updates, proposals and result summaries addressed to the user must:
+
+- **Lead with the meaning.** Say whether something got faster or slower, by how much, and what happens next.
+- **Use plain words and everyday analogies.** Replace jargon, or define it in a few words, for example "the expert cache, which is the model's parts kept in memory".
+- **Include ASCII diagrams often**, for flow, timing and before/after comparisons. For example:
+
+  ```text
+  today:   [GPU work]....waiting for SSD....[GPU work]....waiting....
+  goal:    [GPU work][GPU work][GPU work]   (SSD reads arrive in time)
+  ```
+
+- **Stay short.**
+
+Specs, plans, task lists, implementation notes and briefs to other agents may stay technical.
