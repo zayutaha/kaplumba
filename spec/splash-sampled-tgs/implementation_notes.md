@@ -136,3 +136,16 @@ an input/cached parse bug for comma numbers; the table uses the server log.)
   needs exact-end resume plus typed-ahead prefill.
 - Fix 1 (in progress, Sonnet, worktree `~/.kaplumba/dev/wt-turns`, branch `agent/multiturn-reuse`): splice
   remembered token IDs so reuse continues through the previous reply.
+
+## SSD reader depth sweep (cand3, match + adaptive): inconclusive, contaminated
+
+| readers/ahead | run 1 | run 2 |
+|---|---|---|
+| 8/4 | 14.44 | 12.41 (swap +276 MB) |
+| 12/6 | 13.71 | 11.39 |
+| 16/8 | 12.60 (swap +561 MB) | 13.29 |
+
+These runs overlapped Sonnet `make` builds and Metal kernel tests in wt-packed (CPU and memory load), and the
+spread (11.4–14.4) is far larger than the clean adaptive spread (14.24–15.20). The prefill research also
+found reader count null for TTFT (z_driver.log: 10.6/10.8/10.6 s at 16/12/8). Keep 8/4. **Rule from here:**
+deciding A/Bs run only while no build or test is running.
