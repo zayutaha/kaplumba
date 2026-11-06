@@ -240,3 +240,14 @@ Cause: /status idle_replays=0 in every run. The engine is permanently "Memory: g
 host_headroom 0, host_spare 2.12 GB vs the 2 GiB host spare reserve; other apps hold RAM), and the replay only
 starts when `!growthPaused()` (Engine.cpp:311). Fix in progress (Sonnet): start regardless and stop quietly on a
 refused allocation. The checkpoint interval becomes configurable.
+
+## Expert predictor (evidence/predictor-depth.md)
+
+- Depth k=1: the next layer's router is applied to this layer's MoE input. The limit is per layer per step and counts
+  only non-resident experts.
+- Early mode issues L+1 reads after L's demand batch. There is one ahead batch at a time, bounded by staging places.
+- Single SSD pool: demand is sorted first, but in-flight 1 MiB speculative pieces are not preempted. halt() cancels
+  only queued pieces.
+- Ceiling context: perfect prefetch + Belady at 16 GB = 24.68 tok/s greedy (93d5a86f). Sampled acceptance is lower,
+  so **25 sampled at ≤16 GB is above the measured clairvoyant ceiling.** Remaining levers are bounded by it.
+- Next cheap tests: SPLASH_AHEAD_READERS 2 vs 4. Then cancel in-flight stale speculative pieces.
