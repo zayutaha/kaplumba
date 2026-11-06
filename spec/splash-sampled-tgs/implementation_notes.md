@@ -160,3 +160,13 @@ streamed-expert prefill commands are capped at 6 rows**: prefillGroupRows = floo
   Use it for a lower footprint and/or a permanently larger expert arena (112 slots/pool → 8 rows/command)
   without grow/shrink.
 - Smaller trims: prefill group chunks 4→1 (~0.3 GB at peak); disk tier off (113 MB real); decode arena lanes 4→1 (~0.2 GB).
+
+## T1.5b — non-destructive growth (9ae1b22, cand4), match + adaptive, interleaved ×2
+
+| arm | tg/s | hit | MB/tok |
+|---|---|---|---|
+| control | 14.99, 14.28 | .811, .811 | 248, 255 |
+| grow 10.6e9 (resident-keeping) | **15.43, 14.93** | .825, .820 | 236, 243 |
+
+Growth wins both pairs (+3–4.5%), with peak unchanged and decode current 15.9e9. `splash-chat` was switched to
+9ae1b22 with growth enabled.
