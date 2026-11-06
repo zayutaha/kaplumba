@@ -198,3 +198,14 @@ speed result. `splash-chat` now uses 09fad4a.
   context window, which only prefill builds (QwenState.cpp:628-649).
 - Chosen design: idle-time hidden replay with progressive publication, cancelled when a request arrives
   (SPLASH_IDLE_REPLAY, Sonnet in progress).
+
+## Draft presence-penalty match (c9bff04, merged e550af7, cand6): negative, keep off
+
+Fixed3 + match sampler, 1,024 tokens, ×2 interleaved (Haiku-run).
+
+| arm | tg/s | drafted/accepted | acc ratio | tok/cycle | MB/tok | peak / current |
+|---|---|---|---|---|---|---|
+| penalties off | 13.76, 13.78 | 974/536 | .550 | 2.1 | 290 | 15.52e9 / 15.00e9 |
+| SPLASH_DRAFT_MATCH_PENALTIES=1 | 13.34, 13.50 | 1015/516 | .508 | 2.0 | 293 | same |
+
+Off-arm hash de4aa4b81b87 ×2 (the merge is exact). Penalizing the draft's 16 candidates lowers acceptance. Zero memory.
