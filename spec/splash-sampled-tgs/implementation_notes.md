@@ -178,3 +178,23 @@ growth env off). Active work:
 - Prefill arena right-sizing (−~1.9 GB peak) in wt-packed.
 - Draft presence-penalty matching (zero memory, acceptance↑) in wt-draftpen.
 - Multi-turn reuse (TTFT) in wt-turns.
+
+## Prefill arena sized to slot-limited rows (09fad4a, cand5): exact, peak −1.47 GB
+
+| binary | greedy 1,024 hash | sampled fixed3+match hash | peak bytes | decode current |
+|---|---|---|---|---|
+| cand4 (9ae1b22) | c49a9d692434 | — | 16,989,650,944 | 15,001,485,312 |
+| cand5 (09fad4a) | c49a9d692434 | de4aa4b81b87 (= earlier cand/cand2) | **15,517,007,872** | 15,001,485,312 |
+
+The arena holds 128 rows per chunk instead of 2,048. The draft context buffers stay at 2,048. Output is
+bit-identical. The tok/s in these runs (6.4–14.2) was contaminated by concurrent agent builds, so this is not a
+speed result. `splash-chat` now uses 09fad4a.
+
+## Multi-turn reuse status
+
+- 0a4c32e (wt-turns): the server splices the exact processed token IDs into the next prompt. Offline it
+  reproduces the log exactly.
+- An engine end-of-reply state can't be captured during decode: a composite state needs the 2,048-row draft
+  context window, which only prefill builds (QwenState.cpp:628-649).
+- Chosen design: idle-time hidden replay with progressive publication, cancelled when a request arrives
+  (SPLASH_IDLE_REPLAY, Sonnet in progress).
