@@ -209,3 +209,9 @@ Fixed3 + match sampler, 1,024 tokens, ×2 interleaved (Haiku-run).
 | SPLASH_DRAFT_MATCH_PENALTIES=1 | 13.34, 13.50 | 1015/516 | .508 | 2.0 | 293 | same |
 
 Off-arm hash de4aa4b81b87 ×2 (the merge is exact). Penalizing the draft's 16 candidates lowers acceptance. Zero memory.
+
+## Decode cycle trace (evidence/cycle-gap-trace.md; SPLASH_DECODE_TRACE, cand6, 254 steady cycles)
+
+Per cycle: wall 121.7 ms; GPU compute 7.8; SSD host work 72.1; pickup 1.8 + resume 3.1; **GPU spin outside the host
+window 37.6 ms (~0.8 ms × ~47 host steps)**. Wall p10/p50/p90 = 76/111/174 ms. Next: host-step GPU `idle` vs
+`awake` A/B (Haiku). If the spin is structural, batch or merge the host steps.
