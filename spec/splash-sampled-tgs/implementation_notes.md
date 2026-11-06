@@ -215,3 +215,13 @@ Off-arm hash de4aa4b81b87 ×2 (the merge is exact). Penalizing the draft's 16 ca
 Per cycle: wall 121.7 ms; GPU compute 7.8; SSD host work 72.1; pickup 1.8 + resume 3.1; **GPU spin outside the host
 window 37.6 ms (~0.8 ms × ~47 host steps)**. Wall p10/p50/p90 = 76/111/174 ms. Next: host-step GPU `idle` vs
 `awake` A/B (Haiku). If the spin is structural, batch or merge the host steps.
+
+## Host-step GPU awake vs idle (cand6, match + adaptive, ×3 interleaved, Haiku-run)
+
+awake median 14.74 tok/s (13.93–14.96), 252 MB/tok; idle median 13.61 (13.59–13.64), 263 MB/tok. Awake wins by
+more than the spread. The 37.6 ms of spin is not removable by idling. Memory 15.52e9 / 15.00e9 in both arms.
+
+## Multi-turn merge
+
+`agent/multiturn-reuse` (0a4c32e server splice + 9a5fe16 idle replay) merged into packed-experts as 9e70f8a, cand7.
+Haiku is running the multi-turn validation: splice only, idle replay with 45 s think time, idle replay with 15 s.
