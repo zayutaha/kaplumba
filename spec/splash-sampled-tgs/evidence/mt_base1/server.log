@@ -1,0 +1,45 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+05:24:54 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+05:24:54 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+05:24:58 Weights loaded in 3.10 s.
+05:24:58 Shared SSD read pool: 8 readers.
+05:24:58 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+05:24:58 Routed experts stream from their files: 4464 slots for 24576 experts (18%) in 8940 MiB.
+05:24:58 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /private/tmp/kaplumba-splash-ggufs/iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+05:24:58 SSD cache: up to 1.5 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 6.0 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+05:24:58 Kernel policy for GPU family 9 with 20 cores.
+05:24:58 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 4808 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 2 buffers; SSD room for active KV 6.0 GiB.
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+05:25:27 Memory: growth paused; waiting=0; suspended=0
+05:25:27 Memory: growth available; resource wait cleared
+05:25:28 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 8K · language only · http://127.0.0.1:18811
+05:25:28 Started · input 25 · cached 0 · effort none · enable_thinking false · thinking off
+05:25:29 Memory: growth paused; waiting=0; suspended=0
+05:25:31 Memory: growth available; resource wait cleared
+05:25:35 Memory: growth paused; waiting=0; suspended=0
+05:26:07 Done · input 25 · cached 0 · output 400 · TTFT 2.9s · 11.2 tok/s · 2.1 tok/cycle
+05:26:07 Started · input 453 · cached 0 · effort none · enable_thinking false · thinking off
+05:26:20 Memory: growth available; resource wait cleared
+05:26:29 Memory: growth paused; waiting=0; suspended=0
+05:26:39 Memory: growth available; resource wait cleared
+05:27:09 Done · input 453 · cached 0 · output 400 · TTFT 31.3s · 12.9 tok/s · 2.3 tok/cycle
+05:27:09 Started · input 876 · cached 416 · effort none · enable_thinking false · thinking off
+05:27:10 Memory: growth paused; waiting=0; suspended=0
+05:27:42 Memory: growth available; resource wait cleared
+05:28:09 Done · input 876 · cached 416 · output 400 · TTFT 31.7s · 13.9 tok/s · 2.3 tok/cycle
+05:28:09 Started · input 1,300 · cached 864 · effort none · enable_thinking false · thinking off
+05:28:10 Memory: growth paused; waiting=0; suspended=0
+05:28:41 Memory: growth available; resource wait cleared
+05:28:46 Done · input 1,300 · cached 864 · output 67 · TTFT 31.3s · 12.1 tok/s · 2.1 tok/cycle
+05:28:46 Started · input 1,396 · cached 1,280 · effort none · enable_thinking false · thinking off
+05:28:47 Memory: growth paused; waiting=0; suspended=0
+05:28:57 Memory: growth available; resource wait cleared
+05:29:11 Done · input 1,396 · cached 1,280 · output 199 · TTFT 10.0s · 13.4 tok/s · 2.3 tok/cycle
+05:29:11 Started · input 1,620 · cached 1,376 · effort none · enable_thinking false · thinking off
+05:29:12 Memory: growth paused; waiting=0; suspended=0
+05:29:31 Memory: growth available; resource wait cleared
+05:29:35 Memory: growth paused; waiting=0; suspended=0
+05:29:42 Done · input 1,620 · cached 1,376 · output 147 · TTFT 18.9s · 12.3 tok/s · 2.5 tok/cycle
+05:29:42 Stopping · releasing engine resources

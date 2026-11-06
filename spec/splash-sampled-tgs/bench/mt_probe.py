@@ -73,9 +73,9 @@ try:
         st = ft.status(); json.dump(st, open(OUT + f"/status-{i}.json", "w")); a = pf(st)
         messages.append({"role": "assistant", "content": reply})
         log = open(OUT + "/server.log", errors="replace").read()
-        started = re.findall(r"Started · input (\d+) · cached (\d+)", log)[-1]
+        started = re.findall(r"Started · input ([\d,]+) · cached ([\d,]+)", log)[-1]
         dt = a["dtok"] - b["dtok"]; dw = a["dwall"] - b["dwall"]
-        row = dict(turn=i, input=int(started[0]), cached=int(started[1]), ttft_ms=round(ttft * 1000) if ttft else None,
+        row = dict(turn=i, input=int(started[0].replace(",", "")), cached=int(started[1].replace(",", "")), ttft_ms=round(ttft * 1000) if ttft else None,
                    prefill_ms=round(a["pwall"] - b["pwall"]), prefill_GB=round((a["pbytes"] - b["pbytes"]) / 1e9, 2),
                    prefill_hit=round(1 - (a["pread"] - b["pread"]) / max(1, a["prouted"] - b["prouted"]), 3),
                    out=dt, tgs=round(dt / dw * 1000, 2) if dw else None,

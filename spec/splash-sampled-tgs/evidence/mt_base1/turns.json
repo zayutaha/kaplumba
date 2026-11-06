@@ -1,0 +1,80 @@
+[
+ {
+  "turn": 1,
+  "input": 25,
+  "cached": 0,
+  "ttft_ms": 2887,
+  "prefill_ms": 2745,
+  "prefill_GB": 6.28,
+  "prefill_hit": 0.576,
+  "out": 400,
+  "tgs": 11.26,
+  "dec_hit": 0.773,
+  "dec_MBtok": 265
+ },
+ {
+  "turn": 2,
+  "input": 453,
+  "cached": 0,
+  "ttft_ms": 31348,
+  "prefill_ms": 30816,
+  "prefill_GB": 71.55,
+  "prefill_hit": 0.712,
+  "out": 400,
+  "tgs": 12.98,
+  "dec_hit": 0.779,
+  "dec_MBtok": 250
+ },
+ {
+  "turn": 3,
+  "input": 876,
+  "cached": 416,
+  "ttft_ms": 31676,
+  "prefill_ms": 31403,
+  "prefill_GB": 74.3,
+  "prefill_hit": 0.709,
+  "out": 400,
+  "tgs": 14.03,
+  "dec_hit": 0.772,
+  "dec_MBtok": 268
+ },
+ {
+  "turn": 4,
+  "input": 876,
+  "cached": 416,
+  "ttft_ms": 31318,
+  "prefill_ms": 31043,
+  "prefill_GB": 71.64,
+  "prefill_hit": 0.707,
+  "out": 67,
+  "tgs": 12.38,
+  "dec_hit": 0.735,
+  "dec_MBtok": 304
+ },
+ {
+  "turn": 5,
+  "input": 876,
+  "cached": 416,
+  "ttft_ms": 10046,
+  "prefill_ms": 9946,
+  "prefill_GB": 24.33,
+  "prefill_hit": 0.644,
+  "out": 199,
+  "tgs": 13.49,
+  "dec_hit": 0.752,
+  "dec_MBtok": 294
+ },
+ {
+  "turn": 6,
+  "input": 876,
+  "cached": 416,
+  "ttft_ms": 18915,
+  "prefill_ms": 18753,
+  "prefill_GB": 45.06,
+  "prefill_hit": 0.674,
+  "out": 147,
+  "tgs": 12.48,
+  "dec_hit": 0.767,
+  "dec_MBtok": 264
+ }
+]

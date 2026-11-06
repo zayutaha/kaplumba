@@ -108,3 +108,31 @@ Match + adaptive. Growth: SPLASH_EXPERT_DECODE_BYTES=10600000000, SPLASH_HOST_SP
 
 On the same box, MoEShift reports Flash Next IQ3_XXS at 10.44 tok/s: no speculation, 3.3 GB expert cache, q8 KV.
 Splash sampled is at ~14.8. None of its remaining ideas is large.
+
+## R6 — multi-turn baseline (mt_base1, cand3 52ef145, match + adaptive, 6 turns × ≤400 tokens)
+
+| turn | input | cached | TTFT s | prefill GB | prefill hit | out | tg/s |
+|---|---|---|---|---|---|---|---|
+| 1 | 25 | 0 | 2.9 | 6.3 | .58 | 400 | 11.26 |
+| 2 | 453 | 0 | 31.3 | 71.6 | .71 | 400 | 12.98 |
+| 3 | 876 | 416 | 31.7 | 74.3 | .71 | 400 | 14.03 |
+| 4 | 1,300 | 864 | 31.3 | 71.6 | .71 | 67 | 12.38 |
+| 5 | 1,396 | 1,280 | 10.0 | 24.3 | .64 | 199 | 13.49 |
+| 6 | 1,620 | 1,376 | 18.9 | 45.1 | .67 | 147 | 12.48 |
+
+The token-weighted tg/s is 12.72. Each follow-up re-prefills the previous assistant reply, because the cached count
+stops at the previous prompt boundary. Prefill costs ~200 MB of expert reads per token. (The first turns.json had
+an input/cached parse bug for comma numbers; the table uses the server log.)
+
+## Prefill path (evidence/prefill-ttft.md)
+
+- Prefill runs 7-row commands: `prefillGroupRows = (minSlots − 32)/8` with 93 slots → 7 (`Runtime.cpp:3716`).
+  Every command is a 48-layer serial SSD round trip, so the SSD is busy ~55% of prefill time (≈4.4 GB/s
+  while reading, 2.44 GB/s on average).
+- Prefix reuse is token-exact over 32-token blocks, and "cached" = deepest matched block with a GDN state. The
+  server re-tokenizes the rendered history. The template `content|trim`s assistant turns. The generated-history
+  state is disposable.
+- The SSD floor for follow-up TTFT is ~0.35 s for 5 new rows and ~1.25 s for 20 (cache hit ~60%). <500 ms
+  needs exact-end resume plus typed-ahead prefill.
+- Fix 1 (in progress, Sonnet, worktree `~/.kaplumba/dev/wt-turns`, branch `agent/multiturn-reuse`): splice
+  remembered token IDs so reuse continues through the previous reply.
