@@ -251,3 +251,43 @@ refused allocation. The checkpoint interval becomes configurable.
 - Ceiling context: perfect prefetch + Belady at 16 GB = 24.68 tok/s greedy (93d5a86f). Sampled acceptance is lower,
   so **25 sampled at ≤16 GB is above the measured clairvoyant ceiling.** Remaining levers are bounded by it.
 - Next cheap tests: SPLASH_AHEAD_READERS 2 vs 4. Then cancel in-flight stale speculative pieces.
+
+## 2026-11-06 keep finished lane (SPLASH_KEEP_LANE=1, default off) — wt-packed, branch agent/packed-experts
+
+Goal: follow-up-turn TTFT ~28 s -> 2-3 s (stretch 1 s) by resuming from the live decode state instead of re-prefilling the reply.
+User waiver (2026-11-06): bit-identity vs cold prefill is WAIVED for this feature (decode vs prefill GDN kernels differ in fp32 rounding).
+Acceptance: greedy multi-turn token identity flag on vs off (rare single near-tie flips OK) + max abs diff of turn-2 first-token logits. No skipped work, no quantization.
+
+### Design (what was built)
+- Engine::finish (runtime/engine/Engine.cpp): when `keepEligible` (flag, not idle replay, not cancelled, Resident KV, no images, not score, publishedTokens>0, cache request re-keyable) the request is NOT released. `keepFinishedLane`: `model_.keepLane(id)` ends the model request but leaves the lane buffers where release puts them (the pool), untouched; the Cache request (`cache_.endRequest` NOT called) keeps its KV pages and published chain under the old id. `keptLane_ = {committed token ids = exactTokens[0,publishedTokens), salt, cache request id, cell position}`. Refused (logged "Kept lane: not kept") when model target != engine publishedTokens or position 0; then ordinary release.
+- Cell position P = lengths.targetTokens - pendingRows. After a decode step the current GDN cell stands BEFORE the step's retained rows (<=8) which wait on the tape (swapDecodeParity, QwenState.cpp), so we do not fold the tape: P is the step start and rows [P, committed) are simply prefilled again with the suffix (<=8 extra rows). No new kernel, no tape dependency. KV rows [P,committed) are rewritten in the lane's own pages (same tokens).
+- QwenStateStorage (runtime/model/QwenState.{hpp,cpp}): `keepLane` records weak_ptrs of {current cell, other cell, ring, window} + `pool_->epoch` then releases normally (buffers go to the pool = no added memory, +0 bytes). `acquire()` (every activation and state reservation) bumps `pool_->epoch` when it takes pooled buffers; reclaim (releaseOneIdle) frees them so the weak_ptrs expire. `keptPosition()` is 0 unless epoch unchanged and all four still alive => pressure/other use invalidates the kept lane with no extra hook. `activateKept(lane,id)` erases those buffers from the pool, makes the kept cell gdn[0] (parity 0), pendingRows 0, lengths {P,P,0,P} = same as a restore with restoreDraftState=false.
+- Runtime::keepLane / beginKept / keptLaneHeld / dropKeptLane (Model.hpp virtuals with no-op defaults; TestExecutor implements them). Lanes with resultInvalid, images or verifyMaskInFlight are not kept.
+- Cache::rekeyRequest(from,to) (unordered_map node extract; fails on Spill mode or pending restores) hands the KV pages + chain to the new request id with no allocation. Page-table binding is per request id so the lane's GPU page table is rewritten in full.
+- Engine::admit: if a lane is kept and the request is not a resume, `continuesKeptLane` (same salt, no images, prompt matches kept tokens for >= max(P, floor32(committed)) tokens, i.e. all published blocks plus the cell's rows; the unpublished tail may differ, which covers the server trimming trailing reply whitespace tokens) -> `adoptKeptLane`: beginKept (no allocation) -> rekey -> `completeAdmission(..., keptBoundary=P)` with plan `planDraftContext(P, promptEnd, {})`, restoresDraftState=false, first capture span resetDraftState=true. Any other admission releases the kept lane first (released.mismatch / other for a resume).
+- No composite state is planned for an adopted turn (a state needs a complete 2048-row draft window, which this lane lacks; validateLengths would throw). Consequence: that turn publishes no prompt-end state; if the kept lane is later released, the conversation falls back to its last older state (cold-ish). Next turn keeps the lane again so the chain continues.
+- Draft context: NOT rebuilt from the rings (decode never writes the window, QwenState.hpp:66-68). The draft starts empty at P and gets only the suffix rows (~35-60 tokens + <=8 re-prefilled) as context for that turn: lower draft acceptance for the first cycles of that turn, no effect on output (verify-gated). Documented cost, measure it.
+- Releases: mismatch (another prompt), pressure (reclaimMemory with critical or targetBytes>0; reclaimForState/Kv; reuse-while-paused paths; or the model lost the buffers), other (clean stop via flushRestorePoints, start that could not take it, resume admissions, replaced by a new keep). Idle replay: the replay candidate is not queued when a lane was kept (redundant when it hits); if the kept lane is released later, no replay fallback exists for that turn.
+- Status counters (cache object, after idle_replay_cancels): kept_lanes, kept_lane_resumes, kept_lane_resumed_tokens, kept_lane_released{mismatch,pressure,other}. Log lines "Kept lane: resuming request N at P of L tokens" / "not kept (...)" on stderr.
+- Env: SPLASH_KEEP_LANE=1 (runtime/main.mm). Server (server/tokenization.py _splice, backend.py remember): unchanged and sufficient. It splices prompt ids + ALL generated ids (incl. the final EOS / <|im_end|> id the streamer saw) then encodes the rest; the engine's committed ids exclude a terminal token that never entered the target, so the follow-up prompt just carries it after the committed prefix (suffix starts with it). If the template trims trailing whitespace tokens (cut < len(ids)) the prompt diverges only in the unpublished tail past P, which continuesKeptLane tolerates. If the tail trim reaches into published blocks or the cell rows the lane is released as mismatch (counter shows it).
+
+### Risks / unverified (no model run by me)
+- First prefill chunk of an adopted request starts at an UNALIGNED position P (every other chunk starts page-aligned). Kernels take logicalPosition generally (verify chunks run unaligned) but the prefill attention/store path was not exercised unaligned before. Tester: watch for garbage/ NaN failure on turn 2.
+- Prefill from P rewrites KV rows in already-published blocks when P < floor32(committed) (same tokens, decode-rounded -> prefill-rounded values). Accepted under the waiver; no other reader exists (single user).
+- The kept cell comes from the decode kernels; the suffix prefill continues it with prefill kernels (the waived fp32 divergence).
+- QwenStateStorage keep/activate has no unit test (needs Metal buffers; no storage-level test exists in the repo); covered end-to-end only by the tester's logit-drift/identity run.
+
+### Tests (dev/tests/engine/engine_test.cpp, TestExecutor fake keepLane/beginKept)
+testKeptLaneResumesFromTheReplyEnd, ...ToleratesADivergentUnpublishedTail (incl. cell inside published block), ...IsReleasedByAMismatch (3 variants: diverges in prompt, prefix only, other salt), ...GoesToMemoryPressure (targeted directive, untargeted pass leaves it, model-lost buffers), ...IsReleasedAtCleanStopAndWhenOff (clean stop, flag off, model keeps nothing).
+Sabotage checks (each applied, test rebuilt, then reverted; failure modes seen):
+- continuesKeptLane always true -> "a difference inside a published block resumed the kept lane"
+- no mismatch release in admit -> same test fails (released.mismatch != 1)
+- no governor release in reclaimMemory -> "a governor directive did not release the kept lane and its KV"
+- no model-held check in adopt -> "no lane is kept" (fake beginKept throws)
+- no release at clean stop -> "a clean stop kept the lane"
+- published blocks not required in the match (cell-only) -> "a difference inside a published block resumed the kept lane" (needed a cell-inside-block fixture, lag 8, to see it: with lag 3 the cell was above the block and the sabotage passed first time)
+- rekey replaced by endRequest+beginRequest -> "a page does not hold its block's rows" (only after the fixture set model.kv=&storage; without it the sabotage passed first time)
+
+### Commands
+Build: `make build/splash`. Tests: `make test-engine-cpu` (engine suite binary: build/engine-tests/engine). Staged: ~/.kaplumba/bin/cand10/{splash-engine,splash.metallib,host-step.metallib}.
+Incident: one `make build/splash` ran at ~08:4x while a samp_run pf_gate06_r1/pf_p256 sweep run was in flight (pgrep was non-empty; I did not wait) -- treat that sweep row as contaminated.
