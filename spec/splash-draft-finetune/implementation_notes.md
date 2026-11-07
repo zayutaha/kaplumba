@@ -36,3 +36,25 @@
     - Dump on (`t1-dump`): 13.68 tok/s (99.8% of off, delta -0.2%)
     - Dump on + topk=32 (`t1-topk`): 13.59 tok/s (99.1% of off, delta -0.9%)
     - Far within the 10% tolerance requirement. Zero GPU stall.
+- T1b done (agy, 2026-11-07). T1 review fixes and enhancements in worktree `~/.kaplumba/dev/wt-draftdump` (commit `6c90fc3`), staged to `~/.kaplumba/bin/cand-dump/`.
+  - Fix 1 (Prefill off-by-one): Prefill and decode record semantics unified. Record at position p contains token_id at position p, and target features captured while processing position p-1 (the features that predict token p). In prefill, pos maps to record position pos+1 and token fullPrompt[pos+1]; prompt's final row pos=N-1 is covered by dumpInitial at position N. Positions across prefill, initial, and decode form an unbroken sequence 1..N+M.
+  - Fix 2 (Multi-chunk prefill): `PrefillOutputs` tracks `dumpParts` storing per-part `chunk` index and `captureBegin` offset. Captured rows are read from their owning chunk buffer `prefillArena->get(Captured, dumpPart.chunk)` at `dumpPart.captureBegin + span.compactDestinationRow + i`. Verified across multi-chunk prompt (2,320 tokens > 2,048 chunk limit) with continuous positions 257..2376 and zero buffer indexing errors.
+  - Fix 3 (Verifier Top-k distribution p): `computeVerifierTopK` computes exact verifier distribution using temperature, GPU-penalized logits (presence/repetition), min_p, top_k 20, and top_p 0.8 nucleus filter with exact renormalization over surviving tokens. Prefill records write zeros (documented as absent for prefill). Sum of probabilities <= 1.00001 verified across all records.
+  - Fix 4 (Robustness):
+    - Writer queue bounded to 2,048 records (~50 MB) with CPU condition-variable wait (1s timeout) and drop logging to prevent unbounded memory growth if disk stalls.
+    - Chunk header record count updated at offset 28 on every batch flush (`fflush(currentChunk)`).
+    - `index.json` written atomically via `index.json.tmp` -> `rename`.
+    - Signal handlers for SIGTERM and SIGINT install flush/finalize hook. Verified: SIGTERM mid-run leaves completely valid and parseable `index.json` and chunk header.
+    - Documented reader tolerance rule: reader derives records as `(file_size - 64) // record_bytes` to drop truncated trailing bytes cleanly on abrupt termination.
+  - Fix 5 (Draft reference dump `SPLASH_DRAFT_DUMP_DRAFT=1`):
+    - Added draft reference logging to `<dir>/draft_reference.bin` (header magic `0x53504452` 'SPDR', 64 B header, 1,364 B/record).
+    - Records per decode cycle: `uint64_t request_id`, `uint64_t anchor_position`, `uint32_t candidate_tokens[112]` (7x16), `float raw_draft_logits[112]` (raw pre-filter logits from draft head via `Unary`), `float proposal_probs[112]` (post-filter q). Warmup requests filtered out.
+  - Tests:
+    - Test 1 (Dump-off fixed2 hash identity): `t1b-best` vs `t1b-off` on fixed2 seed 42. Both produced sha256_12 `1e2e744df6f4`, sha1 `edd7b07432cf440026a29af32c9ddcbd9d1264e1`. Exact byte-for-byte identity confirmed.
+    - Test 2 (Multi-chunk prefill parity): 2,320-token prompt spanning chunk 0 (2048) and chunk 1 (272). Dumped 2,120 records (2,055 prefill + 65 decode). Positions strictly continuous from 257 to 2376 (`is_continuous: True`). `SPLASH_DRAFT_DUMP_VERIFY=1` passed with zero errors.
+    - Test 3 (Sabotage catch): `SPLASH_DRAFT_DUMP_SABOTAGE=1` with `VERIFY=1` aborted immediately at position 1: `SPLASH_DRAFT_DUMP_VERIFY FAILURE: prefill feature byte mismatch at request 1 position 1`.
+    - Test 4 (Top-k probabilities): All decode records verified to have probability sums <= 1.00001 (min 1.000000, max 1.000000). Distribution of survivor count under top_p=0.8: 1 (672), 2 (218), 3 (69), 4 (37), 5 (18), 6 (7), 7 (2), 8 (1). Independent recomputation on pos 158 verified top 3 tokens with probabilities [0.6264, 0.2057, 0.1679].
+    - Test 5 (SIGTERM mid-run): Process terminated with `kill -SIGTERM` during generation. `index.json` was loaded and validated successfully with 48 records, matching chunk file size `1242304 = 64 + 48 * 25880`.
+    - Test 6 (Tok/s comparison):
+      - Dump off (`t1b-off`): 13.27 tok/s
+      - All dumps on (`t1b-all-on`): 13.50 tok/s (within normal measurement spread, +1.7%, zero GPU stall)
