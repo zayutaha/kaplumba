@@ -7,4 +7,32 @@
 - Q1 answered (Q1-training-code.md): NO public DFlash2 training code exists. z-lab/dflash is Apache-2.0 and covers v1 inference only, and inco.ai has not released training. So T4 must reimplement the forward pass, with the engine's DFlashDraft as the parity reference.
   - Model: 603M params in 81 tensors. Features from 5 layers are concatenated to 12,800 dims, then fc [2560, 12800].
   - The selector codebooks are 2×[248320, 256], about 127M params; freeze them in the first pass.
-  - Memory: full fine-tune with AdamW peaks around 12 GB; LoRA r=32 around 4 GB.
+  - T1 done (agy, 2026-11-07). Engine hook `SPLASH_DRAFT_DUMP` implemented in worktree `~/.kaplumba/dev/wt-draftdump` (commit `cd86a41`).
+  - Staged to `~/.kaplumba/bin/cand-dump/` (`splash-engine`, `splash.metallib`, `host-step.metallib`).
+  - Binary format: chunked `chunk-NNNNN.bin` rolled at 256 MB, with small self-describing JSON `index.json`. 64-byte chunk header (`magic 0x53504446` 'SPDF', `version 1`, record count, shapes, top-k count).
+  - Record layout (fixed size per record):
+    - `uint64_t request_id` (8 B)
+    - `uint64_t position` (8 B)
+    - `uint32_t token_id` (4 B)
+    - `uint16_t stage` (2 B; 0=prefill, 1=decode)
+    - `uint16_t reserved` (2 B)
+    - `uint16_t features[12800]` (25,600 B; 5 target layers 5/15/25/35/45 × 2560 hidden, raw bf16)
+    - If `SPLASH_DRAFT_DUMP_TOPK=32`: `uint32_t topk_tokens[32]` (128 B) + `float topk_probs[32]` (128 B)
+    - Total record size: 25,624 bytes without top-k (~25.02 KB / ~25.6 KB); 25,880 bytes with top-k=32 (~25.88 KB).
+  - Background writer: thread-safe deque + background worker thread; non-blocking memory copy on CPU in `finalizeDecode` and prompt completion; stops when bytes reach `SPLASH_DRAFT_DUMP_LIMIT_BYTES` (default 20 GiB).
+  - Test 1 (Hash identity, dump off): `fixed2` seed 42 on `best` vs `cand-dump`.
+    - `t1-best`: 13.76 tok/s, hash `96b1babdabe7`, delta sha1 `2b0e97abe0eb1955309cabace65c54c3f44ba037`.
+    - `t1-off`: 13.71 tok/s, hash `96b1babdabe7`, delta sha1 `2b0e97abe0eb1955309cabace65c54c3f44ba037`.
+    - Result: Byte-for-byte exact hash identity confirmed.
+  - Test 2 (Dump run): `SPLASH_DRAFT_DUMP` set.
+    - Result: `chunk-00000.bin` parsed 1024/1024 committed records (positions 127..1150), matching exactly `decode_output_tokens` 1024. Bytes per token: 25,624 B.
+    - With `SPLASH_DRAFT_DUMP_PREFILL=1`: dumped 127 prefill records (positions 0..126) + 1024 decode records (positions 127..1150) = 1151 continuous records.
+  - Test 3 (Parity & Sabotage, `SPLASH_DRAFT_DUMP_VERIFY=1`):
+    - Parity check: GPU shared buffer re-read and `memcmp` against dumped features: 1024/1024 records verified with 0 mismatches.
+    - Sabotage check (`SPLASH_DRAFT_DUMP_SABOTAGE=1`): Corrupted feature bit caught immediately at position 127, aborting with clear diagnostic message:
+      `SPLASH_DRAFT_DUMP_VERIFY FAILURE: initial feature byte mismatch at request 1 position 127`
+  - Test 4 (Tok/s impact):
+    - Dump off (`t1-off`): 13.71 tok/s
+    - Dump on (`t1-dump`): 13.68 tok/s (99.8% of off, delta -0.2%)
+    - Dump on + topk=32 (`t1-topk`): 13.59 tok/s (99.1% of off, delta -0.9%)
+    - Far within the 10% tolerance requirement. Zero GPU stall.
