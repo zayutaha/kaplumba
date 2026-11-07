@@ -77,3 +77,4 @@
     - Median acceptance: 2.50 tok/cycle (range 2.00 .. 3.40 tok/cycle; mean 2.52 tok/cycle).
     - Average TTFT: 12.91s.
   - Resumability verified: tested 2-prompt followed by 3-prompt resume; `done_prompts.jsonl` skipped finished prompts; `merge_stashes` unified chunk indices and offset `requestId` for global uniqueness. Zero address collisions; server exited cleanly.
+- Orchestrator note (2026-11-07): the T5 result is "fine-tuned 0.068 vs baseline 2.058 tok/cycle (−97%)". I treat it as a pipeline BUG, not a real NO-GO. A fine-tune on in-distribution data cannot collapse acceptance to almost zero. Sent T5b (sanity ladder: zero-step identity, same-object eval, overfit test, loss/metric consistency). T4b parity PASSED: candidate agreement 99.21%, mean abs logit diff 0.0186, sabotage caught.
