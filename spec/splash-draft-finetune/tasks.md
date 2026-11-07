@@ -3,7 +3,7 @@ Implementer: agy (Gemini), per user directive. Haiku verifies each plan or step.
 
 - [x] T1 (cd86a41) SPLASH_DRAFT_DUMP hook (engine worktree). Test: dump-off fixed2 hash identical to best (96b1babdabe7, sha1 2b0e97abe0eb1955309cabace65c54c3f44ba037); dump parses 1024/1024 committed records (25,624 B/tok); parity check verified against GPU buffer; sabotage caught and logged failure message; dump tok/s within 0.2% of off (13.68 vs 13.71).; T1b 6c90fc3 fixes: prefill alignment+multi-chunk, verifier p, bounded queue, SIGTERM, draft-logit ref
 - [x] T2 (agy, scratch/draft-ft/prompts) Prompt sets (3k train + 200 held-out, 3 domains, multi-turn). Test: no overlap; licences listed.
-- [ ] T3 Pilot collection of about 20k tokens. Test: size per token matches the estimate; resume works.
+- [x] T3 (agy, scratch/draft-ft/collect) Pilot collection of ~20k tokens. 20,276 decode tokens / 26,086 records across 46 requests (33 prompts, balanced across 3 domains + multi-turn). Rolled into 3 chunks (643.8 MB, 25,880 B/rec); draft_reference.bin 9,326 records (12.1 MB). 100% position continuity, top-k sums <= 1.0, 99.77% draft reference coverage. Baseline: 13.04 tok/s, 2.50 tok/cycle median. Resume tested and verified.
 - [ ] T4 Trainer plus forward-pass parity against the engine draft on pilot data. Test: max logit diff below the bf16 tolerance; a sabotaged weight is caught.
 - [ ] T5 Pilot fine-tune and offline acceptance eval. GATE: ≥ +15% expected accepted tokens on held-out data, else stop and report.
 - [ ] T6 Full collection (≤20 GB).

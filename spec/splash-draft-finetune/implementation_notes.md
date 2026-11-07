@@ -58,3 +58,22 @@
     - Test 6 (Tok/s comparison):
       - Dump off (`t1b-off`): 13.27 tok/s
       - All dumps on (`t1b-all-on`): 13.50 tok/s (within normal measurement spread, +1.7%, zero GPU stall)
+- T3 done (agy, 2026-11-07). Pilot collection of ~20k tokens completed using shipping preset (`SPLASH_DRAFT_MATCH_SAMPLER=1 SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1 SPLASH_KEEP_LANE=1 SPLASH_IDLE_REPLAY=1 SPLASH_EXPERT_READ_AHEAD=bounded:4`, temp 0.7, top_p 0.8, top_k 20, presence 1.5, nothink, max_tokens 600). Tooling in `~/.kaplumba/scratch/draft-ft/collect/` (`collect.sh`, `collect.py`, `prepare_prompts.py`, `verify_dump.py`). Data in `~/.kaplumba/scratch/draft-ft/data/pilot/`.
+  - Prompts & turns: 33 domain-balanced prompts completed (11 `longform_writing`, 11 `general_chat`, 11 `study_science`) with multi-turn feedback, yielding 46 requests (turns).
+  - Data output:
+    - Total decode output tokens: 20,276 (matching ~20k target budget).
+    - Total records: 26,086 (20,289 decode, 5,797 prefill).
+    - Record size: 25,880 B (24 B header + 25,600 B features [5×2560 bf16] + 256 B top-32 [tokens+probs]).
+    - Chunks (rolled at 256 MB): `chunk-00000.bin` (10,372 rec, 255.99 MB), `chunk-00001.bin` (10,372 rec, 255.99 MB), `chunk-00002.bin` (5,342 rec, 131.85 MB); total 643.83 MB.
+    - Draft reference: `draft_reference.bin` (9,326 rec, 12.13 MB, 1,364 B/rec).
+  - Sanity checks (`verify_dump.py`):
+    - File sizes and header counts match `index.json` exactly.
+    - Position continuity: 100% PASS across all 46 requests (strictly continuous 1..N+M, zero gaps, zero stage violations).
+    - Top-k probability sums: all 20,289 decode records sum to 1.000000 (min 1.000000, max 1.000000, <= 1.00005 check PASS).
+    - Draft reference coverage: 20,243 of 20,289 decode records covered by draft proposal cycles (99.77%).
+  - Baseline acceptance & throughput on pilot data:
+    - Token-weighted throughput: 13.04 tok/s.
+    - Median throughput: 12.70 tok/s (range 7.20 .. 16.50 tok/s).
+    - Median acceptance: 2.50 tok/cycle (range 2.00 .. 3.40 tok/cycle; mean 2.52 tok/cycle).
+    - Average TTFT: 12.91s.
+  - Resumability verified: tested 2-prompt followed by 3-prompt resume; `done_prompts.jsonl` skipped finished prompts; `merge_stashes` unified chunk indices and offset `requestId` for global uniqueness. Zero address collisions; server exited cleanly.
