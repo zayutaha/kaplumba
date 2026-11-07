@@ -78,3 +78,22 @@
     - Average TTFT: 12.91s.
   - Resumability verified: tested 2-prompt followed by 3-prompt resume; `done_prompts.jsonl` skipped finished prompts; `merge_stashes` unified chunk indices and offset `requestId` for global uniqueness. Zero address collisions; server exited cleanly.
 - Orchestrator note (2026-11-07): the T5 result is "fine-tuned 0.068 vs baseline 2.058 tok/cycle (−97%)". I treat it as a pipeline BUG, not a real NO-GO. A fine-tune on in-distribution data cannot collapse acceptance to almost zero. Sent T5b (sanity ladder: zero-step identity, same-object eval, overfit test, loss/metric consistency). T4b parity PASSED: candidate agreement 99.21%, mean abs logit diff 0.0186, sabotage caught.
+- T4b done (agy, 2026-11-07). Parity check on real pilot decode cycles (`~/.kaplumba/scratch/draft-ft/data/pilot/`).
+  - Target weights dequantized: `lm_head` (Q6_K) and `embed_tokens` (IQ4_XS) cached to `target_cache/` in float32 (1.27 GB and 0.99 GB).
+  - AF4G64 simulation bug fix: `step` sign inversion fixed (`step = np.where(minimum_edge, step, -step)` matching `GgufPreparation.cpp:180-189`). Rounding semantics updated to IEEE half-away-from-zero matching C++ `std::round`.
+  - RoPE start position: context start position computed dynamically as `anchor_position - ctx_length` rather than 0.
+  - Parity metrics (50 real decode cycles):
+    - Status: PASS
+    - Candidate agreement: 99.21% (threshold >= 99%)
+    - Mean abs logit diff: 0.0186
+    - Max logit diff: 0.1231
+  - Sabotage check (`trainer/parity.py --sabotage`): perturbed `norm.weight[0] += 50.0`. Candidate agreement dropped from 99.7% to 93.2% (immediately caught and logged failure message), cleanly restored to 99.7% on revert.
+- T5 pilot fine-tune & memory guard (agy, 2026-11-07).
+  - Request split: 80% train (36 requests, 19,480 samples), 20% eval (10 requests, 6,284 samples), strictly disjoint.
+  - Memory guard: default MLX Metal buffer pool retained multi-sample backward graphs causing RAM pressure. Enforced `mx.set_cache_limit(512 * 1024 * 1024)` + single-sample batching (`batch_size = 1`) + periodic `mx.clear_cache()`. Kept active RAM bounded at ~4.88 GB and peak memory at ~7.53 GB, preventing swap completely.
+  - Baseline offline acceptance on eval split: 2.1232 ± 1.3254 expected accepted tokens/cycle (CE loss: 2.9621) capped at 4 verify rows.
+  - Pilot training variants:
+    - Variant 1 (LoRA r=32, lr=2e-4, lambda_kl=0.3, 250 steps): acceptance 0.4625 tok/cycle (-78.22%).
+    - Variant 2 (LoRA r=32, lr=2e-4, lambda_kl=0.6, 250 steps): acceptance 0.0385 tok/cycle (-98.19%).
+    - Variant 3 (LoRA r=32, lr=2e-5, lambda_kl=0.1, 100 steps): acceptance 2.0975 tok/cycle (-1.21%).
+  - Gate criterion: >= +15.0% gain required. Gate verdict: NO-GO (handled via T5b sanity ladder to resolve training target alignment). Checkpoint exported to `checkpoints/dflash2_pilot_ft.safetensors`.
