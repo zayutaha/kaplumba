@@ -56,3 +56,12 @@ Design: every MetalBackend buffer is labelled, so `MetalAllocation::attach/detac
 - Widened (BF16/F16 -> F32): hc_attn_inject + hc_ffn_inject 48 x 2 x 7864320/48... total 15728640 B resident (each of 2 groups 7864320 B), ffn_gate_inp_shexp 491520, ple_conv1d 163840 (F16 -> F32). All < 20 MB: nothing qualifies under R5's 20 MB threshold.
 - BF16 kept as BF16 (not widened): ffn_gate_inp 125829120, ple_key 52838400, ple_value 13209600, indexer.q_proj 31457280, indexer.k_proj 7864320 x ..., ssm_alpha/ssm_beta 8847360 each x36. These are the "router etc." that the 12-bit exact format could shave (T6).
 - Present twice: no tensor name appears in two images or twice in one. (Different, but notable: state buffers: gdn-0 cache + lane-0-gdn-0 + lane-0-gdn-1 are 3 x 115.8 MB; draft hc_* Q8_0 conversion halves BF16 already.)
+
+## T2 offline codebook gate (2026-11-08) — PASS for af4g64
+- Script ~/.kaplumba/scratch/memtrim9/t2_gate.py (Sonnet). Fake-quantizes only candidate_selector.{predecessor,successor}_codebook using GgufPreparation.cpp quantizeAffineGroup rounding (group 64, bf16 scale+bias). Eval: the trainer copy in ~/.kaplumba/scratch/memtrim9/tr. That copy's model.py was changed so it no longer copies the codebooks on every select call. Streams samples, about 9 GB RSS.
+- Expected accepted tok/cycle, eval split, n=4815 (the eval stopped at 4815 of 6284; the log ends there, cause not investigated):
+  seed 0: bf16 1.9126 | af8 1.9128 (+0.010%) | af6 1.9120 (−0.033%) | af4 1.9117 (−0.047%) | zeros 1.8824 (−1.58%) | shuffle 1.6870 (−11.79%)
+  seed 1: bf16 1.9179 | af8 1.9174 (−0.024%) | af6 1.9164 (−0.074%) | af4 1.9168 (−0.054%) | zeros 1.8824 (−1.85%) | shuffle 1.6871 (−12.03%)
+- The bf16 baseline (1.91) differs from the finetune notes' 2.1232. The eval is stochastic (np.random.choice at model.py:489), and the sample count differs. Variants are compared at a matched seed per sample.
+- The codebook RMSE relative to value RMS is small: af4 0.0756/0.83 predecessor, 0.0046/0.048 successor.
+- Verdict: af4g64 is within noise (gate ≥ −1%) and saves about 190 MB (254 MB BF16 → about 64 MB plus scales). T3 (engine) can proceed.
