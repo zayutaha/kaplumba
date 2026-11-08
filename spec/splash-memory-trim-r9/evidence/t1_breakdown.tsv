@@ -1,0 +1,1285 @@
+bytes	image	tensor	source	resident	counted
+526438400	target/head.bin	output.weight	Q6_K	q6k	True
+247627776	experts/arena-47	(whole allocation)	-	-	True
+240484352	experts/arena-37	(whole allocation)	-	-	True
+240484352	experts/arena-38	(whole allocation)	-	-	True
+240484352	experts/arena-39	(whole allocation)	-	-	True
+240484352	experts/arena-40	(whole allocation)	-	-	True
+240484352	experts/arena-41	(whole allocation)	-	-	True
+240484352	experts/arena-42	(whole allocation)	-	-	True
+240484352	experts/arena-43	(whole allocation)	-	-	True
+240484352	experts/arena-44	(whole allocation)	-	-	True
+240484352	experts/arena-45	(whole allocation)	-	-	True
+220200960	experts/staging	(whole allocation)	-	-	True
+202407936	experts/arena-0	(whole allocation)	-	-	True
+202407936	experts/arena-1	(whole allocation)	-	-	True
+202407936	experts/arena-10	(whole allocation)	-	-	True
+202407936	experts/arena-11	(whole allocation)	-	-	True
+202407936	experts/arena-12	(whole allocation)	-	-	True
+202407936	experts/arena-13	(whole allocation)	-	-	True
+202407936	experts/arena-2	(whole allocation)	-	-	True
+202407936	experts/arena-3	(whole allocation)	-	-	True
+202407936	experts/arena-4	(whole allocation)	-	-	True
+202407936	experts/arena-5	(whole allocation)	-	-	True
+202407936	experts/arena-6	(whole allocation)	-	-	True
+202407936	experts/arena-7	(whole allocation)	-	-	True
+202407936	experts/arena-8	(whole allocation)	-	-	True
+202407936	experts/arena-9	(whole allocation)	-	-	True
+197623808	experts/arena-46	(whole allocation)	-	-	True
+183369728	experts/arena-19	(whole allocation)	-	-	True
+183369728	experts/arena-20	(whole allocation)	-	-	True
+183369728	experts/arena-21	(whole allocation)	-	-	True
+183369728	experts/arena-22	(whole allocation)	-	-	True
+183369728	experts/arena-23	(whole allocation)	-	-	True
+183369728	experts/arena-24	(whole allocation)	-	-	True
+183369728	experts/arena-25	(whole allocation)	-	-	True
+183369728	experts/arena-26	(whole allocation)	-	-	True
+183369728	experts/arena-27	(whole allocation)	-	-	True
+183369728	experts/arena-28	(whole allocation)	-	-	True
+183369728	experts/arena-29	(whole allocation)	-	-	True
+183369728	experts/arena-30	(whole allocation)	-	-	True
+183369728	experts/arena-31	(whole allocation)	-	-	True
+183369728	experts/arena-32	(whole allocation)	-	-	True
+183369728	experts/arena-33	(whole allocation)	-	-	True
+159547392	experts/arena-34	(whole allocation)	-	-	True
+159547392	experts/arena-35	(whole allocation)	-	-	True
+159547392	experts/arena-36	(whole allocation)	-	-	True
+140509184	experts/arena-14	(whole allocation)	-	-	True
+140509184	experts/arena-15	(whole allocation)	-	-	True
+140509184	experts/arena-16	(whole allocation)	-	-	True
+140509184	experts/arena-17	(whole allocation)	-	-	True
+140509184	experts/arena-18	(whole allocation)	-	-	True
+127139840	draft/model.bin	candidate_selector.predecessor_codebook	BF16	BF16	True
+127139840	draft/model.bin	candidate_selector.successor_codebook	BF16	BF16	True
+118751232	qwen-state-staging	(whole allocation)	-	-	True
+115802112	qwen-state-cache-gdn-0	(whole allocation)	-	-	True
+115802112	qwen-state-lane-0-gdn-0	(whole allocation)	-	-	True
+115802112	qwen-state-lane-0-gdn-1	(whole allocation)	-	-	True
+108527616	kv-extent-0	(whole allocation)	-	-	True
+68780032	qwen-shared-decode	(whole allocation)	-	-	True
+52838400	target/layer-1.bin	blk.1.ple_key.weight	BF16	bf16	True
+41943040	qwen-state-lane-0-draft	(whole allocation)	-	-	True
+26050560	target/layer-31.bin	blk.31.attn_q.weight	Q6_K	q6k	True
+26050560	target/layer-35.bin	blk.35.attn_q.weight	Q6_K	q6k	True
+26050560	target/layer-39.bin	blk.39.attn_q.weight	Q6_K	q6k	True
+26050560	target/layer-43.bin	blk.43.attn_q.weight	Q6_K	q6k	True
+26050560	target/layer-47.bin	blk.47.attn_q.weight	Q6_K	q6k	True
+25165776	ple-row-cache	per_layer_token_embd row cache (host)	-	host rows	False
+21708800	target/layer-0.bin	blk.0.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-14.bin	blk.14.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-16.bin	blk.16.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-17.bin	blk.17.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-18.bin	blk.18.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-2.bin	blk.2.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-20.bin	blk.20.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-21.bin	blk.21.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-22.bin	blk.22.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-24.bin	blk.24.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-25.bin	blk.25.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-28.bin	blk.28.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-30.bin	blk.30.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-32.bin	blk.32.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-36.bin	blk.36.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-37.bin	blk.37.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-4.bin	blk.4.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-40.bin	blk.40.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-5.bin	blk.5.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-6.bin	blk.6.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-8.bin	blk.8.attn_qkv.weight	Q6_K	q6k	True
+21708800	target/layer-9.bin	blk.9.attn_qkv.weight	Q6_K	q6k	True
+21626880	target/layer-19.bin	blk.19.attn_q.weight	Q5_K	q5k	True
+21626880	target/layer-23.bin	blk.23.attn_q.weight	Q5_K	q5k	True
+21626880	target/layer-27.bin	blk.27.attn_q.weight	Q5_K	q5k	True
+18432000	draft/model.bin	fc	type-1296827456	af4g64	True
+18022400	target/layer-1.bin	blk.1.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-10.bin	blk.10.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-12.bin	blk.12.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-26.bin	blk.26.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-29.bin	blk.29.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-34.bin	blk.34.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-38.bin	blk.38.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-42.bin	blk.42.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-44.bin	blk.44.attn_qkv.weight	Q5_K	q5k	True
+18022400	target/layer-46.bin	blk.46.attn_qkv.weight	Q5_K	q5k	True
+17694720	target/layer-11.bin	blk.11.attn_q.weight	Q4_K	q4k	True
+16711680	target/layer-15.bin	blk.15.attn_q.weight	IQ4_XS	iq4xs	True
+16711680	target/layer-3.bin	blk.3.attn_q.weight	IQ4_XS	iq4xs	True
+16711680	target/layer-7.bin	blk.7.attn_q.weight	IQ4_XS	iq4xs	True
+14745600	target/layer-13.bin	blk.13.attn_qkv.weight	Q4_K	q4k	True
+14745600	target/layer-41.bin	blk.41.attn_qkv.weight	Q4_K	q4k	True
+14467072	qwen4-decode-scratch	(whole allocation)	-	-	True
+13926400	target/layer-33.bin	blk.33.attn_qkv.weight	IQ4_XS	iq4xs	True
+13926400	target/layer-45.bin	blk.45.attn_qkv.weight	IQ4_XS	iq4xs	True
+13209600	target/layer-1.bin	blk.1.ple_value.weight	BF16	bf16	True
+13025280	target/layer-0.bin	blk.0.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-1.bin	blk.1.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-1.bin	blk.1.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-10.bin	blk.10.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-10.bin	blk.10.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-11.bin	blk.11.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-12.bin	blk.12.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-13.bin	blk.13.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-15.bin	blk.15.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-16.bin	blk.16.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-17.bin	blk.17.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-17.bin	blk.17.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-19.bin	blk.19.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-2.bin	blk.2.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-20.bin	blk.20.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-20.bin	blk.20.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-21.bin	blk.21.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-22.bin	blk.22.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-23.bin	blk.23.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-24.bin	blk.24.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-24.bin	blk.24.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-25.bin	blk.25.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-25.bin	blk.25.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-26.bin	blk.26.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-27.bin	blk.27.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-28.bin	blk.28.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-28.bin	blk.28.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-29.bin	blk.29.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-29.bin	blk.29.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-30.bin	blk.30.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-31.bin	blk.31.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-32.bin	blk.32.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-33.bin	blk.33.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-33.bin	blk.33.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-34.bin	blk.34.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-35.bin	blk.35.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-36.bin	blk.36.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-37.bin	blk.37.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-38.bin	blk.38.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-39.bin	blk.39.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-4.bin	blk.4.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-4.bin	blk.4.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-40.bin	blk.40.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-40.bin	blk.40.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-41.bin	blk.41.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-42.bin	blk.42.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-43.bin	blk.43.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-44.bin	blk.44.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-45.bin	blk.45.attn_gate.weight	Q6_K	q6k	True
+13025280	target/layer-45.bin	blk.45.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-47.bin	blk.47.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-6.bin	blk.6.ssm_out.weight	Q6_K	q6k	True
+13025280	target/layer-7.bin	blk.7.attn_output.weight	Q6_K	q6k	True
+13025280	target/layer-9.bin	blk.9.ssm_out.weight	Q6_K	q6k	True
+11173888	token-embd/prefill	(whole allocation)	-	-	True
+11059200	draft/layer-0.bin	layers.0.mlp.gate_proj	type-1296827456	af4g64	True
+11059200	draft/layer-0.bin	layers.0.mlp.up_proj	type-1296827456	af4g64	True
+11059200	draft/layer-0.bin	layers.0.mlp.down_proj	type-1296827456	af4g64	True
+11059200	draft/layer-1.bin	layers.1.mlp.gate_proj	type-1296827456	af4g64	True
+11059200	draft/layer-1.bin	layers.1.mlp.up_proj	type-1296827456	af4g64	True
+11059200	draft/layer-1.bin	layers.1.mlp.down_proj	type-1296827456	af4g64	True
+11059200	draft/layer-2.bin	layers.2.mlp.gate_proj	type-1296827456	af4g64	True
+11059200	draft/layer-2.bin	layers.2.mlp.up_proj	type-1296827456	af4g64	True
+11059200	draft/layer-2.bin	layers.2.mlp.down_proj	type-1296827456	af4g64	True
+11059200	draft/layer-3.bin	layers.3.mlp.gate_proj	type-1296827456	af4g64	True
+11059200	draft/layer-3.bin	layers.3.mlp.up_proj	type-1296827456	af4g64	True
+11059200	draft/layer-3.bin	layers.3.mlp.down_proj	type-1296827456	af4g64	True
+11059200	draft/layer-4.bin	layers.4.mlp.gate_proj	type-1296827456	af4g64	True
+11059200	draft/layer-4.bin	layers.4.mlp.up_proj	type-1296827456	af4g64	True
+11059200	draft/layer-4.bin	layers.4.mlp.down_proj	type-1296827456	af4g64	True
+10813440	target/layer-14.bin	blk.14.attn_gate.weight	Q5_K	q5k	True
+10813440	target/layer-18.bin	blk.18.ssm_out.weight	Q5_K	q5k	True
+10813440	target/layer-21.bin	blk.21.ssm_out.weight	Q5_K	q5k	True
+10813440	target/layer-26.bin	blk.26.ssm_out.weight	Q5_K	q5k	True
+10813440	target/layer-32.bin	blk.32.attn_gate.weight	Q5_K	q5k	True
+10813440	target/layer-38.bin	blk.38.attn_gate.weight	Q5_K	q5k	True
+10813440	target/layer-46.bin	blk.46.attn_gate.weight	Q5_K	q5k	True
+10813440	target/layer-46.bin	blk.46.ssm_out.weight	Q5_K	q5k	True
+8847360	draft/layer-0.bin	layers.0.self_attn.q_proj+layers.0.self_attn.k_proj+layers.0.self_attn.v_proj	type-1296827456	af4g64	True
+8847360	draft/layer-1.bin	layers.1.self_attn.q_proj+layers.1.self_attn.k_proj+layers.1.self_attn.v_proj	type-1296827456	af4g64	True
+8847360	draft/layer-2.bin	layers.2.self_attn.q_proj+layers.2.self_attn.k_proj+layers.2.self_attn.v_proj	type-1296827456	af4g64	True
+8847360	draft/layer-3.bin	layers.3.self_attn.q_proj+layers.3.self_attn.k_proj+layers.3.self_attn.v_proj	type-1296827456	af4g64	True
+8847360	draft/layer-4.bin	layers.4.self_attn.q_proj+layers.4.self_attn.k_proj+layers.4.self_attn.v_proj	type-1296827456	af4g64	True
+8847360	target/layer-0.bin	blk.0.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-13.bin	blk.13.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-14.bin	blk.14.ssm_out.weight	Q4_K	q4k	True
+8847360	target/layer-22.bin	blk.22.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-3.bin	blk.3.attn_output.weight	Q4_K	q4k	True
+8847360	target/layer-30.bin	blk.30.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-36.bin	blk.36.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-37.bin	blk.37.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-41.bin	blk.41.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-44.bin	blk.44.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-5.bin	blk.5.attn_gate.weight	Q4_K	q4k	True
+8847360	target/layer-5.bin	blk.5.ssm_out.weight	Q4_K	q4k	True
+8847360	target/layer-8.bin	blk.8.ssm_out.weight	Q4_K	q4k	True
+8847360	target/layer-9.bin	blk.9.attn_gate.weight	Q4_K	q4k	True
+8355840	target/layer-12.bin	blk.12.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-16.bin	blk.16.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-18.bin	blk.18.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-2.bin	blk.2.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-34.bin	blk.34.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-42.bin	blk.42.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-6.bin	blk.6.attn_gate.weight	IQ4_XS	iq4xs	True
+8355840	target/layer-8.bin	blk.8.attn_gate.weight	IQ4_XS	iq4xs	True
+5898240	draft/layer-0.bin	layers.0.self_attn.o_proj	type-1296827456	af4g64	True
+5898240	draft/layer-1.bin	layers.1.self_attn.o_proj	type-1296827456	af4g64	True
+5898240	draft/layer-2.bin	layers.2.self_attn.o_proj	type-1296827456	af4g64	True
+5898240	draft/layer-3.bin	layers.3.self_attn.o_proj	type-1296827456	af4g64	True
+5898240	draft/layer-4.bin	layers.4.self_attn.o_proj	type-1296827456	af4g64	True
+4227072	linear-partials	(whole allocation)	-	-	True
+3481600	target/head.bin	output_hc_down.weight	BF16	q80	True
+3481600	target/head.bin	output_hc_up.weight	BF16	q80	True
+3481600	target/layer-0.bin	blk.0.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-0.bin	blk.0.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-0.bin	blk.0.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-0.bin	blk.0.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-1.bin	blk.1.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-1.bin	blk.1.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-1.bin	blk.1.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-1.bin	blk.1.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-10.bin	blk.10.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-10.bin	blk.10.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-10.bin	blk.10.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-10.bin	blk.10.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-11.bin	blk.11.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-11.bin	blk.11.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-11.bin	blk.11.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-11.bin	blk.11.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-12.bin	blk.12.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-12.bin	blk.12.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-12.bin	blk.12.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-12.bin	blk.12.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-13.bin	blk.13.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-13.bin	blk.13.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-13.bin	blk.13.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-13.bin	blk.13.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-14.bin	blk.14.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-14.bin	blk.14.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-14.bin	blk.14.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-14.bin	blk.14.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-15.bin	blk.15.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-15.bin	blk.15.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-15.bin	blk.15.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-15.bin	blk.15.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-16.bin	blk.16.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-16.bin	blk.16.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-16.bin	blk.16.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-16.bin	blk.16.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-17.bin	blk.17.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-17.bin	blk.17.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-17.bin	blk.17.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-17.bin	blk.17.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-18.bin	blk.18.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-18.bin	blk.18.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-18.bin	blk.18.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-18.bin	blk.18.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-19.bin	blk.19.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-19.bin	blk.19.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-19.bin	blk.19.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-19.bin	blk.19.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-2.bin	blk.2.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-2.bin	blk.2.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-2.bin	blk.2.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-2.bin	blk.2.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-20.bin	blk.20.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-20.bin	blk.20.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-20.bin	blk.20.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-20.bin	blk.20.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-21.bin	blk.21.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-21.bin	blk.21.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-21.bin	blk.21.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-21.bin	blk.21.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-22.bin	blk.22.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-22.bin	blk.22.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-22.bin	blk.22.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-22.bin	blk.22.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-23.bin	blk.23.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-23.bin	blk.23.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-23.bin	blk.23.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-23.bin	blk.23.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-24.bin	blk.24.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-24.bin	blk.24.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-24.bin	blk.24.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-24.bin	blk.24.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-25.bin	blk.25.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-25.bin	blk.25.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-25.bin	blk.25.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-25.bin	blk.25.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-26.bin	blk.26.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-26.bin	blk.26.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-26.bin	blk.26.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-26.bin	blk.26.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-27.bin	blk.27.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-27.bin	blk.27.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-27.bin	blk.27.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-27.bin	blk.27.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-28.bin	blk.28.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-28.bin	blk.28.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-28.bin	blk.28.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-28.bin	blk.28.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-29.bin	blk.29.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-29.bin	blk.29.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-29.bin	blk.29.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-29.bin	blk.29.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-3.bin	blk.3.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-3.bin	blk.3.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-3.bin	blk.3.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-3.bin	blk.3.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-30.bin	blk.30.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-30.bin	blk.30.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-30.bin	blk.30.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-30.bin	blk.30.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-31.bin	blk.31.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-31.bin	blk.31.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-31.bin	blk.31.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-31.bin	blk.31.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-32.bin	blk.32.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-32.bin	blk.32.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-32.bin	blk.32.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-32.bin	blk.32.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-33.bin	blk.33.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-33.bin	blk.33.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-33.bin	blk.33.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-33.bin	blk.33.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-34.bin	blk.34.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-34.bin	blk.34.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-34.bin	blk.34.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-34.bin	blk.34.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-35.bin	blk.35.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-35.bin	blk.35.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-35.bin	blk.35.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-35.bin	blk.35.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-36.bin	blk.36.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-36.bin	blk.36.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-36.bin	blk.36.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-36.bin	blk.36.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-37.bin	blk.37.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-37.bin	blk.37.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-37.bin	blk.37.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-37.bin	blk.37.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-38.bin	blk.38.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-38.bin	blk.38.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-38.bin	blk.38.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-38.bin	blk.38.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-39.bin	blk.39.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-39.bin	blk.39.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-39.bin	blk.39.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-39.bin	blk.39.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-4.bin	blk.4.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-4.bin	blk.4.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-4.bin	blk.4.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-4.bin	blk.4.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-40.bin	blk.40.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-40.bin	blk.40.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-40.bin	blk.40.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-40.bin	blk.40.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-41.bin	blk.41.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-41.bin	blk.41.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-41.bin	blk.41.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-41.bin	blk.41.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-42.bin	blk.42.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-42.bin	blk.42.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-42.bin	blk.42.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-42.bin	blk.42.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-43.bin	blk.43.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-43.bin	blk.43.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-43.bin	blk.43.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-43.bin	blk.43.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-44.bin	blk.44.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-44.bin	blk.44.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-44.bin	blk.44.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-44.bin	blk.44.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-45.bin	blk.45.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-45.bin	blk.45.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-45.bin	blk.45.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-45.bin	blk.45.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-46.bin	blk.46.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-46.bin	blk.46.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-46.bin	blk.46.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-46.bin	blk.46.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-47.bin	blk.47.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-47.bin	blk.47.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-47.bin	blk.47.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-47.bin	blk.47.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-5.bin	blk.5.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-5.bin	blk.5.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-5.bin	blk.5.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-5.bin	blk.5.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-6.bin	blk.6.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-6.bin	blk.6.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-6.bin	blk.6.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-6.bin	blk.6.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-7.bin	blk.7.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-7.bin	blk.7.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-7.bin	blk.7.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-7.bin	blk.7.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-8.bin	blk.8.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-8.bin	blk.8.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-8.bin	blk.8.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-8.bin	blk.8.hc_ffn_up.weight	BF16	q80	True
+3481600	target/layer-9.bin	blk.9.hc_attn_down.weight	BF16	q80	True
+3481600	target/layer-9.bin	blk.9.hc_attn_up.weight	BF16	q80	True
+3481600	target/layer-9.bin	blk.9.hc_ffn_down.weight	BF16	q80	True
+3481600	target/layer-9.bin	blk.9.hc_ffn_up.weight	BF16	q80	True
+2949120	qwen-state-cache-window	(whole allocation)	-	-	True
+2949120	qwen-state-lane-0-window	(whole allocation)	-	-	True
+2621440	target/layer-0.bin	blk.0.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-1.bin	blk.1.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-10.bin	blk.10.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-11.bin	blk.11.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-11.bin	blk.11.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-12.bin	blk.12.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-13.bin	blk.13.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-14.bin	blk.14.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-15.bin	blk.15.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-15.bin	blk.15.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-16.bin	blk.16.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-17.bin	blk.17.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-18.bin	blk.18.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-19.bin	blk.19.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-19.bin	blk.19.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-2.bin	blk.2.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-20.bin	blk.20.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-21.bin	blk.21.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-22.bin	blk.22.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-23.bin	blk.23.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-23.bin	blk.23.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-24.bin	blk.24.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-25.bin	blk.25.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-26.bin	blk.26.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-27.bin	blk.27.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-27.bin	blk.27.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-28.bin	blk.28.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-29.bin	blk.29.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-3.bin	blk.3.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-3.bin	blk.3.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-30.bin	blk.30.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-31.bin	blk.31.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-31.bin	blk.31.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-32.bin	blk.32.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-33.bin	blk.33.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-34.bin	blk.34.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-35.bin	blk.35.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-35.bin	blk.35.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-36.bin	blk.36.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-37.bin	blk.37.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-38.bin	blk.38.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-39.bin	blk.39.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-39.bin	blk.39.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-4.bin	blk.4.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-40.bin	blk.40.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-41.bin	blk.41.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-42.bin	blk.42.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-43.bin	blk.43.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-43.bin	blk.43.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-44.bin	blk.44.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-45.bin	blk.45.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-46.bin	blk.46.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-47.bin	blk.47.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-47.bin	blk.47.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-5.bin	blk.5.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-6.bin	blk.6.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-7.bin	blk.7.indexer.q_proj.weight	BF16	BF16	True
+2621440	target/layer-7.bin	blk.7.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-8.bin	blk.8.ffn_gate_inp.weight	BF16	BF16	True
+2621440	target/layer-9.bin	blk.9.ffn_gate_inp.weight	BF16	BF16	True
+1740800	target/layer-47.bin	blk.47.ffn_down_shexp.weight	Q8_0	q80	True
+1356800	target/layer-11.bin	blk.11.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-12.bin	blk.12.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-12.bin	blk.12.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-15.bin	blk.15.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-19.bin	blk.19.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-19.bin	blk.19.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-2.bin	blk.2.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-22.bin	blk.22.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-25.bin	blk.25.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-26.bin	blk.26.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-26.bin	blk.26.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-28.bin	blk.28.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-28.bin	blk.28.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-32.bin	blk.32.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-35.bin	blk.35.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-36.bin	blk.36.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-36.bin	blk.36.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-37.bin	blk.37.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-4.bin	blk.4.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-42.bin	blk.42.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-43.bin	blk.43.ffn_gate_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-43.bin	blk.43.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-45.bin	blk.45.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-46.bin	blk.46.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-5.bin	blk.5.ffn_up_shexp.weight	Q6_K	q6k	True
+1356800	target/layer-6.bin	blk.6.ffn_gate_shexp.weight	Q6_K	q6k	True
+1126400	target/layer-18.bin	blk.18.ffn_gate_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-18.bin	blk.18.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-23.bin	blk.23.ffn_gate_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-23.bin	blk.23.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-24.bin	blk.24.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-29.bin	blk.29.ffn_gate_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-31.bin	blk.31.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-34.bin	blk.34.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-37.bin	blk.37.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-4.bin	blk.4.ffn_up_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-40.bin	blk.40.ffn_gate_shexp.weight	Q5_K	q5k	True
+1126400	target/layer-47.bin	blk.47.ffn_up_shexp.weight	Q5_K	q5k	True
+1085440	target/layer-11.bin	blk.11.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-15.bin	blk.15.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-15.bin	blk.15.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-19.bin	blk.19.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-23.bin	blk.23.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-23.bin	blk.23.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-27.bin	blk.27.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-27.bin	blk.27.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-3.bin	blk.3.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-3.bin	blk.3.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-31.bin	blk.31.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-31.bin	blk.31.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-35.bin	blk.35.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-35.bin	blk.35.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-39.bin	blk.39.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-39.bin	blk.39.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-43.bin	blk.43.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-43.bin	blk.43.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-47.bin	blk.47.attn_k.weight	Q6_K	q6k	True
+1085440	target/layer-47.bin	blk.47.attn_v.weight	Q6_K	q6k	True
+1085440	target/layer-7.bin	blk.7.attn_v.weight	Q6_K	q6k	True
+921600	draft/layer-0.bin	layers.0.attention_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-0.bin	layers.0.mlp_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-1.bin	layers.1.attention_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-1.bin	layers.1.mlp_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-2.bin	layers.2.attention_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-2.bin	layers.2.mlp_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-3.bin	layers.3.attention_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-3.bin	layers.3.mlp_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-4.bin	layers.4.attention_conv.kernel_projection	type-1296827456	af4g64	True
+921600	draft/layer-4.bin	layers.4.mlp_conv.kernel_projection	type-1296827456	af4g64	True
+921600	target/layer-0.bin	blk.0.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-0.bin	blk.0.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-1.bin	blk.1.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-1.bin	blk.1.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-10.bin	blk.10.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-10.bin	blk.10.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-10.bin	blk.10.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-11.bin	blk.11.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-11.bin	blk.11.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-12.bin	blk.12.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-13.bin	blk.13.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-13.bin	blk.13.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-14.bin	blk.14.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-15.bin	blk.15.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-16.bin	blk.16.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-16.bin	blk.16.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-16.bin	blk.16.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-17.bin	blk.17.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-17.bin	blk.17.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-18.bin	blk.18.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-19.bin	blk.19.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-2.bin	blk.2.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-2.bin	blk.2.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-20.bin	blk.20.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-20.bin	blk.20.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-21.bin	blk.21.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-21.bin	blk.21.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-22.bin	blk.22.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-23.bin	blk.23.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-24.bin	blk.24.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-25.bin	blk.25.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-26.bin	blk.26.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-27.bin	blk.27.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-28.bin	blk.28.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-29.bin	blk.29.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-3.bin	blk.3.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-3.bin	blk.3.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-30.bin	blk.30.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-30.bin	blk.30.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-31.bin	blk.31.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-32.bin	blk.32.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-32.bin	blk.32.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-33.bin	blk.33.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-33.bin	blk.33.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-34.bin	blk.34.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-34.bin	blk.34.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-35.bin	blk.35.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-36.bin	blk.36.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-37.bin	blk.37.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-38.bin	blk.38.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-38.bin	blk.38.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-39.bin	blk.39.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-39.bin	blk.39.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-39.bin	blk.39.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-4.bin	blk.4.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-40.bin	blk.40.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-41.bin	blk.41.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-41.bin	blk.41.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-41.bin	blk.41.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-42.bin	blk.42.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-43.bin	blk.43.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-44.bin	blk.44.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-44.bin	blk.44.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-44.bin	blk.44.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-45.bin	blk.45.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-45.bin	blk.45.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-46.bin	blk.46.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-46.bin	blk.46.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-47.bin	blk.47.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-5.bin	blk.5.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-6.bin	blk.6.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-6.bin	blk.6.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-7.bin	blk.7.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-8.bin	blk.8.ffn_up_shexp.weight	Q4_K	q4k	True
+921600	target/layer-8.bin	blk.8.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+921600	target/layer-9.bin	blk.9.ffn_gate_shexp.weight	Q4_K	q4k	True
+921600	target/layer-9.bin	blk.9.ffn_down_shexp.weight	IQ4_NL	iq4nl	True
+901120	target/layer-11.bin	blk.11.attn_v.weight	Q5_K	q5k	True
+901120	target/layer-19.bin	blk.19.attn_v.weight	Q5_K	q5k	True
+870400	target/layer-0.bin	blk.0.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-1.bin	blk.1.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-13.bin	blk.13.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-14.bin	blk.14.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-14.bin	blk.14.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-15.bin	blk.15.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-17.bin	blk.17.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-20.bin	blk.20.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-21.bin	blk.21.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-22.bin	blk.22.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-24.bin	blk.24.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-25.bin	blk.25.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-27.bin	blk.27.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-27.bin	blk.27.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-29.bin	blk.29.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-3.bin	blk.3.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-30.bin	blk.30.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-31.bin	blk.31.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-33.bin	blk.33.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-35.bin	blk.35.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-38.bin	blk.38.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-40.bin	blk.40.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-42.bin	blk.42.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-5.bin	blk.5.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-7.bin	blk.7.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-7.bin	blk.7.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-8.bin	blk.8.ffn_gate_shexp.weight	IQ4_XS	iq4xs	True
+870400	target/layer-9.bin	blk.9.ffn_up_shexp.weight	IQ4_XS	iq4xs	True
+819200	linear-input	(whole allocation)	-	-	True
+696320	target/layer-7.bin	blk.7.attn_k.weight	IQ4_XS	iq4xs	True
+655360	target/layer-11.bin	blk.11.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-15.bin	blk.15.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-19.bin	blk.19.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-23.bin	blk.23.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-27.bin	blk.27.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-3.bin	blk.3.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-31.bin	blk.31.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-35.bin	blk.35.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-39.bin	blk.39.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-43.bin	blk.43.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-47.bin	blk.47.indexer.k_proj.weight	BF16	BF16	True
+655360	target/layer-7.bin	blk.7.indexer.k_proj.weight	BF16	BF16	True
+491520	qwen-gate-scratch	(whole allocation)	-	-	True
+457728	target/layer-23.bin	(header, descriptors, alignment)	-	-	True
+451584	target/layer-31.bin	(header, descriptors, alignment)	-	-	True
+449536	target/layer-47.bin	(header, descriptors, alignment)	-	-	True
+445440	target/layer-27.bin	(header, descriptors, alignment)	-	-	True
+443392	target/layer-3.bin	(header, descriptors, alignment)	-	-	True
+441568	target/layer-1.bin	(header, descriptors, alignment)	-	-	True
+441344	target/layer-39.bin	(header, descriptors, alignment)	-	-	True
+441344	target/layer-7.bin	(header, descriptors, alignment)	-	-	True
+434176	target/layer-15.bin	(header, descriptors, alignment)	-	-	True
+434176	target/layer-35.bin	(header, descriptors, alignment)	-	-	True
+422912	target/layer-43.bin	(header, descriptors, alignment)	-	-	True
+419840	target/layer-11.bin	(header, descriptors, alignment)	-	-	True
+410624	target/layer-19.bin	(header, descriptors, alignment)	-	-	True
+386272	target/layer-18.bin	(header, descriptors, alignment)	-	-	True
+380128	target/layer-24.bin	(header, descriptors, alignment)	-	-	True
+380128	target/layer-29.bin	(header, descriptors, alignment)	-	-	True
+380128	target/layer-40.bin	(header, descriptors, alignment)	-	-	True
+378080	target/layer-34.bin	(header, descriptors, alignment)	-	-	True
+373984	target/layer-14.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-0.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-13.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-17.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-20.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-21.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-30.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-33.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-38.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-8.bin	(header, descriptors, alignment)	-	-	True
+371936	target/layer-9.bin	(header, descriptors, alignment)	-	-	True
+369888	target/layer-10.bin	(header, descriptors, alignment)	-	-	True
+369888	target/layer-16.bin	(header, descriptors, alignment)	-	-	True
+369888	target/layer-41.bin	(header, descriptors, alignment)	-	-	True
+369888	target/layer-44.bin	(header, descriptors, alignment)	-	-	True
+368864	target/layer-37.bin	(header, descriptors, alignment)	-	-	True
+368864	target/layer-4.bin	(header, descriptors, alignment)	-	-	True
+368640	draft/model.bin	candidate_selector.hidden_projection	type-1296827456	af4g64	True
+362720	target/layer-22.bin	(header, descriptors, alignment)	-	-	True
+362720	target/layer-25.bin	(header, descriptors, alignment)	-	-	True
+362720	target/layer-42.bin	(header, descriptors, alignment)	-	-	True
+362720	target/layer-5.bin	(header, descriptors, alignment)	-	-	True
+360672	target/layer-2.bin	(header, descriptors, alignment)	-	-	True
+360672	target/layer-32.bin	(header, descriptors, alignment)	-	-	True
+360672	target/layer-45.bin	(header, descriptors, alignment)	-	-	True
+360672	target/layer-46.bin	(header, descriptors, alignment)	-	-	True
+360672	target/layer-6.bin	(header, descriptors, alignment)	-	-	True
+351456	target/layer-12.bin	(header, descriptors, alignment)	-	-	True
+351456	target/layer-26.bin	(header, descriptors, alignment)	-	-	True
+351456	target/layer-28.bin	(header, descriptors, alignment)	-	-	True
+351456	target/layer-36.bin	(header, descriptors, alignment)	-	-	True
+278528	kv-history/table-0	(whole allocation)	-	-	True
+278528	kv-history/table-1	(whole allocation)	-	-	True
+245760	target/layer-0.bin	blk.0.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-0.bin	blk.0.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-1.bin	blk.1.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-1.bin	blk.1.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-10.bin	blk.10.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-10.bin	blk.10.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-12.bin	blk.12.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-12.bin	blk.12.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-13.bin	blk.13.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-13.bin	blk.13.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-14.bin	blk.14.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-14.bin	blk.14.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-16.bin	blk.16.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-16.bin	blk.16.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-17.bin	blk.17.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-17.bin	blk.17.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-18.bin	blk.18.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-18.bin	blk.18.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-2.bin	blk.2.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-2.bin	blk.2.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-20.bin	blk.20.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-20.bin	blk.20.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-21.bin	blk.21.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-21.bin	blk.21.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-22.bin	blk.22.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-22.bin	blk.22.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-24.bin	blk.24.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-24.bin	blk.24.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-25.bin	blk.25.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-25.bin	blk.25.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-26.bin	blk.26.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-26.bin	blk.26.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-28.bin	blk.28.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-28.bin	blk.28.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-29.bin	blk.29.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-29.bin	blk.29.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-30.bin	blk.30.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-30.bin	blk.30.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-32.bin	blk.32.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-32.bin	blk.32.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-33.bin	blk.33.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-33.bin	blk.33.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-34.bin	blk.34.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-34.bin	blk.34.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-36.bin	blk.36.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-36.bin	blk.36.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-37.bin	blk.37.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-37.bin	blk.37.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-38.bin	blk.38.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-38.bin	blk.38.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-4.bin	blk.4.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-4.bin	blk.4.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-40.bin	blk.40.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-40.bin	blk.40.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-41.bin	blk.41.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-41.bin	blk.41.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-42.bin	blk.42.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-42.bin	blk.42.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-44.bin	blk.44.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-44.bin	blk.44.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-45.bin	blk.45.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-45.bin	blk.45.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-46.bin	blk.46.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-46.bin	blk.46.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-5.bin	blk.5.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-5.bin	blk.5.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-6.bin	blk.6.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-6.bin	blk.6.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-8.bin	blk.8.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-8.bin	blk.8.ssm_alpha.weight	BF16	BF16	True
+245760	target/layer-9.bin	blk.9.ssm_beta.weight	BF16	BF16	True
+245760	target/layer-9.bin	blk.9.ssm_alpha.weight	BF16	BF16	True
+235008	draft/layer-0.bin	(header, descriptors, alignment)	-	-	True
+235008	draft/layer-1.bin	(header, descriptors, alignment)	-	-	True
+235008	draft/layer-2.bin	(header, descriptors, alignment)	-	-	True
+235008	draft/layer-3.bin	(header, descriptors, alignment)	-	-	True
+235008	draft/layer-4.bin	(header, descriptors, alignment)	-	-	True
+163840	linear-sums	(whole allocation)	-	-	True
+163840	target/layer-0.bin	blk.0.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-0.bin	blk.0.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-1.bin	blk.1.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-1.bin	blk.1.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-1.bin	blk.1.ple_conv1d.weight	F16	F32	True
+163840	target/layer-10.bin	blk.10.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-10.bin	blk.10.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-11.bin	blk.11.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-11.bin	blk.11.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-12.bin	blk.12.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-12.bin	blk.12.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-13.bin	blk.13.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-13.bin	blk.13.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-14.bin	blk.14.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-14.bin	blk.14.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-15.bin	blk.15.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-15.bin	blk.15.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-16.bin	blk.16.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-16.bin	blk.16.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-17.bin	blk.17.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-17.bin	blk.17.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-18.bin	blk.18.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-18.bin	blk.18.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-19.bin	blk.19.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-19.bin	blk.19.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-2.bin	blk.2.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-2.bin	blk.2.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-20.bin	blk.20.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-20.bin	blk.20.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-21.bin	blk.21.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-21.bin	blk.21.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-22.bin	blk.22.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-22.bin	blk.22.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-23.bin	blk.23.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-23.bin	blk.23.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-24.bin	blk.24.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-24.bin	blk.24.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-25.bin	blk.25.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-25.bin	blk.25.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-26.bin	blk.26.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-26.bin	blk.26.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-27.bin	blk.27.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-27.bin	blk.27.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-28.bin	blk.28.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-28.bin	blk.28.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-29.bin	blk.29.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-29.bin	blk.29.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-3.bin	blk.3.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-3.bin	blk.3.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-30.bin	blk.30.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-30.bin	blk.30.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-31.bin	blk.31.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-31.bin	blk.31.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-32.bin	blk.32.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-32.bin	blk.32.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-33.bin	blk.33.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-33.bin	blk.33.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-34.bin	blk.34.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-34.bin	blk.34.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-35.bin	blk.35.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-35.bin	blk.35.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-36.bin	blk.36.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-36.bin	blk.36.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-37.bin	blk.37.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-37.bin	blk.37.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-38.bin	blk.38.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-38.bin	blk.38.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-39.bin	blk.39.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-39.bin	blk.39.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-4.bin	blk.4.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-4.bin	blk.4.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-40.bin	blk.40.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-40.bin	blk.40.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-41.bin	blk.41.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-41.bin	blk.41.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-42.bin	blk.42.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-42.bin	blk.42.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-43.bin	blk.43.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-43.bin	blk.43.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-44.bin	blk.44.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-44.bin	blk.44.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-45.bin	blk.45.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-45.bin	blk.45.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-46.bin	blk.46.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-46.bin	blk.46.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-47.bin	blk.47.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-47.bin	blk.47.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-5.bin	blk.5.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-5.bin	blk.5.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-6.bin	blk.6.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-6.bin	blk.6.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-7.bin	blk.7.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-7.bin	blk.7.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-8.bin	blk.8.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-8.bin	blk.8.hc_ffn_inject.weight	BF16	F32	True
+163840	target/layer-9.bin	blk.9.hc_attn_inject.weight	BF16	F32	True
+163840	target/layer-9.bin	blk.9.hc_ffn_inject.weight	BF16	F32	True
+102400	target/head.bin	(header, descriptors, alignment)	-	-	True
+98304	experts/slot-tables	(whole allocation)	-	-	True
+81920	target/layer-0.bin	blk.0.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-1.bin	blk.1.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-10.bin	blk.10.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-12.bin	blk.12.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-13.bin	blk.13.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-14.bin	blk.14.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-16.bin	blk.16.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-17.bin	blk.17.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-18.bin	blk.18.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-2.bin	blk.2.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-20.bin	blk.20.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-21.bin	blk.21.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-22.bin	blk.22.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-24.bin	blk.24.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-25.bin	blk.25.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-26.bin	blk.26.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-28.bin	blk.28.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-29.bin	blk.29.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-30.bin	blk.30.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-32.bin	blk.32.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-33.bin	blk.33.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-34.bin	blk.34.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-36.bin	blk.36.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-37.bin	blk.37.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-38.bin	blk.38.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-4.bin	blk.4.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-40.bin	blk.40.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-41.bin	blk.41.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-42.bin	blk.42.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-44.bin	blk.44.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-45.bin	blk.45.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-46.bin	blk.46.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-5.bin	blk.5.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-6.bin	blk.6.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-8.bin	blk.8.ssm_conv1d.weight	F32	BF16	True
+81920	target/layer-9.bin	blk.9.ssm_conv1d.weight	F32	BF16	True
+79872	draft/model.bin	(header, descriptors, alignment)	-	-	True
+65536	experts/prediction-scores	(whole allocation)	-	-	True
+49280	token-embd/draft	(whole allocation)	-	-	True
+49280	token-embd/verify	(whole allocation)	-	-	True
+40960	target/head.bin	output_hc_norm.weight	F32	F32	True
+40960	target/layer-0.bin	blk.0.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-0.bin	blk.0.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-1.bin	blk.1.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-1.bin	blk.1.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-1.bin	blk.1.ple_norm_key.weight	F32	F32	True
+40960	target/layer-1.bin	blk.1.ple_norm_query.weight	F32	F32	True
+40960	target/layer-1.bin	blk.1.ple_norm_conv.weight	F32	F32	True
+40960	target/layer-10.bin	blk.10.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-10.bin	blk.10.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-11.bin	blk.11.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-11.bin	blk.11.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-12.bin	blk.12.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-12.bin	blk.12.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-13.bin	blk.13.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-13.bin	blk.13.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-14.bin	blk.14.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-14.bin	blk.14.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-15.bin	blk.15.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-15.bin	blk.15.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-16.bin	blk.16.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-16.bin	blk.16.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-17.bin	blk.17.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-17.bin	blk.17.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-18.bin	blk.18.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-18.bin	blk.18.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-19.bin	blk.19.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-19.bin	blk.19.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-2.bin	blk.2.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-2.bin	blk.2.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-20.bin	blk.20.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-20.bin	blk.20.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-21.bin	blk.21.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-21.bin	blk.21.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-22.bin	blk.22.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-22.bin	blk.22.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-23.bin	blk.23.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-23.bin	blk.23.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-24.bin	blk.24.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-24.bin	blk.24.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-25.bin	blk.25.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-25.bin	blk.25.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-26.bin	blk.26.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-26.bin	blk.26.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-27.bin	blk.27.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-27.bin	blk.27.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-28.bin	blk.28.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-28.bin	blk.28.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-29.bin	blk.29.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-29.bin	blk.29.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-3.bin	blk.3.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-3.bin	blk.3.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-30.bin	blk.30.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-30.bin	blk.30.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-31.bin	blk.31.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-31.bin	blk.31.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-32.bin	blk.32.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-32.bin	blk.32.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-33.bin	blk.33.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-33.bin	blk.33.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-34.bin	blk.34.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-34.bin	blk.34.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-35.bin	blk.35.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-35.bin	blk.35.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-36.bin	blk.36.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-36.bin	blk.36.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-37.bin	blk.37.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-37.bin	blk.37.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-38.bin	blk.38.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-38.bin	blk.38.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-39.bin	blk.39.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-39.bin	blk.39.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-4.bin	blk.4.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-4.bin	blk.4.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-40.bin	blk.40.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-40.bin	blk.40.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-41.bin	blk.41.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-41.bin	blk.41.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-42.bin	blk.42.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-42.bin	blk.42.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-43.bin	blk.43.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-43.bin	blk.43.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-44.bin	blk.44.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-44.bin	blk.44.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-45.bin	blk.45.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-45.bin	blk.45.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-46.bin	blk.46.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-46.bin	blk.46.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-47.bin	blk.47.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-47.bin	blk.47.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-5.bin	blk.5.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-5.bin	blk.5.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-6.bin	blk.6.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-6.bin	blk.6.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-7.bin	blk.7.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-7.bin	blk.7.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-8.bin	blk.8.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-8.bin	blk.8.hc_ffn_norm.weight	F32	F32	True
+40960	target/layer-9.bin	blk.9.hc_attn_norm.weight	F32	F32	True
+40960	target/layer-9.bin	blk.9.hc_ffn_norm.weight	F32	F32	True
+32768	kv-block-cache/location-pages	(whole allocation)	-	-	True
+20480	draft/layer-0.bin	layers.0.attention_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-0.bin	layers.0.mlp_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-1.bin	layers.1.attention_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-1.bin	layers.1.mlp_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-2.bin	layers.2.attention_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-2.bin	layers.2.mlp_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-3.bin	layers.3.attention_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-3.bin	layers.3.mlp_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-4.bin	layers.4.attention_conv.base_kernel	BF16	BF16	True
+20480	draft/layer-4.bin	layers.4.mlp_conv.base_kernel	BF16	BF16	True
+12288	experts/sources	(whole allocation)	-	-	True
+10240	target/layer-0.bin	blk.0.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-1.bin	blk.1.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-10.bin	blk.10.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-11.bin	blk.11.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-12.bin	blk.12.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-13.bin	blk.13.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-14.bin	blk.14.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-15.bin	blk.15.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-16.bin	blk.16.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-17.bin	blk.17.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-18.bin	blk.18.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-19.bin	blk.19.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-2.bin	blk.2.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-20.bin	blk.20.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-21.bin	blk.21.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-22.bin	blk.22.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-23.bin	blk.23.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-24.bin	blk.24.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-25.bin	blk.25.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-26.bin	blk.26.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-27.bin	blk.27.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-28.bin	blk.28.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-29.bin	blk.29.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-3.bin	blk.3.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-30.bin	blk.30.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-31.bin	blk.31.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-32.bin	blk.32.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-33.bin	blk.33.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-34.bin	blk.34.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-35.bin	blk.35.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-36.bin	blk.36.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-37.bin	blk.37.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-38.bin	blk.38.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-39.bin	blk.39.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-4.bin	blk.4.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-40.bin	blk.40.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-41.bin	blk.41.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-42.bin	blk.42.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-43.bin	blk.43.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-44.bin	blk.44.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-45.bin	blk.45.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-46.bin	blk.46.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-47.bin	blk.47.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-5.bin	blk.5.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-6.bin	blk.6.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-7.bin	blk.7.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-8.bin	blk.8.ffn_gate_inp_shexp.weight	BF16	F32	True
+10240	target/layer-9.bin	blk.9.ffn_gate_inp_shexp.weight	BF16	F32	True
+5120	draft/layer-0.bin	layers.0.input_layernorm.weight	BF16	BF16	True
+5120	draft/layer-0.bin	layers.0.post_attention_layernorm.weight	BF16	BF16	True
+5120	draft/layer-1.bin	layers.1.input_layernorm.weight	BF16	BF16	True
+5120	draft/layer-1.bin	layers.1.post_attention_layernorm.weight	BF16	BF16	True
+5120	draft/layer-2.bin	layers.2.input_layernorm.weight	BF16	BF16	True
+5120	draft/layer-2.bin	layers.2.post_attention_layernorm.weight	BF16	BF16	True
+5120	draft/layer-3.bin	layers.3.input_layernorm.weight	BF16	BF16	True
+5120	draft/layer-3.bin	layers.3.post_attention_layernorm.weight	BF16	BF16	True
+5120	draft/layer-4.bin	layers.4.input_layernorm.weight	BF16	BF16	True
+5120	draft/layer-4.bin	layers.4.post_attention_layernorm.weight	BF16	BF16	True
+5120	draft/model.bin	hidden_norm.weight	BF16	BF16	True
+5120	draft/model.bin	norm.weight	BF16	BF16	True
+2048	experts/jobs	(whole allocation)	-	-	True
+1408	experts/prediction-routes	(whole allocation)	-	-	True
+1408	experts/prediction-weights	(whole allocation)	-	-	True
+1032	linear-counters	(whole allocation)	-	-	True
+1024	target/layer-11.bin	blk.11.attn_q_norm.weight	F32	F32	True
+1024	target/layer-11.bin	blk.11.attn_k_norm.weight	F32	F32	True
+1024	target/layer-15.bin	blk.15.attn_q_norm.weight	F32	F32	True
+1024	target/layer-15.bin	blk.15.attn_k_norm.weight	F32	F32	True
+1024	target/layer-19.bin	blk.19.attn_q_norm.weight	F32	F32	True
+1024	target/layer-19.bin	blk.19.attn_k_norm.weight	F32	F32	True
+1024	target/layer-23.bin	blk.23.attn_q_norm.weight	F32	F32	True
+1024	target/layer-23.bin	blk.23.attn_k_norm.weight	F32	F32	True
+1024	target/layer-27.bin	blk.27.attn_q_norm.weight	F32	F32	True
+1024	target/layer-27.bin	blk.27.attn_k_norm.weight	F32	F32	True
+1024	target/layer-3.bin	blk.3.attn_q_norm.weight	F32	F32	True
+1024	target/layer-3.bin	blk.3.attn_k_norm.weight	F32	F32	True
+1024	target/layer-31.bin	blk.31.attn_q_norm.weight	F32	F32	True
+1024	target/layer-31.bin	blk.31.attn_k_norm.weight	F32	F32	True
+1024	target/layer-35.bin	blk.35.attn_q_norm.weight	F32	F32	True
+1024	target/layer-35.bin	blk.35.attn_k_norm.weight	F32	F32	True
+1024	target/layer-39.bin	blk.39.attn_q_norm.weight	F32	F32	True
+1024	target/layer-39.bin	blk.39.attn_k_norm.weight	F32	F32	True
+1024	target/layer-43.bin	blk.43.attn_q_norm.weight	F32	F32	True
+1024	target/layer-43.bin	blk.43.attn_k_norm.weight	F32	F32	True
+1024	target/layer-47.bin	blk.47.attn_q_norm.weight	F32	F32	True
+1024	target/layer-47.bin	blk.47.attn_k_norm.weight	F32	F32	True
+1024	target/layer-7.bin	blk.7.attn_q_norm.weight	F32	F32	True
+1024	target/layer-7.bin	blk.7.attn_k_norm.weight	F32	F32	True
+512	target/layer-0.bin	blk.0.ssm_norm.weight	F32	F32	True
+512	target/layer-1.bin	blk.1.ssm_norm.weight	F32	F32	True
+512	target/layer-10.bin	blk.10.ssm_norm.weight	F32	F32	True
+512	target/layer-11.bin	blk.11.indexer.q_norm.weight	F32	F32	True
+512	target/layer-11.bin	blk.11.indexer.k_norm.weight	F32	F32	True
+512	target/layer-12.bin	blk.12.ssm_norm.weight	F32	F32	True
+512	target/layer-13.bin	blk.13.ssm_norm.weight	F32	F32	True
+512	target/layer-14.bin	blk.14.ssm_norm.weight	F32	F32	True
+512	target/layer-15.bin	blk.15.indexer.q_norm.weight	F32	F32	True
+512	target/layer-15.bin	blk.15.indexer.k_norm.weight	F32	F32	True
+512	target/layer-16.bin	blk.16.ssm_norm.weight	F32	F32	True
+512	target/layer-17.bin	blk.17.ssm_norm.weight	F32	F32	True
+512	target/layer-18.bin	blk.18.ssm_norm.weight	F32	F32	True
+512	target/layer-19.bin	blk.19.indexer.q_norm.weight	F32	F32	True
+512	target/layer-19.bin	blk.19.indexer.k_norm.weight	F32	F32	True
+512	target/layer-2.bin	blk.2.ssm_norm.weight	F32	F32	True
+512	target/layer-20.bin	blk.20.ssm_norm.weight	F32	F32	True
+512	target/layer-21.bin	blk.21.ssm_norm.weight	F32	F32	True
+512	target/layer-22.bin	blk.22.ssm_norm.weight	F32	F32	True
+512	target/layer-23.bin	blk.23.indexer.q_norm.weight	F32	F32	True
+512	target/layer-23.bin	blk.23.indexer.k_norm.weight	F32	F32	True
+512	target/layer-24.bin	blk.24.ssm_norm.weight	F32	F32	True
+512	target/layer-25.bin	blk.25.ssm_norm.weight	F32	F32	True
+512	target/layer-26.bin	blk.26.ssm_norm.weight	F32	F32	True
+512	target/layer-27.bin	blk.27.indexer.q_norm.weight	F32	F32	True
+512	target/layer-27.bin	blk.27.indexer.k_norm.weight	F32	F32	True
+512	target/layer-28.bin	blk.28.ssm_norm.weight	F32	F32	True
+512	target/layer-29.bin	blk.29.ssm_norm.weight	F32	F32	True
+512	target/layer-3.bin	blk.3.indexer.q_norm.weight	F32	F32	True
+512	target/layer-3.bin	blk.3.indexer.k_norm.weight	F32	F32	True
+512	target/layer-30.bin	blk.30.ssm_norm.weight	F32	F32	True
+512	target/layer-31.bin	blk.31.indexer.q_norm.weight	F32	F32	True
+512	target/layer-31.bin	blk.31.indexer.k_norm.weight	F32	F32	True
+512	target/layer-32.bin	blk.32.ssm_norm.weight	F32	F32	True
+512	target/layer-33.bin	blk.33.ssm_norm.weight	F32	F32	True
+512	target/layer-34.bin	blk.34.ssm_norm.weight	F32	F32	True
+512	target/layer-35.bin	blk.35.indexer.q_norm.weight	F32	F32	True
+512	target/layer-35.bin	blk.35.indexer.k_norm.weight	F32	F32	True
+512	target/layer-36.bin	blk.36.ssm_norm.weight	F32	F32	True
+512	target/layer-37.bin	blk.37.ssm_norm.weight	F32	F32	True
+512	target/layer-38.bin	blk.38.ssm_norm.weight	F32	F32	True
+512	target/layer-39.bin	blk.39.indexer.q_norm.weight	F32	F32	True
+512	target/layer-39.bin	blk.39.indexer.k_norm.weight	F32	F32	True
+512	target/layer-4.bin	blk.4.ssm_norm.weight	F32	F32	True
+512	target/layer-40.bin	blk.40.ssm_norm.weight	F32	F32	True
+512	target/layer-41.bin	blk.41.ssm_norm.weight	F32	F32	True
+512	target/layer-42.bin	blk.42.ssm_norm.weight	F32	F32	True
+512	target/layer-43.bin	blk.43.indexer.q_norm.weight	F32	F32	True
+512	target/layer-43.bin	blk.43.indexer.k_norm.weight	F32	F32	True
+512	target/layer-44.bin	blk.44.ssm_norm.weight	F32	F32	True
+512	target/layer-45.bin	blk.45.ssm_norm.weight	F32	F32	True
+512	target/layer-46.bin	blk.46.ssm_norm.weight	F32	F32	True
+512	target/layer-47.bin	blk.47.indexer.q_norm.weight	F32	F32	True
+512	target/layer-47.bin	blk.47.indexer.k_norm.weight	F32	F32	True
+512	target/layer-5.bin	blk.5.ssm_norm.weight	F32	F32	True
+512	target/layer-6.bin	blk.6.ssm_norm.weight	F32	F32	True
+512	target/layer-7.bin	blk.7.indexer.q_norm.weight	F32	F32	True
+512	target/layer-7.bin	blk.7.indexer.k_norm.weight	F32	F32	True
+512	target/layer-8.bin	blk.8.ssm_norm.weight	F32	F32	True
+512	target/layer-9.bin	blk.9.ssm_norm.weight	F32	F32	True
+256	draft/layer-0.bin	layers.0.self_attn.q_norm.weight	BF16	BF16	True
+256	draft/layer-0.bin	layers.0.self_attn.k_norm.weight	BF16	BF16	True
+256	draft/layer-1.bin	layers.1.self_attn.q_norm.weight	BF16	BF16	True
+256	draft/layer-1.bin	layers.1.self_attn.k_norm.weight	BF16	BF16	True
+256	draft/layer-2.bin	layers.2.self_attn.q_norm.weight	BF16	BF16	True
+256	draft/layer-2.bin	layers.2.self_attn.k_norm.weight	BF16	BF16	True
+256	draft/layer-3.bin	layers.3.self_attn.q_norm.weight	BF16	BF16	True
+256	draft/layer-3.bin	layers.3.self_attn.k_norm.weight	BF16	BF16	True
+256	draft/layer-4.bin	layers.4.self_attn.q_norm.weight	BF16	BF16	True
+256	draft/layer-4.bin	layers.4.self_attn.k_norm.weight	BF16	BF16	True
+256	qwen-draft-rope-inverse-frequencies	(whole allocation)	-	-	True
+192	target/layer-0.bin	blk.0.ssm_a	F32	F32	True
+192	target/layer-1.bin	blk.1.ssm_a	F32	F32	True
+192	target/layer-10.bin	blk.10.ssm_a	F32	F32	True
+192	target/layer-12.bin	blk.12.ssm_a	F32	F32	True
+192	target/layer-13.bin	blk.13.ssm_a	F32	F32	True
+192	target/layer-14.bin	blk.14.ssm_a	F32	F32	True
+192	target/layer-16.bin	blk.16.ssm_a	F32	F32	True
+192	target/layer-17.bin	blk.17.ssm_a	F32	F32	True
+192	target/layer-18.bin	blk.18.ssm_a	F32	F32	True
+192	target/layer-2.bin	blk.2.ssm_a	F32	F32	True
+192	target/layer-20.bin	blk.20.ssm_a	F32	F32	True
+192	target/layer-21.bin	blk.21.ssm_a	F32	F32	True
+192	target/layer-22.bin	blk.22.ssm_a	F32	F32	True
+192	target/layer-24.bin	blk.24.ssm_a	F32	F32	True
+192	target/layer-25.bin	blk.25.ssm_a	F32	F32	True
+192	target/layer-26.bin	blk.26.ssm_a	F32	F32	True
+192	target/layer-28.bin	blk.28.ssm_a	F32	F32	True
+192	target/layer-29.bin	blk.29.ssm_a	F32	F32	True
+192	target/layer-30.bin	blk.30.ssm_a	F32	F32	True
+192	target/layer-32.bin	blk.32.ssm_a	F32	F32	True
+192	target/layer-33.bin	blk.33.ssm_a	F32	F32	True
+192	target/layer-34.bin	blk.34.ssm_a	F32	F32	True
+192	target/layer-36.bin	blk.36.ssm_a	F32	F32	True
+192	target/layer-37.bin	blk.37.ssm_a	F32	F32	True
+192	target/layer-38.bin	blk.38.ssm_a	F32	F32	True
+192	target/layer-4.bin	blk.4.ssm_a	F32	F32	True
+192	target/layer-40.bin	blk.40.ssm_a	F32	F32	True
+192	target/layer-41.bin	blk.41.ssm_a	F32	F32	True
+192	target/layer-42.bin	blk.42.ssm_a	F32	F32	True
+192	target/layer-44.bin	blk.44.ssm_a	F32	F32	True
+192	target/layer-45.bin	blk.45.ssm_a	F32	F32	True
+192	target/layer-46.bin	blk.46.ssm_a	F32	F32	True
+192	target/layer-5.bin	blk.5.ssm_a	F32	F32	True
+192	target/layer-6.bin	blk.6.ssm_a	F32	F32	True
+192	target/layer-8.bin	blk.8.ssm_a	F32	F32	True
+192	target/layer-9.bin	blk.9.ssm_a	F32	F32	True
+128	qwen-target-rope-inverse-frequencies	(whole allocation)	-	-	True
+96	target/layer-0.bin	blk.0.ssm_dt.bias	F32	BF16	True
+96	target/layer-1.bin	blk.1.ssm_dt.bias	F32	BF16	True
+96	target/layer-10.bin	blk.10.ssm_dt.bias	F32	BF16	True
+96	target/layer-12.bin	blk.12.ssm_dt.bias	F32	BF16	True
+96	target/layer-13.bin	blk.13.ssm_dt.bias	F32	BF16	True
+96	target/layer-14.bin	blk.14.ssm_dt.bias	F32	BF16	True
+96	target/layer-16.bin	blk.16.ssm_dt.bias	F32	BF16	True
+96	target/layer-17.bin	blk.17.ssm_dt.bias	F32	BF16	True
+96	target/layer-18.bin	blk.18.ssm_dt.bias	F32	BF16	True
+96	target/layer-2.bin	blk.2.ssm_dt.bias	F32	BF16	True
+96	target/layer-20.bin	blk.20.ssm_dt.bias	F32	BF16	True
+96	target/layer-21.bin	blk.21.ssm_dt.bias	F32	BF16	True
+96	target/layer-22.bin	blk.22.ssm_dt.bias	F32	BF16	True
+96	target/layer-24.bin	blk.24.ssm_dt.bias	F32	BF16	True
+96	target/layer-25.bin	blk.25.ssm_dt.bias	F32	BF16	True
+96	target/layer-26.bin	blk.26.ssm_dt.bias	F32	BF16	True
+96	target/layer-28.bin	blk.28.ssm_dt.bias	F32	BF16	True
+96	target/layer-29.bin	blk.29.ssm_dt.bias	F32	BF16	True
+96	target/layer-30.bin	blk.30.ssm_dt.bias	F32	BF16	True
+96	target/layer-32.bin	blk.32.ssm_dt.bias	F32	BF16	True
+96	target/layer-33.bin	blk.33.ssm_dt.bias	F32	BF16	True
+96	target/layer-34.bin	blk.34.ssm_dt.bias	F32	BF16	True
+96	target/layer-36.bin	blk.36.ssm_dt.bias	F32	BF16	True
+96	target/layer-37.bin	blk.37.ssm_dt.bias	F32	BF16	True
+96	target/layer-38.bin	blk.38.ssm_dt.bias	F32	BF16	True
+96	target/layer-4.bin	blk.4.ssm_dt.bias	F32	BF16	True
+96	target/layer-40.bin	blk.40.ssm_dt.bias	F32	BF16	True
+96	target/layer-41.bin	blk.41.ssm_dt.bias	F32	BF16	True
+96	target/layer-42.bin	blk.42.ssm_dt.bias	F32	BF16	True
+96	target/layer-44.bin	blk.44.ssm_dt.bias	F32	BF16	True
+96	target/layer-45.bin	blk.45.ssm_dt.bias	F32	BF16	True
+96	target/layer-46.bin	blk.46.ssm_dt.bias	F32	BF16	True
+96	target/layer-5.bin	blk.5.ssm_dt.bias	F32	BF16	True
+96	target/layer-6.bin	blk.6.ssm_dt.bias	F32	BF16	True
+96	target/layer-8.bin	blk.8.ssm_dt.bias	F32	BF16	True
+96	target/layer-9.bin	blk.9.ssm_dt.bias	F32	BF16	True
+16	experts/grid	(whole allocation)	-	-	True
