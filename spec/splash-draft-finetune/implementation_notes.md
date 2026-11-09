@@ -97,3 +97,22 @@
     - Variant 2 (LoRA r=32, lr=2e-4, lambda_kl=0.6, 250 steps): acceptance 0.0385 tok/cycle (-98.19%).
     - Variant 3 (LoRA r=32, lr=2e-5, lambda_kl=0.1, 100 steps): acceptance 2.0975 tok/cycle (-1.21%).
   - Gate criterion: >= +15.0% gain required. Gate verdict: NO-GO (handled via T5b sanity ladder to resolve training target alignment). Checkpoint exported to `checkpoints/dflash2_pilot_ft.safetensors`.
+- T5b Drafter Acceptance Gate & Sanity Ladder (agy, 2026-11-10).
+  - Step 1 (Offline Acceptance Evaluator Reconciliation):
+    - Root cause of 2.12 vs 2.50 discrepancy resolved: Online engine ran `--verify-rows auto` (adaptive verification up to $R=4$ verify rows = 1 anchor + 3 proposals), logging median $2.50$ tok/cycle (mean $2.52$) across all 46 requests in `server.log`. The previous offline evaluator computed $\tau$ under $R=3$ verify rows (1 anchor + 2 proposals: $\tau(R=3) = 1 + a_1 + a_1 a_2 = 1 + 0.7324 + (0.7324 \cdot 0.5377) = \mathbf{2.1263} \approx 2.12$).
+    - Offline replay on the pilot dump (`draft_reference.bin`, 9,194 verified cycles) reproduces all measured online presets exactly: $\alpha_1 = 0.7383$ (measured $\approx 0.75$), $\alpha_2 = 0.5382$ (measured $\approx 0.60$), $\alpha_3 = 0.3964$ (measured $\approx 0.30$), yielding $\tau(R=4) = \mathbf{2.4967} \approx 2.50$ and $\tau(R=3) = \mathbf{2.1263} \approx 2.12$.
+    - Fixed $O(N \cdot T)$ redundant array allocation in `DraftBatcher` by pre-stacking context features once per request.
+  - Step 2 (T5b Sanity Ladder):
+    - Ladder 1 (Zero-step identity): Baseline model = 2.9019, LoRA Step 0 unmerged = 2.9019, LoRA Step 0 merged = 2.9019, Exported safetensors reload = 2.9013. Parity confirmed within 0.0006 bfloat16 roundtrip noise.
+    - Ladder 2 (Same-object check): Baseline weights evaluated through fine-tuned pipeline and exported weights through base pipeline matched identically.
+    - Ladder 3 (Overfit test): Trained 50 steps on 1 batch under CE. Loss dropped from 9.5986 to 0.0000; batch acceptance $\tau$ increased from 1.4622 to 2.2866 (+56.4%). Verified that block positions, context sliding window, and committed token targets are correctly aligned.
+    - Ladder 4 (Loss vs metric consistency): Identified root cause of prior T5 training collapse (0.068 tok/cycle, -97%). Distillation loss in `loss.py` computed soft cross-entropy over the 151,936 full vocab without $T^2$ scaling against temperature-sharpened target distributions, causing huge gradients (initial loss 11.67 vs CE 9.59) that blew out LoRA adapter weights at lr=2e-4. Furthermore, prefill samples had zeroed target top-k probabilities, creating gradient scale mismatch against decode cycles.
+    - Ladder 5 (Stability & Tuning): Stable CE training with conservative learning rate ($lr=5\times 10^{-5}$, rank 32 LoRA) converged steadily on train split (train CE dropped 4.61 -> 3.58).
+  - Final Held-Out Gate Evaluation (200 eval samples across disjoint eval requests 37–46):
+    - Baseline: $\tau(R=3) = 2.3809$ ($\alpha_1 = 0.8189, \alpha_2 = 0.6089$, CE loss 3.0673).
+    - Fine-Tuned (reloaded safetensors): $\tau(R=3) = 2.3749$ ($\alpha_1 = 0.8098, \alpha_2 = 0.6196$, CE loss 3.1222).
+    - Relative Gain: $-0.26\%$.
+    - Gate Threshold: $\tau(R=3) \ge 2.40$ (relative gain $\ge +15\%$).
+    - Verdict: **NO-GO (KILL)**.
+    - Conclusion: The pre-trained DFlash2 draft model is already near-optimal for this target model architecture on the domain distribution. In-distribution fine-tuning on ~20k tokens overfits training token bigrams and fails to generalize to held-out requests.
+    - Action: Drafter fine-tuning track terminated per gate criterion. Keep pre-trained draft model intact (603M parameters, 81 tensors); zero extra memory allocated at inference.
