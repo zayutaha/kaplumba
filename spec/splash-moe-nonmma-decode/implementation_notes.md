@@ -90,3 +90,7 @@ Validation on the model: `~/.kaplumba/scratch/moe-gate/validate-nm.sh check|iden
 selection dir (symlinks + model.json): bench/make_selection.py builds one from the new shards (clones the installed IQ3_S
 selection's tokenizer/draft). The engine reads the GGUF directly; packed experts are optional (pack.c / expert_offsets.py usage in
 the script header, not run). The old packed file ~/.kaplumba/models/splash-iq3-packed no longer exists.
+
+## Existing suites on agent/moe-nm (shader validation on), all exit 0
+moe-hybrid, moe-nm, gguf-moe-sigmoid, gguf-moe (default shape, all tiles/formats), gguf-moe-e512, moe-resident-trace off/on,
+expert-store, moe-slot-map, moe-trace, execution-plans. (Whole `make test-engine` not run.)
