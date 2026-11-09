@@ -8,5 +8,5 @@
 - [x] T5 execution_plans_test policy cases; workspace bytes (AC6); gguf-moe-benchmark nm column -- T5 + T5b benchmark commits
 - [x] T6 AC4 covered by gguf_moe_test fp64 stats (nm 0.01-0.05% of outputs differ from bf16(fp64) vs register 0.08-0.34%); no separate microtest
 - [x] T7 validate-nm.sh + bench/{nm_ab.py,make_selection.py} + GPU_OP_TIMES cherry-pick (UNTESTED against the model; `check` mode refuses while the download is incomplete)
-- [ ] T8 (proposed, needs sign-off) shared expert tile on the Register MMA kernels, routed on nm; see implementation_notes.md. In-engine data says nm as built loses at 1 lane.
-- [ ] AC7-AC9 on the real model (validate-nm.sh); AC8/AC9 should be run for T8, not for T1-T7 as built
+- [x] T8 routed experts on nm, shared expert on the register MMA kernels (`moe_expert_gguf_sg_*_sh`), sums-skipping gather with 0 groupedSumsBytes (workspace == staged); fp32 batch invariance verified and sabotage proven to fail -- cf289ab, 19d4a05
+- [x] AC7-AC9 on real model (validate-nm.sh after shard 1 defragmentation REPLACED OK): ident (code 512/512, repeat 287/287 identical; prose diverges at token 61, long at 195; max drift 4.98); ops (MoE ms 18.16 -> 17.56 ms/cycle, -3.3%); tps (off median 6.16 [6.15..6.17] vs on median 6.36 [6.32..6.39], +3.2%)

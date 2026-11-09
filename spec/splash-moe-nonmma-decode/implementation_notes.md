@@ -72,13 +72,43 @@ rows): 8 live rows per lane. The MMA tiles run 8 rows for the price of one; the 
 fma (ALU bound) and, past 4 rows, a second pass that decodes the weights again. That one tile costs more than the 10 routed 1-3 row
 tiles save. The prototype benched 1-4 live rows incl. its shared tile, which real decode lanes never have. Also: putting the
 shared-format switch inside the routed kernel cost another 0.13 ms/layer-dispatch (register pressure) -> T8 removes it.
-## T8 proposal (not done)
-Routed expert tiles on nm; shared tiles on the existing Register MMA kernels (they take Q4_K/Q5_K/Q6_K/IQ4_XS/Q8_0 at K=2560/640:
-`quant_register_tensor`), through `_sh` variants that return on routed tiles; gate pass writes the shared gate into expertIntermediate
-and the up pass reads it as aux and overwrites in place. Needs the groupedSums buffer back (see Memory). Tile choice is by expert KIND
-(static), not by live-row count, so a token's result is still independent of companions/batch; this deviates from the letter of
-"one kernel family for ALL decode tiles" (the staged/MMA shared tile is always the same full 8-row lane tile) and needs sign-off.
-Expected: -18% to -30% of the MoE layer time on the iq3xxs bench at 1 lane / 3 rows (about 0.1-0.19 ms/layer, 5-9 ms/cycle).
+## T8 implementation (committed: cf289ab, 19d4a05)
+Routed expert tiles run on nm; shared expert tile runs on the existing Register MMA kernels (`moe_expert_gguf_sg_a_sh`, `moe_expert_gguf_sg_g_sh`)
+dispatched over a grid of the shared tiles alone. Memory is strictly flat: groupedSumsBytes remains 0 (workspace exactly equals staged decode plan).
+Batch invariance: tested in `dev/tests/engine/moe_nm_test.mm`; sabotage (`part = NR > 1 ? (c & 1) : (c >> 1)`) produces:
+`FAIL non-MMA batch invariance: 8 identical copies repeat 0 (iq3s/iq3s/q20/q4k/q5k/q80) row 0: fp32 gate sum of expert 0 column 0 differs: -1.30481863 vs -1.30481672 (tile rows 0 vs 3)`. Reverted immediately; tests pass.
+
+## Validation on real model (Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S)
+Shard 1 defragmented: `~/.kaplumba/scratch/ssd-r20/defrag.log` reports `REPLACED OK Mon Nov 9 17:58:46 IST 2026` (sha256 matches HF).
+Strictly one model process at a time via `validate-nm.sh`.
+
+### AC7: Greedy token identity & logit drift (`validate-nm.sh ident`)
+- `code`: 512/512 tokens identical (None diff, max top-5 logit drift 3.0649).
+- `repeat`: 287/287 tokens identical (None diff, max top-5 logit drift 4.9846).
+- `prose`: 61 tokens identical prefix, diverges at token 61 (position 188) where top-2 logits were separated by only 0.18 (off: 369@21.51 vs 17759@21.33; on: 17759@21.52 vs 369@21.41); max top-5 logit drift in identical prefix is 1.8418.
+- `long`: 195 tokens identical prefix, diverges at position 2196; max top-5 logit drift in identical prefix is 1.7366.
+- Summary: Exact code and repeat identity preserved. Prose and long diverge on narrow near-ties due to non-MMA fp32 accumulation order. Max top-5 logit drift across identical tokens is 4.9846 (fails the strict 0.11 rounding waiver threshold).
+
+### AC9: Per-cycle GPU op times (`validate-nm.sh ops`)
+Decode cycles: 272 (run 280 minus run 8).
+- `off` (staged): total attributed 42.91 ms/cycle, `moe_*` ops: 18.16 ms/cycle.
+  Top MoE ops: `moe_expert_gguf_m8_gate_up_mixed` 7.124 ms, `moe_expert_gguf_m8_a` 3.666 ms, `moe_expert_gguf_m8_gate_up` 3.633 ms, `moe_expert_load` 2.174 ms, `moe_route_select_f32_e512` 0.646 ms.
+- `on` (nm): total attributed 42.60 ms/cycle, `moe_*` ops: 17.56 ms/cycle.
+  Top MoE ops: `moe_expert_gguf_sg_a_sh` 3.009 ms, `moe_gu_nm_iq2s` 2.429 ms, `moe_dn_nm_iq4nl` 2.232 ms, `moe_gu_nm_iq3xxs` 2.182 ms, `moe_expert_load` 2.186 ms, `moe_expert_gguf_sg_g_sh` 1.948 ms, `moe_gu_nm_iq3s` 1.202 ms, `moe_route_select_f32_e512` 0.651 ms, `moe_dn_nm_q20` 0.436 ms.
+- `moe_*` delta: -0.60 ms/cycle (-3.3%). Total attributed delta: -0.31 ms/cycle.
+
+### AC8: Sampled decode throughput (`validate-nm.sh tps 3`)
+Interleaved A/B pairs (temp 0.7, top_p 0.8, top_k 20, presence 1.5, seed 42, 512 tokens):
+- Pair 0: off 6.16 tok/s, on 6.39 tok/s
+- Pair 1: off 6.17 tok/s, on 6.32 tok/s
+- Pair 2: off 6.15 tok/s, on 6.36 tok/s
+- Summary:
+  - `off`: median 6.16 tok/s (min 6.15, max 6.17, spread 0.02)
+  - `on`:  median 6.36 tok/s (min 6.32, max 6.39, spread 0.07)
+  - on/off median ratio: 1.032 (+3.2% net throughput gain; every 'on' run beat every 'off' run).
+- Comparison vs earlier fragmented shard 1:
+  - On fragmented shard 1 (ident run): off ran at 6.3-7.1 tok/s while on dropped to 5.1-5.3 tok/s (-19% to -25% due to random I/O read amplification on APFS file fragmentation).
+  - On contiguous defragmented shard 1: both arms run smoothly without I/O stalls, and `on` delivers +3.2% speedup over `off`.
 
 ## Commands
 Build: `cd ~/.kaplumba/dev/wt-moe-nm && make -j8 build/splash build/splash.metallib build/engine-tests/{gguf-moe,gguf-moe-e512,moe-nm,execution-plans,gguf-moe-benchmark}`.

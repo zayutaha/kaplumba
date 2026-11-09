@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.expanduser("~/.kaplumba/scratch/harness/t1"))
 import five_theories as ft  # noqa: E402
 
 ft.PYTHON = os.path.expanduser("~/.kaplumba/splash-runtime/.venv/bin/python")
+ft.ROOT = os.path.expanduser("~/.kaplumba/dev/wt-moe-nm")   # server and engine of one checkout
 BINARY = os.environ.get("NM_BINARY", os.path.expanduser("~/.kaplumba/dev/wt-moe-nm/build/splash"))
 MODEL_DIR = os.environ["NM_MODEL_DIR"]
 LOCK = "/private/tmp/claude-501/kaplumba-disk.lock"
@@ -57,9 +58,13 @@ def serve(arm, d, env_extra, work):
         before = ft.wait_ready()
         return work(before)
     finally:
-        try: os.killpg(srv.pid, signal.SIGTERM); srv.wait(timeout=90)
-        except Exception:
-            os.killpg(srv.pid, signal.SIGKILL)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(srv.pid, sig); srv.wait(timeout=90); break
+            except (PermissionError, ProcessLookupError):
+                break
+            except Exception:
+                continue
         time.sleep(3)
 
 
@@ -132,20 +137,40 @@ def tps(out, n):
     print(f"on/off median ratio {statistics.median(res['on'])/statistics.median(res['off']):.3f}")
 
 
+def parse_table(path):
+    cycles, ops = None, {}
+    for ln in open(path):
+        if ln.startswith("SPLASH_GPU_OP_TIMES"):
+            cycles = int(re.search(r"cycles=(\d+)", ln).group(1))
+        elif ln.startswith("op "):
+            p = ln.split(); ops[p[1]] = (float(p[2]), float(p[4]))   # total_ms, dispatches per cycle
+    return cycles, ops
+
+
 def ops(out):
+    """Per arm two runs, 8 and 280 greedy tokens of the same short prompt: the second minus the first is decode only (the
+    prefill and the load-time dispatches cancel); ms per decode cycle = delta total_ms / delta cycles."""
+    summary = {}
     for arm in ("off", "on"):
-        d = f"{out}/{arm}"; f = d + "/optimes.txt"
-        def work(_): request(ft.PROSE, 256, True)
-        serve(arm, d, {"SPLASH_GPU_OP_TIMES": "1", "SPLASH_GPU_OP_TIMES_FILE": f}, work)
-        total, cycles = 0.0, None
-        rows = []
-        for ln in open(f):
-            if ln.startswith("SPLASH_GPU_OP_TIMES"):
-                cycles = re.search(r"cycles=(\d+)", ln).group(1)
-            elif ln.startswith("op moe_"):
-                p = ln.split(); rows.append((p[1], float(p[3]))); total += float(p[3])
-        print(f"{arm} (tile={TILE[arm]}): cycles={cycles}  moe_* ms per decode cycle total {total:.2f}")
-        for name, ms in sorted(rows, key=lambda r: -r[1]): print(f"   {name} {ms:.3f}")
+        tables = {}
+        for n in (8, 280):
+            d = f"{out}/{arm}-{n}"; f = d + "/optimes.txt"
+            def work(_): request("Write a short story about a lighthouse keeper and a storm.", n, False)
+            serve(arm, d, {"SPLASH_GPU_OP_TIMES": "1", "SPLASH_GPU_OP_TIMES_FILE": f, "SPLASH_DECODE_MODE": "target-only-greedy"}, work)
+            tables[n] = parse_table(f)
+        (c0, t0), (c1, t1) = tables[8], tables[280]
+        dc = c1 - c0
+        rows = {k: (t1[k][0] - t0.get(k, (0, 0))[0]) / dc for k in t1}
+        summary[arm] = (dc, rows)
+        with open(f"{out}/decode_only_{arm}.txt", "w") as fh:
+            fh.write(f"# tile={TILE[arm]} decode cycles={dc} (run 280 minus run 8); op, ms per decode cycle\n")
+            for k, v in sorted(rows.items(), key=lambda r: -r[1]): fh.write(f"{k} {v:.4f}\n")
+        moe = sum(v for k, v in rows.items() if k.startswith("moe_"))
+        print(f"{arm} (tile={TILE[arm]}): decode cycles {dc}, total attributed {sum(rows.values()):.2f} ms/cycle, moe_* {moe:.2f} ms/cycle")
+        for k, v in sorted(rows.items(), key=lambda r: -r[1])[:25]: print(f"   {k} {v:.3f}")
+    names = sorted({k for a in summary for k in summary[a][1] if k.startswith("moe_")})
+    print("moe_* ms per decode cycle: op off on")
+    for k in names: print(f"  {k} {summary['off'][1].get(k, 0):.3f} {summary['on'][1].get(k, 0):.3f}")
 
 
 if __name__ == "__main__":
