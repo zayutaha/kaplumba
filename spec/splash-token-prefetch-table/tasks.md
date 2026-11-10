@@ -1,6 +1,6 @@
 # tasks: spec/splash-token-prefetch-table
-- [x] T1 offline replay gate on different texts (bench/*.py, evidence/replay-gate.txt). Result: GO (recall .33-.35, precision .78-.80 over L0-2 on prose families).
-- [ ] T2 TokenExpertTable.hpp + unit test (learn/predict/threshold/eviction/halving, sabotage) + parity vs Python replay.
+- [x] T1 offline replay gate on different texts (bench/*.py, evidence/replay-gate.txt). Result: GO. With the final C++-twin table (1024 entries/layer): L0-2 recall .30-.33, precision .78-.81 on chat/explanation/coding families; run1 single-session .28/.78.
+- [x] T2 TokenExpertTable.hpp + unit test + C++/Python parity (3 scripts, 107k predictions incl. 46k evictions, identical). Commit 47ab0f0  (wt-token-table). Sabotage seen failing: threshold >= -> > (13 failures), evict-newest (13), no-halving (12), wrong pair replacement (12).
 - [ ] T3 plumbing: MoeBuffers.inputTokens, PartTiles carries selected+tokens, flags parsed; flag off == unchanged (existing tests pass).
 - [ ] T4 online learning at load round 0 + counters; flag on prints precision/recall in stats, no prefetch yet.
 - [ ] T5 use for blocks 1..K-1 (table first, router prediction after).

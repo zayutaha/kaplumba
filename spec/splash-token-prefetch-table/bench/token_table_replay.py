@@ -21,37 +21,59 @@ class LRU:
             s.d[e] = 1
 
 class Table:
-    """token -> (n, {expert: count}); thr on count/n; bounded by entries (LRU over tokens), counts halve at 15."""
-    def __init__(s, thr, entries, mode):
-        s.thr = thr; s.entries = entries; s.mode = mode
-        s.d = collections.OrderedDict()
+    """Python twin of runtime/model/TokenExpertTable.hpp (4-way sets, 12 (expert,count) pairs, halve at 15).
+    predict() returns experts with count*1000 >= permille*n, highest count first (stable by slot)."""
+    WAYS, PAIRS, MAXC, HALVE = 4, 12, 15, 15
+    def __init__(s, permille, entries, mode='cnt'):
+        s.permille = permille
+        s.sets = max((entries or (1 << 18)) // s.WAYS, 1)
+        s.ways = {}          # (set, way) -> dict(token, stamp, n, pairs=[[expert,count]])
+        s.clock = 0; s.evictions = 0
+    def _set(s, tok): return (tok * 2654435761 & 0xFFFFFFFF) % s.sets
+    def _find(s, tok):
+        st = s._set(tok)
+        for w in range(s.WAYS):
+            e = s.ways.get((st, w))
+            if e and e['token'] == tok: return e
+        return None
     def predict(s, tok):
-        e = s.d.get(tok)
+        e = s._find(tok)
         if e is None: return ()
-        n, c = e
-        if s.mode == 'last': return tuple(c)
-        return tuple(x for x, k in c.items() if k >= s.thr * n)
+        sel = [(i, p) for i, p in enumerate(e['pairs']) if p[1] * 1000 >= s.permille * e['n']]
+        sel.sort(key=lambda ip: -ip[1][1])
+        return tuple(p[0] for _, p in sel)
     def learn(s, tok, exps):
-        e = s.d.get(tok)
+        e = s._find(tok)
         if e is None:
-            if s.entries and len(s.d) >= s.entries: s.d.popitem(last=False)
-            s.d[tok] = (1, {x: 1 for x in exps}); return
-        s.d.move_to_end(tok)
-        n, c = e
-        if s.mode == 'last':
-            s.d[tok] = (1, {x: 1 for x in exps}); return
-        n += 1
-        for x in exps: c[x] = c.get(x, 0) + 1
-        if n >= 15:  # saturate: halve
-            n = (n + 1) // 2
-            c = {x: (k + 1) // 2 for x, k in c.items() if (k + 1) // 2}
-        s.d[tok] = (n, c)
+            st = s._set(tok); victim = None
+            for w in range(s.WAYS):
+                if (st, w) not in s.ways: victim = w; break
+            if victim is None:
+                victim = min(range(s.WAYS), key=lambda w: (s.ways[(st, w)]['stamp'], w))
+                s.evictions += 1
+            e = {'token': tok, 'stamp': 0, 'n': 0, 'pairs': []}
+            s.ways[(st, victim)] = e
+        s.clock += 1; e['stamp'] = s.clock
+        e['n'] = min(e['n'] + 1, 255)
+        for x in exps:
+            for p in e['pairs']:
+                if p[0] == x:
+                    if p[1] < s.MAXC: p[1] += 1
+                    break
+            else:
+                if len(e['pairs']) < s.PAIRS: e['pairs'].append([x, 1])
+                else:
+                    wk = min(range(s.PAIRS), key=lambda i: (e['pairs'][i][1], i))
+                    e['pairs'][wk] = [x, 1]
+        if e['n'] >= s.HALVE:
+            e['n'] = (e['n'] + 1) // 2
+            for p in e['pairs']: p[1] = (p[1] + 1) // 2
 
 def run(sessions, layers, slots, thr, entries, mode, use_table=True, learn='valid', lookup='all'):
     res = {L: collections.Counter() for L in range(layers)}
     for sess in sessions:
         caches = [LRU(slots) for _ in range(layers)]
-        tabs = [Table(thr, entries, mode) for _ in range(layers)]
+        tabs = [Table(int(round(thr * 1000)), entries, mode) for _ in range(layers)]
         for cyc in sess:
             for L in range(layers):
                 c = res[L]
