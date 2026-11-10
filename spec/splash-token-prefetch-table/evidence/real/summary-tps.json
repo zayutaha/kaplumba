@@ -1,0 +1,285 @@
+{
+  "tps": {
+    "summary": {
+      "off": {
+        "speeds": [
+          13.87,
+          13.96,
+          14.38
+        ],
+        "median": 13.96,
+        "min": 13.87,
+        "max": 14.38,
+        "spread": 0.51,
+        "hashes": [
+          "ebd24f473315",
+          "37fd49804540",
+          "201efb3232af"
+        ],
+        "hits": [
+          0.803,
+          0.803,
+          0.814
+        ],
+        "mb_toks": [
+          264.1,
+          262.3,
+          254.6
+        ]
+      },
+      "on": {
+        "speeds": [
+          14.36,
+          14.41,
+          14.15
+        ],
+        "median": 14.36,
+        "min": 14.15,
+        "max": 14.41,
+        "spread": 0.26,
+        "hashes": [
+          "7ffc9c9c2807",
+          "c76814642dfa",
+          "f8feb9279cb0"
+        ],
+        "hits": [
+          0.805,
+          0.814,
+          0.804
+        ],
+        "mb_toks": [
+          253.6,
+          249.3,
+          256.9
+        ]
+      }
+    },
+    "records": {
+      "off": [
+        {
+          "footprint": "splash [4083]: 64-bit    Footprint: 14 GB (16384 bytes per page)",
+          "token_table": null,
+          "arm": "off",
+          "rep": 1,
+          "tgs": 13.87,
+          "tok": 1024,
+          "wall_ms": 73843.63915,
+          "hit": 0.803,
+          "mb_tok": 264.1,
+          "drafted": 616,
+          "accepted": 428,
+          "hash": "ebd24f473315",
+          "swap_delta_mb": -208.0,
+          "elapsed": 87.28
+        },
+        {
+          "footprint": "splash [10582]: 64-bit    Footprint: 14 GB (16384 bytes per page)",
+          "token_table": null,
+          "arm": "off",
+          "rep": 2,
+          "tgs": 13.96,
+          "tok": 1024,
+          "wall_ms": 73338.89208,
+          "hit": 0.803,
+          "mb_tok": 262.3,
+          "drafted": 619,
+          "accepted": 430,
+          "hash": "37fd49804540",
+          "swap_delta_mb": 0.0,
+          "elapsed": 86.58
+        },
+        {
+          "footprint": "splash [18163]: 64-bit    Footprint: 14 GB (16384 bytes per page)",
+          "token_table": null,
+          "arm": "off",
+          "rep": 3,
+          "tgs": 14.38,
+          "tok": 1024,
+          "wall_ms": 71221.92971,
+          "hit": 0.814,
+          "mb_tok": 254.6,
+          "drafted": 595,
+          "accepted": 414,
+          "hash": "201efb3232af",
+          "swap_delta_mb": -48.0,
+          "elapsed": 84.54
+        }
+      ],
+      "on": [
+        {
+          "footprint": "splash [7409]: 64-bit    Footprint: 14 GB (16384 bytes per page)",
+          "token_table": {
+            "layers": 3,
+            "entries_per_layer": 1024,
+            "permille": 600,
+            "bytes": 110604,
+            "evictions": 87,
+            "per_layer": [
+              {
+                "cycles": 588,
+                "predicted": 4923,
+                "predicted_routed": 4321,
+                "routed": 11577,
+                "routed_predicted": 4321,
+                "missed": 5521,
+                "missed_predicted": 1967,
+                "issued": 2001,
+                "issued_routed": 1752
+              },
+              {
+                "cycles": 588,
+                "predicted": 3633,
+                "predicted_routed": 2527,
+                "routed": 10730,
+                "routed_predicted": 2527,
+                "missed": 3978,
+                "missed_predicted": 780,
+                "issued": 1207,
+                "issued_routed": 761
+              },
+              {
+                "cycles": 588,
+                "predicted": 3732,
+                "predicted_routed": 2838,
+                "routed": 10603,
+                "routed_predicted": 2838,
+                "missed": 3605,
+                "missed_predicted": 790,
+                "issued": 1106,
+                "issued_routed": 770
+              }
+            ]
+          },
+          "arm": "on",
+          "rep": 1,
+          "tgs": 14.36,
+          "tok": 1024,
+          "wall_ms": 71298.27284,
+          "hit": 0.805,
+          "mb_tok": 253.6,
+          "drafted": 625,
+          "accepted": 438,
+          "hash": "7ffc9c9c2807",
+          "swap_delta_mb": -24.0,
+          "elapsed": 84.39
+        },
+        {
+          "footprint": "splash [14234]: 64-bit    Footprint: 14 GB (16384 bytes per page)",
+          "token_table": {
+            "layers": 3,
+            "entries_per_layer": 1024,
+            "permille": 600,
+            "bytes": 110604,
+            "evictions": 69,
+            "per_layer": [
+              {
+                "cycles": 611,
+                "predicted": 5303,
+                "predicted_routed": 4698,
+                "routed": 11532,
+                "routed_predicted": 4698,
+                "missed": 5318,
+                "missed_predicted": 2067,
+                "issued": 2094,
+                "issued_routed": 1843
+              },
+              {
+                "cycles": 611,
+                "predicted": 4002,
+                "predicted_routed": 2823,
+                "routed": 10819,
+                "routed_predicted": 2823,
+                "missed": 3862,
+                "missed_predicted": 828,
+                "issued": 1257,
+                "issued_routed": 807
+              },
+              {
+                "cycles": 611,
+                "predicted": 4098,
+                "predicted_routed": 3155,
+                "routed": 10688,
+                "routed_predicted": 3155,
+                "missed": 3542,
+                "missed_predicted": 850,
+                "issued": 1192,
+                "issued_routed": 838
+              }
+            ]
+          },
+          "arm": "on",
+          "rep": 2,
+          "tgs": 14.41,
+          "tok": 1024,
+          "wall_ms": 71071.03858,
+          "hit": 0.814,
+          "mb_tok": 249.3,
+          "drafted": 598,
+          "accepted": 414,
+          "hash": "c76814642dfa",
+          "swap_delta_mb": -8.0,
+          "elapsed": 84.18
+        },
+        {
+          "footprint": "splash [22197]: 64-bit    Footprint: 14 GB (16384 bytes per page)",
+          "token_table": {
+            "layers": 3,
+            "entries_per_layer": 1024,
+            "permille": 600,
+            "bytes": 110604,
+            "evictions": 72,
+            "per_layer": [
+              {
+                "cycles": 602,
+                "predicted": 5251,
+                "predicted_routed": 4664,
+                "routed": 11521,
+                "routed_predicted": 4664,
+                "missed": 5535,
+                "missed_predicted": 2144,
+                "issued": 2146,
+                "issued_routed": 1902
+              },
+              {
+                "cycles": 602,
+                "predicted": 3916,
+                "predicted_routed": 2765,
+                "routed": 10746,
+                "routed_predicted": 2765,
+                "missed": 4158,
+                "missed_predicted": 898,
+                "issued": 1299,
+                "issued_routed": 870
+              },
+              {
+                "cycles": 602,
+                "predicted": 3987,
+                "predicted_routed": 3065,
+                "routed": 10614,
+                "routed_predicted": 3065,
+                "missed": 3661,
+                "missed_predicted": 863,
+                "issued": 1196,
+                "issued_routed": 845
+              }
+            ]
+          },
+          "arm": "on",
+          "rep": 3,
+          "tgs": 14.15,
+          "tok": 1024,
+          "wall_ms": 72368.1308,
+          "hit": 0.804,
+          "mb_tok": 256.9,
+          "drafted": 605,
+          "accepted": 424,
+          "hash": "f8feb9279cb0",
+          "swap_delta_mb": -8.0,
+          "elapsed": 85.4
+        }
+      ]
+    },
+    "ratio": 1.0287,
+    "delta_pct": 2.87
+  }
+}

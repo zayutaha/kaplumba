@@ -6,5 +6,7 @@
 - [x] T4 online learning at load round 0 + counters; flag on prints precision/recall in stats, no prefetch yet.
 - [x] T5 use for blocks 1..K-1 (table first, router prediction after).
 - [x] T6 block 0 cycle-start host step replacing recentRouted rule.
-- [ ] T7 real model: greedy identity on/off (2 prompts); sampled prose ABAB x3.
-- [ ] T8 footprint on/off; notes; tried-ledger entry; verdict.
+- [x] T7 real model: greedy identity on/off (2 prompts); sampled prose ABAB x3.
+- [x] T8 footprint on/off; notes; tried-ledger entry; verdict.
+
+Result: identity PASS (prose, code, repeat 512/512, 512/512, 287/287); sampled ABAB x3 off 13.96 (13.87-14.38) vs on 14.36 (14.15-14.41) = +2.9% median, inside the off spread (0.51). Verdict: small/noise-level positive, default stays OFF; see implementation_notes.

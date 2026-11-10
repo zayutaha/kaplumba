@@ -13,7 +13,7 @@ ROOT = "/Users/zayaantaha/.kaplumba/dev/wt-token-table"
 BINARY = os.environ.get("TT_BINARY", ROOT + "/build/splash")
 MODEL_DIR = "/Users/zayaantaha/.kaplumba/dev/wt-middle-down/install/models/.resolved/c10afed1834cafa6b13b64c36a7278e82a816538888852994d8606edc1c6011b"
 MODEL_ID = "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S"
-PORT = 18811
+PORT = 18907
 LOCK = "/private/tmp/claude-501/kaplumba-disk.lock"
 LIVE_EVICT = "/Users/zayaantaha/coding/kaplumba/spec/splash-ssd-read-ceiling/bench/live_ab/evict"
 SHARDS = [
@@ -78,7 +78,7 @@ def evict_shards():
     print("evict:", res.stdout.strip())
 
 
-def wait_ready(timeout=600):
+def wait_ready(timeout=14400):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
