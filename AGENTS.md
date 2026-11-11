@@ -169,6 +169,14 @@ one**, not the agent one:
   Compute-bound work (writing kernels, reading code, editing, unit tests that
   do not load the model) is **not** restricted — run as many of those as
   useful.
+- **Spec first, then deploy** (user directive 2026-11-11). Before deploying
+  any agent (research, test or implementation), the coordinator writes a spec
+  folder for its task (`spec/<name>/` with `spec.md`, `plan.md`, `tasks.md`,
+  `implementation_notes.md`, per §3) and commits it. The agent's prompt then
+  points it at that spec and tells it to complete it — the spec, not the
+  prompt, is the instructions. The prompt may add extras unrelated to the
+  spec (worktree path, lock/queue rules, reporting style, which agent to
+  coordinate with), but must not restate or replace the spec's content.
 - **No concurrent edits to the same files.** Split work by file ownership:
   give each agent a disjoint set of files (e.g. one owns `attention.metal`,
   another owns `linear.metal`, another owns `model.rs`). If two agents must
