@@ -1,0 +1,61 @@
+=================== 1. INDEX & CHUNK CHECKS ===================
+index.json summary:
+  total_records:   233054
+  decode_records:  200458
+  prefill_records: 32596
+  record_bytes:    25880
+  topk:            32
+  chunk count:     23
+  Chunk 0 (chunk-00000.bin): 10372 records, 255.99 MB - OK
+  Chunk 1 (chunk-00001.bin): 10372 records, 255.99 MB - OK
+  Chunk 2 (chunk-00002.bin): 10372 records, 255.99 MB - OK
+  Chunk 3 (chunk-00003.bin): 10372 records, 255.99 MB - OK
+  Chunk 4 (chunk-00004.bin): 10372 records, 255.99 MB - OK
+  Chunk 5 (chunk-00005.bin): 10372 records, 255.99 MB - OK
+  Chunk 6 (chunk-00006.bin): 10372 records, 255.99 MB - OK
+  Chunk 7 (chunk-00007.bin): 10372 records, 255.99 MB - OK
+  Chunk 8 (chunk-00008.bin): 10372 records, 255.99 MB - OK
+  Chunk 9 (chunk-00009.bin): 10372 records, 255.99 MB - OK
+  Chunk 10 (chunk-00010.bin): 10372 records, 255.99 MB - OK
+  Chunk 11 (chunk-00011.bin): 10372 records, 255.99 MB - OK
+  Chunk 12 (chunk-00012.bin): 10372 records, 255.99 MB - OK
+  Chunk 13 (chunk-00013.bin): 10372 records, 255.99 MB - OK
+  Chunk 14 (chunk-00014.bin): 10372 records, 255.99 MB - OK
+  Chunk 15 (chunk-00015.bin): 10372 records, 255.99 MB - OK
+  Chunk 16 (chunk-00016.bin): 10372 records, 255.99 MB - OK
+  Chunk 17 (chunk-00017.bin): 10372 records, 255.99 MB - OK
+  Chunk 18 (chunk-00018.bin): 10372 records, 255.99 MB - OK
+  Chunk 19 (chunk-00019.bin): 10372 records, 255.99 MB - OK
+  Chunk 20 (chunk-00020.bin): 10372 records, 255.99 MB - OK
+  Chunk 21 (chunk-00021.bin): 10372 records, 255.99 MB - OK
+  Chunk 22 (chunk-00022.bin): 4870 records, 120.20 MB - OK
+
+================ 2. RECORD CONTINUITY & PROBS ================
+Verified 233054 records (32596 prefill, 200458 decode).
+Checking position continuity across 272 distinct requests...
+Position continuity: 100% PASS across all 272 requests (zero gaps).
+Top-k p sums (decode records):
+  Count:  200458
+  Min:    1.000000
+  Max:    1.000000 (<= 1.00005 check PASS)
+  Mean:   1.000000
+
+================= 3. DRAFT REFERENCE CHECKS =================
+draft_reference.bin:
+  recordCount:   98152
+  fileSize:      133879392 bytes (127.68 MB)
+  candidates/rec:112 (7 pos * 16 cands)
+Draft Reference Coverage:
+  Total decode records:     200458
+  Records in draft proposal:200186
+  Coverage fraction:        99.86%
+
+================== 4. SERVER LOG REPORT ==================
+Requests parsed from server.log: 272
+Total output tokens:             200398
+Token-weighted throughput:       13.40 tok/s
+Median throughput:               13.30 tok/s (range 8.30..17.20)
+Median acceptance rate:          2.40 tok/cycle (range 1.80..3.80)
+Average TTFT:                    13.46s
+
+ALL SANITY CHECKS PASSED SUCCESSFULLY.

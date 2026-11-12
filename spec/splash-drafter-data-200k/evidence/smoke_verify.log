@@ -1,0 +1,39 @@
+=================== 1. INDEX & CHUNK CHECKS ===================
+index.json summary:
+  total_records:   3319
+  decode_records:  2981
+  prefill_records: 338
+  record_bytes:    25880
+  topk:            32
+  chunk count:     1
+  Chunk 0 (chunk-00000.bin): 3319 records, 81.92 MB - OK
+
+================ 2. RECORD CONTINUITY & PROBS ================
+Verified 3319 records (338 prefill, 2981 decode).
+Checking position continuity across 5 distinct requests...
+Position continuity: 100% PASS across all 5 requests (zero gaps).
+Top-k p sums (decode records):
+  Count:  2981
+  Min:    1.000000
+  Max:    1.000000 (<= 1.00005 check PASS)
+  Mean:   1.000000
+
+================= 3. DRAFT REFERENCE CHECKS =================
+draft_reference.bin:
+  recordCount:   1422
+  fileSize:      1939672 bytes (1.85 MB)
+  candidates/rec:112 (7 pos * 16 cands)
+Draft Reference Coverage:
+  Total decode records:     2981
+  Records in draft proposal:2976
+  Coverage fraction:        99.83%
+
+================== 4. SERVER LOG REPORT ==================
+Requests parsed from server.log: 5
+Total output tokens:             2981
+Token-weighted throughput:       12.81 tok/s
+Median throughput:               12.20 tok/s (range 10.50..14.70)
+Median acceptance rate:          2.40 tok/cycle (range 2.10..3.20)
+Average TTFT:                    7.50s
+
+ALL SANITY CHECKS PASSED SUCCESSFULLY.
