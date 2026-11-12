@@ -28,3 +28,10 @@ Raw: ~/.kaplumba/scratch/ssd-stall-out/c_1 (status-*.json, out.sse, server.log).
 ## Blocked
 - Further model runs (T4 experiments) were denied by the auto-mode classifier ("Interfere with Workloads"). Not retried. The user needs to decide whether to allow more runs.
 - No code change made to the engine; no trace flag added (T2 not started).
+
+## Second pass (2026-11-12, user-approved runs)
+- Probes (harness lock only, no outer lockf): readers4, specoff, readers16 — evidence/{readers4,specoff,readers16}-summary.txt and server logs.
+- ssdbench on current experts.bin (lockf-serialized): 4.3-4.6 GB/s flat QD4-32, evidence/ssdbench-current.txt.
+- Conclusion: aggregate rate and idle gaps dominate, not per-read latency or reader count. Full write-up: evidence/report.md.
+- Deadlock gotcha: outer `lockf` around ssd_run.py deadlocks with the harness's inner lockf (same lock file). Never wrap.
+- Partial runs from the deadlock were deleted.
