@@ -1,0 +1,9 @@
+== /Users/zayaantaha/.kaplumba/scratch/ssd-stall-out/c_1
+tok=1024 wall=72.3s tok/s=14.16 cycles=586 wall/cycle=123.4ms itl_p50=77.1 itl_p95=147.8
+bytes/token: total=258.5 MB demand=109.3 MB spec=149.2 MB
+spec useful=70.8 GB unused=82.0 GB (54% of spec bytes)
+routed=460872 resident_hit=80.7% demand_loads=88906 correct_but_late=23630
+demand exposed wait (reader batch elapsed) = 39.0s = 54% of decode wall, 66.5 ms/cycle, 1.39 ms/layer-batch
+demand tasks=157845 per batch=5.6 mean queue=0.839 ms service=1.088 ms  mean read=0.71 MB
+spec tasks=224871 mean queue=1.449 ms service=0.748 ms
+avg reader concurrency (service-time / wall) = 4.70  effective GB/s = 3.66
