@@ -1,4 +1,3 @@
-# tasks
-- [ ] T1 read sources
-- [ ] T2 answer Q1-Q5
-- [ ] T3 write postmortem.md, commit
+- [x] T1 read sources (draft-ft result/review/brief files, splash-draft-finetune notes, commit 1330130f, pilot dump format). Done.
+- [x] T2 answer Q1-Q5 with evidence (evidence/postmortem.md; evidence/decode_topk_stats.py for the Q5 numbers).
+- [x] T3 write evidence/postmortem.md, commit.
