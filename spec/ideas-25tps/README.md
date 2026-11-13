@@ -2,7 +2,7 @@
 Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agent. Order = increasing ambition.
 | # | idea | lever | est. gain | depends on |
 |---|------|-------|-----------|------------|
-| 01 | gpu-step-diet | 57 ms GPU → ≤45 | +2–3 tg/s, stacks | — |
+| 01 | gpu-step-diet | PARTIAL — kernels ~40 ms/token; dense q8_0 at 118 GB/s (43% of peak), q6k 131 GB/s (48%); MoE GB/s unknown (agent/gpu01 00ea228, 4aeb52c). Rewrite of dense q8_0/q6k to ~85% peak ≈ −6 ms/cycle (~4%); MoE kernels ~18 ms/cycle unmeasured | ~+4%+ | Sonnet-sized kernel work |
 | 02 | prompt-lookup-codrafter | free 2nd drafter for copy spans | +15% on code/summaries | — |
 | 03 | expert-aware-candidates | fewer bytes/token, exact by q | ~+10% | — |
 | 05 | shadow-routing-prefetch | kill 73% unrequested stalls | ~+30% | self-draft phase-1 routing number |
