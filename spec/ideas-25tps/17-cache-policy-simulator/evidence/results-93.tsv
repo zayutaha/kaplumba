@@ -1,0 +1,15 @@
+# sim17 run: trace=~/.kaplumba/scratch/deep-oracle/trace-b0/routes.jsonl slots/layer=93 (no model run)
+# MB/token = MB/decode_cycle / 2.46 tokens-per-cycle (assumed from draft-ft full_run.log; trace has no commit count)
+scope	policy	hit_rate	MB_per_decode_cycle	scored_misses	scored_accesses	MB_per_token_assumed
+layer	lru	0.7499	1127.4	253498	1013398	458.3
+layer	lfu	0.5347	2097.2	471540	1013398	852.5
+layer	layer_aware	0.7499	1127.4	253498	1013398	458.3
+layer	hotpin23	0.6746	1466.6	329760	1013398	596.2
+layer	hotpin46	0.5153	2184.5	491162	1013398	888.0
+layer	belady	0.8764	557.2	125282	1013398	226.5
+global	lru	0.7618	1073.7	241419	1013398	436.5
+global	lfu	0.5416	2065.9	464505	1013398	839.8
+global	layer_aware	0.7578	1091.7	245452	1013398	443.8
+global	hotpin23	0.6869	1411.2	317307	1013398	573.7
+global	hotpin46	0.5033	2238.6	503339	1013398	910.0
+global	belady	0.8900	495.9	111490	1013398	201.6

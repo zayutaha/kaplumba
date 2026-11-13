@@ -1,0 +1,28 @@
+records=40560 accesses=1359927 decode_cycles(block0)=468 requests=4
+rows histogram (decode, block0): {8=>468}
+layer lru done 4.3s
+layer lfu done 5.9s
+layer layer_aware done 6.5s
+layer hotpin23 done 3.1s
+layer hotpin46 done 2.5s
+layer belady done 2.1s
+global lru done 6.2s
+global lfu done 7.7s
+global layer_aware done 249.6s
+global hotpin23 done 4.9s
+global hotpin46 done 4.2s
+global belady done 2.3s
+scope	policy	hit_rate	MB_per_decode_cycle	scored_misses	scored_accesses
+layer	lru	0.7499	1127.4	253498	1013398
+layer	lfu	0.5347	2097.2	471540	1013398
+layer	layer_aware	0.7499	1127.4	253498	1013398
+layer	hotpin23	0.6746	1466.6	329760	1013398
+layer	hotpin46	0.5153	2184.5	491162	1013398
+layer	belady	0.8764	557.2	125282	1013398
+global	lru	0.7618	1073.7	241419	1013398
+global	lfu	0.5416	2065.9	464505	1013398
+global	layer_aware	0.7578	1091.7	245452	1013398
+global	hotpin23	0.6869	1411.2	317307	1013398
+global	hotpin46	0.5033	2238.6	503339	1013398
+global	belady	0.8900	495.9	111490	1013398
+nice -n 19 ruby sim17.rb  93  297.51s user 2.80s system 99% cpu 5:00.47 total

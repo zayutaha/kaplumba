@@ -1,0 +1,4 @@
+sensitivity (layer scope, LRU/Belady):
+93/layer LRU 0.7499 1127.4 MB/cycle; Belady 0.8764 557.2
+96/layer LRU 0.7590 1086.1; Belady 0.8821 531.6
+sabotage (Belady eviction inverted, /tmp copy): hit 0.0003, 4505.8 MB/cycle -> test is sensitive
