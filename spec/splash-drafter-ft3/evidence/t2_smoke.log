@@ -1,0 +1,7 @@
+[06:30:57] args {'max_steps': 4, 'lr': 3e-05, 'min_lr': 1e-05, 'warmup': 50, 'eval_every': 2, 'val_n': 5, 'out': '/Users/zayaantaha/.kaplumba/scratch/draft-ft/ft3/smoke', 'overfit': 0, 'overfit_lr': 0.0001}
+[06:30:57] split: 245 train / 27 val requests
+[06:30:58] step 0 eval {'val_total': 4.703763151168824, 'val_ce': 5.696373224258423, 'val_kl': 7.573782348632813, 'val_tau_r4': 1.9810490667819978, 'val_n': 5}
+[06:31:00] EVAL step 2 train_window 0.2649 {'val_total': 4.703788137435913, 'val_ce': 5.696421194076538, 'val_kl': 7.573785781860352, 'val_tau_r4': 2.048299077999559, 'val_n': 5}
+[06:31:01] EVAL step 4 train_window 0.2648 {'val_total': 4.70385160446167, 'val_ce': 5.6965539932250975, 'val_kl': 7.573773336410523, 'val_tau_r4': 2.048260367851266, 'val_n': 5}
+[06:31:01] done. best_step=0 best_val_total=4.7038 last_step=4
+[06:31:03] exported best and last merged safetensors

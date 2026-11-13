@@ -1,0 +1,9 @@
+[06:30:48] args {'max_steps': 6000, 'lr': 3e-05, 'min_lr': 1e-05, 'warmup': 50, 'eval_every': 250, 'val_n': 100, 'out': '/Users/zayaantaha/.kaplumba/scratch/draft-ft/ft3', 'overfit': 60, 'overfit_lr': 0.0001}
+[06:30:48] split: 245 train / 27 val requests
+[06:30:49] overfit step 0 loss 0.3011
+[06:30:50] overfit step 10 loss 0.0959
+[06:30:51] overfit step 20 loss 0.1172
+[06:30:53] overfit step 30 loss 0.0917
+[06:30:54] overfit step 40 loss 0.0892
+[06:30:55] overfit step 50 loss 0.0892
+[06:30:56] overfit step 59 loss 0.0890
