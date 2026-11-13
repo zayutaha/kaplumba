@@ -13,7 +13,7 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 09 | margin-aware-overprefetch | fetch a 9th part only when unsure | ~+8% | — |
 | 10 | demand-priority-reads | must-have reads jump the queue | ~+4% | latency histogram gate |
 | 11 | token-table-prefetch | word→parts table fires all drafted tokens' reads at step start | ~+10% | — |
-| 12 | drafter-critical-path | shave the serial tail after verify | ~+6% | — |
+| 12 | drafter-critical-path | DONE — dead: CPU tail 2.2 ms/cycle (1.5%); drafting runs inside GPU window; gap is GPU-side (agent/tail 5f59ff2, 56ab502) | 0 | — |
 | 13 | wavefront-verify | abort guesses 3–4 when guess 2 fails, cancel reads | ~+10–15% (hard) | trace sim gate |
 | 14 | idle-turn-prefetch | reload hot parts while the user types | +10% first 200 tokens | — |
 | 15 | cpu-experts-on-arrival | idle CPU cores finish straggler parts as reads land | −10–15 ms/step | CPU matvec bench gate |
