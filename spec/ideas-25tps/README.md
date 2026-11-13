@@ -8,17 +8,17 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 05 | shadow-routing-prefetch | kill 73% unrequested stalls | ~+30% | self-draft phase-1 routing number |
 | 04 | self-draft-phase2 | tau 2.7→5+, stall collapse | 25+ | self-draft phase-1 KEEP |
 | 06 | wrapper-overhead-audit | DONE — dead: wrapper costs 0.4 ms/token (b56259a4) | 0 | — |
-| 07 | layer-aware-eviction | smarter cache victims, free knowledge | ~+5% | — |
+| 07 | layer-aware-eviction | KILLED — no gain vs LRU in sim (17) | 0 | — |
 | 08 | hot-core-layout | contiguous hot parts, fewer small reads | ~+15% | disk microbench gate |
 | 09 | margin-aware-overprefetch | fetch a 9th part only when unsure | ~+8% | — |
 | 10 | demand-priority-reads | must-have reads jump the queue | ~+4% | latency histogram gate |
 | 11 | token-table-prefetch | word→parts table fires all drafted tokens' reads at step start | ~+10% | — |
 | 12 | drafter-critical-path | DONE — dead: CPU tail 2.2 ms/cycle (1.5%); drafting runs inside GPU window; gap is GPU-side (agent/tail 5f59ff2, 56ab502) | 0 | — |
 | 13 | wavefront-verify | abort guesses 3–4 when guess 2 fails, cancel reads | ~+10–15% (hard) | trace sim gate |
-| 14 | idle-turn-prefetch | reload hot parts while the user types | +10% first 200 tokens | — |
+| 14 | idle-turn-prefetch | KILLED — hot pins lose 7.5 pt in sim (17) | 0 | — |
 | 15 | cpu-experts-on-arrival | idle CPU cores finish straggler parts as reads land | −10–15 ms/step | CPU matvec bench gate |
-| 16 | elastic-kv-budget | lend unused conversation memory to the part cache, same footprint | ~+5% early context | ≥300 MB idle gate |
-| 17 | cache-policy-simulator | Belady ceiling for the cache; go/kill 07/14/16 | decides 3 ideas | one logging run |
+| 16 | elastic-kv-budget | KILLED — +300 MB slots → +0.9 pt only (17) | 0 | — |
+| 17 | cache-policy-simulator | DONE — LRU 75%, Belady 87.6% (+12.6 pt ceiling); LFU/hot-pin/layer-aware no better than LRU (9857317c) | decided | — |
 | 18 | ane-drafter | guesser on the Neural Engine, parallel to GPU | ~+6% | latency+agreement gate |
 Dead (do not re-propose): deeper lookahead chain, reader count, zstd, KQuant, drafter fine-tune x4, Markov expert
 predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
