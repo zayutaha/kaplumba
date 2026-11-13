@@ -1,0 +1,2 @@
+[14:23:37] args {'max_steps': 2000, 'lr': 3e-05, 'warmup': 50, 'eval_every': 250, 'patience': 4, 'eval_only': True}
+[14:48:07] heldout {'tau': 2.6762443030326923, 'se': 0.04002074097953117, 'n_req': 111, 'n_samp': 4363, 'surrogate': 0.7013504349964079}

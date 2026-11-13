@@ -12,3 +12,9 @@ R6 If keep: online ABAB×3 tg/s original vs new in splash-chat config; greedy id
 One model process at a time (engine lock; collection, engine eval and training never overlap with an engine run). Kill only own PIDs. Disk: abort if free <10 GB.
 ## Acceptance
 evidence/result.md: baseline±SE, per-step held-out tau, final offline+online tau and tg/s, verdict, checkpoint paths.
+
+## Open questions
+- Q1 Turn range: the unused pool (spec/splash-drafter-whatswrong, prompts/train.jsonl) has conversations with only 3-4 user turns (no 5-6). Used 3-4; 5-6 needs the raw UltraChat parquet (pyarrow missing from splash-runtime venv). [Waived for this attempt unless the user objects.]
+- Q2 Request = one user turn (one engine request in the dump). Held-out: 35 conversations = 111 requests (>=100).
+- Q3 Does the dump hold pre-penalty target logits? Decided by the T3 zero-training check; if not, the penalty gap is reported, not fixed.
+- Q4 Interview (AGENTS.md section 2) was not run interactively; this attempt runs under the user's explicit instruction to complete the spec and run the pipeline.
