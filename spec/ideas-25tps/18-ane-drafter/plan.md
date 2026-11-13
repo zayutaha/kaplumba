@@ -1,0 +1,2 @@
+# plan
+Phase A: export DFlash drafter to CoreML (Swift tool, no Python in product; conversion may use a one-off script in spec/ tooling) and time one draft call on the Neural Engine vs today's GPU path; check numerical agreement (candidate sets identical on 1k steps). Phase B: run drafting on ANE concurrently with the GPU verify tail; the GPU no longer pays drafter launches. Gate on A: ANE draft latency <= GPU draft latency and identical candidates.

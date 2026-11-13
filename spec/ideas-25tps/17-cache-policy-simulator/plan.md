@@ -1,0 +1,2 @@
+# plan
+Build an offline simulator (Rust or C++, no Python per project rule; a one-off script is acceptable only inside spec/ evidence tooling) that replays the per-token routing logs (~/.kaplumba/scratch/draft-ft/data200k dumps or the token-table counters; add a routing-log flag to the engine if none exists) against cache policies at today's slot count: LRU (current), LFU, layer-aware (07), global-hot-pin + LRU, and Belady (optimal, offline). Output hit rate and MB/token for each. Belady is the ceiling: it tells how much ANY cache policy can give.

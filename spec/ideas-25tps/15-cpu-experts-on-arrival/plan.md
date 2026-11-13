@@ -1,0 +1,2 @@
+# plan
+Phase A measure: per-layer GPU MoE kernel time vs launch/sync overhead for the 4-token block; CPU single-expert IQ3_S dequant+matvec time for one token (write a tiny bench, 12 cores). Phase B: for experts that arrive from SSD during a layer (the stragglers), compute their contribution on CPU threads straight from the read buffer as each completes, add into the partial sum; GPU handles resident experts + attention. Exactness: same math order fixed → bit-identical vs reference (test). Flag-gated.

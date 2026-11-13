@@ -1,0 +1,2 @@
+# plan
+Measure the KV/state allocation at max-context 8192 vs bytes actually used at 1k/2k/4k context. If the idle headroom is >=300 MB, let the expert cache borrow it: expert slots grow early in a conversation and are released (evicted) as context grows, with a hard ceiling equal to today's total footprint. Measure hit rate and tg/s at 1k and 6k context; footprint via /usr/bin/time -l must not exceed today.
