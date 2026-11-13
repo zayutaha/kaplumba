@@ -11,3 +11,9 @@
 - Overfit sanity (`evidence/t2_overfit.log`): one sample, lr 1e-4, 60 steps: 0.301 -> 0.089. At lr 1e-3 the loss spiked to 7.6 at step 10 (too high), so training lr is 3e-5.
 - Smoke (`evidence/t2_smoke.log`): step time about 0.1 s; val eval of 5 samples about 1 s.
 - Every run wrapped in `/usr/bin/lockf -k /private/tmp/claude-501/kaplumba-disk.lock` (shared heavy-job lock).
+
+## T3 run1 (12000 steps, ~47 min, 0.1 s/step)
+- Eval every 500 steps on 200 val samples. Step 0 val tau 2.685, step 12000 2.707 (+0.8%). Best-by-loss step 11500.
+- No early stop: the val loss oscillated (2.51 to 2.62) without three consecutive rises while train fell.
+- Checkpoints in `~/.kaplumba/scratch/draft-ft/ft3/run1/`. Logs in `evidence/run1_train.log`.
+- Online ABAB skipped: the offline gain is far below the gate.
