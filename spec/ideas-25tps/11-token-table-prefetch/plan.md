@@ -1,0 +1,2 @@
+# plan
+SPLASH_EXPERT_TOKEN_TABLE exists (ExpertStore.cpp:893,1085,3202) but only scores; kMaxLayers=16. Raise the cap to all layers, make it an online predictor (token id -> top experts per layer, bounded entries), and at step start issue reads for the drafted block's tokens for layers 1..N where table confidence >= c, deduped against resident/in-flight and the existing 1-layer lookahead. Memory: table carved from the expert budget (report bytes). Sweep c and layer range.

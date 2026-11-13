@@ -1,0 +1,2 @@
+# plan
+Verify block positions as a wavefront: position p at layer L depends only on positions <p at layer L (KV) and itself at L-1, so position 1 may run ahead through layers while positions 2-4 wait for experts. Sample position 1 as soon as its logits exist; on rejection abort the remaining positions and cancel their outstanding reads. Phase A: simulate from existing traces (how many bytes/ms would early-abort save given 90/61/35 acceptance). Phase B only if sim >=15%.

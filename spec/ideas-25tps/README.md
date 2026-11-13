@@ -12,8 +12,12 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 08 | hot-core-layout | contiguous hot parts, fewer small reads | ~+15% | disk microbench gate |
 | 09 | margin-aware-overprefetch | fetch a 9th part only when unsure | ~+8% | — |
 | 10 | demand-priority-reads | must-have reads jump the queue | ~+4% | latency histogram gate |
+| 11 | token-table-prefetch | word→parts table fires all drafted tokens' reads at step start | ~+10% | — |
+| 12 | drafter-critical-path | shave the serial tail after verify | ~+6% | — |
+| 13 | wavefront-verify | abort guesses 3–4 when guess 2 fails, cancel reads | ~+10–15% (hard) | trace sim gate |
+| 14 | idle-turn-prefetch | reload hot parts while the user types | +10% first 200 tokens | — |
 Dead (do not re-propose): deeper lookahead chain, reader count, zstd, KQuant, drafter fine-tune x4, Markov expert
 predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
-free-rider branches (+1–5%).
+free-rider branches (+1–5%), page-cache double-copy (engine already uses F_NOCACHE, ExpertStore.cpp:270).
 Self-draft phase-1 status: residency ~82% (aggregate); probe needs a Sonnet-sized build (wt-selfdraft ae6bcf6, baad25e).
 Flagship measurement: spec/splash-self-draft-resident (phase 1).
