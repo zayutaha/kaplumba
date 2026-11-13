@@ -1,0 +1,2 @@
+# plan
+Offline: from routing logs (data200k dumps or token-table counters) compute per-layer expert access frequency and co-access; reorder experts inside each layer's packed region so the hottest ~32 are contiguous; pack a second file variant. Disk microbenchmark first (no model): replay a real step's read set against both layouts, measure wall time. Only if ≥20% faster, wire the remapped layout into the packed-file loader behind a flag.

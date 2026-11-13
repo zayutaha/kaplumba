@@ -1,0 +1,2 @@
+# plan
+Current eviction policy per ExpertStore (confirm: LRU/slot ring). Change victim choice: prefer experts from layers already executed in this step (not needed until next step), then low conversation-frequency, protect experts named by the in-flight lookahead routes. At end of prefill, keep a frequency-weighted set from the last 128 prompt tokens rather than whatever the last layers loaded. Flag-gated; measure hit rate and tg/s.
