@@ -10,7 +10,7 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 06 | wrapper-overhead-audit | DONE — dead: wrapper costs 0.4 ms/token (b56259a4) | 0 | — |
 | 07 | layer-aware-eviction | KILLED — no gain vs LRU in sim (17) | 0 | — |
 | 08 | hot-core-layout | contiguous hot parts, fewer small reads | ~+15% | disk microbench gate |
-| 09 | margin-aware-overprefetch | fetch a 9th part only when unsure | ~+8% | — |
+| 09 | margin-aware-overprefetch | KILLED — misses do correlate with small margins (61% wrong at margin<0.01 vs 11% at ≥0.3), but extra prefetch cost +20% bytes and no tg/s (A 13.5–19.8, B 14.0–19.1; confounded by limit 8 vs 10) (agent/m09 f72eaa8) | 0 | — |
 | 10 | demand-priority-reads | must-have reads jump the queue | ~+4% | latency histogram gate |
 | 11 | token-table-prefetch | KILLED — precision 70–90% all layers, but ABAB off 17.1–17.6/18.8–19.9 vs on 16.1–17.3/18.6–20.9: no gain (agent/tok11 1e4cf47) | 0 | — |
 | 12 | drafter-critical-path | DONE — dead: CPU tail 2.2 ms/cycle (1.5%); drafting runs inside GPU window; gap is GPU-side (agent/tail 5f59ff2, 56ab502) | 0 | — |
