@@ -1,0 +1,2 @@
+# plan
+Use agent/gpu01 profiler (00ea228) + tail trace (5f59ff2). Add per-block GPU event stamps: for each of 48 MoE blocks per cycle record encode-submit time, GPU start, GPU end, and the time the last required expert read completed (ExpertStore completion stamp). Classify per-cycle time into: kernel, read-wait (GPU start - last read complete > 0), signal latency (GPU start - read complete when read completed before GPU could start), encode gaps, sync/commit gaps. One run, 300 tokens, fixed prompt.
