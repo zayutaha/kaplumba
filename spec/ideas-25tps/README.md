@@ -5,8 +5,8 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 01 | gpu-step-diet | PARTIAL — kernels ~40 ms/token; dense q8_0 at 118 GB/s (43% of peak), q6k 131 GB/s (48%); MoE GB/s unknown (agent/gpu01 00ea228, 4aeb52c). Rewrite of dense q8_0/q6k to ~85% peak ≈ −6 ms/cycle (~4%); MoE kernels ~18 ms/cycle unmeasured | ~+4%+ | Sonnet-sized kernel work |
 | 02 | prompt-lookup-codrafter | free 2nd drafter for copy spans | +15% on code/summaries | — |
 | 03 | expert-aware-candidates | fewer bytes/token, exact by q | ~+10% | — |
-| 05 | shadow-routing-prefetch | kill 73% unrequested stalls | ~+30% | self-draft phase-1 routing number |
-| 04 | self-draft-phase2 | tau 2.7→5+, stall collapse | 25+ | self-draft phase-1 KEEP |
+| 05 | shadow-routing-prefetch | KILLED — routing agreement 79–88% (<85% gate early layers); token-table prefetch (11) already showed predicted prefetch gives no tg/s | 0 | — |
+| 04 | self-draft-phase2 | KILLED — resident-only pass: 12–21% of routes missing per block, median MoE output error 9–17% per block over 48 blocks, 0/180 tokens fully resident (agent/selfdraft 2de97fa) | 0 | — |
 | 06 | wrapper-overhead-audit | DONE — dead: wrapper costs 0.4 ms/token (b56259a4) | 0 | — |
 | 07 | layer-aware-eviction | KILLED — no gain vs LRU in sim (17) | 0 | — |
 | 08 | hot-core-layout | contiguous hot parts, fewer small reads | ~+15% | disk microbench gate |
