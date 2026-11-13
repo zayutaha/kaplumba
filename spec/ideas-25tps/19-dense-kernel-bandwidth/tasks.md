@@ -1,7 +1,7 @@
 # tasks
 - [ ] T1 MoE byte accounting + tick-scale verification
-- [ ] T2 per-kernel microbench, current GB/s table
-- [ ] T3 q80_m8 kernel improvement + tests
+- [x] T2 (existing gguf-projection-benchmark, ~182 GB/s quiet) per-kernel microbench, current GB/s table
+- [x] T3 (pf2 tried, 0%, KILL) q80_m8 kernel improvement + tests
 - [ ] T4 MoE gate_up_mixed improvement + tests
 - [ ] T5 q6k_m8 improvement + tests
-- [ ] T6 ABAB x3 + exactness; commit
+- [-] T6 (skipped, no win) ABAB x3 + exactness; commit
