@@ -20,6 +20,8 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 16 | elastic-kv-budget | KILLED — +300 MB slots → +0.9 pt only (17) | 0 | — |
 | 17 | cache-policy-simulator | DONE — LRU 75%, Belady 87.6% (+12.6 pt ceiling); LFU/hot-pin/layer-aware no better than LRU (9857317c) | decided | — |
 | 19 | dense-kernel-bandwidth | decode kernels 43–48% of peak → ≥80% | ~+6–10% | Sonnet |
+| 21 | drafter-sampler-alignment | KILLED — engine already applies temp/top-k/top-p to q; presence-on-draft exists (SPLASH_DRAFT_MATCH_PENALTIES) and measured negative online; aligned-q offline +0.6% tau; dynamic block/bonus-seed ≤+0.1% (4c54bb5a) | 0 | — |
+| 20 | missing-33ms | running | ? | — |
 | 18 | ane-drafter | guesser on the Neural Engine, parallel to GPU | ~+6% | latency+agreement gate |
 Dead (do not re-propose): deeper lookahead chain, reader count, zstd, KQuant, drafter fine-tune x4, Markov expert
 predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
