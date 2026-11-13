@@ -21,7 +21,7 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 17 | cache-policy-simulator | DONE — LRU 75%, Belady 87.6% (+12.6 pt ceiling); LFU/hot-pin/layer-aware no better than LRU (9857317c) | decided | — |
 | 19 | dense-kernel-bandwidth | KILLED — isolated q80 kernel already 182–240 GB/s; 118 GB/s was profiler+contention artifact. Real cost: ~168 small q80 dispatches/cycle → dispatch fusion is the lever (agent/k19 e63444e, cea71b02) | 0 | — |
 | 21 | drafter-sampler-alignment | KILLED — engine already applies temp/top-k/top-p to q; presence-on-draft exists (SPLASH_DRAFT_MATCH_PENALTIES) and measured negative online; aligned-q offline +0.6% tau; dynamic block/bonus-seed ≤+0.1% (4c54bb5a) | 0 | — |
-| 20 | missing-33ms | running | ? | — |
+| 20 | missing-33ms | DONE — per-cycle (100 ms): kernels 38.3, SSD read wait 50.0, signal idle 3.5, encode 1.3, other host 7.5. No hidden bucket; launch plumbing ≈5 ms (5%). No CPU copy (staging→arena is a GPU kernel) (agent/gap20 7ae1bf3) | ~5% max | — |
 | 18 | ane-drafter | guesser on the Neural Engine, parallel to GPU | ~+6% | latency+agreement gate |
 Dead (do not re-propose): deeper lookahead chain, reader count, zstd, KQuant, drafter fine-tune x4, Markov expert
 predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
