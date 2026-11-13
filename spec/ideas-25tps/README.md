@@ -12,13 +12,14 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 08 | hot-core-layout | contiguous hot parts, fewer small reads | ~+15% | disk microbench gate |
 | 09 | margin-aware-overprefetch | fetch a 9th part only when unsure | ~+8% | — |
 | 10 | demand-priority-reads | must-have reads jump the queue | ~+4% | latency histogram gate |
-| 11 | token-table-prefetch | word→parts table fires all drafted tokens' reads at step start | ~+10% | — |
+| 11 | token-table-prefetch | KILLED — precision 70–90% all layers, but ABAB off 17.1–17.6/18.8–19.9 vs on 16.1–17.3/18.6–20.9: no gain (agent/tok11 1e4cf47) | 0 | — |
 | 12 | drafter-critical-path | DONE — dead: CPU tail 2.2 ms/cycle (1.5%); drafting runs inside GPU window; gap is GPU-side (agent/tail 5f59ff2, 56ab502) | 0 | — |
 | 13 | wavefront-verify | abort guesses 3–4 when guess 2 fails, cancel reads | ~+10–15% (hard) | trace sim gate |
 | 14 | idle-turn-prefetch | KILLED — hot pins lose 7.5 pt in sim (17) | 0 | — |
 | 15 | cpu-experts-on-arrival | idle CPU cores finish straggler parts as reads land | −10–15 ms/step | CPU matvec bench gate |
 | 16 | elastic-kv-budget | KILLED — +300 MB slots → +0.9 pt only (17) | 0 | — |
 | 17 | cache-policy-simulator | DONE — LRU 75%, Belady 87.6% (+12.6 pt ceiling); LFU/hot-pin/layer-aware no better than LRU (9857317c) | decided | — |
+| 19 | dense-kernel-bandwidth | decode kernels 43–48% of peak → ≥80% | ~+6–10% | Sonnet |
 | 18 | ane-drafter | guesser on the Neural Engine, parallel to GPU | ~+6% | latency+agreement gate |
 Dead (do not re-propose): deeper lookahead chain, reader count, zstd, KQuant, drafter fine-tune x4, Markov expert
 predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
