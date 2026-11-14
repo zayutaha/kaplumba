@@ -1,2 +1,4 @@
 # tasks
-- [ ] T1 latency histogram demand reads, speculation on vs off\n- [ ] T2 priority/bypass queue + cancel-on-pass\n- [ ] T3 ABAB x3; commit
+- [x] T1 latency histogram demand reads, speculation on vs off. Engine commit `351a843` (branch agent/dp10): env-gated `SPLASH_DEMAND_LATENCY_FILE`, default off, measurement only. Result: decode demand wall p50 967 us (on) vs 1436 us (off). 49% of on-arm stages waited on in-flight speculative pieces (mean 661 us each). Details: implementation_notes.md, evidence/summary.txt.
+- [x] T2 priority/bypass queue + cancel-on-pass. KILLED, no behaviour change. Demand is already admitted ahead of speculative work and queued speculative pieces of routed experts are already cancelled. What remains is in-flight speculative reads (cannot be interrupted), and a bypass needs a second staging place (memory growth, forbidden). Reasoning in implementation_notes.md.
+- [x] T3 ABAB x3 and greedy identity. Instrumentation overhead only (no candidate exists): greedy replies byte-identical; sampled tok/s medians 14.9 (log off) vs 14.9 (log on), delta 0.0, within spread 0.3-0.6. Evidence: evidence/summary.txt.

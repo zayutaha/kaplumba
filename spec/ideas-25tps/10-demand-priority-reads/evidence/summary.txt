@@ -1,0 +1,11 @@
+# T1 demand-read latency, decode phase only (1400-token sampled reply, prompt-long.txt, binary agent/dp10 351a843)
+# columns: wall p50/p90/p99 (us) | mean queue per task (us) | mean ahead-wait per stage (us) | stages with ahead-wait
+spec on  (SPLASH_EXPERT_READ_AHEAD=baseline): n=39267 wall p50=967us p90=3502us p99=10373us | mean_queue=184us mean_ahead_wait=324us stages_with_ahead_wait=19232
+spec off (SPLASH_EXPERT_READ_AHEAD=off):      n=37107 wall p50=1436us p90=4193us p99=9024us | mean_queue=343us mean_ahead_wait=0us stages_with_ahead_wait=0
+
+# stages split by whether they waited on in-flight speculative pieces (spec on)
+# no-wait stages: n=20035 p50=490us p90=2121us mean=1135us
+# waited stages: n=19232 p50=1647us p90=4064us mean=2114us; mean ahead-wait over waited stages=661us
+
+# greedy identity A vs B (1400 tok, instrumented binary, log off vs on): byte-identical 6500-byte replies
+# ABAB instrumentation overhead, sampled, 1400 tok: A (no log) 14.7 14.9 15.3 tok/s; B (log on) 14.9 14.9 14.6 tok/s; medians 14.9 vs 14.9, delta 0.0
