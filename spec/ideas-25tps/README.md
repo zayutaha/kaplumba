@@ -30,3 +30,10 @@ predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-resear
 free-rider branches (+1–5%), page-cache double-copy (engine already uses F_NOCACHE, ExpertStore.cpp:270).
 Self-draft phase-1 status: residency ~82% (aggregate); probe needs a Sonnet-sized build (wt-selfdraft ae6bcf6, baad25e).
 Flagship measurement: spec/splash-self-draft-resident (phase 1).
+
+## Sweep r40/26 (2026-11-14), offline sim results (spec 27)
+- Verify truncation: production already caps sampled verify at 4 rows (SPLASH_VERIFY_ADAPTIVE_SAMPLED=1, kSampledMaxRows=4); trace S3 shows 0% further gain. DEAD (already in).
+- Speculative admission isolation: -3 to -13.5% (later-row experts get reused). DEAD.
+- Draft-guided retention: oracle ceiling +3.5%. DEAD.
+- Long-context/attention overlap (26 h3): <=1.2%. DEAD. Provisional lookahead (26 h2): = current 1-layer lookahead. DEAD.
+- Live: 10 demand-priority reads (needs model), 28 per-layer slots (sim running), cache-aware candidate rescoring (needs model, exactness requires accept test on rescored q), 15, 08.
