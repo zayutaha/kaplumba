@@ -187,3 +187,16 @@ rep_gr = replay(seqs, greedy, SPLIT)
 puts "check\tuniform_replay\ttrain=#{rep_uni[0]}\teval=#{rep_uni[1]}\tstack=#{uni_tr_m}/#{uni_ev_m}\tmatch=#{rep_uni == [uni_tr_m, uni_ev_m]}"
 puts "check\tgreedy_replay\ttrain=#{rep_gr[0]}\teval=#{rep_gr[1]}\tstack=#{gr_tr_m}/#{gr_ev_m}\tmatch=#{rep_gr == [gr_tr_m, gr_ev_m]}"
 $stderr.puts "T2 greedy alloc min=#{greedy.min} max=#{greedy.max} eval_uniform=#{uni_ev_m} eval_greedy=#{gr_ev_m} replay_match=#{rep_uni == [uni_tr_m, uni_ev_m]} #{rep_gr == [gr_tr_m, gr_ev_m]}"
+
+# ---- T3: sabotage. Inverted allocation (slots go to the WORST marginal layer) must score below uniform ----
+inv = allocate(train_c, -1)
+inv_tr_m = stack_misses(hist, inv, 0); inv_ev_m = stack_misses(hist, inv, 1)
+puts emit("inverted", "train_insample", inv_tr_m, SCORED_TR, CYC_TR)
+puts emit("inverted", "eval_heldout", inv_ev_m, SCORED_EV, CYC_EV)
+puts "alloc\tinverted\t" + inv.each_with_index.map { |c, l| "L#{l}=#{c}" }.join(" ")
+puts "alloc_stats\tinverted\tmin=#{inv.min}\tmax=#{inv.max}\tsum=#{inv.sum}"
+inv_rep = replay(seqs, inv, SPLIT)
+puts "check\tinverted_replay\ttrain=#{inv_rep[0]}\teval=#{inv_rep[1]}\tstack=#{inv_tr_m}/#{inv_ev_m}\tmatch=#{inv_rep == [inv_tr_m, inv_ev_m]}"
+verdict = inv_ev_m > uni_ev_m ? "PASS (inverted held-out misses #{inv_ev_m} > uniform #{uni_ev_m})" : "FAIL (inverted held-out misses #{inv_ev_m} <= uniform #{uni_ev_m})"
+puts "sabotage_check\tR4\t#{verdict}"
+$stderr.puts "T3 inverted eval misses=#{inv_ev_m} uniform=#{uni_ev_m} greedy=#{gr_ev_m}"

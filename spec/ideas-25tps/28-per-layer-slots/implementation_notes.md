@@ -30,3 +30,10 @@
 - Greedy allocation range 58..152 slots per layer (sum 4464). Full table in evidence/t2-run.txt (`alloc` line).
 - The in-sample gain (-4.3%) and held-out gain (-4.2%) agree, so there is no visible overfit to the train half.
 - Held-out hit +1.07 points over uniform. Not yet converted to tg/s (T4).
+
+## T3 — sabotage checks (R4)
+- Inverted allocation (`allocate(train_c, -1)`: each slot goes to the layer with the SMALLEST train-half miss reduction, same 4464 total, same 40..160 bounds):
+  - in-sample hit 56.32% (221,897 misses); **held-out hit 57.37% (215,450 misses), vs uniform 74.64% (128,171)**. Inverted is far worse than uniform, so R4 passes (the allocator's direction is what drives the gain).
+  - Replay cross-check of inverted also matches stack-distance counts.
+- Sabotage of the cross-check itself (/tmp copy, `replay()` eviction at `h.size >= cap + 1`): every `check` line flips to `match=false` (uniform eval 126,568 vs stack 128,171). So the replay check does detect a wrong capacity.
+- Command: `nice -n 19 ruby tools/sim28.rb <routes> 93 > evidence/t3-run.txt` (full output includes all R2/R4 rows; the `sabotage_check` line is the R4 verdict).
