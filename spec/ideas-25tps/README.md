@@ -3,7 +3,7 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | # | idea | lever | est. gain | depends on |
 |---|------|-------|-----------|------------|
 | 01 | gpu-step-diet | PARTIAL — kernels ~40 ms/token; dense q8_0 at 118 GB/s (43% of peak), q6k 131 GB/s (48%); MoE GB/s unknown (agent/gpu01 00ea228, 4aeb52c). Rewrite of dense q8_0/q6k to ~85% peak ≈ −6 ms/cycle (~4%); MoE kernels ~18 ms/cycle unmeasured | ~+4%+ | Sonnet-sized kernel work |
-| 02 | prompt-lookup-codrafter | free 2nd drafter for copy spans | +15% on code/summaries | — |
+| 02 | prompt-lookup-codrafter | KILLED — on chat dumps a copied token is right ~45% vs drafter 90%; best switch policy +0.03% tau (23: 7bbe9b81). Code/summary untested | 0 | — |
 | 03 | expert-aware-candidates | fewer bytes/token, exact by q | ~+10% | — |
 | 05 | shadow-routing-prefetch | KILLED — routing agreement 79–88% (<85% gate early layers); token-table prefetch (11) already showed predicted prefetch gives no tg/s | 0 | — |
 | 04 | self-draft-phase2 | KILLED — resident-only pass: 12–21% of routes missing per block, median MoE output error 9–17% per block over 48 blocks, 0/180 tokens fully resident (agent/selfdraft 2de97fa) | 0 | — |
@@ -22,6 +22,8 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 19 | dense-kernel-bandwidth | KILLED — isolated q80 kernel already 182–240 GB/s; 118 GB/s was profiler+contention artifact. Real cost: ~168 small q80 dispatches/cycle → dispatch fusion is the lever (agent/k19 e63444e, cea71b02) | 0 | — |
 | 21 | drafter-sampler-alignment | KILLED — engine already applies temp/top-k/top-p to q; presence-on-draft exists (SPLASH_DRAFT_MATCH_PENALTIES) and measured negative online; aligned-q offline +0.6% tau; dynamic block/bonus-seed ≤+0.1% (4c54bb5a) | 0 | — |
 | 20 | missing-33ms | DONE — per-cycle (100 ms): kernels 38.3, SSD read wait 50.0, signal idle 3.5, encode 1.3, other host 7.5. No hidden bucket; launch plumbing ≈5 ms (5%). No CPU copy (staging→arena is a GPU kernel) (agent/gap20 7ae1bf3) | ~5% max | — |
+| 22 | cache-size-curve | DONE — +2.3 GB → 81% hit (~+14%), +4.7 → 86% (~+28%), +7 → 90% (~+41%); projections (7fc6953e) | n/a | — |
+| 23 | prompt-lookup-offline | DONE — kills 02 (7bbe9b81) | n/a | — |
 | 18 | ane-drafter | guesser on the Neural Engine, parallel to GPU | ~+6% | latency+agreement gate |
 Dead (do not re-propose): deeper lookahead chain, reader count, zstd, KQuant, drafter fine-tune x4, Markov expert
 predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
