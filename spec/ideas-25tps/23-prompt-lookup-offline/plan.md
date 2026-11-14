@@ -1,0 +1,2 @@
+# plan
+Offline, no model. Token streams: ~/.kaplumba/scratch/draft-ft/data200k dumps (prompt + generated tokens per request) and ft4 heldout. For each generated position, check whether the last n (n=3,2) tokens occur earlier in context and whether the following m tokens (m=1..8) match the actual continuation; compute match rate and expected accepted length when a match exists, by prompt class (prose, code, summarize) if classifiable. Combine with DFlash acceptance (90/61/35) to estimate tau of a switch policy (use lookup when match length>=L) vs today.
