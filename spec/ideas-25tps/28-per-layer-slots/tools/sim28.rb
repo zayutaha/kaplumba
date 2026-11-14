@@ -200,3 +200,22 @@ puts "check\tinverted_replay\ttrain=#{inv_rep[0]}\teval=#{inv_rep[1]}\tstack=#{i
 verdict = inv_ev_m > uni_ev_m ? "PASS (inverted held-out misses #{inv_ev_m} > uniform #{uni_ev_m})" : "FAIL (inverted held-out misses #{inv_ev_m} <= uniform #{uni_ev_m})"
 puts "sabotage_check\tR4\t#{verdict}"
 $stderr.puts "T3 inverted eval misses=#{inv_ev_m} uniform=#{uni_ev_m} greedy=#{gr_ev_m}"
+
+# ---- T4: tg/s estimate (R5). cycle_ms = 50*(MB ratio) + 50; base cycle at uniform = 100 ms; base 17.7 tg/s ----
+BASE_TGS = 17.7
+def tgs_est(mb_ratio)
+  BASE_TGS * 100.0 / (50.0 * mb_ratio + 50.0)
+end
+uni_ev_mb = uni_ev_m * BYTES / 1e6 / CYC_EV
+gr_ev_mb = gr_ev_m * BYTES / 1e6 / CYC_EV
+gr_tr_mb = gr_tr_m * BYTES / 1e6 / CYC_TR
+uni_full_mb = uni_full * BYTES / 1e6 / H
+[["heldout_vs_uniform_eval", gr_ev_mb / uni_ev_mb],
+ ["heldout_vs_uniform_full", gr_ev_mb / uni_full_mb],
+ ["insample_vs_uniform_train", gr_tr_mb / (uni_tr_m * BYTES / 1e6 / CYC_TR)]].each do |label, ratio|
+  est = tgs_est(ratio)
+  puts format("tgs\t%s\tmb_ratio=%.4f\tcycle_ms=%.2f\test_tgs=%.2f\tgain=%+.2f%%\tgate_5pct=%s",
+              label, ratio, 50.0 * ratio + 50.0, est, (est / BASE_TGS - 1) * 100, est / BASE_TGS >= 1.05 ? "PASS" : "FAIL")
+end
+need = 100.0 / 1.05 # cycle ms needed for +5%
+puts format("tgs_need\tcycle_ms<=%.2f\tmb_ratio<=%.4f (misses must fall %.1f%% vs uniform)", need, (need - 50.0) / 50.0, (1 - (need - 50.0) / 50.0) * 100)

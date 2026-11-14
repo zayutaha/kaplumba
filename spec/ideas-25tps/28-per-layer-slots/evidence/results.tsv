@@ -1,0 +1,20 @@
+line_type	fields
+baseline	uniform	full	hit_rate=0.7499	misses=253498	accesses=1013398	MB_per_cycle=1127.4
+baseline	uniform	train	misses=125327
+baseline	uniform	eval	misses=128171
+result	uniform93	train	hit=0.7533	misses=125327	accesses=508017	MB_per_cycle=1114.8
+result	uniform93	eval	hit=0.7464	misses=128171	accesses=505381	MB_per_cycle=1140.1
+result	greedy	train_insample	hit=0.7640	misses=119910	accesses=508017	MB_per_cycle=1066.6
+result	greedy	eval_heldout	hit=0.7571	misses=122755	accesses=505381	MB_per_cycle=1091.9
+alloc_stats	greedy	min=58	max=152	sum=4464	total_required=4464
+check	uniform_replay	train=125327	eval=128171	stack=125327/128171	match=true
+check	greedy_replay	train=119910	eval=122755	stack=119910/122755	match=true
+result	inverted	train_insample	hit=0.5632	misses=221897	accesses=508017	MB_per_cycle=1973.8
+result	inverted	eval_heldout	hit=0.5737	misses=215450	accesses=505381	MB_per_cycle=1916.4
+alloc_stats	inverted	min=40	max=160	sum=4464
+check	inverted_replay	train=221897	eval=215450	stack=221897/215450	match=true
+sabotage_check	R4	PASS (inverted held-out misses 215450 > uniform 128171)
+tgs	heldout_vs_uniform_eval	mb_ratio=0.9577	cycle_ms=97.89	est_tgs=18.08	gain=+2.16%	gate_5pct=FAIL
+tgs	heldout_vs_uniform_full	mb_ratio=0.9685	cycle_ms=98.42	est_tgs=17.98	gain=+1.60%	gate_5pct=FAIL
+tgs	insample_vs_uniform_train	mb_ratio=0.9568	cycle_ms=97.84	est_tgs=18.09	gain=+2.21%	gate_5pct=FAIL
+tgs_need	cycle_ms<=95.24	mb_ratio<=0.9048 (misses must fall 9.5% vs uniform)
