@@ -1,5 +1,5 @@
 # Tasks
-- [ ] T1 stack-distance per layer + baseline
+- [x] T1 stack-distance per layer + baseline — tools/sim28.rb, evidence/t1-stack-distance.txt; baseline 0.7499 / 1127.4 MB matches spec 17; sabotage (off-by-one) gives 0.7530 and fails the check. Commit: see git log "spec/ideas-25tps/28 T1"
 - [ ] T2 greedy allocation, split eval
 - [ ] T3 sabotage
 - [ ] T4 tg/s + verdict
