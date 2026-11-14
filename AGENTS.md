@@ -191,6 +191,17 @@ one**, not the agent one:
 - A **model-loading** agent must still wait for the previous one; only the
   loading is serialized, not the thinking.
 
+### 6.1 cachebeat is on by default (user directive 2026-11-14)
+
+The `cachebeat` skill (installed at `~/.claude/skills/cachebeat/`, from
+<https://github.com/ARahim3/cachebeat>, MIT) keeps the prompt cache warm while
+a session sits idle waiting on agents, training runs or benchmarks. It cannot
+arm itself, so: **at the start of every Claude Code session in this repo, and
+again after `/clear` or `--resume`, run `/cachebeat` (defaults: beat after
+50 idle minutes, auto-stop after 8 h).** When a `[cachebeat]` heartbeat wakes
+you, reply with exactly `.` and nothing else. Stop it with `/cachebeat stop`
+when the session is being abandoned.
+
 ---
 
 ## 7. Reference material
