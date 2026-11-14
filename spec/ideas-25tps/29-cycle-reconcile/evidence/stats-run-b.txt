@@ -1,0 +1,15 @@
+decode_cycles 637 (first cycle excluded from stats; first-cycle wall/gap/span ms: 7252.399	7013.743	238.646)
+wall   sum    78490.0  mean  123.412  median  112.566  p10   77.885  p90  177.618
+gap    sum     1452.1  mean    2.283  median    2.250  p10    2.091  p90    2.473
+span   sum    77010.2  mean  121.085  median  110.299  p10   75.522  p90  175.375
+cgpu   sum    77570.7  mean  121.967  median  111.082  p10   76.485  p90  176.257
+rd     sum    41848.3  mean   65.799  median   55.952  p10   31.035  p90  108.640
+pick   sum     1159.6  mean    1.823  median    1.775  p10    1.696  p90    1.920
+work   sum    48703.2  mean   76.577  median   66.360  p10   36.452  p90  123.669
+sig    sum     1054.0  mean    1.657  median    1.659  p10    1.354  p90    1.925
+fin    sum        5.9  mean    0.009  median    0.007  p10    0.006  p90    0.009
+spin   sum    73551.5  mean  115.647  median  104.727  p10   70.218  p90  169.866
+hwait  sum    50916.8  mean   80.058  median   70.261  p10   40.177  p90  127.283
+tok    sum     1196.0  mean    1.881  median    2.000  p10    1.000  p90    3.000
+acc    sum      898.0  mean    1.412  median    1.000  p10    0.000  p90    3.000
+ver    sum     1376.0  mean    2.164  median    2.000  p10    1.000  p90    4.000

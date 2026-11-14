@@ -1,5 +1,5 @@
 # Tasks
-- [ ] T1 inventory existing stamps
-- [ ] T2 add missing env-gated stamps
-- [ ] T3 two production-config runs
-- [ ] T4 reconcile.md
+- [x] T1 inventory existing stamps. Done: existing BLK/CMD (MetalBackend.mm), RD (ExpertStore.cpp stage), TAIL submit/wait/cmd_done/finalize (Runtime.cpp) cover the cycle; missing: per-cycle committed/verify rows, demand bytes in RD, host spin/wait per command. Commit: (this commit, spec/ideas-25tps/29-cycle-reconcile T1 inventory in implementation_notes.md)
+- [x] T2 add missing env-gated stamps (engine repo, branch agent/rc29, worktree ~/.kaplumba/dev/wt-rc29): CYC line in finalizeDecode (committed, accepted, verify_rows), demand_bytes on RD line, SPIN line in finishCommand. No behaviour change, all env-gated. Commit: 2eed4b6 (splash repo, agent/rc29)
+- [x] T3 runs. Traced runs B and D on binary 2eed4b6, untraced run C (tg/s without trace overhead), op-timer attribution run E, pilot run A (older binary without SPIN). All 1200 output tokens, production sampling. Raw data: evidence/cycles-run-{b,d}.tsv, client-run-{b,c,d,e}.tsv. Commit: (this commit)
+- [x] T4 reconcile.md: evidence/reconcile.md (table, tokens and tg/s checks, distribution, surprising item, comparison with spec 20 and the redteam claim). Commit: (this commit)
