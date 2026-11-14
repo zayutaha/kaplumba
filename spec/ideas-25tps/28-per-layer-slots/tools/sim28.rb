@@ -107,3 +107,83 @@ puts "baseline\tuniform\tfull\thit_rate=#{format('%.4f', hit_full)}\tmisses=#{un
 puts "baseline\tuniform\ttrain\tmisses=#{uni_tr}"
 puts "baseline\tuniform\teval\tmisses=#{uni_ev}"
 $stderr.puts "scored_total=#{scored_total} uniform_full_misses=#{uni_full} hit=#{format('%.4f', hit_full)}"
+
+# ---- T2: greedy marginal-gain allocation, total fixed at BASE*LAYERS, fitted on the train half ----
+# T2 also replays every allocation directly (per-layer LRU with Hash, no stack distance) as a cross-check.
+TOTAL = BASE * LAYERS
+train_c = Array.new(LAYERS) { |l| Array.new(MAX_C + 2) { |c| c >= MIN_C && c <= MAX_C + 1 ? misses_at(hist, 0, l, c) : nil } }
+SCORED_TR = hist[0].sum { |row| row.sum }
+SCORED_EV = hist[1].sum { |row| row.sum }
+CYC_TR = SPLIT
+CYC_EV = H - SPLIT
+
+# sign = +1 : greedy best (gives slot to the layer with the largest miss reduction)
+# sign = -1 : inverted (gives slot to the layer with the smallest miss reduction)  [T3 sabotage]
+def allocate(train_c, sign)
+  alloc = Array.new(LAYERS, MIN_C)
+  remaining = TOTAL - LAYERS * MIN_C
+  abort "TOTAL below LAYERS*MIN_C" if remaining < 0
+  remaining.times do
+    best = nil; best_g = nil
+    LAYERS.times do |l|
+      c = alloc[l]
+      next if c >= MAX_C
+      g = train_c[l][c] - train_c[l][c + 1]
+      if best.nil? || (sign > 0 ? g > best_g : g < best_g)
+        best = l; best_g = g
+      end
+    end
+    abort "no layer can take another slot" if best.nil?
+    alloc[best] += 1
+  end
+  abort "allocation total #{alloc.sum} != #{TOTAL}" unless alloc.sum == TOTAL
+  alloc
+end
+
+# Direct LRU replay with per-layer capacities; returns [train_misses, eval_misses]
+def replay(seqs, caps, split)
+  mtr = 0; mev = 0
+  seqs.each_with_index do |seq, l|
+    cap = caps[l]; h = {}
+    seq.each do |k, c|
+      if h.key?(k)
+        h.delete(k); h[k] = true
+        next
+      end
+      h.delete(h.first[0]) if h.size >= cap
+      h[k] = true
+      next if c < 0
+      c < split ? mtr += 1 : mev += 1
+    end
+  end
+  [mtr, mev]
+end
+
+def stack_misses(hist, caps, half)
+  (0...LAYERS).sum { |l| misses_at(hist, half, l, caps[l]) }
+end
+
+def emit(name, split_name, misses, acc, cyc)
+  format("result\t%s\t%s\thit=%.4f\tmisses=%d\taccesses=%d\tMB_per_cycle=%.1f",
+         name, split_name, 1.0 - misses.to_f / acc, misses, acc, misses * BYTES / 1e6 / cyc)
+end
+
+uni = Array.new(LAYERS, BASE)
+greedy = allocate(train_c, +1)
+uni_tr_m = stack_misses(hist, uni, 0); uni_ev_m = stack_misses(hist, uni, 1)
+gr_tr_m = stack_misses(hist, greedy, 0); gr_ev_m = stack_misses(hist, greedy, 1)
+
+puts "# T2 results. train = first half of decode cycles (fit), eval = second half (held out)"
+puts emit("uniform#{BASE}", "train", uni_tr_m, SCORED_TR, CYC_TR)
+puts emit("uniform#{BASE}", "eval", uni_ev_m, SCORED_EV, CYC_EV)
+puts emit("greedy", "train_insample", gr_tr_m, SCORED_TR, CYC_TR)
+puts emit("greedy", "eval_heldout", gr_ev_m, SCORED_EV, CYC_EV)
+puts "alloc\tgreedy\t" + greedy.each_with_index.map { |c, l| "L#{l}=#{c}" }.join(" ")
+puts "alloc_stats\tgreedy\tmin=#{greedy.min}\tmax=#{greedy.max}\tsum=#{greedy.sum}\ttotal_required=#{TOTAL}"
+
+# cross-check: direct replay must equal stack-distance counts
+rep_uni = replay(seqs, uni, SPLIT)
+rep_gr = replay(seqs, greedy, SPLIT)
+puts "check\tuniform_replay\ttrain=#{rep_uni[0]}\teval=#{rep_uni[1]}\tstack=#{uni_tr_m}/#{uni_ev_m}\tmatch=#{rep_uni == [uni_tr_m, uni_ev_m]}"
+puts "check\tgreedy_replay\ttrain=#{rep_gr[0]}\teval=#{rep_gr[1]}\tstack=#{gr_tr_m}/#{gr_ev_m}\tmatch=#{rep_gr == [gr_tr_m, gr_ev_m]}"
+$stderr.puts "T2 greedy alloc min=#{greedy.min} max=#{greedy.max} eval_uniform=#{uni_ev_m} eval_greedy=#{gr_ev_m} replay_match=#{rep_uni == [uni_tr_m, uni_ev_m]} #{rep_gr == [gr_tr_m, gr_ev_m]}"
