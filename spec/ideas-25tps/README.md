@@ -37,3 +37,4 @@ Flagship measurement: spec/splash-self-draft-resident (phase 1).
 - Draft-guided retention: oracle ceiling +3.5%. DEAD.
 - Long-context/attention overlap (26 h3): <=1.2%. DEAD. Provisional lookahead (26 h2): = current 1-layer lookahead. DEAD.
 - Live: 10 demand-priority reads (needs model), 28 per-layer slots (sim running), cache-aware candidate rescoring (needs model, exactness requires accept test on rescored q), 15, 08.
+- 28 per-layer slots: held-out +2.2% est (gate 5% FAIL); small, free, exact; keep as stackable minor (83cd8de2).
