@@ -1,0 +1,22 @@
+# sabotage checks (layer scope, 93 slots, ACTIVE=8). control then sabotaged.
+## MODE=trunc K=4
+mode	K	J	admit	prec	active	sabotage	slots	scored_accesses	misses	hit_rate	MB_per_decode_cycle	cycles	tau_chain_rows	tau_chain
+trunc	4	8	-	1.00	8	-	93	620886	157058	0.7470	698.5	468	4	2.6412
+exit=0
+## MODE=trunc K=4 SABOTAGE=trunc_off
+TRUNC NOT APPLIED: act=8 expected=4
+exit=1
+## MODE=admit J=3 ADMIT=none
+mode	K	J	admit	prec	active	sabotage	slots	scored_accesses	misses	hit_rate	MB_per_decode_cycle	cycles	tau_chain_rows	tau_chain
+admit	8	3	none	1.00	8	-	93	1013398	351258	0.6534	1562.2	468	8	2.6721
+exit=0
+## MODE=admit J=3 ADMIT=none SABOTAGE=admit_all
+SPEC ADMISSION LEAK: 161674 speculative-only experts were inserted
+exit=1
+## MODE=keep PREC=1.0
+mode	K	J	admit	prec	active	sabotage	slots	scored_accesses	misses	hit_rate	MB_per_decode_cycle	cycles	tau_chain_rows	tau_chain
+keep	8	8	-	1.00	8	-	93	1013398	229802	0.7732	1022.1	468	8	2.6721
+exit=0
+## MODE=keep PREC=1.0 SABOTAGE=keep_inverted
+INVARIANT: protected expert evicted while an unprotected one existed (859529)
+exit=1

@@ -13,4 +13,4 @@ R3 Convert to tg/s estimate: cycle = 50 ms SSD * (MB/cycle ratio) + 50 ms other;
 ## Acceptance
 results.tsv + implementation_notes.md with commands, numbers, sabotage outcomes, and a verdict per idea (gate: >= +5% est tg/s).
 ## Open questions
-Row index in routes.jsonl: confirm row 0 is the committed/known token and rows 1..7 are draft positions (check row_contexts / engine code); record finding.
+RESOLVED in T1: row 0 = pending token, rows 1..7 = drafts (see implementation_notes.md). Still open: whether the live kernel loads rows >= verify_rows (trace shows verify_rows=[3] in 467/468 cycles).
