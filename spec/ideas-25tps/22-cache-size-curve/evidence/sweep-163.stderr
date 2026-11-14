@@ -1,0 +1,4 @@
+records=40560 accesses=1359927 decode_cycles(block0)=468 requests=4
+rows histogram (decode, block0): {8=>468}
+layer lru done 4.8s
+layer belady done 1.8s

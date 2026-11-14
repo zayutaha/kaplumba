@@ -1,0 +1,3 @@
+scope	policy	hit_rate	MB_per_decode_cycle	scored_misses	scored_accesses
+layer	lru	0.8946	475.2	106839	1013398
+layer	belady	0.9556	200.3	45039	1013398
