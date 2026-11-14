@@ -14,7 +14,7 @@ Each subfolder is a full spec (spec/plan/tasks/notes), ready to hand to one agen
 | 10 | demand-priority-reads | must-have reads jump the queue | ~+4% | latency histogram gate |
 | 11 | token-table-prefetch | KILLED — precision 70–90% all layers, but ABAB off 17.1–17.6/18.8–19.9 vs on 16.1–17.3/18.6–20.9: no gain (agent/tok11 1e4cf47) | 0 | — |
 | 12 | drafter-critical-path | DONE — dead: CPU tail 2.2 ms/cycle (1.5%); drafting runs inside GPU window; gap is GPU-side (agent/tail 5f59ff2, 56ab502) | 0 | — |
-| 13 | wavefront-verify | abort guesses 3–4 when guess 2 fails, cancel reads | ~+10–15% (hard) | trace sim gate |
+| 13 | wavefront-verify | KILLED — trace sim: 0.4–1.9 ms/cycle (≤2%), ceiling ~6%; reads are shared per layer so a rejected guess can't cancel them (968fd0e9) | 0 | — |
 | 14 | idle-turn-prefetch | KILLED — hot pins lose 7.5 pt in sim (17) | 0 | — |
 | 15 | cpu-experts-on-arrival | idle CPU cores finish straggler parts as reads land | −10–15 ms/step | CPU matvec bench gate |
 | 16 | elastic-kv-budget | KILLED — +300 MB slots → +0.9 pt only (17) | 0 | — |
