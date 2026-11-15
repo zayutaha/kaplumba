@@ -1,4 +1,4 @@
 - [x] R1 code check: exact by construction; rows are GPU-side (Runtime.cpp:2578-2620, DraftSelector.cpp:154-191), so no pre-encode signal (see R2). Commit: see git log.
 - [x] R2 pre-encode signal + recall: no pre-encode signal past the anchor; token-table recall .28-.40 on L0-2 only (cited). Commit: see git log.
 - [x] R3 trace replay: L=0 admits 5/43 eligible cycles, L>=1 admits 0; tau ceiling +0.057 tok/cycle (+2.3%). Commit: see git log.
-- [ ] R4 projection + go/kill
+- [x] R4 projection + go/kill: KILL. Zero-cost ceiling +2.9% tg/s (gate +5%); with ~5.9 ms host split (estimate) about -1.7%. Commit: see git log.
