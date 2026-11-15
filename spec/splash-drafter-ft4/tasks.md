@@ -1,6 +1,6 @@
 # tasks (ft4)
-- [~] T2 collect: held-out (35 conv, 111 req) + train (60 conv, 100k tok). Running: ft4/collect_ft4.sh (bg job baoh1sqsb). Commit hash: pending.
-- [ ] T1 baseline offline tau(R=4) on heldout_dump (bootstrap SE) + online ABAB x3 on heldout10 (60 prompts)
-- [ ] T3 zero-training penalty check + new loss (sabotage-test the loss)
-- [ ] T4 LoRA r=32 train, held-out tau every 250 steps, stop 2000
-- [ ] T5 online eval if keep; evidence/result.md; commit
+- [x] T2 collect: held-out 35 conv / 111 req; train 53 conv / 103,722 decode records. Commit 98e96134.
+- [~] T1 baseline: offline tau(R=4)=2.676 SE 0.040 DONE (98e96134). Online ABAB x3 baseline NOT run (GPU busy; not needed after KILL).
+- [~] T3 loss: surrogate (ft4) and engine-selector surrogate (ft4b) written and tested (acc_loss_test.py). Zero-training penalty check NOT run (dump lacks pre-penalty logits unverified; Q3 stays open).
+- [x] T4 LoRA r=32 training, attempt 1 and 2: both early-stopped at 1000, best = step 0 (-0.1%). KILL (kill rule a). Commits 98e96134, 97637cb1.
+- [x] T5 verdict: KILL, online eval and greedy identity not run (only run if kept). evidence/result.md.
