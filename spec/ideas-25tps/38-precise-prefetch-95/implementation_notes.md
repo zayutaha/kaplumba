@@ -50,3 +50,16 @@ Late-prediction anatomy (an4.py, cap4, layers 2-45): of class-2 (predicted, not 
 lrup (LRU+batch protection) 75.45 | co-activation 76.48 | EWMA of router max-prob (near-miss) a=.05/.2/.5: 75.0/73.9/71.8 (WORSE) |
 decayed-frequency of ACTUAL routes (EWMA of needed indicator) a=.30/.15/.10/.05/.03: 76.0/76.6/77.3/78.7/79.4 | +co 77.4 (no gain over freq alone).
 => kept-hit headroom is in slow-decay frequency (+4 pt at half-life ~23 layer-cycles), not in router-score predictors. The engine already runs LRFU (half-life 128 'epochs' per SlotRecycler); live test of longer half-lives in ABAB 2.
+
+## ABAB 2 (LRFU half-life, evidence/abab2) and ABAB 3 (scorer with more recall, evidence/abab3)
+| arm | tg/s median (min-max) | resident hit | no-wait hit | total MB/token |
+| base (abab2) | 15.46 (15.33-15.57) | 0.805 | | 218.1 |
+| LRFU half-life 400 | 15.20 (14.37-15.43) | 0.795 | | 226.0 |
+| LRFU half-life 1200 | 15.69 (15.28-15.84) | 0.802 | | 219.9 |
+| base (abab3) | 15.22 (15.09-15.53) | 0.805 | 0.861 | 219.7 |
+| scorer th .15 | 15.35 (15.16-15.82) | 0.805 | 0.862 | 227.3 |
+| scorer th .10 + limit 14 | 15.37 (15.35-15.47) | 0.808 | 0.866 | 233.9 |
+(abab1: base 0.808/0.864/213.1; lr35 0.806/0.862/204.2; lr25 0.807/0.863/210.0.) Footprint unchanged (14,475 MB steady) in every arm; no memory change.
+Reading: neither more precise (lr35), more complete (lr10 recall ~.85), nor differently-aged cache changes the live hit mix. Resident kept-hit stays 80-81%, no-wait 86%. The sim's +4 pt from slow-decay frequency does not transfer: live LRFU half-life 400/1200 is flat. Prediction accuracy is therefore NOT the binding constraint on the 95% target; the late-but-correct class (7.9%) is, and its lead time is bounded by when the router chain's data exists (one layer ahead).
+Not done: greedy identity + sabotage (R5) -- nothing reached keep status; prefetch ordering cannot change outputs by construction (read timing only) but this was not measured. R6 deploy: none (no arm >= +5%). Nothing deployed, ~/.kaplumba/bin/stack untouched.
+Open leads (not tested): (1) earlier prediction info than the chain (token-conditioned TokenExpertTable intersection, agy rank-2); (2) per-read priority by consume time inside the SSD queue; (3) spec 39 early submit (other agent) which attacks the same lateness.
