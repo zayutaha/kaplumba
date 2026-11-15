@@ -124,3 +124,51 @@ the script header, not run). The old packed file ~/.kaplumba/models/splash-iq3-p
 ## Existing suites on agent/moe-nm (shader validation on), all exit 0
 moe-hybrid, moe-nm, gguf-moe-sigmoid, gguf-moe (default shape, all tiles/formats), gguf-moe-e512, moe-resident-trace off/on,
 expert-store, moe-slot-map, moe-trace, execution-plans. (Whole `make test-engine` not run.)
+
+## middle-down
+
+Real-model A/B benchmark of Mechanism 2 (Middle-Down: moving resident expert Down into the overlapping middle command buffer on the staged profile) in `~/.kaplumba/dev/wt-middle-down` (commit `e4b605f`, flag `SPLASH_EXPERT_MIDDLE_DOWN`). Model: `~/.kaplumba/models/splash-iq3-abliterated/IQ3_S/` with DFlash draft.
+
+Harness & Environment:
+- Harness: Tuned sampled-prose profile from `spec/splash-sampled-tgs/bench/samp_run.sh` & `mt_run.sh`.
+- Env: `SPLASH_FORCE_LOAD=1`, `SPLASH_EXPERT_EXECUTION=overlap`, `SPLASH_WEIGHT_NOCACHE=1`, `SPLASH_MOE_TILE=staged`, `SPLASH_EXPERT_STAGING_LANES=1`, `SPLASH_EXPERT_ISOLATE_BLOCKS=1`, `SPLASH_EXPERT_READ_AHEAD=baseline`, `SPLASH_EXPERT_EARLY_AHEAD=1`, `SPLASH_EXPERT_PREFETCH_LIMIT=10`, `SPLASH_SSD_READERS=8`, `SPLASH_AHEAD_READERS=4`, `SPLASH_EXPERT_DEFER_AHEAD_WAIT=1`, `SPLASH_EXPERT_CACHE_POLICY=lrfu`, `SPLASH_DRAFT_MATCH_SAMPLER=1`, `SPLASH_VERIFY_ADAPTIVE_SAMPLED=1`, `SPLASH_EXPERT_SERVICE_TIMING=1`.
+- Strictly 1 model process at a time (guarded by disk lock `/private/tmp/claude-501/kaplumba-disk.lock` and pre-run `pgrep -x splash` checks).
+- OS page cache evicted before each run via `spec/splash-ssd-read-ceiling/bench/live_ab/evict`.
+
+### 1. Greedy Identity Check (Flag off vs on)
+- `prose` (512 tokens): **PASS**
+  - Tokens: 512/512 identical (0 differences, `first_diff=None`).
+  - Text hash: `786ed9c5691a` (off) == `786ed9c5691a` (on).
+- `long` (512 tokens): **FAIL**
+  - Tokens: 206 identical prefix tokens, diverges at token 206 (position 2207) on a narrow near-tie when enumerating ledger records above 900 crates.
+  - Text hash: `6106c0dd7908` (off) vs `9eaad6bfff46` (on).
+- **Identity Overall: FAIL** (passes prose 512/512, fails long).
+
+### 2. Sampled Decode Throughput (ABAB x3 Interleaved)
+Evaluated on field-guide PROSE prompt (1,024 generated tokens, recommended sampling: `temperature=0.7`, `top_p=0.8`, `top_k=20`, `presence_penalty=1.5`, `repetition_penalty=1.0`, `seed=42`):
+- `off` runs:
+  - Rep 1: 14.33 tok/s | hit 0.814 | MB/tok 254.0 | drafted 593, accepted 416 | swapΔ -32.0 MB | hash `c76814642dfa`
+  - Rep 2: 13.93 tok/s | hit 0.811 | MB/tok 259.1 | drafted 603, accepted 409 | swapΔ -189.7 MB | hash `49ad5f05a41e`
+  - Rep 3: 14.22 tok/s | hit 0.813 | MB/tok 256.5 | drafted 640, accepted 426 | swapΔ -3373.9 MB | hash `058953616bd6`
+  - **Median: 14.22 tok/s** (min 13.93, max 14.33, spread 0.40 tok/s)
+- `on` runs:
+  - Rep 1: 14.22 tok/s | hit 0.803 | MB/tok 261.3 | drafted 627, accepted 431 | swapΔ +204.2 MB | hash `e107174d5d4f`
+  - Rep 2: 11.48 tok/s | hit 0.790 | MB/tok 254.5 | drafted 503, accepted 410 | swapΔ +4268.0 MB | hash `c930e1448af1` (system swap pressure during run)
+  - Rep 3: 14.26 tok/s | hit 0.811 | MB/tok 257.7 | drafted 609, accepted 409 | swapΔ -88.0 MB | hash `49ad5f05a41e`
+  - **Median: 14.22 tok/s** (min 11.48, max 14.26, spread 2.78 tok/s; clean runs spread 0.04 tok/s)
+- **on/off median ratio: 1.000 (+0.0% net throughput delta)**.
+
+### 3. Per-Cycle GPU Op Times (`SPLASH_GPU_OP_TIMES=1`)
+272 decode cycles (280 tokens minus 8 tokens delta):
+- `off`: total attributed 41.73 ms/cycle, `moe_*` ops: **16.850 ms/cycle**
+- `on`: total attributed 43.95 ms/cycle, `moe_*` ops: **18.377 ms/cycle**
+- **`moe_*` delta: +1.527 ms/cycle (+9.06% slower on GPU)**
+- Top MoE ops breakdown (off vs on):
+  - `moe_expert_gguf_m8_gate_up_mixed`: 6.831 ms -> 7.176 ms (+0.345 ms)
+  - `moe_expert_gguf_m8_a`: 3.527 ms -> 4.438 ms (+0.911 ms)
+  - `moe_expert_gguf_m8_gate_up`: 3.311 ms -> 3.492 ms (+0.182 ms)
+  - `moe_expert_load`: 1.596 ms -> 1.594 ms (-0.001 ms)
+  - `moe_route_select_f32_e512`: 0.655 ms -> 0.673 ms (+0.018 ms)
+  - `moe_gather_rows`: 0.350 ms -> 0.356 ms (+0.006 ms)
+  - `moe_combine`: 0.240 ms -> 0.301 ms (+0.061 ms)
+
