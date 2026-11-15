@@ -1,3 +1,3 @@
-- [ ] T1 code: when predictions become available vs when submitted (wt-stack ExpertStore.cpp, EARLY_AHEAD path)
-- [ ] T2 trace lead-time histogram for late-correct reads
+- [x] T1 code: when predictions become available vs when submitted (wt-stack ExpertStore.cpp, EARLY_AHEAD path) — d2a77e74
+- [x] T2 trace lead-time histogram for late-correct reads (block-level; no expert id in trace) — evidence/lead-t2-base.out, notes T2
 - [ ] T3 lever + ms estimate + go/kill

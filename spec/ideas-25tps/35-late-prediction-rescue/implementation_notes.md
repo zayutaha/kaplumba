@@ -16,3 +16,36 @@
   flag, prediction-available time, load() entry time, traced deferred (in-flight) waits.
 - Verdict of T1 read: fields needed for an (a) decision (prediction-available time) and a (b) decision (per-read expert id + consumed) are missing.
   Lead-time and queue/service questions ARE answerable at batch level (T2).
+
+## T2 lead-time histogram (offline; trace = splash-ssd-fill-gaps/evidence/t2-base/trace.csv.gz, 513,081 rows, 66.6 s decode window)
+Script: ~/.kaplumba/scratch/r35/lead.py (copy evidence/lead.py.txt), run `python3 -I lead.py trace-t2-base.csv 66.6`. Output: evidence/lead-t2-base.out.
+Counts in window: B,S 24,012 (spec batches), B,D 29,022 = W,D 29,022 (demand stages), R,S 188,775, R,D 128,842. Cycles = 605 (= B,D count per block 0).
+Window check: same 66.6 s and cycle count as summary.txt/gap_report.txt. Ring drops: none expected (about 2.8k records per 500 ms drain vs 262,144 slots); not verified against a drop counter.
+
+Definitions (block-level; the trace has no expert id):
+- lead = D_stage(b).t0 - S_batch(b).submit, the time a speculative batch has before stage(b) starts and could consume it.
+- late read = R,S.t1 > D_stage(b).t0. Attribution: each R,S read goes to the latest B,S of the same block with submit <= read start.
+
+A. Lead (B,S submit -> demand stage of the same block), n=24,012:
+   p10 0.59 ms, p50 1.24 ms, p90 3.95 ms, mean 1.93 ms.
+   0-1 ms 43.9% of batches (31.6% of bytes); 1-2 ms 27.1% (26.3%); 2-4 ms 19.1% (25.2%); 4-8 ms 6.7% (12.4%); 8-16 ms 3.1% (4.5%); >=16 ms 0.0%.
+B. Spec reads finishing after their consume time: 62,152 of 188,769 reads (32.9%), 34.5% of spec bytes.
+   Overrun of late reads: p50 0.26 ms, p90 0.53 ms.
+   Spec read queue (submit->start) p50 0.55 ms, p90 3.51 ms; service p50 0.63 ms, p90 1.22 ms.
+C. Demand batch (last-finishing read): queue p50 0.13 ms, service p50 1.08 ms, makespan p50 1.28 ms. Queue share of last-read latency 37.9%.
+   W,D finish wait mean 0.69 ms, p50 0.04, p90 1.92 ms. Per cycle 33.1 ms (matches gap_report 33.1).
+D. B,D(b) -> B,S(b+1) gap, which contains the untraced deferred wait: p50 0.459 ms, p90 0.619 ms, mean 0.522 ms.
+E. W,D(b).end -> B,D(b+1).start (GPU compute of layer b plus host): p50 0.743 ms, mean 1.113 ms.
+F. Per-batch last-read overrun past the consume time: 18,423 of 24,012 batches (76.7%) have one; sum = 14.7 ms/cycle.
+   This is an UPPER BOUND on host stall from late speculative reads: the host only waits for pieces of routed experts,
+   and the useful share of spec bytes is 68% (summary.txt: 88.0 GB used of 128.9 GB spec).
+   Planning residual (D gap minus that stage's overrun): p50 0.094 ms, mean 0.199 ms. So most of D is stall, little is planning.
+G. Spec batch makespan (last read end - submit): p50 1.37 ms, p90 3.92 ms. Last spec read: queue p50 0.71 ms, service p50 0.63 ms
+   (queue = 65.6% of its latency). Last read finishes after the consume time in 76.7% of batches (on time 23.3%), overrun p50 0.41 ms, p90 0.60 ms.
+
+Reading: the late speculative reads are not late because they were submitted late. They are submitted about 0.1 ms after the
+host can act on the prediction (residual), and their lead (p50 1.24 ms) is shorter than their own makespan (p50 1.37 ms), mostly
+because they queue (66% of the last read's latency is queue). The device is already at its ceiling (ssd-fill-gaps: 4.26 GB/s in waits).
+
+Correct-but-late count in this run (summary.txt): 37,624 of 86,985 demand loads = 43.3%. The "27% / 23,630 of 88,906" figure in spec.md is the older
+rootcause run (splash-ssd-stall-rootcause implementation_notes.md:12).

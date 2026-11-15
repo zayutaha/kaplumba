@@ -1,0 +1,145 @@
+# Offline lead-time analysis of SPLASH_SSD_TRACE CSV (kind,cls,block,bytes,t0_ns,t1_ns).
+# Usage: python3 -I lead.py <trace.csv> [window_s=66.6]
+import sys, csv, bisect
+from collections import defaultdict
+path = sys.argv[1]
+window_s = float(sys.argv[2]) if len(sys.argv) > 2 else 66.6
+rows = []
+with open(path) as f:
+    for r in csv.DictReader(f):
+        rows.append((r['kind'], r['cls'], int(r['block']), int(r['bytes']), int(r['t0_ns']), int(r['t1_ns'])))
+tmax = max(r[5] for r in rows)
+tstart = tmax - int(window_s * 1e9)
+ms = lambda ns: ns / 1e6
+# decode window only (same window as gap_report.txt); B/W events by t0, R events by t0
+rows = [r for r in rows if r[4] >= tstart]
+Bs = [r for r in rows if r[0] == 'B' and r[1] == 'S']
+BD = [r for r in rows if r[0] == 'B' and r[1] == 'D']
+WD = [r for r in rows if r[0] == 'W' and r[1] == 'D']
+RS = [r for r in rows if r[0] == 'R' and r[1] == 'S']
+RD = [r for r in rows if r[0] == 'R' and r[1] == 'D']
+print(f"window {window_s}s: B,S={len(Bs)} B,D={len(BD)} W,D={len(WD)} R,S={len(RS)} R,D={len(RD)}")
+
+# ---- A. spec (early-ahead) batch lead: submit(S, block b) -> consume = next demand stage(b) start
+BD_by_block = defaultdict(list)
+for r in BD: BD_by_block[r[2]].append(r[4])
+for v in BD_by_block.values(): v.sort()
+spec_batches = []  # dict per batch
+for r in sorted(Bs, key=lambda r: r[4]):
+    b, s = r[2], r[4]
+    lst = BD_by_block[b]
+    i = bisect.bisect_right(lst, s)
+    if i >= len(lst): continue
+    n = lst[i]  # demand stage for block b that would consume it
+    spec_batches.append({'b': b, 's': s, 'n': n, 'bytes': r[3], 'pieces': r[5], 'reads': [], 'lead': ms(n - s)})
+# attribute R,S reads to the latest B,S of same block with s <= t0
+sb_by_block = defaultdict(list)
+for sb in spec_batches: sb_by_block[sb['b']].append(sb)
+for lst in sb_by_block.values(): lst.sort(key=lambda x: x['s'])
+for r in RS:
+    lst = sb_by_block.get(r[2])
+    if not lst: continue
+    keys = [x['s'] for x in lst]
+    i = bisect.bisect_right(keys, r[4]) - 1
+    if i >= 0: lst[i]['reads'].append(r)
+leads = [sb['lead'] for sb in spec_batches]
+def pct(vals, p):
+    if not vals: return float('nan')
+    v = sorted(vals); k = min(len(v) - 1, int(round(p / 100 * (len(v) - 1)))); return v[k]
+print(f"\nA. spec batch lead (B,S submit -> B,D of same block), n={len(leads)} batches")
+print(f"   p10={pct(leads,10):.2f} p50={pct(leads,50):.2f} p90={pct(leads,90):.2f} mean={sum(leads)/max(1,len(leads)):.2f} ms")
+edges = [-1e9, 0, 1, 2, 4, 8, 16, 1e9]
+labels = ['<0', '0-1', '1-2', '2-4', '4-8', '8-16', '>=16']
+hist = [0] * len(labels); hb = [0] * len(labels)
+for sb in spec_batches:
+    for k in range(len(labels)):
+        if edges[k] <= sb['lead'] < edges[k + 1]:
+            hist[k] += 1; hb[k] += sb['bytes']; break
+tot_b = sum(hb) or 1
+for k, l in enumerate(labels):
+    print(f"   lead {l:>6} ms: batches {hist[k]:6d} ({100*hist[k]/max(1,len(spec_batches)):5.1f}%)  bytes {100*hb[k]/tot_b:5.1f}%")
+
+# ---- B. spec reads: finished before consume time n?  late = t1 > n
+nr = 0; late = 0; lb = 0; tb = 0; late_ms = []; q_ms = []; svc_ms = []
+for sb in spec_batches:
+    for r in sb['reads']:
+        nr += 1; tb += r[3]
+        q_ms.append(ms(r[4] - sb['s'])); svc_ms.append(ms(r[5] - r[4]))
+        if r[5] > sb['n']:
+            late += 1; lb += r[3]; late_ms.append(ms(r[5] - sb['n']))
+print(f"\nB. spec reads (R,S) attributed to a batch: {nr}; finished after consume time n: {late} ({100*late/max(1,nr):.1f}%), bytes {100*lb/max(1,tb):.1f}% of spec bytes")
+print(f"   late reads overrun n: p50={pct(late_ms,50):.2f} p90={pct(late_ms,90):.2f} mean={sum(late_ms)/max(1,len(late_ms)):.2f} ms")
+print(f"   spec read queue (submit->start) p50={pct(q_ms,50):.2f} p90={pct(q_ms,90):.2f} ms; service p50={pct(svc_ms,50):.2f} p90={pct(svc_ms,90):.2f} ms")
+done_over = [max(0, ms(max(r[5] for r in sb['reads']) - sb['n'])) for sb in spec_batches if sb['reads']]
+print(f"   per batch: last read finishes after n by p50={pct(done_over,50):.2f} p90={pct(done_over,90):.2f} ms; batches with any late read: {sum(1 for x in done_over if x>0)}/{len(done_over)}")
+
+# ---- C. demand batch: queue vs service of the last-finishing demand read; W,D wait
+WD_by_block = defaultdict(list)
+for r in WD: WD_by_block[r[2]].append(r)
+for v in WD_by_block.values(): v.sort(key=lambda x: x[4])
+RD_by_block = defaultdict(list)
+for r in RD: RD_by_block[r[2]].append(r)
+q_last = []; s_last = []; mk = []; wdur = []
+for r in BD:
+    b, s = r[2], r[4]
+    w = [x for x in WD_by_block[b] if x[4] >= s]
+    if not w: continue
+    w = w[0]
+    reads = [x for x in RD_by_block[b] if s <= x[4] <= w[5]]
+    wdur.append(ms(w[5] - w[4]))
+    if not reads: continue
+    last = max(reads, key=lambda x: x[5])
+    mk.append(ms(last[5] - s)); q_last.append(ms(last[4] - s)); s_last.append(ms(last[5] - last[4]))
+print(f"\nC. demand batch: last-finishing demand read: queue p50={pct(q_last,50):.2f} ms, service p50={pct(s_last,50):.2f} ms, makespan p50={pct(mk,50):.2f} ms (n={len(mk)})")
+print(f"   share of last-read latency that is queue: mean {100*sum(q_last)/max(1e-9,sum(q_last)+sum(s_last)):.1f}%")
+print(f"   W,D (finish) wait: mean={sum(wdur)/max(1,len(wdur)):.2f} ms  p50={pct(wdur,50):.2f}  p90={pct(wdur,90):.2f}")
+
+# ---- D. the untraced host gap: B,D(b) submit -> B,S(b+1) submit (deferred in-flight ahead waits + planning live here)
+BS_next = {}
+gapD = []
+BDs = sorted(BD, key=lambda x: x[4])
+BSs = sorted(Bs, key=lambda x: x[4])
+for r in BDs:
+    b = r[2]
+    nxt = [x for x in BSs if x[2] == (b + 1) % 48 and x[4] >= r[4]]
+    if nxt and nxt[0][4] - r[4] < 5e7:  # within 50 ms, same stage
+        gapD.append(ms(nxt[0][4] - r[4]))
+print(f"\nD. B,D(b) -> B,S(b+1) gap (untraced deferred waits + planning): n={len(gapD)} p50={pct(gapD,50):.3f} p90={pct(gapD,90):.3f} mean={sum(gapD)/max(1,len(gapD)):.3f} ms")
+# ---- E. between demand waits: W,D(b).t1 -> B,D(b+1).t0 (GPU layer compute + host)
+gaps = []
+for r in WD:
+    nxt = [x for x in BD if x[2] == (r[2] + 1) % 48 and x[4] >= r[5]]
+    if nxt and nxt[0][4] - r[5] < 1e8: gaps.append(ms(nxt[0][4] - r[5]))
+print(f"E. W,D(b).end -> B,D(b+1).start (GPU compute of layer b + host): n={len(gaps)} p50={pct(gaps,50):.3f} mean={sum(gaps)/max(1,len(gaps)):.3f} ms")
+
+# ---- F. per-cycle stall upper bound from late spec reads, and planning residual
+cycles = len([r for r in BD if r[2] == 0])
+blocks_with = {}
+stall_ms = 0.0; resid = []; dg_by = {}
+for sb in spec_batches:
+    if not sb['reads']: continue
+    over = max(0.0, ms(max(r[5] for r in sb['reads']) - sb['n']))
+    stall_ms += over
+    dg_by[(sb['b'], sb['n'])] = over
+# D gap of stage b = B,D(b) -> B,S(b+1)
+for r in BDs:
+    b = r[2]
+    nxt = [x for x in BSs if x[2] == (b + 1) % 48 and x[4] >= r[4]]
+    if not nxt or nxt[0][4] - r[4] >= 5e7: continue
+    over = dg_by.get((b, r[4]), 0.0)  # late spec reads of the batch consumed at stage b, waited after B,D(b)
+    resid.append(ms(nxt[0][4] - r[4]) - over)
+print(f"\nF. per cycle (cycles={cycles}): late-spec-read overrun upper bound (sum of per-batch last-read overrun) = {stall_ms/cycles:.2f} ms/cycle")
+print(f"   planning residual (B,D(b)->B,S(b+1) minus that stage's late-spec overrun): p50={pct(resid,50):.3f} p90={pct(resid,90):.3f} mean={sum(resid)/max(1,len(resid)):.3f} ms")
+print(f"   D gap p10={pct(gapD,10):.3f} p90={pct(gapD,90):.3f} ms; batches with overrun>0 ms: {sum(1 for v in dg_by.values() if v>0)}/{len(dg_by)}")
+print(f"   total demand-wait (W,D) per cycle = {sum(wdur)/cycles:.2f} ms/cycle (window-derived)")
+
+# ---- G. spec batch makespan: last spec read end - submit; split of the last read into queue / service
+mkS = []; lastQ = []; lastS = []; lastOver = []
+for sb in spec_batches:
+    if not sb['reads']: continue
+    last = max(sb['reads'], key=lambda x: x[5])
+    mkS.append(ms(last[5] - sb['s'])); lastQ.append(ms(last[4] - sb['s'])); lastS.append(ms(last[5] - last[4]))
+    lastOver.append(ms(last[5] - sb['n']))
+print(f"\nG. spec batch makespan (last read end - submit): p50={pct(mkS,50):.2f} p90={pct(mkS,90):.2f} ms")
+print(f"   last spec read: queue p50={pct(lastQ,50):.2f} ms, service p50={pct(lastS,50):.2f} ms; queue share mean={100*sum(lastQ)/max(1e-9,sum(lastQ)+sum(lastS)):.1f}%")
+print(f"   last spec read overrun vs consume time (<=0 means on time): p50={pct(lastOver,50):.2f} p90={pct(lastOver,90):.2f} mean={sum(lastOver)/len(lastOver):.2f} ms; on time {100*sum(1 for x in lastOver if x<=0)/len(lastOver):.1f}%")
