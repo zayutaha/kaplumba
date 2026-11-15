@@ -1,0 +1,7 @@
+- [ ] A1 h1 never-started quantification + code path
+- [ ] A2 h2 duplicates
+- [ ] A3 h3 unattributed 50 MB/token
+- [ ] B1 fixes (after spec 39)
+- [ ] B2 identity
+- [ ] B3 ABAB
+- [ ] B4 keep/deploy or kill
