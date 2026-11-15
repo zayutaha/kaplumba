@@ -26,6 +26,9 @@ Metric targeted: tg/s (sampled, recommended sampling); secondary ms/cycle per bu
 R1 Fresh per-cycle breakdown on the current stack (BASE_ENV of stack_ab): GPU kernel time by category
    (dense attn/proj, MoE routed, shared expert, router, drafter, copy/staging, other), dispatch count per
    cycle, host encode, signal/wait idle, CPU work between commands. Must sum to cycle wall within 5%.
+   Also split host expert-staging/planning time (ExpertStore.cpp ~1866-1886) into before-first-read vs
+   after-reads (amended 2026-11-15 from spec/splash-overlap-expert-wait D1: if before-read >= 6.2 ms/cycle,
+   moving it under the reads is a candidate (d) in R2).
 R2 Rank the buckets; pick the top 1-2 by estimated ms saved. Candidates (in order unless R1 says otherwise):
    (a) fuse small dense dispatches (e.g. q/k/v or gate/up into one dispatch, or batch per-layer small ops)
        to cut dispatch count; (b) remove host round-trips/sync points between command buffers
