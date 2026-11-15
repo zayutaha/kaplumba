@@ -35,3 +35,9 @@ R6 Keep if ABAB ≥ +5% with non-overlapping ranges; then default-on in agent/st
    gap, and continue to the next-best design rather than stopping (iterate R2-R5 up to 3 rounds).
 ## Acceptance
 Measured frontier table; live ABAB; deployed or a documented, numbers-backed reason per round.
+
+## Amendment 2026-11-15 (user): combined goal
+BOTH: (1) >=95% compute-ready hits (prefetch, low waste), AND (2) resident "kept" hit pushed toward Belady's 87.5%
+(sim baseline LRU+batch-protection 76.7%) via a next-use predictor plugged into SlotRecycler::setNextUse. (2) cuts needed
+bytes (~178 → ~115 MB/token at 87%), which is what lifts tg/s past ~25 toward 30-35. Report both metrics for every
+candidate; R3 frontier is over (ready %, kept %, MB/token). Do not trade (2) away for (1).
