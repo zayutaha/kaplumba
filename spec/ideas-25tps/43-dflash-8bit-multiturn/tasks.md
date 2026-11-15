@@ -1,0 +1,5 @@
+- [ ] R1 Q8 drafter + bytes saved
+- [ ] R2 draft GPU ms + tau
+- [ ] R3 identity + sabotage
+- [ ] R4 multi-turn ABAB
+- [ ] verdict
