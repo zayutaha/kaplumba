@@ -1,0 +1,36 @@
+window 63.4s reads=312168 cycles~=571 per-cycle: 111.0 ms
+effective GB/s (all reads over window) 3.36   demand 1.39  spec 1.97
+demand wait (finish) 32.1 ms/cycle (29% of window)  ahead-stall 0.0 ms/cycle
+waits n=27415 mean 0.67 ms; reads/layer 4.6 demand
+device-idle INSIDE demand waits: 0.08 ms/cycle (0.2% of wait)
+depth during demand waits: total 18309.4 ms
+  depth  0:    0.2%
+  depth  1:    1.4%
+  depth  2:    1.2%
+  depth  3:    2.8%
+  depth  4:   38.2%
+  depth  5:    5.8%
+  depth  6:    5.8%
+  depth  7:    4.9%
+  depth  8:    3.9%
+  depth  9:   35.6%
+  idle (depth 0): 0.2%   depth<4: 5.8%
+depth over whole window: total 63402.6 ms
+  depth  0:   20.7%
+  depth  1:    4.3%
+  depth  2:    4.4%
+  depth  3:    6.5%
+  depth  4:   38.8%
+  depth  5:    3.2%
+  depth  6:    3.0%
+  depth  7:    2.4%
+  depth  8:    6.4%
+  depth  9:   10.3%
+  idle (depth 0): 20.7%   depth<4: 35.9%
+read service D: n=127401 p50=1.08 p90=1.44 p99=2.26 ms
+read service S: n=184767 p50=0.57 p90=0.72 p99=1.01 ms
+queue delay D (submit->start): n=127401 p50=0.21 p90=2.45 ms
+queue delay S (submit->start): n=184761 p50=0.76 p90=3.55 ms
+idle within waits: first 25% of wait 9.5 ms total, remaining 75% 35.3 ms total
+between waits (n=27379): mean gap 1.62 ms, of which device-idle 0.48 ms
+inside demand waits: demand 3.11 GB/s + spec 0.90 GB/s = 4.01 GB/s (share of wait window bytes that are spec: 22%)

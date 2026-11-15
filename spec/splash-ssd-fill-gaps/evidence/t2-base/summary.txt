@@ -1,0 +1,9 @@
+== evidence/t2-base/c_1
+tok=1024 wall=66.7s tok/s=15.36 cycles=608 wall/cycle=109.6ms itl_p50=66.7 itl_p95=135.3
+bytes/token: total=214.3 MB demand=88.5 MB spec=125.9 MB
+spec useful=88.0 GB unused=40.9 GB (32% of spec bytes)
+routed=468401 resident_hit=81.4% demand_loads=86985 correct_but_late=37624
+demand exposed wait (reader batch elapsed) = 38.2s = 57% of decode wall, 62.8 ms/cycle, 1.31 ms/layer-batch
+demand tasks=124047 per batch=4.3 mean queue=0.832 ms service=1.089 ms  mean read=0.73 MB
+spec tasks=190610 mean queue=1.267 ms service=0.725 ms
+avg reader concurrency (service-time / wall) = 4.10  effective GB/s = 3.29
