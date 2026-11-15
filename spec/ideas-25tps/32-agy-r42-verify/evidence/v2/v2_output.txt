@@ -1,0 +1,7 @@
+decode_cycles=468.0 (records 22464 / 48 blocks) CAP_per_layer=93
+union-hit rate (LRU)                   0.7701 (accesses 1013398, misses 232982)
+demand MB per decode cycle (LRU)       1035.5
+anchor-row expert resident             0.8659 (194515/224640)
+draft-row expert resident              0.8317 (1307794/1572480)
+misses on draft-only experts / misses  0.8707
+MB per cycle on draft-only misses      901.6 (upper bound on saving if drafts routed resident)

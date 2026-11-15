@@ -1,2 +1,2 @@
-- [ ] V1 fixed3 vs prod ABAB
-- [ ] V2 offline residency-biased drafter estimate
+- [ ] V1 fixed3 vs prod ABAB (pending: disk lock busy by other agents at 13:55; harness in ~/.kaplumba/scratch/r42-verify)
+- [x] V2 offline residency-biased drafter estimate: stopped, required fields (candidate logits, per-draft accept) absent from every trace; upper bound only (87% of misses on draft-only experts, zero acceptance cost). Verdict NO-GO offline. See implementation_notes.md V2 and evidence/v2/.
