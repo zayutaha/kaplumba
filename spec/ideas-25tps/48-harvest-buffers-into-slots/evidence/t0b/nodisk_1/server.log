@@ -179,3 +179,22 @@ packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash
 [alloc] 110.4 MB shared qwen-state-lane-0-gdn-0
 [alloc] 110.4 MB shared qwen-state-lane-0-gdn-1
 [alloc] 40.0 MB shared qwen-state-lane-0-draft
+[alloc] 389.7 MB shared qwen-shared-prefill
+[alloc] 101.9 MB shared qwen4-prefill-scratch
+[alloc] 389.7 MB shared qwen-shared-prefill
+[alloc] 101.9 MB shared qwen4-prefill-scratch
+[alloc] 110.4 MB shared qwen-state-cache-gdn-0
+23:01:17 Memory: growth paused; waiting=0; suspended=0
+23:01:18 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19021
+[alloc] 389.7 MB shared qwen-shared-prefill
+23:01:21 Started · input 37 · cached 0 · effort none · enable_thinking false · thinking off
+[alloc] 101.9 MB shared qwen4-prefill-scratch
+23:01:31 Done · input 37 · cached 0 · output 96 · TTFT 4.0s · 14.8 tok/s · 2.0 tok/cycle
+23:01:31 Kept lane: resuming request 2 at 131 of 171 tokens (133 committed)
+23:01:31 Started · input 171 · cached 131 · effort none · enable_thinking false · thinking off
+[alloc] 389.7 MB shared qwen-shared-prefill
+[alloc] 101.9 MB shared qwen4-prefill-scratch
+23:01:41 Done · input 171 · cached 131 · output 96 · TTFT 3.8s · 16.5 tok/s · 2.6 tok/cycle
+23:01:42 Stopping · releasing engine resources
+[lookahead] used=4349 late=0 wait=195.8 us/use depth=1 rows=8 MB/token=544.5 unused=6355.6 MB
+[lookahead] depth 1 used=4349 late=0

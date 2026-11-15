@@ -1,0 +1,3 @@
+RUN nodisk 1 tgs 0 ready 0.8276 kept 0.7605 per_turn_tgs [0, 0] ttft [4.05, 3.78] first64 [15.29, 17.84] hit1-16 [None, None] hit17-64 [None, None] hit65+ [None, None] fp_steady 14222987368 fp_peak 14856294648
+SUMMARY
+nodisk: median 0.00 min 0.00 max 0.00 runs [0] ready [0.8276] kept [0.7605] fp_steady [14222987368] fp_peak [14856294648]
