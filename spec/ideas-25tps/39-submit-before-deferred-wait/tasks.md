@@ -1,5 +1,5 @@
-- [ ] R1 implement
+- [x] R1 implement (42c5158 in wt-earlysub)
 - [ ] R2 traced run
-- [ ] R3 identity
+- [x] R3 identity PASS 2x256 + sabotage FAIL first_diff=128 (evidence/ident.log)
 - [ ] R4 ABAB
 - [ ] keep/deploy or kill
