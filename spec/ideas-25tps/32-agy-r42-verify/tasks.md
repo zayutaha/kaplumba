@@ -1,0 +1,2 @@
+- [ ] V1 fixed3 vs prod ABAB
+- [ ] V2 offline residency-biased drafter estimate
