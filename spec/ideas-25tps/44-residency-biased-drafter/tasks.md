@@ -1,0 +1,6 @@
+- [ ] T0 premise check (R0) — notes only
+- [ ] T1 offline β sweep (R1) — scratch scripts outside repo or under evidence/
+- [ ] T2 residency snapshot buffer + per-candidate r(c) (R2)
+- [ ] T3 kernel bias + q̃ write, flag default 0 (R2)
+- [ ] T4 tests incl. sabotage (R3)
+- [ ] T5 live multi-turn ABAB, verdict, deploy-or-kill (R4)
