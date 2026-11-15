@@ -1,0 +1,6 @@
+policy	param	tune_hit	heldout_hit	heldout_misses	heldout_MB_per_cycle	full_hit
+global_lrfu_opt:0	0	0.7982	0.7946	103785	923.2	0.7964
+global_lrfu_opt:20	20	0.7979	0.7963	102960	915.8	0.7971
+global_lrfu_opt:40	40	0.7960	0.7955	103374	919.5	0.7957
+global_lrfu:93	93	0.7887	0.7845	108899	968.7	0.7866
+global_lrfu:70	70	0.7958	0.7947	103771	923.1	0.7952

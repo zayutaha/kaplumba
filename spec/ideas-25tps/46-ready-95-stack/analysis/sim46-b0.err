@@ -1,0 +1,6 @@
+records=40560 accesses=1359927 decode_cycles=468 tune_cycles=234 heldout_cycles=234 INVERT=false
+global_lrfu_opt:0 done 4.8s
+global_lrfu_opt:20 done 28.0s
+global_lrfu_opt:40 done 51.8s
+global_lrfu:93 done 4.7s
+global_lrfu:70 done 31.1s

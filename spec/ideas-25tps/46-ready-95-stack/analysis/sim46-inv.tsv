@@ -1,0 +1,2 @@
+policy	param	tune_hit	heldout_hit	heldout_misses	heldout_MB_per_cycle	full_hit
+INV-global_lrfu_opt:20	20	0.7200	0.7128	145124	1290.9	0.7164
