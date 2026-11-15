@@ -1,0 +1,3 @@
+- [ ] T1 code: when predictions become available vs when submitted (wt-stack ExpertStore.cpp, EARLY_AHEAD path)
+- [ ] T2 trace lead-time histogram for late-correct reads
+- [ ] T3 lever + ms estimate + go/kill
