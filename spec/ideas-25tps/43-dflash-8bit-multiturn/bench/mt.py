@@ -14,6 +14,24 @@ TURNS = [
  "Given that, design a small key-value store API in Rust for a single-user app. Show the main structs and function signatures with short comments.",
  "Finally, write a test plan for that store: list the failure modes (crashes, torn writes, full disk) and how each test would check them.",
 ]
+_orig_wait = S.wait_ready
+def _alive():
+    return subprocess.run(["pgrep", "-f", f"server.server .*--port {S.PORT} "], capture_output=True).returncode == 0
+def wait_ready_watch(timeout=7200):
+    deadline = time.monotonic() + timeout; seen = False; t = 0
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{S.PORT}/status", timeout=5) as r:
+                j = json.loads(r.read())
+                if j.get("ready") is True or j.get("status") == "ready": return j
+        except Exception: pass
+        if time.monotonic() - t > 5:
+            t = time.monotonic(); a = _alive()
+            if a: seen = True
+            elif seen: raise RuntimeError("server process died before ready (see server.log)")
+        time.sleep(0.5)
+    raise TimeoutError("Server did not become ready")
+S.wait_ready = wait_ready_watch
 NTOK = int(os.environ.get("MT_NTOK", "384"))
 def stream(messages, seed):
     body = {"model": S.MODEL_ID, "messages": messages, "max_tokens": NTOK, "seed": seed, "stream": True,
@@ -71,7 +89,7 @@ def sample_fp():
     except Exception as e: print("fp err", e)
     return best, cur
 if __name__ == "__main__":
-    out, pairs = sys.argv[1], int(sys.argv[2])
+    out, pairs = os.path.abspath(sys.argv[1]), int(sys.argv[2])
     arms = []
     for a in sys.argv[3:]:
         n, _, kv = a.partition(":"); arms.append((n, dict(x.split("=", 1) for x in kv.split(";") if x)))

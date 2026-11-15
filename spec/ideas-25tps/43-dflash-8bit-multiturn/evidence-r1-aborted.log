@@ -1,0 +1,29 @@
+[19:35:35] Starting server for arm=c ...
+[20:07:02] Server ready, executing workload...
+[20:17:35] Stopping server (pid 50797)...
+[20:17:37] Server stopped cleanly.
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/43-dflash-8bit-multiturn/bench/ident_ops.py", line 39, in <module>
+    toks, r = ident(name, extra); res[name] = dict(toks=toks, r=r)
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/43-dflash-8bit-multiturn/bench/ident_ops.py", line 22, in ident
+    r = S.serve("c", d, dict(extra, SPLASH_TOKEN_TRACE=tf), work)
+  File "/Users/zayaantaha/.kaplumba/dev/wt-stack/spec/splash-stack-wins/bench/stack_ab.py", line 147, in serve
+    return work_fn(before)
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/43-dflash-8bit-multiturn/bench/ident_ops.py", line 18, in work
+    S.request(pt, 256, sampled=False)
+  File "/Users/zayaantaha/.kaplumba/dev/wt-stack/spec/splash-stack-wins/bench/stack_ab.py", line 194, in request
+    with urllib.request.urlopen(req, timeout=3600) as r:
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 214, in urlopen
+    return opener.open(url, data, timeout)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 523, in open
+    response = meth(req, response)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 632, in http_response
+    response = self.parent.error(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 561, in error
+    return self._call_chain(*args)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 494, in _call_chain
+    result = func(*args)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 641, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 503: Service Unavailable
+DONE

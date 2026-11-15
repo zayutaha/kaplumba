@@ -5,7 +5,7 @@ import os, sys, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mt, re
 S = mt.S
-out = sys.argv[1]
+out = os.path.abspath(sys.argv[1])
 arms = []
 for a in sys.argv[2:]:
     n, _, kv = a.partition(":"); arms.append((n, dict(x.split("=", 1) for x in kv.split(";") if x)))
