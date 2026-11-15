@@ -19,3 +19,12 @@ Each out.md: method, exact commands, numbers, sanity check. No claims without a 
    (i) decayed frequency of actual routes (EWMA of the "needed" indicator, sweep half-life incl. very slow; spec 38 agent saw
    79.4% at a=.03 on its own data), (ii) S2 co-activation, (iii) S1 hazard N=150, and combinations (score = weighted sum or
    lexicographic). Report held-out kept-hit both traces, the best combo's metadata size, inverted sanity check.
+## S5 (dir ~/.kaplumba/scratch/r40-s5): cross-layer slot pooling. Same total slots (93x48=4464), but slots shared across
+   layers (global LRFU/LRU+protection pool with a per-layer floor F, sweep F = 0, 20, 45, 70) vs per-layer fixed 93 and vs
+   the shipped per-layer optimal table (spec engine-per-layer-slots plan.md). Held-out kept-hit both traces; inverted check.
+   Also check what runtime/model/GlobalSlotPool.hpp in wt-stack already supports (read only).
+## S6 (dir ~/.kaplumba/scratch/r40-s6): multi-turn prefill isolation. Find any routes log with >=2 turns (scratch/*/routes.jsonl,
+   phase field prefill/decode). Simulate turn N+1: prefill accesses allowed to use only a small transient ring of R slots per
+   layer (sweep R) vs today (prefill competes with decode slots). Report decode kept-hit in the first 64/256 tokens of turn
+   N+1 and overall. If no multi-turn trace exists, synthesize by concatenating two single-turn traces (prompt2 prefill after
+   reply1 decode) and say so.
