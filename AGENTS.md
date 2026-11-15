@@ -243,6 +243,10 @@ These are global restrictions; any spec that conflicts with them must call the c
 - **No Python in the project** (user directive 2026-09-22) — no Python in product/engine code; engine is pure Rust + raw Metal (see `spec/rust-metal-engine/`). Known conflicts: (a) `scripts/bench.py` — temporary T0 harness, retire at T0.2/R7.4 (DE20); (b) ~~omlx engine plan~~ resolved — `spec/omlx-exl3-engine` superseded by `spec/rust-metal-engine`.
 - Target: **single-user chat only** — no multi-tenant scheduling, no request batching for its own sake.
 - Hardware: Apple **M4 Pro, 20 GPU cores, 273 GB/s**.
+- **No new or external hardware, ever** (user directive 2026-11-15). Never suggest, estimate or plan around
+  added hardware: no external/Thunderbolt SSDs, no striping across drives, no eGPU, no RAM upgrade, no second
+  machine, no cloud offload. All gains must come from software on this exact box. Agent prompts (including agy)
+  must state this; treat any such idea from an agent as killed on sight.
 - Model: **Gemma 4 31B-class dense**, **EXL3 ~3.0 bpw → ~15.5 GB weights + ~1 GB SWA/KV ≈ 16.5 GB resident**.
 - **No KV cache quantization** (unless a future spec explicitly lifts this).
 - **No quality loss** — speculative decoding must be verify-gated (greedy-identical or distribution-exact).
