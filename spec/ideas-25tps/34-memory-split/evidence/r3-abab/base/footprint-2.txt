@@ -1,0 +1,43 @@
+======================================================================
+splash [84092]: 64-bit    Footprint: 15091847320 B (16384 bytes per page)
+======================================================================
+
+      Dirty         Clean   Reclaimable    Regions    Category
+        ---           ---           ---        ---    ---
+14755708928 B           0 B           0 B       1467    IOAccelerator (graphics)
+183042048 B           0 B           0 B         14    Malloc Large
+102170624 B           0 B           0 B         27    Owned physical footprint (unmapped) (graphics)
+ 44400640 B           0 B           0 B         22    Malloc Small
+  2920600 B           0 B           0 B          1    page table
+  1081344 B           0 B           0 B         10    Malloc Metadata
+   494740 B           0 B           0 B        287    __DATA_DIRTY
+   360448 B           0 B           0 B         40    Stack
+   311296 B           0 B           0 B          1    Malloc Tiny
+   276141 B           0 B           0 B        337    __DATA
+   262144 B           0 B           0 B          6    IOAccelerator
+   262144 B           0 B           0 B         18    Untagged
+   172927 B           0 B           0 B        973    unused dyld shared cache area
+    87776 B           0 B           0 B        170    __AUTH
+    81920 B           0 B           0 B          5    IOKit
+    49080 B           0 B           0 B          4    __TPRO_CONST
+    45368 B           0 B           0 B          1    __OBJC_RW
+    32768 B           0 B           0 B          1    Malloc Nano
+    32768 B           0 B           0 B          1    Activity Tracing
+    20848 B       49152 B           0 B        327    __DATA_CONST
+    16384 B           0 B           0 B          1    Deferred Reclaim
+    16384 B           0 B           0 B          1    OS Alloc Once
+        0 B     2686976 B           0 B        392    __TEXT
+        0 B     2260992 B           0 B          7    mapped file
+        0 B           0 B           0 B          1    __CTF
+        0 B           0 B           0 B        329    __AUTH_CONST
+        0 B           0 B           0 B          1    __FONT_DATA
+        0 B           0 B           0 B          1    IOSurface
+        0 B           0 B           0 B          1    __OBJC_RO
+        0 B           0 B           0 B          2    __LINKEDIT
+        ---           ---           ---        ---    ---
+15091847320 B     4997120 B           0 B       4450    TOTAL
+
+Auxiliary data:
+    phys_footprint: 15091847320 B
+    phys_footprint_peak: 15869300792 B
+

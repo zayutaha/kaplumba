@@ -1,0 +1,69 @@
+evict: /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf before=0.30% after=0.00% rc=0
+/Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00002-of-00002.gguf before=0.00% after=0.00% rc=0
+/Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin before=0.00% after=0.00% rc=0
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+15:00:53 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/dev/wt-middle-down/install/models/.resolved/c10afed1834cafa6b13b64c36a7278e82a816538888852994d8606edc1c6011b/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:00:54 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:00:57 Weights loaded in 2.81 s.
+15:00:57 Shared SSD read pool: 8 readers.
+15:00:57 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:00:57 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:00:57 Routed experts stream from their files: 4464 slots for 24576 experts (18%) in 8940 MiB.
+15:00:57 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+15:00:57 SSD cache: up to 3.4 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 13.5 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+15:00:57 Kernel policy for GPU family 9 with 20 cores.
+15:00:57 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6606 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 2 buffers; SSD room for active KV 13.5 GiB.
+15:01:22 Memory: growth paused; waiting=0; suspended=0
+15:01:22 Memory: growth available; resource wait cleared
+15:01:23 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 8K · language only · http://127.0.0.1:18947
+15:01:24 Started · input 127 · cached 0 · effort none · enable_thinking false · thinking off
+15:01:24 Memory: growth paused; waiting=0; suspended=0
+15:01:36 Memory: growth available; resource wait cleared
+15:01:37 Memory: growth paused; waiting=0; suspended=0
+15:01:39 Memory: growth available; resource wait cleared
+15:01:40 Memory: growth paused; waiting=0; suspended=0
+15:01:48 Memory: growth available; resource wait cleared
+15:01:48 Memory: growth paused; waiting=0; suspended=0
+15:01:49 Memory: growth available; resource wait cleared
+15:01:50 Memory: growth paused; waiting=0; suspended=0
+15:01:52 Memory: growth available; resource wait cleared
+15:01:53 Memory: growth paused; waiting=0; suspended=0
+15:01:57 Memory: growth available; resource wait cleared
+15:01:59 Memory: growth paused; waiting=0; suspended=0
+15:02:07 Memory: growth available; resource wait cleared
+15:02:08 Memory: growth paused; waiting=0; suspended=0
+15:02:09 Memory: growth available; resource wait cleared
+15:02:10 Memory: growth paused; waiting=0; suspended=0
+15:02:12 Memory: growth available; resource wait cleared
+15:02:12 Memory: growth paused; waiting=0; suspended=0
+15:02:15 Memory: growth available; resource wait cleared
+15:02:15 Memory: growth paused; waiting=0; suspended=0
+15:02:18 Memory: growth available; resource wait cleared
+15:02:19 Memory: growth paused; waiting=0; suspended=0
+15:02:22 Memory: growth available; resource wait cleared
+15:02:22 Memory: growth paused; waiting=0; suspended=0
+15:02:24 Memory: growth available; resource wait cleared
+15:02:24 Memory: growth paused; waiting=0; suspended=0
+15:02:27 Memory: growth available; resource wait cleared
+15:02:28 Memory: growth paused; waiting=0; suspended=0
+15:02:29 Memory: growth available; resource wait cleared
+15:02:30 Memory: growth paused; waiting=0; suspended=0
+15:02:31 Memory: growth available; resource wait cleared
+15:02:31 Memory: growth paused; waiting=0; suspended=0
+15:02:32 Memory: growth available; resource wait cleared
+15:02:32 Memory: growth paused; waiting=0; suspended=0
+15:02:33 Memory: growth available; resource wait cleared
+15:02:33 Memory: growth paused; waiting=0; suspended=0
+15:02:36 Memory: growth available; resource wait cleared
+15:02:37 Memory: growth paused; waiting=0; suspended=0
+15:02:39 Memory: growth available; resource wait cleared
+15:02:40 Memory: growth paused; waiting=0; suspended=0
+15:02:40 Memory: growth available; resource wait cleared
+15:02:40 Memory: growth paused; waiting=0; suspended=0
+15:02:41 Done · input 127 · cached 0 · output 1,024 · TTFT 11.3s · 15.5 tok/s · 2.0 tok/cycle
+15:02:41 Stopping · releasing engine resources
+[lookahead] used=31927 late=3 wait=202.9 us/use depth=1 rows=8 MB/token=382.3 unused=40507.0 MB
+[lookahead] depth 1 used=31927 late=3

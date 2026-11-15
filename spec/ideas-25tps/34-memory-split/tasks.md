@@ -1,5 +1,5 @@
-- [ ] R1 baseline footprint bytes + tg/s
-- [ ] R2 C1 stream embd; C2 codebook int8 (gate tau)
-- [ ] R3 raise expert-memory by freed/2
-- [ ] R4 identity + ABAB + footprint
-- [ ] Keep/kill, deploy launcher with backup
+- [x] R1 baseline footprint bytes + tg/s: r4 base steady 14,482,3xx,xxx B / peak 15,242.4 MB, 15.72 tg/s (spec 34 commit with this file)
+- [x] R2 C1 stream embd: ALREADY DEFAULT ON (311.2 MB steady vs =0); C2 codebook int8: done, branch agent/memsplit dbfa39a in ~/.kaplumba/dev (frees 125.14 MB Metal / 79.4 MB footprint, tau unchanged)
+- [x] R3 raise expert slots by freed/2: +30 slots via explicit table, MS_EXPERT_MEMORY=9262M (launcher not changed)
+- [x] R4 identity PASS + ABAB 3 pairs + footprint: see implementation_notes.md Results
+- [x] Keep/kill: KILL split (gate -250 MB unreachable). Launcher unchanged, no backup.

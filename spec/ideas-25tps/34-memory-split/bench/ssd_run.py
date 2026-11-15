@@ -10,6 +10,15 @@ WT = os.path.expanduser("~/.kaplumba/dev/wt-stack")
 S.ROOT = WT
 S.BINARY = os.environ.get("MS_BINARY", WT + "/build/splash")
 
+import subprocess as _sp
+_Popen = _sp.Popen
+def _popen(args, *a, **k):
+    env = k.get("env") or {}
+    if env.get("MS_EXPERT_MEMORY"):
+        args = [env["MS_EXPERT_MEMORY"] if x == "9200M" else x for x in args]
+    return _Popen(args, *a, **k)
+_sp.Popen = _popen
+
 def run(arm, rep, outroot, extra=None):
     d = os.path.join(outroot, f"{arm}_{rep}")
     def work(before):
