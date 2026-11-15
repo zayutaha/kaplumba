@@ -21,7 +21,7 @@ With the optimal table, --expert-memory is only an upper bound check (bytes > ar
 Uniform case: slots move in steps of 48 (+62M -> 4464->4512 = +96 MiB).
 Footprint metric: `footprint -p PID -f bytes`, phys_footprint median of last 6 samples (5 s apart, after 20 s) = "steady"; phys_footprint_peak = "peak".
 C2 freed (Metal current_bytes, exact): 14,720,450,560 -> 14,595,309,568 = 125,140,992 B (uniform r1/r3); production 14,111,113,216 -> 13,985,972,224 (same 125.14 MB).
-C2 freed (steady phys_footprint, r4 prod, 3 reps each, spread <1 MB): 14,482,3xx,xxx -> 14,403,xxx,xxx = -79.4 MB (peak 15,242.4 -> 15,162.1 = -80.3 MB). Only 63% of the
+C2 freed (steady phys_footprint, r4 prod, 3 reps each, spread <1 MB): 14,482,223,280 -> 14,403,334,152 (medians) = -78.9 MB (peak 15,242.4 -> 15,162.1 = -80.3 MB). Only 63% of the
 allocation shows in phys_footprint; not chased.
 Split arm (r4): i8 + custom table = optimal scaled to 4217 slots (+30, ~+60 MiB = freed(alloc)/2) + MS_EXPERT_MEMORY=9262M (arena 8419+839 <= 9258): metal 14,049,591,296
 (+63.6 MB vs i8), steady footprint -15.3 MB vs base (peak -15.7 MB).
