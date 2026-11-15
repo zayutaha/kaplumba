@@ -1,5 +1,5 @@
 - [ ] T0 PREFETCH_LIMIT 4/6/10 live ABAB (env only)
-- [ ] T1 offline verification of r45/m5 claims (a)(b)(c)
+- [x] T1 offline verification of r45/m5 claims (a)(b)(c) -- see implementation_notes.md (a) late reads are in-flight not starved, (b) 96% waste but <=1.4% bound, (c) depth-2 killed live earlier (-8%)
 - [ ] T2 L0 fallback flag + test + ABAB (after spec 45 release)
 - [ ] T3 global pool by layout, unit tests + sabotage
 - [ ] T4 global pool ABAB
