@@ -77,3 +77,46 @@ Both a host split (~5.9 ms/cycle estimate) and a GPU-side gate (no residency vis
 the ceiling of the rule with perfect (oracle) residency, which is the most any predictor could give.
 
 Recall vs actual routing (R2 requirement): not computed as a predictor. Oracle residency is measured in R3 instead.
+
+## R3 trace replay (offline, one paired trace)
+
+Trace: `spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/` (only trace in the repo with BOTH per-row routes
+(`moe-routes.jsonl.gz`) and slot residency events (`slot-events.jsonl.gz`); `t5a2-route-capture` has routes but no slot events).
+Greedy, 1 lane, short workload, `decode.jsonl`: 53 decode cycles; 8 of them verified all 8 rows.
+
+Layout facts found while replaying (these were the first wrong assumptions; recorded so nobody repeats them):
+- Decode `moe-routes` `selected` is rows x 11, not rows x 10: 10 routed experts then the shared expert 512
+  (`selected` length 88 = 8 x 11). Prefill is 5 x 11 = 55. Row r = `selected[11r .. 11r+9]`.
+- Slot-events route id = moe-routes `number` + 1 (checked by block match on 2544/2544 decode routes).
+- `verified` in decode.jsonl = rows verified including the anchor; `accepted` <= verified-1 holds in those cycles.
+- The `cycles-run-d.tsv` `verify_rows` column does not match `accepted` semantics: `accepted > verify_rows-1` in
+  178 of 616 decode cycles (`cycles-run-d.tsv` column 17 vs 16). Not used for acceptance.
+
+Residency reconstruction: resident = `slot_published` minus `slot_claim` evictions (`evicted_block`, `evicted_expert`),
+in event order. Cycle-start state = snapshot at the first decode `route_begin` of the cycle.
+Self-checks (script `~/.kaplumba/scratch/r33/replay2.js`): route hits 42663 of 42663 resident at event time; route misses
+14867 of 14867 not resident; mapping 2544/2544; every decode route's hit set is a subset of the verified rows' experts (2544/2544).
+
+Replay rule: candidate row = the first unverified row V (0-based). Admit at depth L iff all 10 routed experts of row V
+in blocks 0..L are resident at cycle start (no extra reads, by definition). Cycles: 51 with route data, 43 with V < 8 (eligible).
+
+Results (`replay2.json`, node 23, L = 0..47):
+| L (blocks 0..L) | admitted cycles | fraction of eligible |
+|---|---:|---:|
+| 0 | 5 | 0.116 |
+| 1, 2, 4, 8, 12, 16, 24, 32, 47 | 0 | 0.000 |
+
+- Extra demand misses in admitted cycles: 0 (L=0).
+- Full-row residency at cycle start, over all 48 blocks: row0 .313, row1 .271, row2 .237, row3 .217, row4 .163, row5 .140, row6 .137, row7 .110.
+- Candidate-row residency per block: block0 .11, block1 .04 (the L=0 admissions die at block 1).
+- Oracle hit rate: 41153 of 42663 decode route hits (96.5%) were resident at cycle start. Hit rate is high per expert;
+  the gate needs 10 experts x (L+1) blocks at once, which is what fails.
+- Tau: decode.jsonl mean retained tokens per cycle 2.434 (53 cycles); mean accepted 1.698.
+- Tau ceiling: an admitted row adds at most one accepted token per cycle, and only in cycles where all verified proposals
+  were accepted. Of the 5 admitted L=0 cycles, 3 had accepted = verified-1. Ceiling (assumes the extra row is always
+  accepted and costs nothing): +3 / 53 = +0.057 tokens per cycle = +2.3% of 2.434 (this trace).
+- For reference, agy's kill threshold is +0.15 tokens per cycle (spec.md; agy projected +0.25, 1.90 -> 2.15). Ceiling is below it.
+
+Caveat: one trace, one request, greedy, 53 cycles. Admission counts are small (5 cycles at L=0). The result is a
+ceiling, so more data cannot make the decision go the other way unless a different workload has far higher full-row
+residency. Sampled and longer traces were not available with slot events.
