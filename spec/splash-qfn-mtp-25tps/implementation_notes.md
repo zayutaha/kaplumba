@@ -378,3 +378,52 @@ measured for this change.
   distribution plus rejection correction before its performance can be
   evaluated at the requested settings. Current throughput figures are
   greedy-only and do not represent that workload.
+
+## 2026-11-04 T5.4a sampled MTP dispatch profile
+
+- `decode-profile` now accepts `--mtp-model GGUF` and `--mtp-sampled`. MTP is
+  restricted to `--decode-only --max-width 1 --cycles 1`; sampled mode uses
+  temperature 0.7, top-p 0.80, top-k 20, min-p 0, presence penalty 1.5,
+  repetition penalty 1.0 and seed 42. The target descriptor and the MTP GGUF
+  header/image plan are validated before Metal initialization and before target
+  weights load. Request-owned MTP KV pages are allocated under the profiler's
+  MemoryGovernor. `ProcessFootprintGuard` remains active at its 18 GiB limit.
+- Instrumented `Runtime` exposes a parallel per-dispatch stage vector for MTP
+  draft, target verify and MTP commit. It is empty for non-MTP runs and does
+  not change pipeline names or command order. The profile checks that labels
+  and dispatch timings have equal lengths. `decode-profile` now depends on
+  `host-step.metallib`; without it the first run warned that host steps could
+  delay subsequent GPU work.
+- Fail-first option tests initially failed to compile because both the option
+  handler and validation helper were absent. The missing-file refusal test
+  failed as expected after temporarily disabling its regular-file check.
+  Stage-range sabotage made `prefill-profile-options` fail with
+  “MTP dispatch stages did not follow encoded graph ranges”; restored code
+  passes. The focused test passed twice after restoration. Invalid sampled
+  option combinations fail before Metal setup, and an empty MTP file against
+  the current target root fails with “GGUF header is truncated” before model
+  weights load.
+- Profile command (direct single process; no `gpuq`):
+
+  ```sh
+  SPLASH_FORCE_LOAD=1 /usr/bin/time -l /private/tmp/splash-mtp-sampled-profile-build/engine-tests/decode-profile \
+    /private/tmp/splash-mtp-sampled-profile-build/splash.metallib /private/tmp/qfn-mtp-prefill-check \
+    --decode-only --prompt-tokens 77 --cycles 1 --max-width 1 --expert-memory 6G \
+    --ple-memory 24M --memory-limit 18G \
+    --mtp-model /Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF/mtp-Qwen3.8-Flash-Next-Q8_0.gguf \
+    --mtp-sampled --dispatch-list /private/tmp/splash-mtp-sampled-profile/mtp-sampled-dispatches.txt
+  ```
+
+- Successful one-cycle profile on Apple M4 Pro: fused cycle 604.00 ms GPU / 606.95
+  ms wall; 1,587 attributed dispatches sum to 68.02 ms. Stage attribution:
+  MTP draft 141 dispatches / 6.944 ms; target verify 1,438 / 60.562 ms; MTP
+  commit 8 / 0.518 ms. The large 604.00 ms fused versus 68.02 ms attributed
+  difference means these numbers are diagnostic per-dispatch attribution, not
+  a decomposition that sums to cycle time. Peak physical footprint was
+  16,647,311,560 bytes (about 15.50 GiB); max RSS was 1,317,634,048 bytes and
+  swap was zero. Profile process exited successfully.
+- This run proves the sampled MTP decode path executes and gives stage counts
+  and dispatch timings. It does not record token IDs or compare sampled output
+  distributions against target-only sampling, so it is not an exactness test.
+  Dispatch list is retained at
+  `spec/splash-qfn-mtp-25tps/evidence/mtp-sampled-profile-20261104/dispatches.txt`.
