@@ -1,0 +1,1 @@
+RuntimeError('server exited early rc=1: e bootstrap failed [resource_assembly/model_loading]: SPLASH_EXPERT_SLOTS_BY_LAYER slot count for layer 31 is out of range (38, min 40, max 512)\n23:08:33 Error · SPLASH_EXPERT_SLOTS_BY_LAYER slot count for layer 31 is out of range (38, min 40, max 512)\n23:08:33 Stopping · releasing engine resources\n')

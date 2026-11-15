@@ -18,10 +18,10 @@ TURNS = [
 def get(p, t=5):
     with urllib.request.urlopen(f"http://127.0.0.1:{PORT}{p}", timeout=t) as r: return json.loads(r.read())
 def start(d, binp, extra):
-    env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV); env.update(extra)
+    env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV); extra = dict(extra); xargs = extra.pop("R95_ARGS", "").split(); env.update(extra)
     args = [sc.PY, "-m", "server.server", sc.MODEL_DIR, "--model", sc.MODEL_ID, "--port", str(PORT), "--binary", binp,
             "--expert-memory", "9200M", "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
-            "--state-format", "fp32", "--verify-rows", "auto"] + os.environ.get("R95_ARGS", "").split()
+            "--state-format", "fp32", "--verify-rows", "auto"] + xargs 
     while True:
         # No lockf (coordinator directive): one model process at a time by checking for any other serve-native.
         # Require ~30 s of continuous absence plus random jitter so racing agents do not all start at once.
