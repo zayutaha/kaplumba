@@ -1,3 +1,70 @@
 
 --- Rep 1: Arm A (Uniform 93) ---
 loaded in 31.1s
+Result A1: 15.15 tok/s (TTFT 4.79s, 1000 tok)
+
+--- Rep 1: Arm B (Per-Layer Slots) ---
+loaded in 59.2s
+Result B1: 15.92 tok/s (TTFT 7.08s, 1000 tok)
+
+--- Rep 2: Arm A (Uniform 93) ---
+loaded in 31.1s
+Result A2: 15.94 tok/s (TTFT 4.87s, 1000 tok)
+
+--- Rep 2: Arm B (Per-Layer Slots) ---
+loaded in 59.4s
+Result B2: 15.93 tok/s (TTFT 7.05s, 1000 tok)
+
+--- Rep 3: Arm A (Uniform 93) ---
+loaded in 32.1s
+Result A3: 15.71 tok/s (TTFT 4.78s, 1000 tok)
+
+--- Rep 3: Arm B (Per-Layer Slots) ---
+loaded in 59.3s
+Result B3: 15.48 tok/s (TTFT 7.04s, 1000 tok)
+
+=== Final ABAB Results ===
+[
+  {
+    "rep": 1,
+    "arm": "A_uniform",
+    "tokens": 1000,
+    "ttft": 4.786729097366333,
+    "tgs": 15.148766376779653
+  },
+  {
+    "rep": 1,
+    "arm": "B_perlayer",
+    "tokens": 1000,
+    "ttft": 7.083582162857056,
+    "tgs": 15.915667856775471
+  },
+  {
+    "rep": 2,
+    "arm": "A_uniform",
+    "tokens": 1000,
+    "ttft": 4.874337911605835,
+    "tgs": 15.944907107574402
+  },
+  {
+    "rep": 2,
+    "arm": "B_perlayer",
+    "tokens": 1000,
+    "ttft": 7.052947998046875,
+    "tgs": 15.927231532216123
+  },
+  {
+    "rep": 3,
+    "arm": "A_uniform",
+    "tokens": 1000,
+    "ttft": 4.780427932739258,
+    "tgs": 15.70783831726746
+  },
+  {
+    "rep": 3,
+    "arm": "B_perlayer",
+    "tokens": 1000,
+    "ttft": 7.037523031234741,
+    "tgs": 15.482202735356482
+  }
+]

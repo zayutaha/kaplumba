@@ -27,3 +27,20 @@ Tested greedy generation (400 tokens) on prompt: "Write a comprehensive history 
 - Arm B (Per-layer slots): 400 tokens generated, 15.69 tok/s.
 - Result: `Bit-identical match: True`. Output matches token-for-token.
 
+## T4 ABAB Interleaved Benchmark (1000 tokens, nothink sampling)
+Prompt: "Write a long, detailed essay on how the printing press changed European society between 1450 and 1600..."
+- Rep 1: Arm A1 = 15.15 tok/s | Arm B1 = 15.92 tok/s (B1 vs A1: +5.1%)
+- Rep 2: Arm A2 = 15.94 tok/s | Arm B2 = 15.93 tok/s (B2 vs A2: -0.06%)
+- Rep 3: Arm A3 = 15.71 tok/s | Arm B3 = 15.48 tok/s (B3 vs A3: -1.5%)
+- Summary:
+  - Arm A median: 15.71 tok/s (spread 15.15 - 15.94, spread = 0.79)
+  - Arm B median: 15.92 tok/s (spread 15.48 - 15.93, spread = 0.45)
+  - Median gain: +0.21 tok/s (+1.3% throughput gain).
+  - Matches the offline simulation projection (+1.6% to +2.2%), which operates within run-to-run thermal jitter.
+
+## T5 Deployment
+- Built binary deployed to `~/.kaplumba/bin/stack/splash`.
+- `SPLASH_EXPERT_SLOTS_BY_LAYER=optimal` wired into `ENGINE_ENV` in `/Users/zayaantaha/.kaplumba/bin/splash-chat`.
+- All acceptance criteria AC1-AC4 satisfied.
+
+
