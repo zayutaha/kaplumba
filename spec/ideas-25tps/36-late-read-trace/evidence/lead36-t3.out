@@ -1,0 +1,21 @@
+   stages 28657; stages with W,F > 0: 13935 ; sum W,F in stages = 9.76 ms/cycle
+
+A2. lever (a) submit-at-prediction-available CEILING: sum min(delta, W,F of the consuming stage) = 8.22 ms/cycle
+
+B. consumed spec reads: 131887 reads in 19998 stages; finish after consume time: 40515 (30.7%), overrun p50=0.248 p90=0.524 ms
+   measured (last CONSUMED read end - n)+ = 9.76 ms/cycle ; slot-model baseline 9.76 ; consumed-first reorder 8.04
+   lever (b) priority (oracle consumed-first within batch): gain = 1.72 ms/cycle  (vs measured stall bound 9.76)
+
+(c) Q coverage: 98214 Q rows; batches with scores: 23483/24014
+    confidence (mean routing weight) p10=0.052 p50=0.078 p90=0.142; unscored groups 2442
+    threshold  stall_saved(ms/cycle)  dropped_spec_bytes%  consumed_dropped_bytes(MB/cycle)  extra_demand_ms/cycle(@4.26GB/s)  net(ms/cycle)
+         0.00                  0.00                 0.0                            0.00                            0.00          0.00
+         0.05                  0.65                 4.7                            4.73                            1.11         -0.46
+         0.10                  7.75                65.1                           84.23                           19.77        -12.03
+         0.15                  9.30                84.9                          123.96                           29.10        -19.80
+         0.20                  9.65                91.9                          139.88                           32.84        -23.18
+         0.30                  9.75                95.4                          147.99                           34.74        -24.99
+         0.40                  9.76                95.9                          149.22                           35.03        -25.27
+    lever (b') order by confidence (real signal, no oracle): gain = -1.01 ms/cycle
+
+Summary: lever(a) ceiling 8.22, lever(b) 1.72 ms/cycle; W,F total 9.76 ms/cycle. Bar = 5 ms/cycle.

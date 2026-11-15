@@ -8,8 +8,8 @@ rows = []
 with open(path) as f:
     for r in csv.DictReader(f):
         rows.append((r['kind'], r['cls'], int(r['block']), int(r['bytes']), int(r['t0_ns']), int(r['t1_ns']), int(r['expert']), int(r['aux'])))
-tmax = max(r[5] for r in rows); tstart = tmax - int(window_s * 1e9)
-rows = [r for r in rows if r[4] >= tstart]
+tmax = max(r[5] for r in rows if r[0] in 'RBWP'); tstart = tmax - int(window_s * 1e9)
+rows = [r for r in rows if r[0] in 'QC' or r[4] >= tstart]
 ms = lambda ns: ns / 1e6
 def pct(v, p):
     if not v: return float('nan')

@@ -1,5 +1,5 @@
-- [ ] T0 worktree ~/.kaplumba/dev/wt-latetrace (branch agent/latetrace from agent/ssd-fill 7255791), builds
-- [ ] T1 trace fields (R1)
-- [ ] T2 identity (R2)
-- [ ] T3 traced run (R3)
-- [ ] T4 re-score + go/kill (R4)
+- [x] T0 (afccb88) worktree ~/.kaplumba/dev/wt-latetrace (branch agent/latetrace from agent/ssd-fill 7255791), builds
+- [x] T1 (afccb88, 6c43173) trace fields (R1)
+- [x] T2 (evidence/t2-ident.log) identity (R2)
+- [x] T3 (evidence/t3-run) traced run (R3)
+- [x] T4 (evidence/lead36-t3.out) re-score + go/kill (R4)
