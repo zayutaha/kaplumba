@@ -1,0 +1,1 @@
+# plan: extend SsdTrace.hpp record + hooks in ExpertStore.cpp (load entry, readPiece with expert id, consume/route check, deferred wait). Harness: spec/splash-ssd-fill-gaps/bench/ssd_run.py (WT retarget). Analysis scripts outside repo.

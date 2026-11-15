@@ -1,0 +1,5 @@
+- [ ] T0 worktree ~/.kaplumba/dev/wt-latetrace (branch agent/latetrace from agent/ssd-fill 7255791), builds
+- [ ] T1 trace fields (R1)
+- [ ] T2 identity (R2)
+- [ ] T3 traced run (R3)
+- [ ] T4 re-score + go/kill (R4)
