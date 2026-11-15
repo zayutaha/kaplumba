@@ -1,0 +1,204 @@
+# Re-score late-prediction levers from a spec-36 SPLASH_SSD_TRACE csv
+# columns: kind,cls,block,bytes,t0_ns,t1_ns,expert,aux
+# usage: python3 -I lead36.py trace.csv [window_s]
+import sys, csv, bisect
+from collections import defaultdict
+path = sys.argv[1]; window_s = float(sys.argv[2]) if len(sys.argv) > 2 else 66.6
+rows = []
+with open(path) as f:
+    for r in csv.DictReader(f):
+        rows.append((r['kind'], r['cls'], int(r['block']), int(r['bytes']), int(r['t0_ns']), int(r['t1_ns']), int(r['expert']), int(r['aux'])))
+tmax = max(r[5] for r in rows); tstart = tmax - int(window_s * 1e9)
+rows = [r for r in rows if r[4] >= tstart]
+ms = lambda ns: ns / 1e6
+def pct(v, p):
+    if not v: return float('nan')
+    v = sorted(v); return v[min(len(v) - 1, int(round(p / 100 * (len(v) - 1))))]
+def sel(k, c=None): return [r for r in rows if r[0] == k and (c is None or r[1] == c)]
+BS, BD, WD, WF, WA = sel('B','S'), sel('B','D'), sel('W','D'), sel('W','F'), sel('W','A')
+RS, RD, PL, PT, CY, CN = sel('R','S'), sel('R','D'), sel('P','L'), sel('P','T'), sel('C','Y'), sel('C','N')
+cycles = len([r for r in BD if r[2] == 0]) or 1
+print(f"window {window_s}s cycles={cycles}: B,S={len(BS)} B,D={len(BD)} W,D={len(WD)} W,F={len(WF)} W,A={len(WA)} R,S={len(RS)} R,D={len(RD)} P,L={len(PL)} P,T={len(PT)} C,Y={len(CY)} C,N={len(CN)}")
+print(f"per cycle: W,D wait {sum(ms(r[5]-r[4]) for r in WD)/cycles:.2f} ms; W,F deferred in-flight wait {sum(ms(r[5]-r[4]) for r in WF)/cycles:.2f} ms (n/cycle {len(WF)/cycles:.1f}); W,A {sum(ms(r[5]-r[4]) for r in WA)/cycles:.2f} ms")
+wf = [ms(r[5]-r[4]) for r in WF]
+print(f"W,F duration: p50={pct(wf,50):.3f} p90={pct(wf,90):.3f} mean={sum(wf)/max(1,len(wf)):.3f} ms")
+print(f"consumed groups {len(CY)} vs unconsumed {len(CN)}  (consumed share {100*len(CY)/max(1,len(CY)+len(CN)):.1f}%)")
+
+# ---- index per block
+def by_block(lst):
+    d = defaultdict(list)
+    for r in lst: d[r[2]].append(r)
+    for v in d.values(): v.sort(key=lambda x: x[4])
+    return d
+BDb, BSb, WDb, PLb, PTb = by_block(BD), by_block(BS), by_block(WD), by_block(PL), by_block(PT)
+CYb = by_block(CY)
+WFb = by_block(WF)
+# demand stage list: (block, B,D t0)  [one per stage]
+stages = [(r[2], r[4]) for r in BD]
+# ---- A. prediction-available -> spec submit.  Prediction for b+1 is available when load(b) is entered (P,L t0).
+# For each B,S block b+1 pair with the latest P,L of block b with t0 <= submit.
+deltaL, deltaT, route_host = [], [], []
+pairs = []   # (b+1, submit, avail)
+for r in BS:
+    nb = r[2]; b = nb - 1
+    if b < 0: continue
+    lst = PLb.get(b); 
+    if not lst: continue
+    keys = [x[4] for x in lst]; i = bisect.bisect_right(keys, r[4]) - 1
+    if i < 0 or r[4] - lst[i][4] > 5e7: continue
+    avail = lst[i][4]
+    pairs.append((nb, r[4], avail, lst[i][5]))
+    deltaL.append(ms(r[4] - avail))
+    tl = PTb.get(b)
+    if tl:
+        k = [x[4] for x in tl]; j = bisect.bisect_right(k, r[4]) - 1
+        if j >= 0 and r[4] - tl[j][4] < 5e7: deltaT.append(ms(r[4] - tl[j][4]))
+print(f"\nA. prediction-available -> spec batch submit (n={len(pairs)}): p50={pct(deltaL,50):.3f} p90={pct(deltaL,90):.3f} mean={sum(deltaL)/max(1,len(deltaL)):.3f} ms   [load(b) entry -> B,S(b+1); includes B,D(b) planning]")
+print(f"   stage(b) entry -> B,S(b+1): p50={pct(deltaT,50):.3f} p90={pct(deltaT,90):.3f} mean={sum(deltaT)/max(1,len(deltaT)):.3f} ms ; so route(b) host time (entry->stage) mean = {(sum(deltaL)-sum(deltaT))/max(1,len(deltaT)):.3f} ms")
+
+# ---- per stage stall attribution: W,F (deferred waits) within [B,D(b), W,D(b).t1]
+# consume time n(b)=B,D(b) t0 of stage. Batches: spec batch S for block b = latest B,S block b with submit <= n.
+stage_info = []
+for b, n in stages:
+    w = [x for x in WDb.get(b, []) if x[4] >= n]
+    if not w: continue
+    stage_info.append((b, n, w[0][5]))
+def batch_for(b, n):
+    lst = BSb.get(b, []); k = [x[4] for x in lst]; i = bisect.bisect_right(k, n) - 1
+    return lst[i] if i >= 0 else None
+# F stall per stage: W,F events with block b and t0 in [n, wd_end]
+stage_F = {}
+for b, n, e in stage_info:
+    stage_F[(b, n)] = sum(ms(x[5]-x[4]) for x in WFb.get(b, []) if n <= x[4] <= e)
+totF = sum(stage_F.values())
+print(f"   stages {len(stage_info)}; stages with W,F > 0: {sum(1 for v in stage_F.values() if v>0)} ; sum W,F in stages = {totF/cycles:.2f} ms/cycle")
+
+# lever (a) ceiling with REAL availability times: the spec batch for block nb could be submitted at `avail` instead of s.
+# Gain per stage (nb) = min(delta, F-wait of stage nb). (Ceiling: assumes device has room to start the reads delta earlier.)
+stageF_by = {}
+for (b, n), v in stage_F.items(): stageF_by.setdefault(b, []).append((n, v))
+gainA = 0.0; gainA_all = 0.0
+for nb, s, avail, _ in pairs:
+    lst = stageF_by.get(nb)
+    if not lst: continue
+    k = [x[0] for x in lst]; i = bisect.bisect_left(k, s)
+    if i >= len(lst) or lst[i][0] - s > 5e7: continue
+    d = ms(s - avail); F = lst[i][1]
+    gainA += min(d, F)
+print(f"\nA2. lever (a) submit-at-prediction-available CEILING: sum min(delta, W,F of the consuming stage) = {gainA/cycles:.2f} ms/cycle")
+
+# ---- B. lever (b): reorder consumed reads first within each spec batch (service times fixed, slot start times fixed)
+# attribute R,S read (block, expert) -> batch; consumed set = C,Y (block,expert) in stage window
+cons = defaultdict(set)   # (b, n) -> set of experts consumed
+for b, n, e in stage_info:
+    for x in CYb.get(b, []):
+        if n - 2e7 <= x[4] <= e: 
+            for k in range(max(1, x[7])): cons[(b, n)].add(x[6] + k)
+RSb = by_block(RS)
+stall_meas = 0.0; stall_base = 0.0; stall_new = 0.0; nb_ = 0
+lateness_cons = []; frac_late_cons = []
+for b, n, e in stage_info:
+    sb = batch_for(b, n)
+    if not sb: continue
+    reads = [x for x in RSb.get(b, []) if sb[4] <= x[4] and (x[4] < n + 5e7)]
+    # only reads of this batch: those whose start is before next B,S for block b
+    nxt = [x[4] for x in BSb.get(b, []) if x[4] > sb[4]]
+    if nxt: reads = [x for x in reads if x[4] < nxt[0]]
+    if len(reads) < 2: continue
+    c = cons.get((b, n), set())
+    if not c: continue
+    reads.sort(key=lambda x: x[4])
+    starts = [x[4] for x in reads]; dur = [x[5]-x[4] for x in reads]
+    isc = [x[6] <= 0xFFFFFFF and any(x[6] <= ce < x[6] + max(1, x[7]) for ce in c) for x in reads]
+    def fin(order):  # order: list of read indices assigned to slot k
+        end = defaultdict(int)
+        for k, ri in enumerate(order):
+            if isc[ri]: end[ri] = starts[k] + dur[ri]
+        return max(end.values()) if end else 0
+    base_order = list(range(len(reads)))
+    new_order = [i for i in base_order if isc[i]] + [i for i in base_order if not isc[i]]
+    # measured last-consumed-read finish
+    meas = max(reads[i][5] for i in base_order if isc[i]) if any(isc) else 0
+    sm = max(0.0, ms(meas - n)); sbase = max(0.0, ms(fin(base_order) - n)); snew = max(0.0, ms(fin(new_order) - n))
+    stall_meas += sm; stall_base += sbase; stall_new += snew; nb_ += 1
+    for i in base_order:
+        if isc[i]: lateness_cons.append(ms(reads[i][5] - n))
+late_c = [x for x in lateness_cons if x > 0]
+print(f"\nB. consumed spec reads: {len(lateness_cons)} reads in {nb_} stages; finish after consume time: {len(late_c)} ({100*len(late_c)/max(1,len(lateness_cons)):.1f}%), overrun p50={pct(late_c,50):.3f} p90={pct(late_c,90):.3f} ms")
+print(f"   measured (last CONSUMED read end - n)+ = {stall_meas/cycles:.2f} ms/cycle ; slot-model baseline {stall_base/cycles:.2f} ; consumed-first reorder {stall_new/cycles:.2f}")
+print(f"   lever (b) priority (oracle consumed-first within batch): gain = {(stall_base-stall_new)/cycles:.2f} ms/cycle  (vs measured stall bound {stall_meas/cycles:.2f})")
+# ---- (c) confidence: Q events (rank t0, score*1000 t1) per planned spec group; drop-below-threshold and order-by-confidence
+QS = sel('Q', 'S')
+Qb = defaultdict(dict)   # block -> {(submit_idx): ...}; key (block, expert) -> list of (time?) Q has no time; use order index
+# Q rows carry no timestamp; they are emitted right after the matching B,S in the ring, i.e. in file order. Re-read in file order.
+ordered = []
+with open(path) as f:
+    for r in csv.DictReader(f):
+        if r['kind'] in ('B','Q') and r['cls'] == 'S' and int(r['t0_ns'] if r['kind']=='B' else 0) >= 0:
+            ordered.append((r['kind'], int(r['block']), int(r['expert']), int(r['t0_ns']), int(r['t1_ns']), int(r['aux'])))
+qscore = {}   # (block, submit_ns) -> {expert: (rank, conf)}
+cur = None
+for k, b, e, t0, t1, aux in ordered:
+    if k == 'B': cur = (b, t0); qscore[cur] = {}
+    elif cur is not None and b == cur[0]:
+        if t1 == 2**64 - 1 or t1 >= 2**63: qscore[cur][e] = (None, None)
+        else:
+            sc = t1 / 1000.0; occ = int(sc // 100); qscore[cur][e] = (t0, (sc - 100 * occ) / max(1, occ))  # mean router weight over the rows naming it
+print(f"\n(c) Q coverage: {len(QS)} Q rows; batches with scores: {sum(1 for v in qscore.values() if any(c is not None for _, c in v.values()))}/{len(qscore)}")
+allc = [c for v in qscore.values() for _, c in v.values() if c is not None]
+if allc: print(f"    confidence (mean routing weight) p10={pct(allc,10):.3f} p50={pct(allc,50):.3f} p90={pct(allc,90):.3f}; unscored groups {sum(1 for v in qscore.values() for _, c in v.values() if c is None)}")
+def simulate(thresholds):
+    out = {}
+    for T in thresholds:
+        base = new = 0.0; dropped_c_bytes = 0; dropped_bytes = 0; tot_bytes = 0
+        for b, n, e in stage_info:
+            sb = batch_for(b, n)
+            if not sb: continue
+            q = qscore.get((b, sb[4]))
+            reads = [x for x in RSb.get(b, []) if sb[4] <= x[4] < n + 5e7]
+            nxt = [x[4] for x in BSb.get(b, []) if x[4] > sb[4]]
+            if nxt: reads = [x for x in reads if x[4] < nxt[0]]
+            if len(reads) < 2 or q is None: continue
+            reads.sort(key=lambda x: x[4])
+            c = cons.get((b, n), set())
+            starts = [x[4] for x in reads]; dur = [x[5]-x[4] for x in reads]
+            def conf(x):
+                v = q.get(x[6]); return v[1] if v and v[1] is not None else 1e9   # unscored (seed) never dropped
+            keep = [i for i, x in enumerate(reads) if conf(x) >= T]
+            def stall(idx):
+                end = [starts[k] + dur[i] for k, i in enumerate(idx) if reads[i][6] in c]
+                return max(0.0, ms(max(end) - n)) if end else 0.0
+            base += stall(list(range(len(reads)))) if c else 0.0
+            new += stall(keep) if c else 0.0
+            for i, x in enumerate(reads):
+                tot_bytes += x[3]
+                if i not in keep:
+                    dropped_bytes += x[3]
+                    if x[6] in c: dropped_c_bytes += x[3]
+        out[T] = (base, new, dropped_bytes, dropped_c_bytes, tot_bytes)
+    return out
+print("    threshold  stall_saved(ms/cycle)  dropped_spec_bytes%  consumed_dropped_bytes(MB/cycle)  extra_demand_ms/cycle(@4.26GB/s)  net(ms/cycle)")
+for T, (base, new, db, dcb, tb) in simulate([0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4]).items():
+    saved = (base - new) / cycles; extra = dcb / cycles / 4.26e9 * 1e3
+    print(f"    {T:9.2f}  {saved:20.2f}  {100*db/max(1,tb):18.1f}  {dcb/cycles/1e6:30.2f}  {extra:30.2f}  {saved-extra:12.2f}")
+# order by confidence (non-oracle): within batch, descending confidence
+sb_base = sb_new = 0.0
+for b, n, e in stage_info:
+    sb = batch_for(b, n)
+    if not sb: continue
+    q = qscore.get((b, sb[4]))
+    reads = [x for x in RSb.get(b, []) if sb[4] <= x[4] < n + 5e7]
+    nxt = [x[4] for x in BSb.get(b, []) if x[4] > sb[4]]
+    if nxt: reads = [x for x in reads if x[4] < nxt[0]]
+    c = cons.get((b, n), set())
+    if len(reads) < 2 or q is None or not c: continue
+    reads.sort(key=lambda x: x[4]); starts = [x[4] for x in reads]; dur = [x[5]-x[4] for x in reads]
+    def key(i):
+        v = q.get(reads[i][6]); return -(v[1] if v and v[1] is not None else 1e9)
+    def stall(idx):
+        end = [starts[k] + dur[i] for k, i in enumerate(idx) if reads[i][6] in c]
+        return max(0.0, ms(max(end) - n)) if end else 0.0
+    sb_base += stall(list(range(len(reads)))); sb_new += stall(sorted(range(len(reads)), key=key))
+print(f"    lever (b') order by confidence (real signal, no oracle): gain = {(sb_base-sb_new)/cycles:.2f} ms/cycle")
+
+print(f"\nSummary: lever(a) ceiling {gainA/cycles:.2f}, lever(b) {(stall_base-stall_new)/cycles:.2f} ms/cycle; W,F total {totF/cycles:.2f} ms/cycle. Bar = 5 ms/cycle.")
