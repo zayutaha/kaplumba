@@ -49,3 +49,26 @@ because they queue (66% of the last read's latency is queue). The device is alre
 
 Correct-but-late count in this run (summary.txt): 37,624 of 86,985 demand loads = 43.3%. The "27% / 23,630 of 88,906" figure in spec.md is the older
 rootcause run (splash-ssd-stall-rootcause implementation_notes.md:12).
+
+## T3 lever, ms/cycle estimate, verdict
+Numbers (all from T2 unless marked): 39.7 spec batches/cycle (24,012 / 605); 76.7% of batches have a late last read; useful spec share 68% (summary.txt).
+Lever (a), submit earlier. The host learns the prediction at load(b) entry (3025). Submit happens ~0.09 ms after demand submit (T2 residual p50).
+  The host work between load(b) entry and B,D(b) is NOT traced, so the earliest-possible gain is unknown.
+  Ceiling (EST, arithmetic): gain = sum over batches of min(delta, overrun). With delta = 0.1 ms: ~3.0 ms/cycle (all overrun routed)
+  or ~2.1 ms/cycle with the 68% useful weighting. Break-even for the 5 ms/cycle bar: delta >= 0.16 ms (upper) or >= 0.24 ms (weighted).
+  Whether route(b) host time reaches 0.24 ms is UNMEASURED. Current evidence: below the bar.
+Lever (b), prioritize speculative reads. Last spec read latency is 66% queue. Demand already has priority (SsdReaders.cpp:203, 603-615).
+  Ordering among speculative reads needs expert ids, which the trace lacks, so it cannot be scored.
+  Upper bound on the stall it could remove: 14.7 ms/cycle (~10 ms/cycle weighted, EST). Prior A/B in splash-ssd-fill-gaps:
+  AHEAD_READERS=8 gave -4.6% (killed), so extra speculative concurrency is not free. Not scored: no go.
+Lever (c), nothing. Device is at its ceiling inside waits (ssd-fill-gaps: 4.26 GB/s), and late reads are queue-bound. Consistent with the data.
+
+Missing trace fields (needed to close (a) and (b); stop here per spec):
+  1. A 'P' event at load() entry (ExpertStore.cpp:3025) and after the predictionScores read, to get prediction-available time.
+  2. Per-read expert id and a "consumed by a route" flag (readPiece 1709, stage() 1795-1960), to score ordering (b) and per-expert lateness.
+  3. A traced W event for the deferred in-flight wait (ExpertStore.cpp:1916). It is untraced today, so the stall is only bounded by D (T2).
+
+VERDICT: KILL for this spec as scoped (no lever shows >= 5 ms/cycle on current evidence).
+  (a) EST <= ~3 ms/cycle unless route(b) host time >= 0.24 ms (unmeasured). (b) unscored. (c) no lever.
+  Re-open only after the three trace fields above exist; then rerun lead.py (per-expert version) on a new traced run.
+  No model runs, no builds, no engine edits (per spec and user extras). The agy claim (submit late at ~1903) is wrong: early-ahead already ships.
