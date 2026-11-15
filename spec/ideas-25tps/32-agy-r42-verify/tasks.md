@@ -1,2 +1,2 @@
-- [ ] V1 fixed3 vs prod ABAB — PARTIAL: a1 (prod) 14.27 tok/s recorded; fixed3 and a2-a4 not run (disk lock held by other agents for 14+ min). Verdict pending. See implementation_notes.md V1.
+- [x] V1 fixed3 vs prod ABAB — DONE 2026-11-15 (4 pairs). fixed3 median 13.37 tok/s vs prod 14.26 (-6.3%, ranges do not overlap). VERDICT: KILL. Commit: see `git log` (V1 complete). See implementation_notes.md V1 and evidence/v1/medians.txt.
 - [x] V2 offline residency-biased drafter estimate: stopped, required fields (candidate logits, per-draft accept) absent from every trace; upper bound only (87% of misses on draft-only experts, zero acceptance cost). Verdict NO-GO offline. See implementation_notes.md V2 and evidence/v2/.

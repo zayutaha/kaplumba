@@ -1,0 +1,10 @@
+V1 medians (ABAB, 4 pairs, 1024 sampled tokens, seed 42, prompt = printing-press essay, max_tokens 1024)
+metric                 prod(auto)                 fixed3                      fixed3 vs prod
+client tok/s           median 14.26  [14.06-14.38] median 13.37 [13.32-13.44]  -6.3%  (ranges do not overlap)
+tau (awk committed)    median 1.908  [1.878-1.925]  2.024 [2.024-2.024]       +6.1%
+rows/cycle             2.21 mean (2.18-2.25)        3.000 (fixed)
+cycle ms (median)      median 112.5  [110.2-115.1]  median 133.6 [133.1-134.4]  +21.1 ms (+18.7%)
+demand MB/cycle        median 184.0  [178.8-187.8]  median 234.1 [233.6-234.5]  +50 MB (+27%)
+Per-row cost (crude): +21 ms per cycle for +0.79 rows => about 27 ms per extra row INCLUDING ~11 ms of extra
+demand I/O (50 MB at ~4.5 GB/s). Rows are not isolated by this design (no fixed1/fixed2 arm), so the
+agy "~2.5 ms per extra row" claim is NOT supported; the measured cost is an order of magnitude higher.
