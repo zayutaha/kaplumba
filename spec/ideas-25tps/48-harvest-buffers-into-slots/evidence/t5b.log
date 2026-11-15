@@ -1,0 +1,13 @@
+RUN A 1 tgs 0 ready 0.8163 kept 0.7457 per_turn_tgs [0, 0, 0, 0] ttft [4.05, 4.1, 4.5, 4.87] first64 [17.44, 18.03, 14.12, 15.8] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14356926592.0 fp_peak 15249510288
+RUN B 1 tgs 0 ready 0.8182 kept 0.7483 per_turn_tgs [0, 0, 0, 0] ttft [3.94, 3.99, 4.36, 5.08] first64 [17.26, 19.04, 13.61, 14.67] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14332563560.0 fp_peak 15235207128
+RUN C 1 tgs 0 ready 0.8145 kept 0.7454 per_turn_tgs [0, 0, 0, 0] ttft [4.12, 3.84, 4.64, 5.2] first64 [16.45, 17.97, 15.01, 13.29] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14318432312.0 fp_peak 15221362648
+RUN A 2 tgs 0 ready 0.8111 kept 0.7413 per_turn_tgs [0, 0, 0, 0] ttft [3.91, 4.13, 4.41, 4.89] first64 [17.34, 18.8, 17.55, 15.34] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14357221504.0 fp_peak 15021739920
+RUN B 2 tgs 0 ready 0.8207 kept 0.7526 per_turn_tgs [0, 0, 0, 0] ttft [4.07, 3.96, 4.51, 5.06] first64 [17.42, 17.76, 13.85, 14.5] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14332285008.0 fp_peak 15235354584
+RUN C 2 tgs 0 ready 0.8193 kept 0.7505 per_turn_tgs [0, 0, 0, 0] ttft [4.13, 3.92, 4.28, 4.99] first64 [18.32, 17.64, 15.08, 15.47] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14318604344.0 fp_peak 15220969480
+RUN FAILED A 3 <HTTPError 503: 'Service Unavailable'>
+RUN FAILED B 3 RuntimeError('server died during load rc=1')
+RUN FAILED C 3 RuntimeError('server exited early rc=1: loc] 66.2 MB shared target/layer-29.bin\n[alloc] 17.2 MB shared load/rows\n[alloc] 65.5 MB shared target/layer-30.bin\n[alloc] 20.5 MB shared load/rows\nfatal: model process footprint guard tripped: sample stale\n01:40:29 Error · native protocol reached EOF\n01:40:29 Stopping · releasing engine resources\n')
+SUMMARY
+A: median 0.00 min 0.00 max 0.00 runs [0, 0] ready [0.8163, 0.8111] kept [0.7457, 0.7413] fp_steady [14356926592.0, 14357221504.0] fp_peak [15249510288, 15021739920]
+B: median 0.00 min 0.00 max 0.00 runs [0, 0] ready [0.8182, 0.8207] kept [0.7483, 0.7526] fp_steady [14332563560.0, 14332285008.0] fp_peak [15235207128, 15235354584]
+C: median 0.00 min 0.00 max 0.00 runs [0, 0] ready [0.8145, 0.8193] kept [0.7454, 0.7505] fp_steady [14318432312.0, 14318604344.0] fp_peak [15221362648, 15220969480]

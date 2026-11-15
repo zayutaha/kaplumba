@@ -18,10 +18,10 @@ TURNS = [
 def get(p, t=5):
     with urllib.request.urlopen(f"http://127.0.0.1:{PORT}{p}", timeout=t) as r: return json.loads(r.read())
 def start(d, binp, extra):
-    env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV); extra = dict(extra); xargs = extra.pop("R95_ARGS", "").split(); env.update(extra)
+    env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV); extra = dict(extra); xargs = extra.pop("R95_ARGS", "").split(); env.update(extra); pyroot = env.pop("R95_PYROOT", sc.ROOT); env["PYTHONPATH"] = pyroot
     args = [sc.PY, "-m", "server.server", sc.MODEL_DIR, "--model", sc.MODEL_ID, "--port", str(PORT), "--binary", binp,
             "--expert-memory", "9200M", "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
-            "--state-format", "fp32", "--verify-rows", "auto"] + xargs 
+            "--state-format", "fp32", "--verify-rows", env.pop("R95_VERIFY", "auto")] + xargs 
     while True:
         # No lockf (coordinator directive): one model process at a time by checking for any other serve-native.
         # Require ~30 s of continuous absence plus random jitter so racing agents do not all start at once.
@@ -30,7 +30,7 @@ def start(d, binp, extra):
         if busy(): time.sleep(10); continue
         time.sleep(30 + random.random() * 30)
         if busy(): continue
-        srv = subprocess.Popen(args, cwd=sc.ROOT, env=env, stdout=open(d + "/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+        srv = subprocess.Popen(args, cwd=pyroot, env=env, stdout=open(d + "/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
         time.sleep(4)
         if srv.poll() is None: break
         tail = open(d + "/server.log").read()[-300:]

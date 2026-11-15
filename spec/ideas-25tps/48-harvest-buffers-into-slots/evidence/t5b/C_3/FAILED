@@ -1,0 +1,1 @@
+RuntimeError('server exited early rc=1: loc] 66.2 MB shared target/layer-29.bin\n[alloc] 17.2 MB shared load/rows\n[alloc] 65.5 MB shared target/layer-30.bin\n[alloc] 20.5 MB shared load/rows\nfatal: model process footprint guard tripped: sample stale\n01:40:29 Error · native protocol reached EOF\n01:40:29 Stopping · releasing engine resources\n')

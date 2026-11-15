@@ -20,3 +20,22 @@ Engine rejects slot count < 40 ("SPLASH_EXPERT_SLOTS_BY_LAYER slot count for lay
  => kept +0.2 pt median (+1.2 in rep1, noisy), ready +0.3 pt, tg/s +0.8% (inside spread), TTFT +20..23% (prefill rows 5 -> 3). Footprint not higher. Not a win as is.
 Fix: floor 58 (keeps 5 prefill rows). knap2.rb = knap.rb with FLOOR and EXTRA(bytes) env: floor 58 same budget -> 4238 slots (-2 vs floor-40 sim), table evidence/tableB58.txt; floor 58 + 118,751,232 B (state-staging, freed by --max-cache-disk 0) -> 4296 slots, evidence/tableC58.txt. 
 Disk-tier-off evidence (t0b): --max-cache-disk 0 drops qwen-state-staging 113.2 MB, steady footprint -133.5 MB (single run).
+
+## Guard false-positive fix (separate commit de2a4f3 in ~/.kaplumba/dev/wt-harvest, branch agent/harvest)
+Symptom: "fatal: model process footprint guard tripped: sample stale" killed runs A_3 (t5b, 15 min stall) and B_3 under swap/compressor pressure. Cause (runtime/engine/ProcessFootprintGuard.hpp): monitor() checked lastSampleNs_ staleness BEFORE sampling with kMaximumGapNs = 250 ms and a 100 ms period, so a descheduled monitor thread tripped on its own lateness without measuring memory.
+Fix: monitor() always samples and enforces the 18 GiB limit first, then updates lastSampleNs_; the watchdog still catches a stuck sampler, with kMaximumGapNs 250 ms -> 5 s. Limit enforcement unchanged; guard stays mandatory.
+Tests (dev/tests/engine/process_footprint_guard_test.cpp): testSlowSchedulingDoesNotTrip (sampler stalls 1 s once: must NOT trip), testStuckSamplerTrips (sampler stuck 6 s: MUST trip within 5.8 s), existing over-limit / sample-failure / real-growth tests kept. Passed: "process footprint guard tests passed".
+Sabotage (restored the old pre-sample stale check and 250 ms gap): the new test failed with "guard tripped on a 1 s scheduling gap". Reverted with git checkout; the binary was rebuilt from the fixed source.
+Build/run of the unit test (no Makefile target): `xcrun clang++ -std=c++20 -O1 -Iruntime -Idev/tests/engine dev/tests/engine/process_footprint_guard_test.cpp -o build/gt/pfg`, then run it with `nohup ... < /dev/null &` (the tool harness hangs if the child inherits stdout).
+SPLASH_LOG_ALLOCS diagnostic committed separately as 39b4c0e.
+
+## tg/s metric (tgs=0)
+r95.py's `tgs` is decode_output_tokens/decode_wall_ms from /status metrics; this build does not report decode_wall_ms, so it is always 0. bench/agg.py now reports (a) server tg/s and tok/cycle (tau) parsed from the server's own "Done · ... N tok/s · M tok/cycle" log lines, (b) "t65" = tg/s after token 64 from SSE timestamps, (c) kept/ready/TTFT/footprint. The two tg/s sources agree within about 0.1 tok/s on t5b A_1. The MB/token field mb_tok is in KB, so divide by 1000.
+
+## Why kept/ready here (~74/81%) differ from spec 38 (81.1/86.5%)
+Same definitions (resident_hits/routed and (resident_hits+source_ready_hits)/routed, /status streamed_experts.decode deltas). Spec 38's numbers come from one 1024-token sampled request, seed 42, on a cold server. This harness runs 4 turns x 384 tokens with different topics, and per-turn deltas are averaged unweighted. Per-turn kept in A_1: 76.7, 75.0, 73.0, 73.6. Prefill is not in these counters. The workload difference is the likely cause; I did not run spec 38's exact request to confirm it.
+
+## T5 interim (old binary, partial; superseded by the t5f rerun on the fixed binary)
+t5b (floor-58 tables, 2 complete pairs, rep 3 killed by the guard bug): A kept 74.35 ready 81.37; B kept 75.05 ready 81.95; C kept 74.79 ready 81.69. Server tg/s A 15.64, B 15.55, C 15.77 (spread about +-0.2). Arena: A 8359 MiB 4187 slots, B 8336 MiB 4238 slots, C 8451 MiB 4296 slots. Footprint steady A 14.36 GB, B 14.33, C 14.32; peak about 15.2 GB for all. TTFT is the same as A for floor 58 (turn 1 about 4.0 s) but +20% for floor 40 (4.9 s), because prefill rows per command drop from 5 to 3.
+Arm D (verify rows fixed2): server package copied to ~/.kaplumba/dev/harvest-server-copy with "fixed2" added to --verify-rows choices (wt-stack untouched); bench/r95.py takes per-arm R95_PYROOT and R95_VERIFY.
+Final numbers: evidence/t5f (arms A B C D, 3 interleaved reps, same fixed binary).
