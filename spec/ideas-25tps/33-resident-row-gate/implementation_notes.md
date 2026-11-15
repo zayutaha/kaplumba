@@ -100,7 +100,7 @@ Self-checks (script `~/.kaplumba/scratch/r33/replay2.js`): route hits 42663 of 4
 Replay rule: candidate row = the first unverified row V (0-based). Admit at depth L iff all 10 routed experts of row V
 in blocks 0..L are resident at cycle start (no extra reads, by definition). Cycles: 51 with route data, 43 with V < 8 (eligible).
 
-Results (`replay2.json`, node 23, L = 0..47):
+Results (`replay2.json`, L = 0..47):
 | L (blocks 0..L) | admitted cycles | fraction of eligible |
 |---|---:|---:|
 | 0 | 5 | 0.116 |
@@ -119,4 +119,45 @@ Results (`replay2.json`, node 23, L = 0..47):
 
 Caveat: one trace, one request, greedy, 53 cycles. Admission counts are small (5 cycles at L=0). The result is a
 ceiling, so more data cannot make the decision go the other way unless a different workload has far higher full-row
-residency. Sampled and longer traces were not available with slot events.
+residency. Only one trace in the repo has slot events (`find spec -name "slot-events*"` returns just this file), so no sampled or longer trace was checked.
+
+## R4 projection and go/kill
+
+Baseline (decode cycles, sampled, 58-token prompt, 1200 tokens; `spec/ideas-25tps/29-cycle-reconcile/evidence/stats-run-d.txt`):
+- tau = 1.945 tokens per cycle (`tok` mean), cycle wall = 126.6 ms (`wall` mean). Baseline tg/s = 1.945 / 0.1266 = 15.36 (computed).
+
+Ceiling (zero-cost admission, every admitted row accepted; from R3):
+- tau +0.057 tokens per cycle (3 / 53). New tau = 2.002. Same cycle time: 2.002 / 0.1266 = 15.81 tg/s = +2.9% (computed).
+- On the trace's own tau (2.434), the same ceiling is +2.3%.
+
+Cost that the ceiling leaves out:
+- The gate needs the draft tokens before encode, i.e. a host round trip per cycle. Measured components (run D, `stats-run-d.txt`
+  and `reconcile.md` section 1): pickup 1.844 + signal 1.663 + finalize-to-submit gap 2.425 = ~5.9 ms per cycle.
+  If a split costs that much, the cycle is 126.6 -> ~132.5 ms (estimate, not measured as a split):
+  2.002 / 0.1325 = 15.11 tg/s = -1.7% (computed, labelled estimate).
+- Per-row GPU cost of an admitted row: not measured here, and not needed. The ceiling is already below the threshold at zero cost.
+  agy's 2.5 ms per row is not sourced (see R1 corrections).
+
+Gate: go only if >= +5% (spec.md R4). Ceiling +2.9% (zero cost), and about -1.7% with the split (estimate). Both below +5%.
+Also below agy's own kill threshold of +0.15 tokens per cycle (ceiling +0.057).
+
+Decision: KILL.
+- Why it fails, in one line each:
+  1. Exact by construction (R1), so exactness is not the blocker.
+  2. No pre-encode signal past the anchor (R2): the only one (token table) covers layers 0-2 at recall .28-.40.
+  3. Measured residency: a row is fully resident in layer 0 only in 5 of 43 eligible cycles, and in layers 0..1 or deeper in 0 of 43 (R3).
+  4. Even with oracle residency, tau rises +0.057 (+2.9% tg/s), under the +5% gate (R4).
+- agy's estimate (45% of cycles resident, tau 1.90 -> 2.15, +22.5% tg/s) is contradicted by the trace: 11.6% at L=0 and 0% at L>=1.
+  agy's "45%" was labelled a GUESS in the agy notes (`~/.kaplumba/scratch/research/agy/r42/turn2-full.md:143`).
+
+What could reopen it (not done, not in scope): a predictor of full-row routes for depth >= 1 with recall far above the token
+table's (none exists in the repo), or a cheaper admission that does not need the host round trip. Neither is on the table.
+
+Dead ends recorded:
+- Replay on the `t5a2-route-capture` trace: not possible (no slot events).
+- `cycles-run-d.tsv` for acceptance: column mismatch (see R3). Use decode.jsonl.
+
+Commands (offline, no model):
+- `node ~/.kaplumba/scratch/r33/replay2.js /Users/zayaantaha/coding/kaplumba/spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128`
+  writes `~/.kaplumba/scratch/r33/replay2.json`.
+- `replay.js` and `curve.js` in the same folder are earlier versions with the wrong route layout (stride 10, id = number) and are not valid results.
