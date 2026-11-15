@@ -1,0 +1,6 @@
+- [ ] T0 per-turn/per-token-bucket stats (flag) if missing
+- [ ] T1 live R0 measurement; KILL gate
+- [ ] T2 variant (a) prefill protects decode-touched slots
+- [ ] T3 variant (b) idle restore (if R0 supports)
+- [ ] T4 tests incl. sabotage
+- [ ] T5 live multi-turn ABAB, verdict, deploy-or-kill
