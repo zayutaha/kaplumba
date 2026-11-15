@@ -1,1 +1,13 @@
 # Implementation notes (44)
+## 2026-11-15 agent session (worktree ~/.kaplumba/dev/wt-qtilde, branch agent/qtilde @ eb38354; baseline build OK, no engine change made)
+Build: `cd ~/.kaplumba/dev/wt-qtilde && make -j8 build/splash` (builds clean from eb38354; bin/stack/splash is this binary + metallibs).
+### R0 premise (sampling.metal in eb38354): TRUE
+- draft_select_dflash (1359-1560): scores[i]=unary+edge; sampled lane writes probability=exp((s-max)/T) to q_probs (1431), min_p/top_k/top_p filter rewrites q_probs (1513), normalizes by sum, draws `selected` from exactly those normalized q_probs with uniforms[PROPOSALS+position] (1514-1520) -> proposal token and q_probs are one distribution.
+- Acceptance: accept_sampled_lane (1649-1670) reads q via sparse_lookup(draft_ids,draft_probs) and tests u*q<p. Residual draw reads scratch.draft_probabilities (748-765). Greedy lane: argmax of scores (no q use); greedy acceptance is token equality, independent of q magnitudes. So q~ in both places would be exact.
+### R1 offline bound -> KILL before implementation
+Candidate tokens are not in any capture joined with routes (draft-dump-topk is Nov 7, different run, no residency), so a per-beta tau/miss sweep is not computable from captures. Instead a hard UPPER BOUND on what ANY TokenExpertTable-based bias can avoid: the table only covers the first few layers (SPLASH_EXPERT_TOKEN_TABLE=<layers>; default off, NOT in production env), since only those route on the token alone. From r38 cap4/cap5 precise.bin (rows>=1 = draft rows, misses vs live residency bitmap, evidence/ub_layers.py):
+ share of draft-row misses in layers <1/<2/<3/<4/<8: cap4 3.4/6.2/8.8/10.2/18.5 %, cap5 3.4/6.1/8.5/9.8/17.8 %.
+Even a perfect bias that made EVERY draft candidate's covered-layer experts resident (impossible: only a 16-candidate choice, and acceptance drops) removes <=8.8% of draft misses (3 layers). Draft rows are ~74% of demand misses (agy r44/m1, hypothesis) -> <=6.5% of bytes ceiling, realistically a third of that (~2%) before the acceptance loss. Below the +3% keep bar, with noise ~ the same size. agy's +5-8% needs residency in ALL 48 layers per candidate, which a token-only table cannot predict (adjacent-position routes share <1 expert; deeper layers depend on hidden state).
+Also blocked: the table and slot residency live in ExpertStore::Impl (private, ExpertStore.cpp, owned by spec 45); a read-only accessor needs a .cpp edit.
+Dead end recorded: no kernel/host code written, no model run, no footprint measured (nothing changes by construction). Not tested live: this is a bound argument, not a measured tg/s result.
+Rerun: `cd ~/.kaplumba/scratch/r38 && python3 <spec>/evidence/ub_layers.py cap4/precise.bin`
