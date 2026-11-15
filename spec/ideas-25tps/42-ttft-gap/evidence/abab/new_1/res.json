@@ -1,0 +1,55 @@
+[
+ {
+  "rep": 0,
+  "target": 60,
+  "prompt_tokens": 126,
+  "ttft": 7.53,
+  "total": 11.5,
+  "comp": 48,
+  "vm0": "Compressions: 1747879877.;Pageins: 1527387810.;Pageouts: 1720702.;Swapins: 29107191.;Swapouts: 45519593.;total = 4096.00M  used = 3474.94M  free = 621.06M  (encrypted)",
+  "vm1": "Compressions: 1747981317.;Pageins: 1527408831.;Pageouts: 1720702.;Swapins: 29107319.;Swapouts: 45519593.;total = 4096.00M  used = 3474.94M  free = 621.06M  (encrypted)",
+  "t_start": 1794752089.02015,
+  "t_first": 1794752096.552507
+ },
+ {
+  "rep": 0,
+  "target": 130,
+  "prompt_tokens": 250,
+  "ttft": 16.18,
+  "total": 19.64,
+  "comp": 48,
+  "vm0": "Compressions: 1747981317.;Pageins: 1527408845.;Pageouts: 1720702.;Swapins: 29107319.;Swapouts: 45519593.;total = 4096.00M  used = 3474.94M  free = 621.06M  (encrypted)",
+  "vm1": "Compressions: 1748272506.;Pageins: 1527433799.;Pageouts: 1720716.;Swapins: 29108889.;Swapouts: 45519593.;total = 4096.00M  used = 3450.94M  free = 645.06M  (encrypted)",
+  "t_start": 1794752100.556469,
+  "t_first": 1794752116.738256
+ },
+ {
+  "rep": 0,
+  "target": 500,
+  "prompt_tokens": 892,
+  "ttft": 58.62,
+  "total": 61.83,
+  "comp": 48,
+  "vm0": "Compressions: 1748272506.;Pageins: 1527433818.;Pageouts: 1720716.;Swapins: 29108889.;Swapouts: 45519593.;total = 4096.00M  used = 3450.94M  free = 645.06M  (encrypted)",
+  "vm1": "Compressions: 1749068516.;Pageins: 1527560235.;Pageouts: 1721520.;Swapins: 29109853.;Swapouts: 45524833.;total = 4096.00M  used = 3516.81M  free = 579.19M  (encrypted)",
+  "t_start": 1794752120.230933,
+  "t_first": 1794752178.852181
+ },
+ {
+  "kind": "tg",
+  "tgs": 14.28,
+  "tok": 300
+ },
+ {
+  "kind": "greedy",
+  "i": 0,
+  "text": "The eight planets in our solar system, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **Venus**\n3. **Earth**",
+  "ttft": 3.37
+ },
+ {
+  "kind": "greedy",
+  "i": 1,
+  "text": "### Definition of a Prime Number\n\nA **prime number** is a natural number greater than 1 that has exactly two distinct positive divisors: **1** and **itself**.\n\nKey characteristics",
+  "ttft": 3.08
+ }
+]

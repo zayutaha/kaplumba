@@ -1,4 +1,4 @@
-- [ ] R1 reproduce
-- [ ] R2 attribute
-- [ ] R3 fix
-- [ ] R4 verify + keep/deploy
+- [x] R1 reproduce (evidence/r1_prod; real in production, ~0.12 s/token, no warmup effect) 
+- [x] R2 attribute (2-row prefill commands from slot-limited rows; evidence/r2_trace, sample_*.txt)
+- [x] R3 fix: SPLASH_PREFILL_SLOT_MARGIN, wt-ttft eb38354
+- [x] R4 verify + keep/deploy: TTFT -29/-43/-47%, tg/s unchanged, greedy identical (weak), memory by construction; deployed with backups

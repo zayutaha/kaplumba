@@ -1,0 +1,7 @@
+ready in 183s
+{"rep": 0, "target": 60, "prompt_tokens": 126, "ttft": 7.67, "total": 11.25, "comp": 46}
+{"rep": 0, "target": 130, "prompt_tokens": 250, "ttft": 16.13, "total": 19.23, "comp": 48}
+{"rep": 0, "target": 500, "prompt_tokens": 892, "ttft": 57.17, "total": 60.02, "comp": 48}
+{'kind': 'tg', 'tgs': 13.72, 'tok': 300}
+{'kind': 'greedy', 'i': 0, 'text': 'The eight planets in our solar system, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **Venus**\n3. **Earth**', 'ttft': 2.72}
+{'kind': 'greedy', 'i': 1, 'text': '### Definition of a Prime Number\n\nA **prime number** is a natural number greater than 1 that has exactly two distinct positive divisors: **1** and **itself**.\n\nKey characteristics', 'ttft': 2.79}
