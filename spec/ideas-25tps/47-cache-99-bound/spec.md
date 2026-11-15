@@ -30,3 +30,9 @@ Belady ~88-89% (with every harvest). Online today ~80-81% live. Realistic target
 ## Side leads (speed, not hit rate)
 - Staged verify: anchor-only pass first, verify draft rows only if needed (agy r46/b I1, r46/a). Overlaps prior "2-phase verify"
   dismissal (tried-ledger.md:55) — needs re-check before any spec.
+
+## Addendum: draft-row down-weighting (coordinator C sim, evidence/lrfu.c, per-access incl. within-record repeats, 87 slots)
+Belady 90.2% per-access. LRFU best 82.3% (half-life 8-16 cycles, all rows weight 1). Down-weighting draft-row (rows 1-2)
+accesses lowers kept-hit at every half-life (W=0: 79.2-81.6%). Draft-row experts are reused; do not deprioritize them. KILL.
+Horizon-limited Belady (agy r45/m1, cap4, 87 slots): H=1 80.9, H=8 84.2, H=inf 87.0; real 1-cycle predictor 80.5.
+=> online eviction cannot approach the ceiling; capacity (spec 48) is the surest remaining lever.
