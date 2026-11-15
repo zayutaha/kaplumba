@@ -1,0 +1,5 @@
+- [ ] T0 live allocation inventory + per-item need verdict (no code)
+- [ ] T1 shrink verified-idle items behind flags
+- [ ] T2 reinvest freed bytes into slots (same footprint)
+- [ ] T3 tests incl. sabotage + identity
+- [ ] T4 live ABAB, verdict, deploy-or-kill
