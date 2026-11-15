@@ -96,7 +96,7 @@ def run(arm, out):
     return rec
 
 if __name__ == "__main__":
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+    out = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
     for arm in sys.argv[2].split(","):
         r = run(arm, out)
         open(out + "/runs.jsonl", "a").write(json.dumps(r) + "\n"); print(json.dumps(r), flush=True)
