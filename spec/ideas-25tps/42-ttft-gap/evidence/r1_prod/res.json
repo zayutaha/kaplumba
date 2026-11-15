@@ -1,0 +1,110 @@
+[
+ {
+  "rep": 0,
+  "target": 60,
+  "prompt_tokens": 126,
+  "ttft": 12.18,
+  "total": 16.11,
+  "comp": 48,
+  "vm0": "Compressions: 1728212955.;Pageins: 1522135905.;Pageouts: 1702281.;Swapins: 28988676.;Swapouts: 45368413.;total = 4096.00M  used = 2977.12M  free = 1118.88M  (encrypted)",
+  "vm1": "Compressions: 1728554416.;Pageins: 1522175874.;Pageouts: 1702430.;Swapins: 28989552.;Swapouts: 45368413.;total = 4096.00M  used = 2969.12M  free = 1126.88M  (encrypted)",
+  "t_start": 1794747904.3257248,
+  "t_first": 1794747916.5088499
+ },
+ {
+  "rep": 0,
+  "target": 130,
+  "prompt_tokens": 250,
+  "ttft": 32.18,
+  "total": 35.01,
+  "comp": 48,
+  "vm0": "Compressions: 1728554416.;Pageins: 1522175894.;Pageouts: 1702430.;Swapins: 28989552.;Swapouts: 45368413.;total = 4096.00M  used = 2969.12M  free = 1126.88M  (encrypted)",
+  "vm1": "Compressions: 1728903963.;Pageins: 1522222528.;Pageouts: 1702749.;Swapins: 28990163.;Swapouts: 45368413.;total = 4096.00M  used = 2953.12M  free = 1142.88M  (encrypted)",
+  "t_start": 1794747920.476245,
+  "t_first": 1794747952.65981
+ },
+ {
+  "rep": 0,
+  "target": 500,
+  "prompt_tokens": 892,
+  "ttft": 108.61,
+  "total": 111.49,
+  "comp": 48,
+  "vm0": "Compressions: 1728903963.;Pageins: 1522222548.;Pageouts: 1702749.;Swapins: 28990163.;Swapouts: 45368413.;total = 4096.00M  used = 2953.12M  free = 1142.88M  (encrypted)",
+  "vm1": "Compressions: 1730302445.;Pageins: 1522405507.;Pageouts: 1703686.;Swapins: 28993384.;Swapouts: 45371573.;total = 4096.00M  used = 2954.50M  free = 1141.50M  (encrypted)",
+  "t_start": 1794747955.523127,
+  "t_first": 1794748064.1322691
+ },
+ {
+  "rep": 1,
+  "target": 60,
+  "prompt_tokens": 127,
+  "ttft": 16.24,
+  "total": 18.9,
+  "comp": 48,
+  "vm0": "Compressions: 1730302445.;Pageins: 1522405527.;Pageouts: 1703686.;Swapins: 28993384.;Swapouts: 45371573.;total = 4096.00M  used = 2954.50M  free = 1141.50M  (encrypted)",
+  "vm1": "Compressions: 1730413140.;Pageins: 1522424705.;Pageouts: 1703696.;Swapins: 28993436.;Swapouts: 45373553.;total = 4096.00M  used = 2985.44M  free = 1110.56M  (encrypted)",
+  "t_start": 1794748067.0435982,
+  "t_first": 1794748083.284629
+ },
+ {
+  "rep": 1,
+  "target": 130,
+  "prompt_tokens": 249,
+  "ttft": 28.89,
+  "total": 31.36,
+  "comp": 48,
+  "vm0": "Compressions: 1730413140.;Pageins: 1522424719.;Pageouts: 1703696.;Swapins: 28993436.;Swapouts: 45373553.;total = 4096.00M  used = 2985.44M  free = 1110.56M  (encrypted)",
+  "vm1": "Compressions: 1730716280.;Pageins: 1522441234.;Pageouts: 1703698.;Swapins: 28993840.;Swapouts: 45373553.;total = 4096.00M  used = 2977.44M  free = 1118.56M  (encrypted)",
+  "t_start": 1794748085.971947,
+  "t_first": 1794748114.861551
+ },
+ {
+  "rep": 1,
+  "target": 500,
+  "prompt_tokens": 893,
+  "ttft": 108.06,
+  "total": 110.89,
+  "comp": 48,
+  "vm0": "Compressions: 1730716725.;Pageins: 1522441568.;Pageouts: 1703698.;Swapins: 28993840.;Swapouts: 45373553.;total = 4096.00M  used = 2977.44M  free = 1118.56M  (encrypted)",
+  "vm1": "Compressions: 1731693113.;Pageins: 1522476920.;Pageouts: 1703869.;Swapins: 28996369.;Swapouts: 45375097.;total = 4096.00M  used = 2969.56M  free = 1126.44M  (encrypted)",
+  "t_start": 1794748117.3739069,
+  "t_first": 1794748225.433444
+ },
+ {
+  "rep": 2,
+  "target": 60,
+  "prompt_tokens": 127,
+  "ttft": 16.33,
+  "total": 19.07,
+  "comp": 48,
+  "vm0": "Compressions: 1731693113.;Pageins: 1522476936.;Pageouts: 1703869.;Swapins: 28996369.;Swapouts: 45375097.;total = 4096.00M  used = 2969.56M  free = 1126.44M  (encrypted)",
+  "vm1": "Compressions: 1731851914.;Pageins: 1522491978.;Pageouts: 1703875.;Swapins: 28996425.;Swapouts: 45375097.;total = 4096.00M  used = 2961.56M  free = 1134.44M  (encrypted)",
+  "t_start": 1794748228.300668,
+  "t_first": 1794748244.627001
+ },
+ {
+  "rep": 2,
+  "target": 130,
+  "prompt_tokens": 249,
+  "ttft": 29.83,
+  "total": 32.4,
+  "comp": 48,
+  "vm0": "Compressions: 1731851914.;Pageins: 1522491992.;Pageouts: 1703875.;Swapins: 28996425.;Swapouts: 45375097.;total = 4096.00M  used = 2961.56M  free = 1134.44M  (encrypted)",
+  "vm1": "Compressions: 1732156958.;Pageins: 1522504543.;Pageouts: 1703892.;Swapins: 28996525.;Swapouts: 45375097.;total = 4096.00M  used = 2961.56M  free = 1134.44M  (encrypted)",
+  "t_start": 1794748247.402869,
+  "t_first": 1794748277.231596
+ },
+ {
+  "rep": 2,
+  "target": 500,
+  "prompt_tokens": null,
+  "ttft": 651.89,
+  "total": 651.89,
+  "comp": null,
+  "vm0": "Compressions: 1732156958.;Pageins: 1522504558.;Pageouts: 1703892.;Swapins: 28996525.;Swapouts: 45375097.;total = 4096.00M  used = 2961.56M  free = 1134.44M  (encrypted)",
+  "vm1": "Compressions: 1733003545.;Pageins: 1522635038.;Pageouts: 1704506.;Swapins: 29002002.;Swapouts: 45393089.;total = 4096.00M  used = 3162.69M  free = 933.31M  (encrypted)",
+  "t_start": 1794748279.837607,
+  "t_first": null
+ }
+]

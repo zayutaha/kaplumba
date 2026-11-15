@@ -1,0 +1,886 @@
+Analysis of sampling splash (pid 26374) every 1 millisecond
+Process:         splash [26374]
+Path:            /Users/USER/*/splash
+Load Address:    0x1048a4000
+Identifier:      splash
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  python3.12 [26363]
+Target Type:     live task
+
+Date/Time:       2026-11-15 18:40:32.400 +0530
+Launch Time:     2026-11-15 18:34:05.593 +0530
+OS Version:      macOS 27.0 (26A5425a)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         13.9G
+Physical footprint (peak):  14.2G
+Idle exit:                  untracked
+----
+
+Call graph:
+    1058 Thread_48604918   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1058 start  (in dyld) + 6688  [0x1905d3e88]
+    +   1058 main  (in splash) + 6408  [0x1048a6468]
+    +     1053 splash::engine::FdTransport::run(splash::engine::NativeRuntime&)  (in splash) + 1084  [0x104991c60]
+    +     ! 1053 poll  (in libsystem_kernel.dylib) + 8  [0x19096d760]
+    +     5 splash::engine::FdTransport::run(splash::engine::NativeRuntime&)  (in splash) + 932  [0x104991bc8]
+    +       5 splash::engine::NativeRuntime::tick()  (in splash) + 132  [0x10498758c]
+    +         3 splash::engine::Engine::tick(double)  (in splash) + 3112  [0x104944d80]
+    +         : 3 splash::model::Runtime::submit(splash::BatchPlan const&, std::span<splash::ModelBatchItem const, 18446744073709551615ul>, std::function<void ()>)  (in splash) + 312  [0x104a8b104]
+    +         :   3 splash::model::Runtime::prefillAsync(splash::BatchPlan const&, std::span<splash::ModelBatchItem const, 18446744073709551615ul>, std::function<void ()>)  (in splash) + 1464  [0x104a8a640]
+    +         :     1 splash::model::Runtime::Impl::encodePrefillGraph(splash::metal::CommandGraph&, std::span<splash::ModelBatchItem const, 18446744073709551615ul>, std::array<splash::model::Runtime::Impl::Request*, 4ul>&, splash::model::SpilledKvReads&, splash::model::QwenPrefillLayers)  (in splash) + 104  [0x104a8cf74]
+    +         :     | 1 splash::model::Runtime::Impl::preparePrefill(std::span<splash::ModelBatchItem const, 18446744073709551615ul>, std::array<splash::model::Runtime::Impl::Request*, 4ul>&)  (in splash) + 256  [0x104a9b364]
+    +         :     1 splash::model::Runtime::Impl::encodePrefillGraph(splash::metal::CommandGraph&, std::span<splash::ModelBatchItem const, 18446744073709551615ul>, std::array<splash::model::Runtime::Impl::Request*, 4ul>&, splash::model::SpilledKvReads&, splash::model::QwenPrefillLayers)  (in splash) + 1560  [0x104a8d524]
+    +         :     | 1 splash::model::QwenTargetPrefillBuffers::~QwenTargetPrefillBuffers()  (in splash) + 152  [0x104aa8560]
+    +         :     |   1 splash::metal::MetalBuffer::~MetalBuffer()  (in splash) + 0  [0x104b06ee4]
+    +         :     1 splash::model::Runtime::Impl::encodePrefillGraph(splash::metal::CommandGraph&, std::span<splash::ModelBatchItem const, 18446744073709551615ul>, std::array<splash::model::Runtime::Impl::Request*, 4ul>&, splash::model::SpilledKvReads&, splash::model::QwenPrefillLayers)  (in splash) + 4104  [0x104a8df14]
+    +         :       1 splash::model::Qwen4ExpTarget::addPrefill(splash::metal::CommandGraph&, std::span<splash::model::QwenTargetPrefillChunk const, 18446744073709551615ul>, splash::kv::PageStorage const&, splash::model::SpilledKvReads&, splash::model::QwenPrefillLayers, splash::ops::AneFfn*)  (in splash) + 724  [0x104a38374]
+    +         :         1 splash::model::QwenTarget::addPrefillLayers<splash::model::Qwen4ExpTarget::PrefillStep, splash::model::Qwen4ExpTarget>(std::span<splash::model::Qwen4ExpTarget::PrefillStep, 18446744073709551615ul>, splash::model::Qwen4ExpTarget const&, splash::model::QwenPrefillLayers) const  (in splash) + 668  [0x104a3912c]
+    +         :           1 splash::model::Qwen4ExpTarget::addPrefillExperts(splash::model::Qwen4ExpTarget::PrefillStep&, unsigned int) const  (in splash) + 76  [0x104a3a2d8]
+    +         :             1 splash::ops::MoE::addRouted(splash::metal::CommandGraph&, splash::ops::MoeBuffers const&, splash::ops::BlockMoeWeights const&, splash::ops::MoePlan const&)  (in splash) + 320  [0x1048e32c4]
+    +         :               1 splash::ops::(anonymous namespace)::addExpertGateUp(splash::metal::CommandGraph&, splash::ops::MoeScratch const&, splash::ops::BlockMoeWeights const&, splash::ops::MoePlan const&, MoeGroupParams const&, unsigned int)  (in splash) + 4208  [0x1048e81bc]
+    +         :                 1 splash::metal::CommandGraph::add<MoeGgufGateUpParams>(std::basic_string<char>, std::vector<splash::metal::MetalBuffer>, MoeGgufGateUpParams const&, splash::metal::DispatchSize, splash::metal::IndirectGrid, splash::metal::DispatchSize)  (in splash) + 128  [0x1048f2408]
+    +         :                   1 splash::metal::CommandGraph::add<MoeGgufGateUpParams>(std::basic_string<char>, std::vector<splash::metal::MetalBuffer>, MoeGgufGateUpParams const&, splash::metal::DispatchSize, splash::metal::DispatchSize)  (in splash) + 232  [0x1048f348c]
+    +         :                     1 splash::metal::CommandGraph::push(std::basic_string<char>, std::vector<splash::metal::MetalBuffer>, splash::metal::DispatchSize, splash::metal::DispatchSize)  (in splash) + 260  [0x1048c509c]
+    +         :                       1 operator new(unsigned long)  (in libc++abi.dylib) + 52  [0x1909603c0]
+    +         :                         1 _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib) + 96  [0x1907c48d0]
+    +         1 splash::engine::Engine::tick(double)  (in splash) + 2512  [0x104944b28]
+    +         : 1 splash::model::(anonymous namespace)::DeferredMetalTicket::~DeferredMetalTicket()  (in splash) + 24  [0x104aa3628]
+    +         :   1 splash::metal::CommandTicket::~CommandTicket()  (in splash) + 104  [0x104b07374]
+    +         :     1 splash::metal::CommandTicket::State::~State()  (in splash) + 80  [0x104b13f80]
+    +         :       1 splash::metal::HostSteps::~HostSteps()  (in splash) + 184  [0x104b15ee0]
+    +         :         1 -[_MTLSharedEvent dealloc]  (in Metal) + 72  [0x19d7f0400]
+    +         :           1 -[IOSurfaceSharedEvent dealloc]  (in IOSurface) + 68  [0x19d5fe40c]
+    +         :             1 mach_port_mod_refs  (in libsystem_kernel.dylib) + 40  [0x190965348]
+    +         :               1 _kernelrpc_mach_port_mod_refs_trap  (in libsystem_kernel.dylib) + 8  [0x190964adc]
+    +         1 splash::engine::Engine::tick(double)  (in splash) + 2848  [0x104944c78]
+    +           1 splash::engine::Engine::prepare(splash::BatchPlan&, std::vector<splash::ModelBatchItem>&, std::vector<std::vector<splash::engine::Engine::Capture>>&, double)  (in splash) + 260  [0x104948428]
+    +             1 splash::engine::Cache::spillWritten(splash::engine::SpilledExtents)  (in splash) + 20  [0x104938e78]
+    +               1 splash::engine::Cache::moveLandedPages(bool, splash::engine::SpilledExtents)  (in splash) + 1156  [0x104937fc8]
+    +                 1 splash::engine::KvPool::allocateExtent(unsigned int, splash::kv::PageForm)  (in splash) + 68  [0x10495f68c]
+    +                   1 splash::kv::PageStorage::allocateExtent(unsigned int, splash::kv::PageForm)  (in splash) + 524  [0x104904b54]
+    +                     1 std::__function::__func<splash::engine::MemoryGovernor::allocationAdmission()::$_0, splash::metal::AllocationResult (unsigned long long, std::function<void ()> const&)>::operator()(unsigned long long&&, std::function<void ()> const&)  (in splash) + 40  [0x10495e400]
+    +                       1 splash::engine::MemoryGovernor::tryReserve(unsigned long long, splash::metal::AllocationFailure&)  (in splash) + 148  [0x10495d5c0]
+    +                         1 splash::engine::queryHostMemory()  (in splash) + 252  [0x10495c990]
+    +                           1 sysctlbyname  (in libsystem_c.dylib) + 116  [0x190836dc0]
+    +                             1 __sysctl  (in libsystem_kernel.dylib) + 8  [0x190966458]
+    1058 Thread_48604928
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::engine::ProcessFootprintGuard::ProcessFootprintGuard(unsigned long long, std::function<unsigned long long ()>, std::function<void (char const*)>)::'lambda'()>>(void*)  (in splash) + 52  [0x1048a8e24]
+    +       1058 splash::engine::ProcessFootprintGuard::monitor()  (in splash) + 184  [0x1048a8fa4]
+    +         1058 std::condition_variable::__do_timed_wait(std::unique_lock<std::mutex>&, std::chrono::time_point<std::chrono::system_clock, std::chrono::duration<long long, std::ratio<1l, 1000000000l>>>)  (in libc++.1.dylib) + 104  [0x1908ba854]
+    +           1058 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +             1058 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    1058 Thread_48604929
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::engine::ProcessFootprintGuard::ProcessFootprintGuard(unsigned long long, std::function<unsigned long long ()>, std::function<void (char const*)>)::'lambda0'()>>(void*)  (in splash) + 52  [0x1048a94e8]
+    +       1058 splash::engine::ProcessFootprintGuard::watchdog()  (in splash) + 168  [0x1048a95d4]
+    +         1058 std::condition_variable::__do_timed_wait(std::unique_lock<std::mutex>&, std::chrono::time_point<std::chrono::system_clock, std::chrono::duration<long long, std::ratio<1l, 1000000000l>>>)  (in libc++.1.dylib) + 104  [0x1908ba854]
+    +           1058 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +             1058 __psynch_cvwait  (in libsystem_kernel.dylib) + 8,16  [0x19096850c,0x190968514]
+    1058 Thread_48604938
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       800 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 800 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   798 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 798 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   2 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     2 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       !       2 _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+    +       !         2 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x1909679dc]
+    +       258 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +         257 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +         : 257 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +         :   257 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +         :     257 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +         :       257 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +         :         257 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +         :           257 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +         :             257 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +         1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 216  [0x1049da8e0]
+    +           1 std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+    +             1 pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+    +               1 __psynch_cvbroad  (in libsystem_kernel.dylib) + 8  [0x190968538]
+    1058 Thread_48604939
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       788 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 788 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   786 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 786 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   2 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     2 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       !       2 _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+    +       !         2 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x1909679dc]
+    +       270 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +         268 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +         : 268 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +         :   268 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +         :     268 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +         :       268 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +         :         268 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +         :           268 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +         :             268 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +         1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 116  [0x1049da87c]
+    +         : 1 splash::model::SsdReaders::finishScheduled(std::shared_ptr<splash::model::SsdReaders::Batch> const&, unsigned long, std::exception_ptr)  (in splash) + 116  [0x1049daa18]
+    +         :   1 std::chrono::steady_clock::now()  (in libc++.1.dylib) + 28  [0x1908b95d4]
+    +         :     1 clock_gettime  (in libsystem_c.dylib) + 12  [0x190840144]
+    +         1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 216  [0x1049da8e0]
+    +           1 std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+    +             1 pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+    +               1 __psynch_cvbroad  (in libsystem_kernel.dylib) + 8  [0x190968538]
+    1058 Thread_48604940
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       797 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 797 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   795 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 795 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   2 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       !     | 1 _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+    +       !     |   1 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x1909679dc]
+    +       !     1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       260 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +       ! 259 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +       ! : 259 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +       ! :   259 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +       ! :     259 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +       ! :       259 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +       ! :         259 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +       ! :           259 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +       ! :             259 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +       ! 1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 216  [0x1049da8e0]
+    +       !   1 std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+    +       !     1 pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+    +       !       1 __psynch_cvbroad  (in libsystem_kernel.dylib) + 8  [0x190968538]
+    +       1 splash::model::SsdReaders::readerLoop()  (in splash) + 1712  [0x1049db164]
+    +         1 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x1908b70ac]
+    +           1 _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib) + 220  [0x1909a4c6c]
+    +             1 _pthread_mutex_firstfit_wake  (in libsystem_pthread.dylib) + 28  [0x1909a6ff0]
+    +               1 __psynch_mutexdrop  (in libsystem_kernel.dylib) + 8  [0x190967ba8]
+    1058 Thread_48604941
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       802 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 802 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   802 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !     802 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       256 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +         255 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +         : 255 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +         :   255 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +         :     255 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +         :       255 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +         :         255 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +         :           255 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +         :             255 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +         1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 216  [0x1049da8e0]
+    +           1 std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+    +             1 pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+    +               1 __psynch_cvbroad  (in libsystem_kernel.dylib) + 8  [0x190968538]
+    1058 Thread_48604942
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       798 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 798 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   795 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 795 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   3 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     3 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       !       3 _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+    +       !         3 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x1909679dc]
+    +       260 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +         260 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +           260 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +             260 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +               260 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +                 260 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +                   260 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +                     260 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +                       260 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    1058 Thread_48604943
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       803 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 803 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   802 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 802 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   1 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       253 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +       ! 253 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +       !   253 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +       !     253 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +       !       253 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +       !         253 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +       !           253 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +       !             253 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +       !               253 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +       1 splash::model::SsdReaders::readerLoop()  (in splash) + 1152  [0x1049daf34]
+    +       ! 1 splash::model::SsdReaders::takeScheduledLocked()  (in splash) + 296  [0x1049da280]
+    +       1 splash::model::SsdReaders::readerLoop()  (in splash) + 1712  [0x1049db164]
+    +         1 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x1908b70ac]
+    +           1 _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib) + 220  [0x1909a4c6c]
+    +             1 _pthread_mutex_firstfit_wake  (in libsystem_pthread.dylib) + 28  [0x1909a6ff0]
+    +               1 __psynch_mutexdrop  (in libsystem_kernel.dylib) + 8  [0x190967ba8]
+    1058 Thread_48604944
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       776 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 776 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   773 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 773 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   3 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     3 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       !       3 _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+    +       !         3 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x1909679dc]
+    +       282 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +         282 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +           282 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +             282 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +               282 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +                 282 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +                   282 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +                     282 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +                       282 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    1058 Thread_48604945
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+    +       793 splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+    +       ! 793 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   792 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : 792 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   1 _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+    +       !     1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+    +       !       1 _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+    +       !         1 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x1909679dc]
+    +       264 splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+    +       ! 262 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +       ! : 262 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +       ! :   262 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +       ! :     262 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +       ! :       262 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +       ! :         262 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +       ! :           262 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +       ! :             262 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +       ! 1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 116  [0x1049da87c]
+    +       ! : 1 splash::model::SsdReaders::finishScheduled(std::shared_ptr<splash::model::SsdReaders::Batch> const&, unsigned long, std::exception_ptr)  (in splash) + 36  [0x1049da9c8]
+    +       ! :   1 std::mutex::lock()  (in libc++.1.dylib) + 0  [0x1908b7074]
+    +       ! 1 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 216  [0x1049da8e0]
+    +       !   1 std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+    +       !     1 pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+    +       !       1 __psynch_cvbroad  (in libsystem_kernel.dylib) + 8  [0x190968538]
+    +       1 splash::model::SsdReaders::readerLoop()  (in splash) + 1712  [0x1049db164]
+    +         1 std::mutex::unlock()  (in libc++.1.dylib) + 16  [0x1908b70ac]
+    +           1 _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib) + 220  [0x1909a4c6c]
+    +             1 _pthread_mutex_firstfit_wake  (in libsystem_pthread.dylib) + 28  [0x1909a6ff0]
+    +               1 __psynch_mutexdrop  (in libsystem_kernel.dylib) + 8  [0x190967ba8]
+    1058 Thread_48605092
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SlotFile::SlotFile(unsigned long long, std::shared_ptr<splash::model::DiskBudget>, splash::model::SlotFile::Options const&)::$_0>>(void*)  (in splash) + 52  [0x104a6eed4]
+    +       1058 splash::model::SlotFile::run()  (in splash) + 132  [0x104a6cffc]
+    +         1058 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +           1058 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +             1058 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    1058 Thread_48605093
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SlotFile::SlotFile(unsigned long long, std::shared_ptr<splash::model::DiskBudget>, splash::model::SlotFile::Options const&)::$_0>>(void*)  (in splash) + 52  [0x104a6eed4]
+    +       1058 splash::model::SlotFile::run()  (in splash) + 132  [0x104a6cffc]
+    +         1058 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +           1058 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +             1058 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    1058 Thread_48605103
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::metal::HostStepRunner::HostStepRunner()::'lambda'()>>(void*)  (in splash) + 52  [0x104b13470]
+    +       395 splash::metal::HostStepRunner::run()  (in splash) + 792  [0x104b137cc]
+    +       ! 395 std::__function::__func<splash::model::ExpertStore::addLoad(splash::metal::CommandGraph&, std::span<splash::ops::MoeLoadPart const, 18446744073709551615ul>, unsigned int) const::$_0, void ()>::operator()()  (in splash) + 84  [0x104a22f00]
+    +       !   394 splash::model::ExpertStore::Impl::load(unsigned int, splash::ops::MoePhase, unsigned int, bool, std::span<splash::model::ExpertStore::Impl::PartTiles const, 18446744073709551615ul>, std::shared_ptr<splash::model::ExpertStore::Impl::RoutedJob> const&, unsigned int, unsigned int, splash::metal::MetalBuffer const&)  (in splash) + 2628  [0x104a06a0c]
+    +       !   : 393 splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)  (in splash) + 4548  [0x1049fbd1c]
+    +       !   : | 393 splash::model::SsdReaders::finish(splash::model::SsdReaders::Batch&)  (in splash) + 376  [0x1049d923c]
+    +       !   : |   247 splash::model::SsdReaders::finishScheduledWithCaller(splash::model::SsdReaders::Batch&)  (in splash) + 1200  [0x1049d98d8]
+    +       !   : |   + 247 splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+    +       !   : |   +   247 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+    +       !   : |   +     247 splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+    +       !   : |   +       247 std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+    +       !   : |   +         247 splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+    +       !   : |   +           247 splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+    +       !   : |   +             247 splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+    +       !   : |   +               247 pread  (in libsystem_kernel.dylib) + 8  [0x190966648]
+    +       !   : |   146 splash::model::SsdReaders::finishScheduledWithCaller(splash::model::SsdReaders::Batch&)  (in splash) + 160  [0x1049d94c8]
+    +       !   : |     146 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   : |       146 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !   : |         146 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       !   : 1 splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)  (in splash) + 3104  [0x1049fb778]
+    +       !   :   1 splash::model::SsdReaders::startScheduled(std::vector<splash::model::SsdReaders::ScheduledTask>, std::function<void (unsigned long)>, unsigned int, std::function<void (splash::model::SsdReaders::Batch const&)>, bool)  (in splash) + 1188  [0x1049d80e4]
+    +       !   :     1 std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+    +       !   :       1 pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+    +       !   :         1 __psynch_cvbroad  (in libsystem_kernel.dylib) + 8  [0x190968538]
+    +       !   1 splash::model::ExpertStore::Impl::load(unsigned int, splash::ops::MoePhase, unsigned int, bool, std::span<splash::model::ExpertStore::Impl::PartTiles const, 18446744073709551615ul>, std::shared_ptr<splash::model::ExpertStore::Impl::RoutedJob> const&, unsigned int, unsigned int, splash::metal::MetalBuffer const&)  (in splash) + 2356  [0x104a068fc]
+    +       !     1 splash::model::ExpertStore::Impl::route(unsigned int, std::span<std::span<MoeTileDescriptor const, 18446744073709551615ul> const, 18446744073709551615ul>, splash::ops::MoePhase, unsigned int, unsigned long long, unsigned long long, splash::model::ExpertStoreStats::Use&, splash::model::ExpertStore::Impl::RoutedJob&)  (in splash) + 5220  [0x1049f7264]
+    +       !       1 splash::model::SlotRecycler::claim(unsigned long long, unsigned long long, bool, bool)  (in splash) + 1212  [0x1049eed54]
+    +       392 splash::metal::HostStepRunner::run()  (in splash) + 468  [0x104b13688]
+    +       ! 323 splash::metal::HostStepRunner::reached(id<MTLSharedEvent>, unsigned long long, id<MTLCommandBuffer>) const  (in splash) + 128  [0x104b13bc0]
+    +       ! : 225 clock_gettime_nsec_np  (in libsystem_c.dylib) + 384  [0x1908321ac]
+    +       ! : | 225 mach_absolute_time  (in libsystem_kernel.dylib) + 108,112,...  [0x1909650f8,0x1909650fc,...]
+    +       ! : 34 clock_gettime_nsec_np  (in libsystem_c.dylib) + 316,240,...  [0x190832168,0x19083211c,...]
+    +       ! : 19 ???  (in <unknown binary>)  [0x1981fa77c]
+    +       ! : 17 clock_gettime_nsec_np  (in libsystem_c.dylib) + 240  [0x19083211c]
+    +       ! : | 17 mach_timebase_info  (in libsystem_kernel.dylib) + 28  [0x190964fd4]
+    +       ! : 10 DYLD-STUB$$clock_gettime_nsec_np  (in splash) + 4  [0x104b1d928]
+    +       ! : 9 ???  (in <unknown binary>)  [0x1981fa78c]
+    +       ! : 9 mach_timebase_info  (in libsystem_kernel.dylib) + 84  [0x19096500c]
+    +       ! 47 splash::metal::HostStepRunner::reached(id<MTLSharedEvent>, unsigned long long, id<MTLCommandBuffer>) const  (in splash) + 112  [0x104b13bb0]
+    +       ! : 34 objc_msgSend  (in libobjcMsgSend.dylib) + 80,28,...  [0x19811c850,0x19811c81c,...]
+    +       ! : 13 -[_MTLCommandBuffer status]  (in Metal) + 12,0  [0x19d6414dc,0x19d6414d0]
+    +       ! 15 splash::metal::HostStepRunner::reached(id<MTLSharedEvent>, unsigned long long, id<MTLCommandBuffer>) const  (in splash) + 72,100,...  [0x104b13b88,0x104b13ba4,...]
+    +       ! 7 splash::metal::HostStepRunner::reached(id<MTLSharedEvent>, unsigned long long, id<MTLCommandBuffer>) const  (in splash) + 80  [0x104b13b90]
+    +       !   7 objc_msgSend  (in libobjcMsgSend.dylib) + 56  [0x19811c838]
+    +       270 splash::metal::HostStepRunner::run()  (in splash) + 164  [0x104b13558]
+    +       ! 270 std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+    +       !   270 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+    +       !     270 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x19096850c]
+    +       1 splash::metal::HostStepRunner::run()  (in splash) + 912  [0x104b13844]
+    +         1 iokit_user_client_trap  (in IOKit) + 8  [0x194e9cbac]
+    1058 Thread_48607513
+    + 1058 thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+    +   1058 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+    +     1058 std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::engine::FdTransport::InputReader::InputReader(int, unsigned long, std::shared_ptr<splash::engine::FdTransport::LoopWake>)::'lambda'()>>(void*)  (in splash) + 52  [0x104992830]
+    +       1058 splash::engine::FdTransport::InputReader::read()  (in splash) + 200  [0x10499293c]
+    +         1058 poll  (in libsystem_kernel.dylib) + 8  [0x19096d760]
+    950 Thread_48604974
+    + 887 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+    + ! 887 _pthread_wqthread  (in libsystem_pthread.dylib) + 368  [0x1909a5fec]
+    + !   887 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x1909669ec]
+    + 63 start_wqthread  (in libsystem_pthread.dylib) + 0  [0x1909a4cd8]
+    873 Thread_48604931
+    + 867 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+    + ! 867 _pthread_wqthread  (in libsystem_pthread.dylib) + 368  [0x1909a5fec]
+    + !   867 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x1909669ec]
+    + 6 start_wqthread  (in libsystem_pthread.dylib) + 0  [0x1909a4cd8]
+    827 Thread_48605989
+    + 708 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+    + ! 708 _pthread_wqthread  (in libsystem_pthread.dylib) + 368  [0x1909a5fec]
+    + !   708 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x1909669ec]
+    + 119 start_wqthread  (in libsystem_pthread.dylib) + 0  [0x1909a4cd8]
+    800 Thread_<multiple>   DispatchQueue_74: com.Metal.CommandQueueDispatch  (serial)
+    + 800 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+    +   800 _pthread_wqthread  (in libsystem_pthread.dylib) + 292  [0x1909a5fa0]
+    +     800 _dispatch_workloop_worker_thread  (in libdispatch.dylib) + 720  [0x1907fb864]
+    +       800 _dispatch_root_queue_drain_deferred_wlh  (in libdispatch.dylib) + 284  [0x1907fbf60]
+    +         800 _dispatch_lane_invoke  (in libdispatch.dylib) + 392  [0x1907f1abc]
+    +           800 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 332  [0x1907f0e24]
+    +             799 _dispatch_source_invoke  (in libdispatch.dylib) + 848  [0x1907fef78]
+    +             ! 799 _dispatch_source_latch_and_call  (in libdispatch.dylib) + 392  [0x1908002a4]
+    +             !   799 _dispatch_continuation_pop  (in libdispatch.dylib) + 596  [0x1907ed1b4]
+    +             !     799 _dispatch_client_callout  (in libdispatch.dylib) + 16  [0x19080259c]
+    +             !       799 -[_MTLCommandQueue _submitAvailableCommandBuffers]  (in Metal) + 544  [0x19d63d0f4]
+    +             !         799 -[IOGPUMetalCommandQueue submitCommandBuffers:count:]  (in IOGPU) + 72  [0x1b7f81e50]
+    +             !           799 -[IOGPUMetalCommandQueue _submitCommandBuffers:count:]  (in IOGPU) + 380  [0x1b7f81ff4]
+    +             !             572 IOGPUCommandQueueSubmitCommandBuffers  (in IOGPU) + 272  [0x1b7f9a050]
+    +             !             : 572 IOConnectCallMethod  (in IOKit) + 176  [0x194e80e24]
+    +             !             :   572 io_connect_method  (in IOKit) + 520  [0x194e81094]
+    +             !             :     572 mach_msg2_internal  (in libsystem_kernel.dylib) + 76  [0x1909778e0]
+    +             !             :       572 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x190964c20]
+    +             !             227 IOGPUCommandQueueSubmitCommandBuffers  (in IOGPU) + 184  [0x1b7f99ff8]
+    +             !               227 iokit_user_client_trap  (in IOKit) + 8  [0x194e9cbac]
+    +             1 _dispatch_source_invoke  (in libdispatch.dylib) + 2008  [0x1907ff400]
+    777 Thread_48604986
+    + 613 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+    + ! 613 _pthread_wqthread  (in libsystem_pthread.dylib) + 368  [0x1909a5fec]
+    + !   613 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x1909669ec]
+    + 164 start_wqthread  (in libsystem_pthread.dylib) + 0  [0x1909a4cd8]
+    5 Thread_<multiple>   DispatchQueue_77: com.Metal.CompletionQueueDispatch  (serial)
+      5 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+        5 _pthread_wqthread  (in libsystem_pthread.dylib) + 292  [0x1909a5fa0]
+          5 _dispatch_workloop_worker_thread  (in libdispatch.dylib) + 720  [0x1907fb864]
+            5 _dispatch_root_queue_drain_deferred_wlh  (in libdispatch.dylib) + 284  [0x1907fbf60]
+              5 _dispatch_lane_invoke  (in libdispatch.dylib) + 392  [0x1907f1abc]
+                5 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 332  [0x1907f0e24]
+                  5 _dispatch_lane_invoke  (in libdispatch.dylib) + 448  [0x1907f1af4]
+                    4 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 332  [0x1907f0e24]
+                    ! 4 _dispatch_mach_invoke  (in libdispatch.dylib) + 472  [0x190805cd8]
+                    !   4 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 332  [0x1907f0e24]
+                    !     4 _dispatch_mach_msg_invoke  (in libdispatch.dylib) + 480  [0x190804f80]
+                    !       4 _dispatch_client_callout4  (in libdispatch.dylib) + 16  [0x1908025e4]
+                    !         4 __IOGPUNotificationQueueSetDispatchQueue_block_invoke  (in IOGPU) + 64  [0x1b7f8c1ac]
+                    !           3 IOGPUNotificationQueueDispatchAvailableCompletionNotifications  (in IOGPU) + 136  [0x1b7f8c09c]
+                    !           : 2 -[_MTLCommandQueue commandBufferDidComplete:startTime:completionTime:error:]  (in Metal) + 108  [0x19d63d978]
+                    !           : | 1 -[IOGPUMetalCommandBuffer didCompleteWithStartTime:endTime:error:]  (in IOGPU) + 240  [0x1b7f7f474]
+                    !           : | + 1 -[_MTLCommandBuffer didCompleteWithStartTime:endTime:error:]  (in Metal) + 680  [0x19d63dd40]
+                    !           : | +   1 MTLDispatchListApply  (in Metal) + 52  [0x19d63d8e0]
+                    !           : | +     1 splash::metal::CommandTicket::State::finishCommand(id<MTLCommandBuffer>)  (in splash) + 1400  [0x104b11bb0]
+                    !           : | +       1 splash::metal::CommandTicket::State::finish(splash::metal::CommandTiming, std::basic_string<char>)  (in splash) + 560  [0x104b1ad74]
+                    !           : | +         1 std::__function::__func<splash::engine::FdTransport::run(splash::engine::NativeRuntime&)::$_0, void ()>::operator()()  (in splash) + 44  [0x104993710]
+                    !           : | +           1 write  (in libsystem_kernel.dylib) + 8  [0x190968838]
+                    !           : | 1 -[IOGPUMetalCommandBuffer didCompleteWithStartTime:endTime:error:]  (in IOGPU) + 264  [0x1b7f7f48c]
+                    !           : |   1 IOGPUMetalCommandBufferStorageDealloc  (in IOGPU) + 76  [0x1b7f8e0e0]
+                    !           : |     1 IOGPUMetalCommandBufferStorageReset  (in IOGPU) + 40  [0x1b7f8e148]
+                    !           : |       1 -[MTLResourceList releaseAllObjectsAndReset]  (in Metal) + 96  [0x19d63e024]
+                    !           : |         1 _platform_memset  (in libsystem_platform.dylib) + 140  [0x1909b3b1c]
+                    !           : 1 __62-[IOGPUMetalCommandBuffer fillCommandBufferArgs:commandQueue:]_block_invoke  (in IOGPU) + 0  [0x1b7f80a18]
+                    !           1 IOGPUNotificationQueueDispatchAvailableCompletionNotifications  (in IOGPU) + 144  [0x1b7f8c0a4]
+                    !             1 _Block_release  (in libsystem_blocks.dylib) + 236  [0x1906631c0]
+                    !               1 _call_dispose_helpers_excp  (in libsystem_blocks.dylib) + 48  [0x1906633fc]
+                    !                 1 -[AGXG16XFamilyCommandBuffer dealloc]  (in AGXMetalG16X) + 404  [0x22540b22c]
+                    !                   1 -[IOGPUMetalCommandBuffer dealloc]  (in IOGPU) + 236  [0x1b7f7f2c4]
+                    !                     1 ???  (in <unknown binary>)  [0x1a0188f6c]
+                    1 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 236  [0x1907f0dc4]
+
+Total number in stack (recursive counted multiple, when >=5):
+        14       __psynch_cvwait  (in libsystem_kernel.dylib) + 0  [0x190968504]
+        14       _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x1909aa1d4]
+        14       _pthread_start  (in libsystem_pthread.dylib) + 136  [0x1909a9d04]
+        14       thread_start  (in libsystem_pthread.dylib) + 8  [0x1909a4cec]
+        12       std::condition_variable::wait(std::unique_lock<std::mutex>&)  (in libc++.1.dylib) + 32  [0x1908ba7bc]
+        9       pread  (in libsystem_kernel.dylib) + 0  [0x190966640]
+        9       splash::model::ExpertStore::Impl::readPiece(splash::model::ExpertStore::Impl::Group const&, splash::model::ExpertStore::Impl::Piece const&, bool) const  (in splash) + 460  [0x1049fa3e0]
+        9       splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 88  [0x1049da860]
+        9       splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)  (in splash) + 52  [0x1049d9ed0]
+        9       splash::model::SsdReaders::runTaskWithRetry(splash::model::SsdReaders::Batch&, unsigned long)::$_0::operator()() const  (in splash) + 220  [0x1049da0a8]
+        9       splash::model::WeightSource::readFile(unsigned long long, std::span<unsigned char, 18446744073709551615ul>) const  (in splash) + 36  [0x1049d53a0]
+        9       splash::model::readWeightBytes(int, unsigned long long, std::span<unsigned char, 18446744073709551615ul>)  (in splash) + 96  [0x1049d4d5c]
+        9       std::__function::__func<splash::model::ExpertStore::Impl::stage(unsigned int, unsigned int, splash::model::ExpertStoreStats::Use&)::$_1, void (unsigned long)>::operator()(unsigned long&&)  (in splash) + 64  [0x104a200c4]
+        8       splash::model::SsdReaders::readerLoop()  (in splash) + 1728  [0x1049db174]
+        8       splash::model::SsdReaders::readerLoop()  (in splash) + 192  [0x1049dab74]
+        8       std::__thread_proxy[abi:nqe220106]<std::tuple<std::unique_ptr<std::__thread_struct>, splash::model::SsdReaders::SsdReaders(unsigned int, unsigned long long, unsigned long long)::$_0>>(void*)  (in splash) + 52  [0x1049db838]
+        7       _pthread_cond_wait  (in libsystem_pthread.dylib) + 1120  [0x1909aa260]
+        6       __psynch_cvbroad  (in libsystem_kernel.dylib) + 0  [0x190968530]
+        6       __psynch_mutexwait  (in libsystem_kernel.dylib) + 0  [0x1909679d4]
+        6       _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 216  [0x1909a49b8]
+        6       _pthread_mutex_firstfit_lock_wait  (in libsystem_pthread.dylib) + 84  [0x1909a6f80]
+        6       pthread_cond_broadcast  (in libsystem_pthread.dylib) + 700  [0x1909a5094]
+        6       start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1909a4ce0]
+        6       std::condition_variable::notify_all()  (in libc++.1.dylib) + 16  [0x1908b70c8]
+        5       splash::model::SsdReaders::executeScheduled(splash::model::SsdReaders::ClaimedScheduledWork const&)  (in splash) + 216  [0x1049da8e0]
+
+Sort by top of stack, same collapsed (when >= 5):
+        __psynch_cvwait  (in libsystem_kernel.dylib)        10991
+        __workq_kernreturn  (in libsystem_kernel.dylib)        3075
+        pread  (in libsystem_kernel.dylib)        2343
+        poll  (in libsystem_kernel.dylib)        2111
+        mach_msg2_trap  (in libsystem_kernel.dylib)        572
+        start_wqthread  (in libsystem_pthread.dylib)        352
+        iokit_user_client_trap  (in IOKit)        228
+        mach_absolute_time  (in libsystem_kernel.dylib)        225
+        objc_msgSend  (in libobjcMsgSend.dylib)        41
+        clock_gettime_nsec_np  (in libsystem_c.dylib)        34
+        mach_timebase_info  (in libsystem_kernel.dylib)        26
+        ???  (in <unknown binary>)  [0x1981fa77c]        19
+        splash::metal::HostStepRunner::reached(id<MTLSharedEvent>, unsigned long long, id<MTLCommandBuffer>) const  (in splash)        15
+        -[_MTLCommandBuffer status]  (in Metal)        13
+        __psynch_mutexwait  (in libsystem_kernel.dylib)        12
+        DYLD-STUB$$clock_gettime_nsec_np  (in splash)        10
+        ???  (in <unknown binary>)  [0x1981fa78c]        9
+        __psynch_cvbroad  (in libsystem_kernel.dylib)        6
+
+Binary Images:
+       0x1048a4000 -        0x104b7c707 +splash (0) <3AC5A566-3F17-303A-9957-7413469379EB> /Users/*/splash
+       0x190520000 -        0x19056f527  libobjc.A.dylib (973.1) <220ABA7C-1B27-3461-AD64-F0C02DA55A5B> /usr/lib/libobjc.A.dylib
+       0x190570000 -        0x19057a23f  libsharedcache.dylib (0) <10B20858-73AC-3AB6-AEE8-B6E7243D386E> /usr/lib/libsharedcache.dylib
+       0x19057b000 -        0x1905a1ceb  libdyld.dylib (27062) <2DE7C10A-5A74-3F3F-93B6-5ABA1D64F9B7> /usr/lib/system/libdyld.dylib
+       0x1905a2000 -        0x19066166f  dyld (1.0.0 - 27062) <B6C0F697-046B-3606-96F7-042154B70AB9> /usr/lib/dyld
+       0x190662000 -        0x19066501f  libsystem_blocks.dylib (98.1) <426419BE-A433-3D7A-AE2A-39F3519571B4> /usr/lib/system/libsystem_blocks.dylib
+       0x190666000 -        0x1906bb07f  libxpc.dylib (3298.1.1) <4173B9B6-71E5-3A85-A1C8-798693A94EDB> /usr/lib/system/libxpc.dylib
+       0x1906bc000 -        0x1906dbc03  libsystem_trace.dylib (1966.1.1) <9649346D-1AA0-3844-8401-1F2BEF5DEC12> /usr/lib/system/libsystem_trace.dylib
+       0x1906dc000 -        0x190790e47  libcorecrypto.dylib (2109.0.22) <4747DEC8-74F6-3C3C-9CFA-958D749E55D4> /usr/lib/system/libcorecrypto.dylib
+       0x190791000 -        0x1907e6a07  libsystem_malloc.dylib (886.0.8) <5F121E9F-0046-36C7-B614-BD8EDA4252AA> /usr/lib/system/libsystem_malloc.dylib
+       0x1907e7000 -        0x19082d13f  libdispatch.dylib (1605.0.2) <35B1D5C9-46F5-3E6C-88EB-9FEF218B3F6A> /usr/lib/system/libdispatch.dylib
+       0x19082e000 -        0x190830d2b  libsystem_featureflags.dylib (108) <20C1CAB2-1F13-3426-8146-9CAE9FF2A33D> /usr/lib/system/libsystem_featureflags.dylib
+       0x190831000 -        0x1908b3bdb  libsystem_c.dylib (1786.0.3) <B9578568-B137-3A96-A8C8-096F0B6F95CD> /usr/lib/system/libsystem_c.dylib
+       0x1908b4000 -        0x190949033  libc++.1.dylib (2200.27) <D69543EE-E165-3242-9281-5DAB86D55340> /usr/lib/libc++.1.dylib
+       0x19094a000 -        0x190963eff  libc++abi.dylib (2200.27) <6FBE4525-E708-3750-AE43-FC9D7327E8F5> /usr/lib/libc++abi.dylib
+       0x190964000 -        0x1909a29ab  libsystem_kernel.dylib (13432.1.9) <1D409488-002C-3663-9BA9-37C334D384C1> /usr/lib/system/libsystem_kernel.dylib
+       0x1909a3000 -        0x1909af91b  libsystem_pthread.dylib (553.0.1) <A55DAC52-24D5-3CB7-9310-0C7C029498C5> /usr/lib/system/libsystem_pthread.dylib
+       0x1909b0000 -        0x1909b94f3  libsystem_platform.dylib (402.0.1.0.1) <97CB8000-7DFC-398B-B919-D525467BBF92> /usr/lib/system/libsystem_platform.dylib
+       0x1909ba000 -        0x1909e88f3  libsystem_info.dylib (603) <3E847D64-2B41-3505-AAE8-918B10DC3253> /usr/lib/system/libsystem_info.dylib
+       0x1909e9000 -        0x190e79cc7  com.apple.CoreFoundation (6.9 - 5027.0.69) <A0A22339-B48B-34C7-97C9-62B842F2E8FA> /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
+       0x190e7a000 -        0x191178383  com.apple.LaunchServices (1141.1 - 1141.1) <C0D377A3-EA2F-3E3C-929C-E42C826CE855> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/LaunchServices
+       0x191179000 -        0x19132641b  com.apple.gpusw.MetalTools (1.0 - 1) <783A2A2F-FCFE-3114-BBC7-C67551578B08> /System/Library/PrivateFrameworks/MetalTools.framework/Versions/A/MetalTools
+       0x191327000 -        0x191af71e7  libBLAS.dylib (1617.1.1) <4F837993-A6A4-37AA-80FF-F568F0EB9305> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib
+       0x191af8000 -        0x191c092e3  com.apple.Lexicon-framework (1.0 - 216) <CA400D2D-B454-33A9-8006-A293A1FF9E0F> /System/Library/PrivateFrameworks/Lexicon.framework/Versions/A/Lexicon
+       0x191c0a000 -        0x191d75f97  libSparse.dylib (196.0.1) <B9F72FAD-B724-37C5-90C1-D2C6E48258A8> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libSparse.dylib
+       0x191d76000 -        0x191e07193  com.apple.SystemConfiguration (1.21 - 1.21) <E5AE6329-C389-35D0-83F9-91BD258DB35D> /System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration
+       0x191e08000 -        0x191e3c4b7  libCRFSuite.dylib (55) <93255E1F-5CB4-3F60-973F-67CE0D788AF2> /usr/lib/libCRFSuite.dylib
+       0x19210d000 -        0x1933c98df  com.apple.Foundation (6.9 - 5027.0.69) <3375DB22-2C68-3D76-B7EC-612837A3E272> /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
+       0x193578000 -        0x19368f883  com.apple.CoreDisplay (291.4 - 291.4) <E903D03A-B898-39B6-8F16-C75DBE24E586> /System/Library/Frameworks/CoreDisplay.framework/Versions/A/CoreDisplay
+       0x193690000 -        0x193a550cb  com.apple.audio.AudioToolboxCore (1.0 - 1638.104.3) <1A406C01-5F3E-31C9-BAF7-A5577A21FC9C> /System/Library/PrivateFrameworks/AudioToolboxCore.framework/Versions/A/AudioToolboxCore
+       0x193a56000 -        0x193c79337  com.apple.CoreText (904 - 904) <385CB3A2-1A45-3E1A-B41A-02C65D704DC8> /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText
+       0x193c7a000 -        0x1944170ef  com.apple.audio.CoreAudio (5.0 - 5.0) <B8968AAB-1A01-3DB5-8AD0-1F4830C677E9> /System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio
+       0x194418000 -        0x194826e47  com.apple.security (7.0 - 62460.1.2) <5FECDAAE-471B-32A8-B23C-C25414E5B393> /System/Library/Frameworks/Security.framework/Versions/A/Security
+       0x194827000 -        0x194b09625  libicucore.A.dylib (78132) <3DCF23DB-F538-3CEC-8B9C-4A19DDC5C264> /usr/lib/libicucore.A.dylib
+       0x194b0a000 -        0x194b13ac3  libsystem_darwin.dylib (1786.0.3) <0270D881-5511-3056-8ABC-B62A1C4DEDF2> /usr/lib/system/libsystem_darwin.dylib
+       0x194b14000 -        0x194e04d93  com.apple.CoreServices.CarbonCore (1333 - 1333) <956A208B-DCF3-3A70-9E81-A28E8A0D9803> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/CarbonCore.framework/Versions/A/CarbonCore
+       0x194e05000 -        0x194e433d3  com.apple.CoreServicesInternal (505 - 505) <23D4E125-20AE-3A91-9041-3597F72B04E0> /System/Library/PrivateFrameworks/CoreServicesInternal.framework/Versions/A/CoreServicesInternal
+       0x194e44000 -        0x194e7d517  com.apple.CSStore (1141.1 - 1141.1) <59D2A2C9-FC1C-344D-A37E-110138078BB0> /System/Library/PrivateFrameworks/CoreServicesStore.framework/Versions/A/CoreServicesStore
+       0x194e7e000 -        0x194f6310f  com.apple.framework.IOKit (2.0.2 - 100288.0.9) <ABC2B7D0-6A6B-39D1-90AC-4118C9571266> /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit
+       0x194f64000 -        0x194f75b8b  libsystem_notify.dylib (368) <BC2014EB-9569-3142-9B01-4ECD8ADD164E> /usr/lib/system/libsystem_notify.dylib
+       0x196796000 -        0x1967a911f  com.apple.UniformTypeIdentifiers (709 - 709) <92245A32-928A-365F-9562-FCFCF1E1FBB6> /System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers
+       0x196c6d000 -        0x196d42cff  libboringssl.dylib (583) <B1681111-B3DE-3803-922A-0140DA6C723A> /usr/lib/libboringssl.dylib
+       0x196d43000 -        0x1970bded7  com.apple.CFNetwork (1.0 - 3896.100.1.1.1) <08BF48FC-4163-3597-A115-B18AD28F20D4> /System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork
+       0x1970be000 -        0x1970d8da3  libsystem_networkextension.dylib (2340.1.2) <FC8BD562-14AD-34BD-8DA8-5CB1DBF4F9FD> /usr/lib/system/libsystem_networkextension.dylib
+       0x1970d9000 -        0x1970d9ee7  libenergytrace.dylib (23) <09E921A2-6FB1-33A4-8DB0-2BB45A8DBBE2> /usr/lib/libenergytrace.dylib
+       0x1970da000 -        0x19716488f  libMobileGestalt.dylib (1622.0.5) <725F8337-2170-3FE8-A0B6-13F082284AC7> /usr/lib/libMobileGestalt.dylib
+       0x197165000 -        0x19717c247  libsystem_asl.dylib (409) <0B8B1F14-A7FB-302F-B56B-AD113BB71055> /usr/lib/system/libsystem_asl.dylib
+       0x19717d000 -        0x1971a2f0f  com.apple.TCC (1.0 - 1) <6EB227C1-E59C-35DD-B07F-888EABAFD85F> /System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC
+       0x1971a3000 -        0x1977dd197  com.apple.SkyLight (1.600.0 - 953.5.5) <40023E42-B916-37BE-9392-FB32B85A2595> /System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight
+       0x1977de000 -        0x197f87bb7  com.apple.CoreGraphics (2.0 - 2050) <F15FA7DD-77CD-3814-8648-4DD7D7B38D5B> /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics
+       0x19811c000 -        0x19811cf2f  libobjcMsgSend.dylib (973.1) <41179EDE-DC97-3BBE-8848-6400D12C1436> /usr/lib/objc/libobjcMsgSend.dylib
+       0x198520000 -        0x1986d3667  com.apple.ColorSync (4.13.0 - 3929) <37076FC5-5F63-3A25-A1D4-803DEC2B1407> /System/Library/Frameworks/ColorSync.framework/Versions/A/ColorSync
+       0x1989a9000 -        0x198de7a3f  com.apple.CoreData (120 - 1629.1) <25896A2F-6160-3145-AC9D-B5A07C30E400> /System/Library/Frameworks/CoreData.framework/Versions/A/CoreData
+       0x198de8000 -        0x198dfe57f  com.apple.ProtocolBuffer (1 - 325.20.6.4.1) <78C98AB6-4AB2-3589-9DAF-74592BAC8BFF> /System/Library/PrivateFrameworks/ProtocolBuffer.framework/Versions/A/ProtocolBuffer
+       0x198dff000 -        0x198ff8d47  libsqlite3.dylib (406) <E727F5D8-7D9D-3C11-A167-317ECC34CA5D> /usr/lib/libsqlite3.dylib
+       0x199098000 -        0x19916cd3b  com.apple.BaseBoard (827 - 827) <696C8A73-9A0A-3B9B-B7A8-202ED2717F75> /System/Library/PrivateFrameworks/BaseBoard.framework/Versions/A/BaseBoard
+       0x19916d000 -        0x1991c5d83  com.apple.RunningBoardServices (1.0 - 1080) <CA676BD7-2F1C-31FB-A034-32BE9402EC75> /System/Library/PrivateFrameworks/RunningBoardServices.framework/Versions/A/RunningBoardServices
+       0x1991c6000 -        0x1992381c7  com.apple.AE (944 - 944) <357F848F-E7DA-3B1B-AF7C-EE5397819964> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/AE.framework/Versions/A/AE
+       0x199239000 -        0x19924a877  libdns_services.dylib (3111.0.5.0.1) <296419F4-7BD5-3563-88F4-CA6D02C4ACEA> /usr/lib/libdns_services.dylib
+       0x19924b000 -        0x199252edf  libsystem_symptoms.dylib (2394.0.4) <AEAE80CC-C6AE-344D-BBFC-E7A9DC4382D0> /usr/lib/system/libsystem_symptoms.dylib
+       0x199253000 -        0x19ab453af  com.apple.Network (1.0 - 6681.1.1) <A1560FC1-4BC3-3C8D-A4D9-3C7E8003B0EE> /System/Library/Frameworks/Network.framework/Versions/A/Network
+       0x19ab46000 -        0x19ab7c9ff  com.apple.analyticsd (1.0 - 1) <6DADFA9C-038F-3D6C-9406-02D78E90A27D> /System/Library/PrivateFrameworks/CoreAnalytics.framework/Versions/A/CoreAnalytics
+       0x19ab7d000 -        0x19ab7e643  libDiagnosticMessagesClient.dylib (113) <B97372C5-7A87-378A-9EE0-77B6DD4825D0> /usr/lib/libDiagnosticMessagesClient.dylib
+       0x19ab7f000 -        0x19ac05bf3  com.apple.spotlight.metadata.utilities (1.0 - 2459.405) <17863C3D-16EC-3FD8-8767-06BAF88CCA9F> /System/Library/PrivateFrameworks/MetadataUtilities.framework/Versions/A/MetadataUtilities
+       0x19ac06000 -        0x19ac861b7  com.apple.Metadata (27.0 - 2459.405) <57168AD2-E24A-394E-BD5A-1502B6BD352E> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Metadata
+       0x19ac87000 -        0x19ac90513  com.apple.DiskArbitration (2.7 - 2.7) <058DBBF8-46D9-39E7-82AA-A05B04C84952> /System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration
+       0x19ac91000 -        0x19b0b4feb  com.apple.vImage (8.1 - 650.0.1) <084BD232-4236-3734-B4DE-7B1EF16CD266> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vImage.framework/Versions/A/vImage
+       0x19b0b5000 -        0x19b5207ef  com.apple.QuartzCore (1223.2.2 - 1223.2.2) <32AABE01-47FD-39D3-8718-883ED90717C5> /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore
+       0x19b521000 -        0x19b571673  libFontRegistry.dylib (424) <66022EA3-3B31-3169-899E-CA8674606A54> /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/ATS.framework/Versions/A/Resources/libFontRegistry.dylib
+       0x19b7f0000 -        0x19b7f970b  com.apple.OpenDirectory (27.0 - 737) <46A2CFEA-A784-3AA4-8A64-CFD4CBB9DC2B> /System/Library/Frameworks/OpenDirectory.framework/Versions/A/OpenDirectory
+       0x19b7fa000 -        0x19b85e327  com.apple.CFOpenDirectory (27.0 - 737) <77A380BF-EDC2-3BFD-A3AC-3D32E15C5614> /System/Library/Frameworks/OpenDirectory.framework/Versions/A/Frameworks/CFOpenDirectory.framework/Versions/A/CFOpenDirectory
+       0x19b85f000 -        0x19b86abcb  com.apple.CoreServices.FSEvents (1433 - 1433) <C9681755-2B12-3570-B100-DA0E2414829D> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/FSEvents
+       0x19b86b000 -        0x19b88c3c3  com.apple.coreservices.SharedFileList (225 - 225) <81C1A25D-B0A6-39F3-9872-8472670F05FD> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/SharedFileList.framework/Versions/A/SharedFileList
+       0x19b88d000 -        0x19b88fe47  libapp_launch_measurement.dylib (17) <D17642B6-D73D-3D84-8E75-60C7DA431290> /usr/lib/libapp_launch_measurement.dylib
+       0x19b890000 -        0x19b8ce537  com.apple.CoreAutoLayout (1.0 - 35) <7EB3400A-656B-34FE-A8B1-D7AA49517AEB> /System/Library/PrivateFrameworks/CoreAutoLayout.framework/Versions/A/CoreAutoLayout
+       0x19b8cf000 -        0x19b9b559b  libxml2.2.dylib (40.1) <913E3B6B-BEF4-373D-A57A-E1237F191008> /usr/lib/libxml2.2.dylib
+       0x19b9b6000 -        0x19ba5abd3  com.apple.CoreVideo (1.8 - 758.27) <3CD2D135-0CEE-30B5-B959-B34213E7212A> /System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo
+       0x19ba5b000 -        0x19ba5dba3  com.apple.loginsupport (3.0 - 273) <C124A093-2474-3D37-9FD8-04D54796B5E3> /System/Library/PrivateFrameworks/login.framework/Versions/A/Frameworks/loginsupport.framework/Versions/A/loginsupport
+       0x19ba93000 -        0x19bab9e9f  com.apple.UserManagement (1.0 - 1) <A3C205F0-B0A9-38F2-8F1C-F618CFB24323> /System/Library/PrivateFrameworks/UserManagement.framework/Versions/A/UserManagement
+       0x19d5c0000 -        0x19d5faadb  libsystem_containermanager.dylib (833.0.8.0.1) <B33F2B09-4BE9-32C5-954C-9233E1D5BB94> /usr/lib/system/libsystem_containermanager.dylib
+       0x19d5fb000 -        0x19d6136af  com.apple.IOSurface (402.5 - 402.5) <E43F5077-2102-3B68-9814-CF7E5E527AAF> /System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface
+       0x19d614000 -        0x19d61d5c3  com.apple.IOAccelerator (491 - 491) <80842872-CE14-336E-B484-2B869C6F73B3> /System/Library/PrivateFrameworks/IOAccelerator.framework/Versions/A/IOAccelerator
+       0x19d61e000 -        0x19d8a0ce7  com.apple.Metal (382.5.3 - 382.5.3) <F3414D5A-575B-3E89-A1AE-27FD37E45B5A> /System/Library/Frameworks/Metal.framework/Versions/A/Metal
+       0x19d8a1000 -        0x19d8cb053  com.apple.audio.caulk (1.0 - 247) <1F1A3B3A-8677-3F4B-A160-436B65D5779C> /System/Library/PrivateFrameworks/caulk.framework/Versions/A/caulk
+       0x19d8cc000 -        0x19daf97a7  com.apple.CoreMedia (1.0 - 3350.77.5.6) <72D1B6C6-6D28-3510-A585-CDA32698FAAC> /System/Library/Frameworks/CoreMedia.framework/Versions/A/CoreMedia
+       0x19dafa000 -        0x19dd99cdf  libFontParser.dylib (459) <1E91C5FD-3135-399F-B386-A58D0EF7748B> /System/Library/PrivateFrameworks/FontServices.framework/libFontParser.dylib
+       0x19e0d3000 -        0x19e599aeb  com.apple.ImageIO (3.3.0 - 2851) <C1F63B9E-E53D-3EDF-804B-661631E3700A> /System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO
+       0x19e59a000 -        0x19eb57edf  com.apple.CoreImage (27.0.0 - 1667.21.2) <D35BB3B9-CBF9-3A41-9EA5-81B5B2D77C01> /System/Library/Frameworks/CoreImage.framework/Versions/A/CoreImage
+       0x19eb58000 -        0x19ec0888f  com.apple.MetalPerformanceShaders.MPSCore (1.0 - 130.0.19) <3F0128A6-B4EC-3647-9157-BC122323744D> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSCore.framework/Versions/A/MPSCore
+       0x19ec09000 -        0x19ec0d317  libsystem_configuration.dylib (1446) <08EDCD0E-34BC-39E2-8B6C-4E5366461D75> /usr/lib/system/libsystem_configuration.dylib
+       0x19ec0e000 -        0x19ec14e03  libsystem_sandbox.dylib (3051.0.52) <1E892B56-092E-3832-BDE3-DCE356D7A4FA> /usr/lib/system/libsystem_sandbox.dylib
+       0x19ec15000 -        0x19ec16043  com.apple.AggregateDictionary (1.0 - 1) <CDCFA5A2-D392-384C-A334-2D3873F61CF8> /System/Library/PrivateFrameworks/AggregateDictionary.framework/Versions/A/AggregateDictionary
+       0x19ec17000 -        0x19ec1af8b  com.apple.AppleSystemInfo (3.1.5 - 3.1.5) <64DBA979-5504-3B60-94A1-017845E4F526> /System/Library/PrivateFrameworks/AppleSystemInfo.framework/Versions/A/AppleSystemInfo
+       0x19ec1b000 -        0x19ec1c35b  liblangid.dylib (140) <426FA74B-3F91-3EFE-9966-5E8FD29DAF83> /usr/lib/liblangid.dylib
+       0x19ec1d000 -        0x19ed3855b  com.apple.CoreNLP (1.0 - 313) <A824F173-B726-35BD-9FB5-4EE897193228> /System/Library/PrivateFrameworks/CoreNLP.framework/Versions/A/CoreNLP
+       0x19ed39000 -        0x19ed3ed6b  com.apple.LinguisticData (1.0 - 483.10) <F0CF9BE7-977A-317C-A67A-6815A114AF47> /System/Library/PrivateFrameworks/LinguisticData.framework/Versions/A/LinguisticData
+       0x19ed3f000 -        0x19ff54117  libBNNS.dylib (2212.1.1) <CF7D80B1-4B89-3667-9EB2-BA59A1BEFA27> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBNNS.dylib
+       0x19ff55000 -        0x1a0090b43  libvDSP.dylib (1155) <457B74B9-B47D-3F8C-A138-630AD33F1E0C> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libvDSP.dylib
+       0x1a00c4000 -        0x1a00d909f  com.apple.MobileKeyBag (2.0 - 1.0) <340E84CC-073A-34BF-8E55-3E4AB65BE9BB> /System/Library/PrivateFrameworks/MobileKeyBag.framework/Versions/A/MobileKeyBag
+       0x1a011c000 -        0x1a011cf2f  libobjcMsgSend1.dylib (973.1) <B40D9B2A-E1EE-37ED-8004-711A1F263DE1> /usr/lib/objc/libobjcMsgSend1.dylib
+       0x1a0520000 -        0x1a0567b1b  com.apple.IOMobileFramebuffer (343.0.0 - 343.0.0) <7F54B78C-3D0F-3F6A-8A78-B6232B1448D9> /System/Library/PrivateFrameworks/IOMobileFramebuffer.framework/Versions/A/IOMobileFramebuffer
+       0x1a072a000 -        0x1a073435b  com.apple.AssertionServices (1.0 - 1080) <C57E2645-3386-395F-88D1-82C3944647DD> /System/Library/PrivateFrameworks/AssertionServices.framework/Versions/A/AssertionServices
+       0x1a0735000 -        0x1a07b4337  com.apple.securityfoundation (6.0 - 55294.0.2) <67A023B2-4E68-35A5-8027-7F08DCE1B0B9> /System/Library/Frameworks/SecurityFoundation.framework/Versions/A/SecurityFoundation
+       0x1a07b5000 -        0x1a07dc5cb  com.apple.coreservices.BackgroundTaskManagement (1.0 - 104) <1A1A491B-B068-3842-B7E6-2DF944B668FA> /System/Library/PrivateFrameworks/BackgroundTaskManagement.framework/Versions/A/BackgroundTaskManagement
+       0x1a07e6000 -        0x1a07e8f93  libquarantine.dylib (217.0.4) <7FD4AE22-86EF-382B-83F5-ADF9336C1160> /usr/lib/system/libquarantine.dylib
+       0x1a07e9000 -        0x1a07f447b  libCheckFix.dylib (33) <94E3A583-DC07-3A18-A3BA-74BACF481E61> /usr/lib/libCheckFix.dylib
+       0x1a07f5000 -        0x1a080c16b  libcoretls.dylib (189) <8FB02542-CC62-303D-8B79-5469D0C682A7> /usr/lib/libcoretls.dylib
+       0x1a080d000 -        0x1a081dfb3  libbsm.0.dylib (91.0.1) <E1D17FEE-E5F2-307D-A0A4-A7DA07424E2E> /usr/lib/libbsm.0.dylib
+       0x1a081e000 -        0x1a087e2e7  libmecab.dylib (1159) <7EA34880-A4AF-3815-B1AC-14F3A6075D17> /usr/lib/libmecab.dylib
+       0x1a087f000 -        0x1a08812fb  libgermantok.dylib (31) <2B6BECC5-7744-3334-BD15-26428CE09A20> /usr/lib/libgermantok.dylib
+       0x1a0882000 -        0x1a0895a7b  libLinearAlgebra.dylib (1617.1.1) <564B24D2-6632-37B3-83BA-C77491EB3D2E> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libLinearAlgebra.dylib
+       0x1a0896000 -        0x1a0ab035f  com.apple.MetalPerformanceShaders.MPSNeuralNetwork (1.0 - 130.0.19) <1A7ACF05-0CB6-377C-B619-F38B6BD02176> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSNeuralNetwork.framework/Versions/A/MPSNeuralNetwork
+       0x1a0ab1000 -        0x1a0b04507  com.apple.MetalPerformanceShaders.MPSRayIntersector (1.0 - 130.0.19) <FA0FE04B-91CA-3ADF-921C-51EDA02BFE36> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSRayIntersector.framework/Versions/A/MPSRayIntersector
+       0x1a0c4c000 -        0x1a0c7a177  com.apple.MetalPerformanceShaders.MPSMatrix (1.0 - 130.0.19) <643C8016-EEB0-3985-BA9E-7D1E660B2233> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSMatrix.framework/Versions/A/MPSMatrix
+       0x1a0c7b000 -        0x1a0e3cfa7  com.apple.MetalPerformanceShaders.MPSNDArray (1.0 - 130.0.19) <E8C88B8F-A7AB-3898-B44A-94A2E7EC0F84> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSNDArray.framework/Versions/A/MPSNDArray
+       0x1a0e3d000 -        0x1a0ecb1c7  com.apple.MetalPerformanceShaders.MPSImage (1.0 - 130.0.19) <3DA58A26-BFA6-3D01-987E-C258E351ECA8> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSImage.framework/Versions/A/MPSImage
+       0x1a0ecc000 -        0x1a0ed6d63  com.apple.AppleFSCompression (182 - 1.0) <C8294CF0-28E6-343F-82F7-DC4778FD106F> /System/Library/PrivateFrameworks/AppleFSCompression.framework/Versions/A/AppleFSCompression
+       0x1a0ed7000 -        0x1a0ee347b  libbz2.1.0.dylib (49) <9F97F707-095A-3386-8ECB-B5FEFE5427B7> /usr/lib/libbz2.1.0.dylib
+       0x1a0ee4000 -        0x1a0eea1e7  libsystem_coreservices.dylib (203) <7E74C917-CE45-393A-90B9-571B7BA0C9CF> /usr/lib/system/libsystem_coreservices.dylib
+       0x1a0eeb000 -        0x1a0f1bd9f  com.apple.CoreServices.OSServices (1141.1 - 1141.1) <D100B6DB-1EDD-3AE4-8D43-22C8601FD075> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/OSServices.framework/Versions/A/OSServices
+       0x1a149d000 -        0x1a14abb37  libz.1.dylib (105) <B4048495-BEFA-3484-BEEC-29D510A824F9> /usr/lib/libz.1.dylib
+       0x1a14ac000 -        0x1a14e9b27  libsystem_m.dylib (3326.0.1) <0F33CC3F-E56C-3322-90FC-D2DE78A8E2CC> /usr/lib/system/libsystem_m.dylib
+       0x1a14ea000 -        0x1a14eab47  libcharset.1.dylib (121) <3C9B584E-740A-3664-A1B0-52E561EA4B0B> /usr/lib/libcharset.1.dylib
+       0x1a14eb000 -        0x1a14ee4d7  libmacho.dylib (27062) <10767E82-A76D-335D-A289-B977D5507577> /usr/lib/system/libmacho.dylib
+       0x1a14ef000 -        0x1a1507c4f  libkxld.dylib (13432.1.9) <2CB50D7B-C1C0-3666-ACBE-932F4A4FEDF0> /usr/lib/system/libkxld.dylib
+       0x1a1508000 -        0x1a15146ff  libcommonCrypto.dylib (600041) <215316D1-CCCC-3F21-B1A7-7AAA28C067BC> /usr/lib/system/libcommonCrypto.dylib
+       0x1a1515000 -        0x1a151ec87  libunwind.dylib (2200.5) <12EC4D5E-7B70-3B75-B2F1-8060243A4BD3> /usr/lib/system/libunwind.dylib
+       0x1a151f000 -        0x1a1525fe5  liboah.dylib (385) <88E33EA4-A20E-3ED1-AD7D-8D029E4E08BC> /usr/lib/liboah.dylib
+       0x1a1526000 -        0x1a15307eb  libcopyfile.dylib (260.0.3) <52634F6F-1CEF-3F45-8F03-2807039C051C> /usr/lib/system/libcopyfile.dylib
+       0x1a1531000 -        0x1a15348af  libcompiler_rt.dylib (103.4) <58DF4E26-8BF1-3A31-94D7-B837B76359A1> /usr/lib/system/libcompiler_rt.dylib
+       0x1a1535000 -        0x1a153a087  libsystem_collections.dylib (1786.0.3) <31B75E6B-F7E4-352D-A1A3-716D667F8C7F> /usr/lib/system/libsystem_collections.dylib
+       0x1a153b000 -        0x1a153df1f  libsystem_secinit.dylib (182) <DE037464-4C5D-3E96-A33F-2A4557CC6A20> /usr/lib/system/libsystem_secinit.dylib
+       0x1a153e000 -        0x1a154097f  libremovefile.dylib (96) <E6E6DFCF-6B2C-3F30-A59D-816CAB1190CE> /usr/lib/system/libremovefile.dylib
+       0x1a1541000 -        0x1a1541e27  libkeymgr.dylib (31) <5EC997EF-3ADA-360B-9FCD-5F940C83FA4E> /usr/lib/system/libkeymgr.dylib
+       0x1a1542000 -        0x1a154aaf7  libsystem_dnssd.dylib (3111.0.5.0.1) <CFEEC9C2-091A-32AE-8771-967374AE1994> /usr/lib/system/libsystem_dnssd.dylib
+       0x1a154b000 -        0x1a154ff1b  libcache.dylib (95) <83E81326-A587-374F-ABC1-BAE48D0FEE0D> /usr/lib/system/libcache.dylib
+       0x1a1550000 -        0x1a15518f3  libSystem.B.dylib (1359) <4FDC9AA6-B344-37FE-B8C6-A4C94A038F57> /usr/lib/libSystem.B.dylib
+       0x1a1552000 -        0x1a1553df7  libfakelink.dylib (5) <76412133-41DC-3EE8-9AC1-12441AB8EE4E> /usr/lib/libfakelink.dylib
+       0x1a1554000 -        0x1a1554963  com.apple.SoftLinking (1.0 - 72) <467A5BB5-639E-31D1-8582-D5B0AB28D1F5> /System/Library/PrivateFrameworks/SoftLinking.framework/Versions/A/SoftLinking
+       0x1a158a000 -        0x1a15910a3  libiconv.2.dylib (121) <E2CCCA30-115F-3DE4-80B2-F46AD4C8D8D9> /usr/lib/libiconv.2.dylib
+       0x1a15a5000 -        0x1a169c8c7  libarchive.2.dylib (182.0.1) <2869F71C-09C9-3037-B209-F5EE4ED7B73E> /usr/lib/libarchive.2.dylib
+       0x1a169d000 -        0x1a1701d17  com.apple.SearchKit (1.4.2 - 1.4.2) <C0B8DE9C-E7E2-3B04-A403-E98F2080BAB3> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/SearchKit.framework/Versions/A/SearchKit
+       0x1a1702000 -        0x1a1709ec7  libThaiTokenizer.dylib (28) <0EEAD903-6676-3CDB-8E2D-F6BE94598A5C> /usr/lib/libThaiTokenizer.dylib
+       0x1a170a000 -        0x1a172d50f  com.apple.applesauce (1.0 - 17.7) <318AD84B-487E-3E13-9F66-7116C541B23D> /System/Library/PrivateFrameworks/AppleSauce.framework/Versions/A/AppleSauce
+       0x1a172e000 -        0x1a1746803  libapple_nghttp2.dylib (42) <4725E93B-AD28-3D7A-9B5E-4C856ED9A6D1> /usr/lib/libapple_nghttp2.dylib
+       0x1a1747000 -        0x1a17f0037  libSparseBLAS.dylib (196.0.1) <770CF805-3500-3820-A01E-BAF6D0AE8AC6> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libSparseBLAS.dylib
+       0x1a17f1000 -        0x1a17f23d3  com.apple.MetalPerformanceShaders.MetalPerformanceShaders (1.0 - 130.0.19) <2A42C524-B4DB-36D4-97A3-5EC0D73BC35E> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/MetalPerformanceShaders
+       0x1a17f3000 -        0x1a17f8d0f  libpam.2.dylib (35) <B9C75402-03F2-3D7A-ACDE-A67D9859B499> /usr/lib/libpam.2.dylib
+       0x1a17f9000 -        0x1a18d64a7  libcompression.dylib (212.0.1) <5A0AC812-ABD3-333B-93CE-FAEDE781E6D7> /usr/lib/libcompression.dylib
+       0x1a18d7000 -        0x1a18db417  libQuadrature.dylib (10) <E989B124-DD5E-3F4B-9BA2-9172EF74D207> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libQuadrature.dylib
+       0x1a18dc000 -        0x1a2b9a71f  libLAPACK.dylib (1617.1.1) <D2DC82C8-B676-3E72-814B-432BA40DE856> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libLAPACK.dylib
+       0x1a2b9b000 -        0x1a2bf082f  com.apple.DictionaryServices (1.2 - 383.7) <A59592D4-0DB8-38B4-B844-27FF716F35E4> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/DictionaryServices.framework/Versions/A/DictionaryServices
+       0x1a2bf1000 -        0x1a2c0f677  liblzma.5.dylib (21) <617DD61F-7151-3626-9846-1618999455E1> /usr/lib/liblzma.5.dylib
+       0x1a2c10000 -        0x1a2c1153f  libcoretls_cfhelpers.dylib (189) <290FBB06-5D27-3C11-96B7-21D9770E7D8A> /usr/lib/libcoretls_cfhelpers.dylib
+       0x1a2c12000 -        0x1a2c82b5f  com.apple.APFS (3288.1.3 - 3288.1.3) <6C69447D-E25F-3FF9-8271-9BF67641CFA3> /System/Library/PrivateFrameworks/APFS.framework/Versions/A/APFS
+       0x1a2c83000 -        0x1a2c910eb  libxar.1.dylib (514.0.1) <69F418BB-69B4-3321-A59E-882A610D13B4> /usr/lib/libxar.1.dylib
+       0x1a2c92000 -        0x1a2c952ab  libutil.dylib (76) <6B862B17-52DD-3FEF-8580-AA20CCF50C45> /usr/lib/libutil.dylib
+       0x1a2c96000 -        0x1a2cc00a7  libxslt.1.dylib (22) <7B1D8EF9-D330-37A0-9E88-EFE74DD3202C> /usr/lib/libxslt.1.dylib
+       0x1a2cc8000 -        0x1a2d419f7  libvMisc.dylib (1155) <E8EB09E8-544E-3B69-BF2F-E7F786EBB51F> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libvMisc.dylib
+       0x1a2d42000 -        0x1a2dd20a7  libate.dylib (3.0.11) <325AE259-C982-36C4-A911-FCCB2763EA6F> /usr/lib/libate.dylib
+       0x1a2ddc000 -        0x1a2ded0a7  com.apple.CrashReporterSupport (10.13 - 15146) <94F81559-B4AD-3BDD-A37B-75E023A5C9B9> /System/Library/PrivateFrameworks/CrashReporterSupport.framework/Versions/A/CrashReporterSupport
+       0x1a2f14000 -        0x1a2f46193  com.apple.pluginkit.framework (1.0 - 1) <0A471325-B712-3674-9B48-8532663103C4> /System/Library/PrivateFrameworks/PlugInKit.framework/Versions/A/PlugInKit
+       0x1a2fbd000 -        0x1a3006047  com.apple.AppleVAFramework (6.2.10 - 6.2.10) <057E57DA-3266-37F5-9F36-919E0C10D595> /System/Library/PrivateFrameworks/AppleVA.framework/Versions/A/AppleVA
+       0x1a3007000 -        0x1a3021e77  libexpat.1.dylib (47) <5CC3B797-8651-3A77-8918-9C7294D33C9E> /usr/lib/libexpat.1.dylib
+       0x1a3022000 -        0x1a302bbb3  libheimdal-asn1.dylib (725.0.12) <3AB630AA-8755-33C3-B955-A3CECEBBFA4B> /usr/lib/libheimdal-asn1.dylib
+       0x1a3121000 -        0x1a31e0157  com.apple.MediaExperience (1.0 - 1) <B260EC3C-3DC2-349A-BF97-B30950CA444F> /System/Library/PrivateFrameworks/MediaExperience.framework/Versions/A/MediaExperience
+       0x1a3203000 -        0x1a3219c87  com.apple.GraphVisualizer (1.0 - 310) <3ED4C650-0272-38D7-9EAC-BEFE69696E71> /System/Library/PrivateFrameworks/GraphVisualizer.framework/Versions/A/GraphVisualizer
+       0x1a321a000 -        0x1a3252e23  com.apple.OTSVG (1.0 - 904) <3289EC5B-5DA6-3D74-A853-F7AA80825C1B> /System/Library/PrivateFrameworks/OTSVG.framework/Versions/A/OTSVG
+       0x1a3253000 -        0x1a325e05f  com.apple.xpc.AppServerSupport (1.0 - 3298.1.1) <0EA6AF48-F033-31DB-AE1B-4729F37CF2E5> /System/Library/PrivateFrameworks/AppServerSupport.framework/Versions/A/AppServerSupport
+       0x1a325f000 -        0x1a326548b  libspindump.dylib (448) <B3B5C923-952A-30A4-8F15-DCF648DCD9F1> /usr/lib/libspindump.dylib
+       0x1a3266000 -        0x1a3325343  com.apple.Heimdal (4.0 - 2.0) <61DDDEF4-D205-362E-B7C2-63DC75F3AFF5> /System/Library/PrivateFrameworks/Heimdal.framework/Versions/A/Heimdal
+       0x1a3617000 -        0x1a365bf97  com.apple.AppleJPEG (1.0 - 1) <41A0B3C4-0BD2-3B8B-B94D-F2614191962C> /System/Library/PrivateFrameworks/AppleJPEG.framework/Versions/A/AppleJPEG
+       0x1a365c000 -        0x1a3762327  libJP2.dylib (2851) <56182A90-0417-35CD-8163-3C62DC73CA88> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libJP2.dylib
+       0x1a3763000 -        0x1a3764c67  com.apple.WatchdogClient.framework (1.0 - 334.0.4) <EE77DAF8-56E0-3FEF-A9BD-487762B7516C> /System/Library/PrivateFrameworks/WatchdogClient.framework/Versions/A/WatchdogClient
+       0x1a3765000 -        0x1a37a86b7  com.apple.MultitouchSupport.framework (10400.44 - 10400.44) <4D69AC6B-1002-3B3F-A42C-7605800314B9> /System/Library/PrivateFrameworks/MultitouchSupport.framework/Versions/A/MultitouchSupport
+       0x1a37a9000 -        0x1a3d2f8df  com.apple.VideoToolbox (1.0 - 3350.77.5.6) <B3EF03AD-C755-3C89-829E-DFD0F5CEFA6E> /System/Library/Frameworks/VideoToolbox.framework/Versions/A/VideoToolbox
+       0x1a3d30000 -        0x1a3d5a09f  libPng.dylib (2851) <3D1F3A3D-BB8E-3DA5-BBC0-AF7530B46F19> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libPng.dylib
+       0x1a3d5b000 -        0x1a3dbc2af  libTIFF.dylib (2851) <C334B442-C85B-3D69-9CD5-3169C6F30940> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libTIFF.dylib
+       0x1a3dbd000 -        0x1a3ddb56f  com.apple.IOPresentment (67 - 67) <20AF2E4A-8257-3B79-9B68-5636498BAE93> /System/Library/PrivateFrameworks/IOPresentment.framework/Versions/A/IOPresentment
+       0x1a3ddc000 -        0x1a3de0397  com.apple.GPUWrangler (8.1.12 - 8.1.12) <3FE47537-06F0-38FF-83A3-B34FA0DD22F3> /System/Library/PrivateFrameworks/GPUWrangler.framework/Versions/A/GPUWrangler
+       0x1a3de1000 -        0x1a3de32b7  libRadiance.dylib (2851) <46E20F89-867C-37FA-9E14-B7E364E4AE71> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libRadiance.dylib
+       0x1a3de4000 -        0x1a3de8b13  com.apple.DSExternalDisplay (3.1 - 380) <B7F9F5E2-D32F-319C-ACB1-36F7A264A0E7> /System/Library/PrivateFrameworks/DSExternalDisplay.framework/Versions/A/DSExternalDisplay
+       0x1a3de9000 -        0x1a3e13f47  libJPEG.dylib (2851) <76BD8F29-9CDB-35CA-AA1E-459BDBAC7262> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libJPEG.dylib
+       0x1a3e41000 -        0x1a3e46c27  libGIF.dylib (2851) <C68E4A96-CE3C-36DC-BB2A-C2C392DDB547> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libGIF.dylib
+       0x1a3e47000 -        0x1a3e58113  com.apple.CMCaptureCore (1.0 - 764.21.3) <50F78D1D-013A-3A9B-BABA-CCF40980F146> /System/Library/PrivateFrameworks/CMCaptureCore.framework/Versions/A/CMCaptureCore
+       0x1a4e31000 -        0x1a4e9e0e7  libusrtcp.dylib (6681.1.1) <629709C5-ED77-3078-AEB2-D131EFA3953A> /usr/lib/libusrtcp.dylib
+       0x1a4e9f000 -        0x1a5437e2f  libswiftCore.dylib (6.4.0 - 6.4.0.31.5) <DDE3CABA-5ED6-3EC8-B0B0-D5C43B95C767> /usr/lib/swift/libswiftCore.dylib
+       0x1a54c8000 -        0x1a551a94b  libSessionUtility.dylib (449.108) <15376ABD-233D-36BC-BF73-9A9266E8864B> /System/Library/PrivateFrameworks/AudioSession.framework/libSessionUtility.dylib
+       0x1a551b000 -        0x1a56f456b  com.apple.audio.toolbox.AudioToolbox (1.14 - 1.14) <DF0EA629-2038-3092-9130-AD502E67C658> /System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox
+       0x1a56f5000 -        0x1a575ff9f  com.apple.audio.AudioSession (1.0 - 449.108) <DE0F46CE-EC8C-3CE3-A2A2-9FDF1557C646> /System/Library/PrivateFrameworks/AudioSession.framework/Versions/A/AudioSession
+       0x1a5760000 -        0x1a576223b  libAudioStatistics.dylib (300) <E5F218A4-4EC6-3334-9EE3-F63E737AB26C> /usr/lib/libAudioStatistics.dylib
+       0x1a578e000 -        0x1a57a9bf3  libresolv.9.dylib (96) <5F971182-CE54-339B-9A51-E250C14082AE> /usr/lib/libresolv.9.dylib
+       0x1a57aa000 -        0x1a57bc56f  libsasl2.2.dylib (219) <39667225-7DC3-39FF-A947-526E744EE1CD> /usr/lib/libsasl2.2.dylib
+       0x1a5972000 -        0x1a5a51e9f  libSMC.dylib (40) <751AFBE6-72CD-3093-8E36-E0F9DB459BB8> /usr/lib/libSMC.dylib
+       0x1a5ab0000 -        0x1a5abcdb7  com.apple.NetAuth (6.2 - 6.2) <65573694-4CCE-3EF1-B1D4-A6FC0FE6D17C> /System/Library/PrivateFrameworks/NetAuth.framework/Versions/A/NetAuth
+       0x1a5acb000 -        0x1a5ad56f3  com.apple.perfdata (1.0 - 135.0.1) <5F510E06-26BE-33D3-8072-B516312A9FE4> /System/Library/PrivateFrameworks/perfdata.framework/Versions/A/perfdata
+       0x1a5ad6000 -        0x1a5ae2977  libperfcheck.dylib (46) <DB058828-D6B0-3119-943C-1754213B5F63> /usr/lib/libperfcheck.dylib
+       0x1a5ae3000 -        0x1a5af33e7  com.apple.Kerberos (3.0 - 1) <3BA21C38-994C-3B4F-9AB2-8228F4EB5ABC> /System/Library/Frameworks/Kerberos.framework/Versions/A/Kerberos
+       0x1a5af4000 -        0x1a5b43b6f  com.apple.GSS (4.0 - 2.0) <7FF6026E-6EA9-3081-9E59-985FF07C9698> /System/Library/Frameworks/GSS.framework/Versions/A/GSS
+       0x1a5b44000 -        0x1a5b54a1f  com.apple.CommonAuth (4.0 - 2.0) <08F95713-D604-382B-B59F-0BD5D92E72E6> /System/Library/PrivateFrameworks/CommonAuth.framework/Versions/A/CommonAuth
+       0x1a5b55000 -        0x1a5c17aa7  com.apple.MobileAssets (1.0 - 2215.0.20) <242D2797-AA04-34DF-9308-70C298E0778A> /System/Library/PrivateFrameworks/MobileAsset.framework/Versions/A/MobileAsset
+       0x1a5c97000 -        0x1a5ca5ef7  com.apple.CorePhoneNumbers (1.0 - 1) <89E64175-70F4-34E6-8A16-6280D2E02F53> /System/Library/PrivateFrameworks/CorePhoneNumbers.framework/Versions/A/CorePhoneNumbers
+       0x1a76cb000 -        0x1a77b7317  com.apple.combine (1.0 - 3023) <4FE92B8D-0670-39D3-A0EA-650BC52F587D> /System/Library/Frameworks/Combine.framework/Versions/A/Combine
+       0x1a7b70000 -        0x1a7b7086f  com.apple.Accelerate.vecLib (3.11 - vecLib 3.11) <A85314AD-5F04-353C-B6FD-9CBDB885CF75> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/vecLib
+       0x1a7b8d000 -        0x1a7b8d98f  com.apple.CoreServices (1226 - 1226) <713B9591-F160-3D98-A7A7-DAFA81079ABD> /System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices
+       0x1a7d96000 -        0x1a7d96417  com.apple.Accelerate (1.11 - Accelerate 1.11) <A697E7B9-8FF4-356C-A507-64B38AF1CCAA> /System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate
+       0x1a806f000 -        0x1a807b9e7  com.apple.SymptomDiagnosticReporter (1.0 - 469) <5F608E0F-A6C5-3FD2-84E1-859DC4490F9E> /System/Library/PrivateFrameworks/SymptomDiagnosticReporter.framework/Versions/A/SymptomDiagnosticReporter
+       0x1a807c000 -        0x1a80a1443  com.apple.PowerLog (1.0 - 1) <5A92F7B0-7B51-3FDE-A401-BC50261F9D81> /System/Library/PrivateFrameworks/PowerLog.framework/Versions/A/PowerLog
+       0x1a80ad000 -        0x1a80dd667  com.apple.MediaKit (16 - 944) <A06F1AB5-CDE7-3BDD-9179-4DC18B25E55B> /System/Library/PrivateFrameworks/MediaKit.framework/Versions/A/MediaKit
+       0x1a811c000 -        0x1a811cf2f  libobjcMsgSend2.dylib (973.1) <BD27A84B-C9AE-3282-BBEA-3B6119837B5A> /usr/lib/objc/libobjcMsgSend2.dylib
+       0x1ac3a3000 -        0x1ac44c893  com.apple.DiscRecording (9.0.3 - 9030.4.5) <48E180D3-A6E5-32F7-974C-FA0B6C27B651> /System/Library/Frameworks/DiscRecording.framework/Versions/A/DiscRecording
+       0x1ace34000 -        0x1ace4a21f  libswiftDispatch.dylib (1605.0.2) <3287513F-C43F-3FC6-80B2-9B09E291157D> /usr/lib/swift/libswiftDispatch.dylib
+       0x1ad121000 -        0x1ad1c963f  com.apple.BoardServices (1.0 - 827) <2A019441-F7F0-3E71-9574-CE229DB89D8E> /System/Library/PrivateFrameworks/BoardServices.framework/Versions/A/BoardServices
+       0x1ad1f9000 -        0x1ad205c0f  com.apple.GraphicsServices (1.0 - 1.0) <B54AC2CC-7FBD-3302-91EA-6048A79CBA5B> /System/Library/PrivateFrameworks/GraphicsServices.framework/Versions/A/GraphicsServices
+       0x1ad4a6000 -        0x1ad4c6687  com.apple.DebugSymbols (219 - 219) <E2417E77-443E-3615-B5CA-BB3B0110B212> /System/Library/PrivateFrameworks/DebugSymbols.framework/Versions/A/DebugSymbols
+       0x1ad4c7000 -        0x1ad62e81b  com.apple.CoreSymbolication (16.0 - 64578.82.2) <DC125B00-A830-30A7-AC0C-CC1266016B57> /System/Library/PrivateFrameworks/CoreSymbolication.framework/Versions/A/CoreSymbolication
+       0x1ad62f000 -        0x1ad638a73  com.apple.CoreTime (340.0.14 - 340.0.14) <29C23466-3D22-33BA-953E-FD18928EADEA> /System/Library/PrivateFrameworks/CoreTime.framework/Versions/A/CoreTime
+       0x1aeedc000 -        0x1aef4e76f  com.apple.BackBoardServices (1.0 - 1.0) <A4C4201B-02FD-3B1B-B58A-A60BB4023B8C> /System/Library/PrivateFrameworks/BackBoardServices.framework/Versions/A/BackBoardServices
+       0x1aef4f000 -        0x1aef89a4f  com.apple.LDAPFramework (2.4.28 - 194.5) <B86E4883-26DA-3A5B-A6EA-A8821270CABF> /System/Library/Frameworks/LDAP.framework/Versions/A/LDAP
+       0x1aef8a000 -        0x1aef8b637  com.apple.TrustEvaluationAgent (2.0 - 38) <9C00B869-579D-3539-826B-AA96375791F2> /System/Library/PrivateFrameworks/TrustEvaluationAgent.framework/Versions/A/TrustEvaluationAgent
+       0x1af0b8000 -        0x1af16de87  com.apple.DiskImagesFramework (704 - 704) <C54CEDD1-DF4B-3CCA-9007-DB087937841F> /System/Library/PrivateFrameworks/DiskImages.framework/Versions/A/DiskImages
+       0x1af1ab000 -        0x1af1c0093  com.apple.RemoteServiceDiscovery (1.0 - 245.0.7) <BCC760CB-6667-3798-8E4C-EEFC5F9130CD> /System/Library/PrivateFrameworks/RemoteServiceDiscovery.framework/Versions/A/RemoteServiceDiscovery
+       0x1af1c1000 -        0x1af1d4807  com.apple.xpc.RemoteXPC (1.0 - 3298.1.1) <1C3FDABA-4DCB-3557-8126-5B437D640F24> /System/Library/PrivateFrameworks/RemoteXPC.framework/Versions/A/RemoteXPC
+       0x1af259000 -        0x1af2d892b  libcurl.4.dylib (168.0.2) <BC7C979C-EF05-3647-8412-EC0BF97D4492> /usr/lib/libcurl.4.dylib
+       0x1af2df000 -        0x1af3191e3  com.apple.AppSupport (1.0.0 - 29) <F2E4CBFD-7F45-373F-BA6E-6DDC5CAC842C> /System/Library/PrivateFrameworks/AppSupport.framework/Versions/A/AppSupport
+       0x1af58b000 -        0x1af58d943  com.apple.InternationalTextSearch (1.0 - 1) <5B798ABD-BB61-3D16-BB42-0167B3C55A0A> /System/Library/PrivateFrameworks/InternationalTextSearch.framework/Versions/A/InternationalTextSearch
+       0x1afbd6000 -        0x1afbd63f7  libHeimdalProxy.dylib (88) <6341E9AF-9CD5-3A7A-ACD4-829EE3E79A6D> /System/Library/Frameworks/Kerberos.framework/Versions/A/Libraries/libHeimdalProxy.dylib
+       0x1afbf9000 -        0x1afc15973  com.apple.StreamingZip (1.0 - 1) <B45523DB-33CA-30B2-A519-620901D36553> /System/Library/PrivateFrameworks/StreamingZip.framework/Versions/A/StreamingZip
+       0x1afc65000 -        0x1afc68397  libswiftObjectiveC.dylib (973.1) <D82CDE0F-8EE6-3081-848F-BA52D521A78C> /usr/lib/swift/libswiftObjectiveC.dylib
+       0x1afc69000 -        0x1afc85257  libswiftos.dylib (1090) <5EE63BC8-7819-3509-93D9-066FB4A935F4> /usr/lib/swift/libswiftos.dylib
+       0x1afd6e000 -        0x1afde4edf  com.apple.proactive.support.ProactiveSupport (1.0 - 423.0.1) <55AFEA46-D14D-3268-8D8E-01B5DDA7DE40> /System/Library/PrivateFrameworks/ProactiveSupport.framework/Versions/A/ProactiveSupport
+       0x1afeb0000 -        0x1afec0d7b  com.apple.ASEProcessing (1.59.0 - 1.59.0) <D30A1832-55D9-3A0F-BD7A-7BDB0CDD047D> /System/Library/PrivateFrameworks/ASEProcessing.framework/Versions/A/ASEProcessing
+       0x1b011c000 -        0x1b011cf2f  libobjcMsgSend3.dylib (973.1) <C0860D68-DDFC-3BD7-8B06-DB0645CBBED4> /usr/lib/objc/libobjcMsgSend3.dylib
+       0x1b22b5000 -        0x1b237b32b  com.apple.audio.midi.CoreMIDI (2.0 - 88) <ADBE583A-C2F1-358F-ACFA-429D55369A50> /System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI
+       0x1b2f2d000 -        0x1b2f3159f  com.apple.IOSurfaceAccelerator (1.0.0 - 1.0.0) <3DD55C71-EFFE-3603-9ACA-3B3AD4BDC4AD> /System/Library/PrivateFrameworks/IOSurfaceAccelerator.framework/Versions/A/IOSurfaceAccelerator
+       0x1b7f61000 -        0x1b7f7b09f  com.apple.HID (1.0 - 1) <48255FB7-1627-3296-86CB-2C0EBAC1EE74> /System/Library/PrivateFrameworks/HID.framework/Versions/A/HID
+       0x1b7f7c000 -        0x1b7fb70e7  com.apple.IOGPU (162.11 - 162.11) <96DEF1F9-60A3-3366-85ED-FB8A09E83524> /System/Library/PrivateFrameworks/IOGPU.framework/Versions/A/IOGPU
+       0x1b811c000 -        0x1b811cf2f  libobjcMsgSend4.dylib (973.1) <A6153BF5-622B-3B01-81B6-F64A365EF613> /usr/lib/objc/libobjcMsgSend4.dylib
+       0x1bd6cb000 -        0x1bd6d8d1b  com.apple.NetFS (6.0 - 4.0) <DD3F2A35-EB41-37E8-88CD-E481ACB32EC3> /System/Library/Frameworks/NetFS.framework/Versions/A/NetFS
+       0x1bdb8b000 -        0x1bdb8d807  libswiftDarwin.dylib (428.0.10) <B4F37828-524C-32F7-94FD-63CB8177AEEC> /usr/lib/swift/libswiftDarwin.dylib
+       0x1bfe42000 -        0x1bff2f963  libquic.dylib (6681.1.1) <C97542D7-D048-33EE-8BE6-6E7E249DC10F> /usr/lib/libquic.dylib
+       0x1bff39000 -        0x1bff5893b  com.apple.private.SystemPolicy (1.0 - 1) <1C6F1E2D-3D81-3211-958F-4C4FDB05BF01> /System/Library/PrivateFrameworks/SystemPolicy.framework/Versions/A/SystemPolicy
+       0x1c011c000 -        0x1c011cf2f  libobjcMsgSend5.dylib (973.1) <3913A71C-B29A-3AEA-820B-BEC40AC1861A> /usr/lib/objc/libobjcMsgSend5.dylib
+       0x1c12f3000 -        0x1c136c37b  com.apple.LoggingSupport (1.0 - 1966.1.1) <E25B47A3-937C-3AE6-AFBF-76CC1E0856AF> /System/Library/PrivateFrameworks/LoggingSupport.framework/Versions/A/LoggingSupport
+       0x1c136d000 -        0x1c1379437  com.apple.MallocStackLogging (1.0 - 65000) <7FB61D5C-4A1E-37B6-87C5-8C56B4CAD53F> /System/Library/PrivateFrameworks/MallocStackLogging.framework/Versions/A/MallocStackLogging
+       0x1c1395000 -        0x1c13f6e93  libmis.dylib (487.0.2) <D1E75E04-C3CE-39D8-BD56-835B46F1165D> /usr/lib/libmis.dylib
+       0x1c13f7000 -        0x1c13f988f  com.apple.gpusw.GPURawCounter (35 - 35) <2383C07B-9F0E-3CAC-9C5A-5272664B255C> /System/Library/PrivateFrameworks/GPURawCounter.framework/Versions/A/GPURawCounter
+       0x1c13fa000 -        0x1c1418bf3  libswiftCoreAudio.dylib (482.102.10) <FEF2FD57-6642-3CAF-B157-DD0E5F3CD3E7> /usr/lib/swift/libswiftCoreAudio.dylib
+       0x1c1419000 -        0x1c141ecaf  libswiftCoreFoundation.dylib (2412) <45079B74-1B3F-3EE0-8331-5A36B71C3530> /usr/lib/swift/libswiftCoreFoundation.dylib
+       0x1c1428000 -        0x1c1471a5f  libswiftXPC.dylib (167.0.2) <F84F828B-7A3F-38B7-8998-267EFF517506> /usr/lib/swift/libswiftXPC.dylib
+       0x1c1473000 -        0x1c14738a3  libswiftIOKit.dylib (1) <125C8CC5-3CFC-3F43-9C25-5DD08C2E4BBD> /usr/lib/swift/libswiftIOKit.dylib
+       0x1c31c1000 -        0x1c32082cf  libbootpolicy.dylib (304) <AD0028CE-B373-379E-AD33-D8074131C0FB> /usr/lib/libbootpolicy.dylib
+       0x1c4b80000 -        0x1c4b974a3  libswiftsimd.dylib (25) <8E8AD7A8-58D9-318B-B75E-BD076ED0087D> /usr/lib/swift/libswiftsimd.dylib
+       0x1c60a7000 -        0x1c60ae9fb  com.apple.IOAccelMemoryInfo (1.0 - 1) <3E60AA32-713B-3346-B95D-E97E10193F0F> /System/Library/PrivateFrameworks/IOAccelMemoryInfo.framework/Versions/A/IOAccelMemoryInfo
+       0x1c78b7000 -        0x1c78bfdc7  libswiftCoreMIDI.dylib (6) <0A1475C3-6366-308C-BCAA-B80C459B2AE4> /usr/lib/swift/libswiftCoreMIDI.dylib
+       0x1c8096000 -        0x1c809b71b  com.apple.MSUDataAccessor (1.0 - 1) <B575CE52-8A1C-35C6-B1EC-281FBF18E16E> /System/Library/PrivateFrameworks/MSUDataAccessor.framework/Versions/A/MSUDataAccessor
+       0x1c811c000 -        0x1c811cf2f  libobjcMsgSend6.dylib (973.1) <9BC523A3-E167-3F6C-8CAE-0F3EBA671791> /usr/lib/objc/libobjcMsgSend6.dylib
+       0x1c8984000 -        0x1c89cfbcb  com.apple.SoftwareUpdateCoreSupport (1.0 - 1) <11D3CB46-6963-321C-81BE-2B7D08517837> /System/Library/PrivateFrameworks/SoftwareUpdateCoreSupport.framework/Versions/A/SoftwareUpdateCoreSupport
+       0x1cc378000 -        0x1cc3bfa7b  com.apple.biome.BiomeFoundation (1.0 - 250.0.0.3) <F2986DAD-821A-35C4-B7B0-E42F8434ADC8> /System/Library/PrivateFrameworks/BiomeFoundation.framework/Versions/A/BiomeFoundation
+       0x1cec5b000 -        0x1cec62f5f  libswiftMetal.dylib (382.5.3) <A99F9C4D-6E30-39E1-8FEA-3902A16A450B> /usr/lib/swift/libswiftMetal.dylib
+       0x1cec63000 -        0x1cec696df  libswiftCompression.dylib (18) <A3677B2C-332E-3E7E-ACFF-F6DD4E6613F8> /usr/lib/swift/libswiftCompression.dylib
+       0x1cfa89000 -        0x1cfb3bbbb  libFDR.dylib (1636.0.17) <B43BFB94-A85D-300D-BA40-18B1E6FB5BEF> /usr/lib/libFDR.dylib
+       0x1cfb3c000 -        0x1cfbb0877  com.apple.TimeSync (1.0 - 1501.7) <9E1CABF7-824D-327E-A01B-42246A7213D7> /System/Library/PrivateFrameworks/TimeSync.framework/Versions/A/TimeSync
+       0x1cffdd000 -        0x1cffed05b  com.apple.SoftwareUpdateCoreConnect (1.0 - 1) <DF7BE13C-A22A-3EBB-9E5A-85DEB5C3E193> /System/Library/PrivateFrameworks/SoftwareUpdateCoreConnect.framework/Versions/A/SoftwareUpdateCoreConnect
+       0x1d00d2000 -        0x1d00d929b  com.apple.audio.IOKitten (300.1 - 300.1) <BDB70D8C-B7A7-3A41-9A6D-9515AC3CF206> /System/Library/PrivateFrameworks/IOKitten.framework/Versions/A/IOKitten
+       0x1d011c000 -        0x1d011cf2f  libobjcMsgSend7.dylib (973.1) <248B7BCE-5B4C-34C7-A340-43D5228628C5> /usr/lib/objc/libobjcMsgSend7.dylib
+       0x1d0520000 -        0x1d0a6a9e7  com.apple.biome.BiomeStreams (1.0 - 250.0.0.3) <A25AED4B-718D-35A2-AB84-54F128CF41BC> /System/Library/PrivateFrameworks/BiomeStreams.framework/Versions/A/BiomeStreams
+       0x1d3689000 -        0x1d36e6cc7  com.apple.osanalytics.OSAnalytics (1.0 - 1) <4D860BDF-E852-3D46-BDD4-28F0FEDF3914> /System/Library/PrivateFrameworks/OSAnalytics.framework/Versions/A/OSAnalytics
+       0x1d4a70000 -        0x1d4a71deb  libswiftQuartzCore.dylib (5) <303BA471-C8BD-3A89-B8AD-A54C26D39328> /usr/lib/swift/libswiftQuartzCore.dylib
+       0x1d4db8000 -        0x1d4dbd66f  com.apple.kperf (1.0 - 1) <F88A2FEF-68DF-3309-92CA-B6C5CA23D726> /System/Library/PrivateFrameworks/kperf.framework/Versions/A/kperf
+       0x1d4eca000 -        0x1d4ecdebf  com.apple.MobileSystemServices (1.0 - 1) <8A5D433B-B502-3215-9333-19490F7DF9F0> /System/Library/PrivateFrameworks/MobileSystemServices.framework/Versions/A/MobileSystemServices
+       0x1d63c8000 -        0x1d63ed6bb  libamsupport.dylib (475.0.9) <793F08D8-BA90-3DAD-813A-60C57B634CB0> /usr/lib/libamsupport.dylib
+       0x1d67a5000 -        0x1d67f58c7  com.apple.biome.BiomePubSub (1.0 - 250.0.0.3) <A0985F3F-8837-34E3-A5BF-4BF0EB36921C> /System/Library/PrivateFrameworks/BiomePubSub.framework/Versions/A/BiomePubSub
+       0x1d67f6000 -        0x1d682bd97  com.apple.biome.BiomeStorage (1.0 - 250.0.0.3) <384B6956-D075-3EE3-B3B7-81F1636362BE> /System/Library/PrivateFrameworks/BiomeStorage.framework/Versions/A/BiomeStorage
+       0x1d811c000 -        0x1d811cf2f  libobjcMsgSend8.dylib (973.1) <3E041BAD-A8E8-3069-B741-78CD1A45B176> /usr/lib/objc/libobjcMsgSend8.dylib
+       0x1d922b000 -        0x1d92384e7  libswiftUniformTypeIdentifiers.dylib (917.0.1.403) <AF623491-C101-3C19-A78E-A621060289D1> /usr/lib/swift/libswiftUniformTypeIdentifiers.dylib
+       0x1d9239000 -        0x1d92f90bb  libswiftAccelerate.dylib (82) <760C2C7B-7479-38D2-9D15-9B1F2F453439> /usr/lib/swift/libswiftAccelerate.dylib
+       0x1d9439000 -        0x1d9447f03  libpartition2_dynamic.dylib (3696.0.12.0.3) <25AEE4A8-7C62-3A7F-A279-A3BB6F14E569> /usr/lib/libpartition2_dynamic.dylib
+       0x1d98ee000 -        0x1d98f794f  com.apple.AFKUser (1) <27D7A548-DD46-3723-BDB8-8046395A3065> /System/Library/PrivateFrameworks/AFKUser.framework/Versions/A/AFKUser
+       0x1def9b000 -        0x1def9c8e7  libswiftOSLog.dylib (10) <2243B3A2-A831-3F96-8D1B-29ACF2FD7FDE> /usr/lib/swift/libswiftOSLog.dylib
+       0x1df942000 -        0x1dfa2d8f7  com.apple.Symbolication (16.0 - 64578.100.1) <5647F5C0-C3C1-344B-BC9A-7C62262940A4> /System/Library/PrivateFrameworks/Symbolication.framework/Versions/A/Symbolication
+       0x1e005f000 -        0x1e006cb7f  com.apple.OSLog (1.0 - 1966.1.1) <F61E38A7-DD12-3544-BAA2-6F6E85FE85F2> /System/Library/Frameworks/OSLog.framework/Versions/A/OSLog
+       0x1e0086000 -        0x1e008f15f  com.apple.HIDDisplay (1.0 - 1) <3494AB7C-6C5A-3B1A-AA34-E93D7EF29852> /System/Library/PrivateFrameworks/HIDDisplay.framework/Versions/A/HIDDisplay
+       0x1e011c000 -        0x1e011cf2f  libobjcMsgSend9.dylib (973.1) <34A67969-21A0-39D6-BB81-8FDA5A2409DB> /usr/lib/objc/libobjcMsgSend9.dylib
+       0x1e811c000 -        0x1e811cf2f  libobjcMsgSend10.dylib (973.1) <678186C0-8EAD-3B35-8CBB-00285B41E4A0> /usr/lib/objc/libobjcMsgSend10.dylib
+       0x1e89b7000 -        0x1e8abe6df  com.apple.InternalSwiftProtobuf (1.0 - 1.26.0) <76EE3386-EF39-3FFC-A6B2-4F07ED3E812E> /System/Library/PrivateFrameworks/InternalSwiftProtobuf.framework/Versions/A/InternalSwiftProtobuf
+       0x1f011c000 -        0x1f011cf2f  libobjcMsgSend11.dylib (973.1) <E05CB08C-E956-36FA-8967-AE8E346A8D2C> /usr/lib/objc/libobjcMsgSend11.dylib
+       0x210c70000 -        0x210c70ae3  com.apple.FeatureFlags (1.0 - 108) <6A89074E-FDB5-3D09-8E6B-349D0EC61D9D> /System/Library/PrivateFrameworks/FeatureFlags.framework/Versions/A/FeatureFlags
+       0x21811c000 -        0x21811cf2f  libobjcMsgSend12.dylib (973.1) <10AB03AA-FF1F-3FDC-9DFB-BFC40042C501> /usr/lib/objc/libobjcMsgSend12.dylib
+       0x21a228000 -        0x21a22a067  com.apple.ConfigProfileHelper (18.0 - 1800) <EDEA7AD5-09E2-3FF0-8DAA-6603FA706017> /System/Library/PrivateFrameworks/ConfigProfileHelper.framework/Versions/A/ConfigProfileHelper
+       0x21e519000 -        0x21e51fc43  libCoreFSCache.dylib (404) <3B7146D0-A91F-33D7-83DB-1700EADE8B47> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreFSCache.dylib
+       0x21e520000 -        0x21e525627  libCoreVMClient.dylib (404) <2483F147-698D-34E0-81FD-57C497D9E65F> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreVMClient.dylib
+       0x21e526000 -        0x21e535857  com.apple.opengl (24.0.2 - 24.0.2) <C7F5ADDA-7E5E-3D7A-ACDA-C2FC7060940D> /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL
+       0x21e536000 -        0x21e53869f  libCVMSPluginSupport.dylib (24.0.2) <13DB389A-739C-31F2-A025-E51AC6CA2DB5> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCVMSPluginSupport.dylib
+       0x21e539000 -        0x21e54117f  libGFXShared.dylib (24.0.2) <061EBE5A-FB57-3E16-AC42-76296F787A5B> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib
+       0x21e542000 -        0x21e57578b  libGLImage.dylib (24.0.2) <AC13AEDE-F1DE-3658-BEDB-4ADC4A8CBC3A> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLImage.dylib
+       0x21e576000 -        0x21e5af26f  libGLU.dylib (24.0.2) <F75FD686-FC8A-334A-9283-4BF5863A2D39> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLU.dylib
+       0x21e705000 -        0x21e70ebc7  libGL.dylib (24.0.2) <BC29D03D-5BD4-390E-9CAB-2184E61CEFF2> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib
+       0x22011c000 -        0x22011cf2f  libobjcMsgSend13.dylib (973.1) <ABF53427-FA6F-3D0D-8F9D-7AD795CA5C92> /usr/lib/objc/libobjcMsgSend13.dylib
+       0x225131000 -        0x225c74953  com.apple.AGXMetalG16X (360.34.5 - 360.34.5) <71DD72DE-8499-317F-B200-609A5D231120> /System/Library/Extensions/AGXMetalG16X.bundle/Contents/MacOS/AGXMetalG16X
+       0x22811c000 -        0x22811cf2f  libobjcMsgSend14.dylib (973.1) <9A844C46-A6DA-34D4-8EBF-2AD775C30684> /usr/lib/objc/libobjcMsgSend14.dylib
+       0x22aa75000 -        0x22abc5277  com.apple.ExtensionFoundation (97 - 97) <BE8007A7-AB46-30A8-892B-8FBEE725E47D> /System/Library/Frameworks/ExtensionFoundation.framework/Versions/A/ExtensionFoundation
+       0x22c8d3000 -        0x22c913367  com.apple.LightweightCodeRequirements (1.0 - 1) <5D0A3F9E-1433-37CF-8F87-BB5B2584B750> /System/Library/Frameworks/LightweightCodeRequirements.framework/Versions/A/LightweightCodeRequirements
+       0x22d7e8000 -        0x22d7f91b7  com.apple.MPSBenchmarkLoop (1.0 - 130.0.19) <0403A12E-5D72-3FDD-A123-72FBAD36DCF3> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSBenchmarkLoop.framework/Versions/A/MPSBenchmarkLoop
+       0x22d7fa000 -        0x22d80c6bf  com.apple.MPSFunctions (1.0 - 130.0.19) <FA6ED52F-FBA6-3826-AFCE-D48B39402C7A> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSFunctions.framework/Versions/A/MPSFunctions
+       0x22d80d000 -        0x22d81167b  com.apple.MPSHost (1.0 - 130.0.19) <502FA1FE-C60A-3F96-9540-B28FB2996579> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSHost.framework/Versions/A/MPSHost
+       0x23011c000 -        0x23011cf2f  libobjcMsgSend15.dylib (973.1) <7C995666-2B2D-3284-AA0A-EBF7C922838E> /usr/lib/objc/libobjcMsgSend15.dylib
+       0x232244000 -        0x2323ee78b  com.apple.SwiftData (1.0 - 180) <2571B687-35F0-3BE7-AF36-6A39D82DF16C> /System/Library/Frameworks/SwiftData.framework/Versions/A/SwiftData
+       0x23811c000 -        0x23811cf2f  libobjcMsgSend16.dylib (973.1) <B6C0E14B-53AE-3E22-9ED5-1729C49F46F2> /usr/lib/objc/libobjcMsgSend16.dylib
+       0x239cf1000 -        0x239d038f7  com.apple.AppleDeviceQuerySupport (1.0 - 459.0.15) <6DB1C69A-75F2-3690-ACAA-FD757C98C0F5> /System/Library/PrivateFrameworks/AppleDeviceQuerySupport.framework/Versions/A/AppleDeviceQuerySupport
+       0x23a519000 -        0x23a5a683f  com.apple.AppleKeyStore (1.0 - 1.0) <4A38AB23-E07A-3D0C-AB64-CA2B5FC96A84> /System/Library/PrivateFrameworks/AppleKeyStore.framework/Versions/A/AppleKeyStore
+       0x23b059000 -        0x23b06dbe3  com.apple.private.AppleMobileFileIntegrity-fmk (1.0 - 1) <76DA48C4-9F86-3D4B-BAE4-82B436938ABD> /System/Library/PrivateFrameworks/AppleMobileFileIntegrity.framework/Versions/A/AppleMobileFileIntegrity
+       0x23b06e000 -        0x23b087633  com.apple.AppleMSG (1.0 - 1) <C42F760D-61C9-3429-B4A8-AA290FD214DC> /System/Library/PrivateFrameworks/AppleMSG.framework/Versions/A/AppleMSG
+       0x23cdc1000 -        0x23cdd2b9f  com.apple.AtomicsInternal (1.1.0 - 5027.0.64) <3B48B13C-EC92-3B98-A685-E7AF32FD42F3> /System/Library/PrivateFrameworks/AtomicsInternal.framework/Versions/A/AtomicsInternal
+       0x23ce6a000 -        0x23ce87fcf  com.apple.imgaudio.AudioAnalytics (1.0 - 1) <3CA06420-15F1-3409-ABFC-F6BA0D667041> /System/Library/PrivateFrameworks/AudioAnalytics.framework/Versions/A/AudioAnalytics
+       0x23d796000 -        0x23d7e67a7  com.apple.BackBoardHIDEventFoundation (1.0 - 1) <37F0B6AA-29C5-3CD9-8C78-5F0BB7780228> /System/Library/PrivateFrameworks/BackBoardHIDEventFoundation.framework/Versions/A/BackBoardHIDEventFoundation
+       0x23d7e7000 -        0x23d83279f  com.apple.BackBoardHIDTouchEventProcessor (1.0 - 1) <081B4C42-A96D-3211-A62E-88C4A2DEFBCC> /System/Library/PrivateFrameworks/BackBoardHIDTouchEventProcessor.framework/Versions/A/BackBoardHIDTouchEventProcessor
+       0x23d8dd000 -        0x23d8f0933  com.apple.biome.BiomeDSL (1.0 - 250.0.0.3) <53A63A06-C300-3A6A-B9C6-FC99FCB6FFB9> /System/Library/PrivateFrameworks/BiomeDSL.framework/Versions/A/BiomeDSL
+       0x23d8f1000 -        0x23e147267  com.apple.BiomeLibrary (436.6) <4405DD9A-CD3A-35B8-A527-174DDD5D408E> /System/Library/PrivateFrameworks/BiomeLibrary.framework/Versions/A/BiomeLibrary
+       0x23e148000 -        0x23e14d63b  com.apple.biome.BiomeSync (1.0 - 250.0.0.3) <FE07B092-2187-38FC-A475-D904C6A2A45D> /System/Library/PrivateFrameworks/BiomeSync.framework/Versions/A/BiomeSync
+       0x23f7e8000 -        0x23f8c1947  com.apple.biome.CascadeSets (1.0 - 250.0.0.3) <EB6EA3AB-EECB-39FB-B952-BF2E4290BFBE> /System/Library/PrivateFrameworks/CascadeSets.framework/Versions/A/CascadeSets
+       0x24011c000 -        0x24011cf2f  libobjcMsgSend17.dylib (973.1) <07B4CF85-251B-301B-832B-20B315A59E19> /usr/lib/objc/libobjcMsgSend17.dylib
+       0x241aab000 -        0x241bfc283  com.apple.CollectionsInternal (1.2.0 - 5027.0.64) <FF391662-9EDE-3E4C-8CD3-1B7576E53A3D> /System/Library/PrivateFrameworks/CollectionsInternal.framework/Versions/A/CollectionsInternal
+       0x241f91000 -        0x241f9e7a7  com.apple.ConnectedMode (1.0 - 1) <54F58411-D308-36A3-A4E6-02CC6D197C55> /System/Library/PrivateFrameworks/ConnectedMode.framework/Versions/A/ConnectedMode
+       0x24811c000 -        0x24811cf2f  libobjcMsgSend18.dylib (973.1) <43E575B7-04DB-3999-A633-1A3B638BA6E3> /usr/lib/objc/libobjcMsgSend18.dylib
+       0x25011c000 -        0x25011cf2f  libobjcMsgSend19.dylib (973.1) <736F4D85-76F7-3B28-8D87-C07E8F7A0EF4> /usr/lib/objc/libobjcMsgSend19.dylib
+       0x250c79000 -        0x250c8df4b  com.apple.DeviceRecovery (1.0 - 1) <2CF3EFF7-011F-3BDF-875C-7D2693D60A08> /System/Library/PrivateFrameworks/DeviceRecovery.framework/Versions/A/DeviceRecovery
+       0x253ff9000 -        0x254107a3f  libXTFontStaticRegistryData.dylib (351) <5EB06DF3-EA80-3B1A-9EE4-87170C7D2EC9> /System/Library/PrivateFrameworks/FontServices.framework/libXTFontStaticRegistryData.dylib
+       0x254108000 -        0x25410abaf  com.apple.FontServices (1.0 - 1) <1095A112-9900-3801-AE96-12DDB7CBE5EC> /System/Library/PrivateFrameworks/FontServices.framework/Versions/A/FontServices
+       0x25410c000 -        0x2541486b7  com.apple.FramePacing (1.0 - 1) <78CD0BAF-3D0F-3C20-80B3-61FF6A536FB8> /System/Library/PrivateFrameworks/FramePacing.framework/Versions/A/FramePacing
+       0x257def000 -        0x257df4fc3  libGPUCompilerUtils.dylib (32023.921.5) <35194F99-EB09-3AFE-93F0-BE91F3625C8B> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libGPUCompilerUtils.dylib
+       0x257df5000 -        0x257e3570f  libllvm-flatbuffers.dylib (32023.921.5) <10338CAD-AD6D-359E-89B7-F3943B4A565B> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libllvm-flatbuffers.dylib
+       0x25811c000 -        0x25811cf2f  libobjcMsgSend20.dylib (973.1) <74E67C8B-6BCA-3184-A18E-A97F370052C6> /usr/lib/objc/libobjcMsgSend20.dylib
+       0x258520000 -        0x258a626b7  com.apple.Gestures (9127.0.84 - 9127.0.84) <6835427F-0480-3907-9CDE-69AC8B79F2E0> /System/Library/PrivateFrameworks/Gestures.framework/Versions/A/Gestures
+       0x26011c000 -        0x26011cf2f  libobjcMsgSend21.dylib (973.1) <CC0D732F-98E7-3888-9E15-70984DA2FB04> /usr/lib/objc/libobjcMsgSend21.dylib
+       0x266d60000 -        0x266e52fff  com.apple.InstalledContentLibrary (1.0 - 1.0) <A6004CF3-ABCF-3EC6-A6D4-CE1720E947F7> /System/Library/PrivateFrameworks/InstalledContentLibrary.framework/Versions/A/InstalledContentLibrary
+       0x26811c000 -        0x26811cf2f  libobjcMsgSend22.dylib (973.1) <85A60286-5DE3-32BA-B18C-2A498B065C88> /usr/lib/objc/libobjcMsgSend22.dylib
+       0x26c02f000 -        0x26c8bf9c7  com.apple.IntelligencePlatformLibrary (436.6) <549988D2-7566-3E3C-B197-CD1189E8360F> /System/Library/PrivateFrameworks/IntelligencePlatformLibrary.framework/Versions/A/IntelligencePlatformLibrary
+       0x27011c000 -        0x27011cf2f  libobjcMsgSend23.dylib (973.1) <5452A0D2-6B19-39BE-ADDD-80B7BCDE3A98> /usr/lib/objc/libobjcMsgSend23.dylib
+       0x272749000 -        0x2727a5be7  com.apple.MessageSecurity (1.0 - 341.0.17) <C7A0BBC6-CCCE-366D-86A5-A93B3B777FCA> /System/Library/PrivateFrameworks/MessageSecurity.framework/Versions/A/MessageSecurity
+       0x272e64000 -        0x273521173  com.apple.MIL (3600.16 - 3600.16.1) <511D8648-7601-3EB7-BB31-B5077643A223> /System/Library/PrivateFrameworks/MIL.framework/Versions/A/MIL
+       0x278086000 -        0x27809132b  com.apple.gpusw.MTL3On4 (1.0 - 1) <78058C04-AC28-33F0-B756-2FB4BFF7CD24> /System/Library/PrivateFrameworks/MTL3On4.framework/Versions/A/MTL3On4
+       0x27811c000 -        0x27811cf2f  libobjcMsgSend24.dylib (973.1) <94BBF2D6-722B-350D-8557-4D25A8E8D53A> /usr/lib/objc/libobjcMsgSend24.dylib
+       0x27c8a6000 -        0x27c8aff6b  com.apple.sear.NSPredicateSecurityPolicy (1.0 - 1) <10576ABE-9687-3EC9-A705-D6E06BA164C0> /System/Library/PrivateFrameworks/NSPredicateSecurityPolicy.framework/Versions/A/NSPredicateSecurityPolicy
+       0x27e6d7000 -        0x27e7020a7  com.apple.OSEligibility (446.1.3) <B023FBAD-41A4-34FA-A0BD-F554C1F05A64> /System/Library/PrivateFrameworks/OSEligibility.framework/Versions/A/OSEligibility
+       0x27e7f6000 -        0x27e84e357  com.apple.ParsingInternal (0.0.1 - 5027.0.64) <18E89128-639A-3BCD-825E-1AA619654DD2> /System/Library/PrivateFrameworks/ParsingInternal.framework/Versions/A/ParsingInternal
+       0x28011c000 -        0x28011cf2f  libobjcMsgSend25.dylib (973.1) <35481387-5A8E-3AE4-86A6-94CEB3CC8726> /usr/lib/objc/libobjcMsgSend25.dylib
+       0x29979a000 -        0x2997ad33f  com.apple.accessibility.PhotosensitivityProcessing (1.0 - 1) <07B684AB-A1D2-3F31-A8FA-ADC125A1D191> /System/Library/PrivateFrameworks/PhotosensitivityProcessing.framework/Versions/A/PhotosensitivityProcessing
+       0x29ae5b000 -        0x29aed9fbf  com.apple.PoirotSchematizer (1.0 - 1) <A677AF2D-0643-36B5-BF99-E0C4914811FA> /System/Library/PrivateFrameworks/PoirotSchematizer.framework/Versions/A/PoirotSchematizer
+       0x29aeda000 -        0x29af16aaf  com.apple.PoirotSQLite (1.0 - 1) <78C2947B-39F9-35E5-A319-7597D0642690> /System/Library/PrivateFrameworks/PoirotSQLite.framework/Versions/A/PoirotSQLite
+       0x29af17000 -        0x29af4a677  com.apple.PoirotUDFs (1.0 - 1) <93E0BD77-27D2-3C36-8F6A-B5F4EC062561> /System/Library/PrivateFrameworks/PoirotUDFs.framework/Versions/A/PoirotUDFs
+       0x29c8e4000 -        0x29ca422ab  com.apple.ProDisplayLibrary (11.0.21 - 11.0.21) <4C359C5A-D775-35F5-A4A4-A4559568730A> /System/Library/PrivateFrameworks/ProDisplayLibrary.framework/Versions/A/ProDisplayLibrary
+       0x29d5b1000 -        0x29d5b9023  com.apple.ReflectionInternal (1.0.0 - 5027.0.64) <D88842FE-B84D-35FC-AEED-6ADF482ACAAF> /System/Library/PrivateFrameworks/ReflectionInternal.framework/Versions/A/ReflectionInternal
+       0x29e744000 -        0x29e7573a7  com.apple.RuntimeInternal (1.0.0 - 5027.0.64) <E35A7D7B-EA5B-3DE0-98DF-7206B373C86D> /System/Library/PrivateFrameworks/RuntimeInternal.framework/Versions/A/RuntimeInternal
+       0x2a011c000 -        0x2a011cf2f  libobjcMsgSend26.dylib (973.1) <9E0C8664-E7F4-39D1-AAFC-BD92B255E4E8> /usr/lib/objc/libobjcMsgSend26.dylib
+       0x2a2011000 -        0x2a2085067  com.apple.SILManager (67.13 - 67.13) <A90E7E21-9D90-38A1-8557-64F01350D864> /System/Library/PrivateFrameworks/SILManager.framework/Versions/A/SILManager
+       0x2a811c000 -        0x2a811cf2f  libobjcMsgSend27.dylib (973.1) <FD424935-55A9-3650-955A-EED3441A1D19> /usr/lib/objc/libobjcMsgSend27.dylib
+       0x2ae8a6000 -        0x2ae8d5cc7  com.apple.security.SwiftASN1Internal (1.0 - 1) <21321A74-7C6A-3817-8169-A44DF74767FD> /System/Library/PrivateFrameworks/SwiftASN1Internal.framework/Versions/A/SwiftASN1Internal
+       0x2b011c000 -        0x2b011cf2f  libobjcMsgSend28.dylib (973.1) <09BA7B97-7DF7-3C7F-932A-B6847662FC49> /usr/lib/objc/libobjcMsgSend28.dylib
+       0x2b2573000 -        0x2b25c37af  com.apple.tightbeam (1.0 - 631.0.5) <938E126D-BEC9-3A67-9DED-9CF3A6370ABF> /System/Library/PrivateFrameworks/Tightbeam.framework/Versions/A/Tightbeam
+       0x2b74db000 -        0x2b74dc0ff  com.apple.VideoToolboxParavirtualizationSupport (71.0.14 - 71.0.14) <310A3A22-A78C-3557-8CCE-A975490C1D02> /System/Library/PrivateFrameworks/VideoToolboxParavirtualizationSupport.framework/Versions/A/VideoToolboxParavirtualizationSupport
+       0x2b811c000 -        0x2b811cf2f  libobjcMsgSend29.dylib (973.1) <36D5BA3F-2139-30B0-8558-556764BE9813> /usr/lib/objc/libobjcMsgSend29.dylib
+       0x2c001a000 -        0x2c00b3fb3  libAppleArchive.dylib (469) <132C8794-15D9-367C-A2E9-21CBB3E2F173> /usr/lib/libAppleArchive.dylib
+       0x2c011c000 -        0x2c011cf2f  libobjcMsgSend30.dylib (973.1) <9F05564A-9D12-372C-98FC-E9F0E6BE4F04> /usr/lib/objc/libobjcMsgSend30.dylib
+       0x2c190e000 -        0x2c191800b  libCoreEntitlements.dylib (94) <177B087C-BE12-3ADC-957E-0AB6BFCD4D3A> /usr/lib/libCoreEntitlements.dylib
+       0x2c1a71000 -        0x2c1b8326f  libcrypto.46.dylib (111.0.5) <520ED50D-2426-3D34-8819-55F36BFA5027> /usr/lib/libcrypto.46.dylib
+       0x2c1e1d000 -        0x2c1e37aff  libhvf.dylib (14) <47E71478-7E05-305D-9695-6D7F920E6470> /usr/lib/libhvf.dylib
+       0x2c292f000 -        0x2c29352bb  libReverseProxyDevice.dylib (114) <4365697B-C870-3AD7-BE15-C359216A5C46> /usr/lib/libReverseProxyDevice.dylib
+       0x2c2936000 -        0x2c293cfe5  libRosetta.dylib (385) <88E33EA4-A20E-3ED1-AD7D-8D029E4E08BC> /usr/lib/libRosetta.dylib
+       0x2c2a21000 -        0x2c2a5800f  libssl.48.dylib (111.0.5) <03D19DFF-1DC3-325B-B43E-788EEC93C38C> /usr/lib/libssl.48.dylib
+       0x2c2a92000 -        0x2c2ac9eaf  libswiftPrespecialized.dylib (0) <441DD56D-9580-3796-A54B-2144CC5793C8> /usr/lib/libswiftPrespecialized.dylib
+       0x2c2b16000 -        0x2c2b1ead3  libTLE.dylib (94) <78582044-0B09-3D57-B01D-FE6171FB09CC> /usr/lib/libTLE.dylib
+       0x2c2d96000 -        0x2c2d96669  libswift_Builtin_float.dylib (6.4.0.31.5) <95B57C47-AA02-3AC4-A8BB-F74E009F3123> /usr/lib/swift/libswift_Builtin_float.dylib
+       0x2c2d97000 -        0x2c2e239c7  libswift_Concurrency.dylib (6.4.0 - 6.4.0.31.5) <42D1A72F-EC55-3C40-BFAD-4A72547EEBAB> /usr/lib/swift/libswift_Concurrency.dylib
+       0x2c2e24000 -        0x2c2e26ab3  libswift_DarwinFoundation1.dylib (428.0.10) <8C802776-95AE-3ED7-BF1C-D9EB9A7DB358> /usr/lib/swift/libswift_DarwinFoundation1.dylib
+       0x2c2e27000 -        0x2c2e27d2b  libswift_DarwinFoundation2.dylib (428.0.10) <A659D9FC-0554-33A6-9F7A-479B268F8993> /usr/lib/swift/libswift_DarwinFoundation2.dylib
+       0x2c2e28000 -        0x2c2e2879f  libswift_DarwinFoundation3.dylib (428.0.10) <48A04494-256B-3CE1-88A6-79E4B8E9E7B8> /usr/lib/swift/libswift_DarwinFoundation3.dylib
+       0x2c2e2b000 -        0x2c2ec38b7  libswift_RegexParser.dylib (6.4.0 - 6.4.0.31.5) <F039187C-4C57-3E89-ABA8-7895E504EA96> /usr/lib/swift/libswift_RegexParser.dylib
+       0x2c2ec6000 -        0x2c2f544ef  libswift_StringProcessing.dylib (6.4.0 - 6.4.0.31.5) <B045CFB5-1B24-32AC-B1F5-113F7AF6C921> /usr/lib/swift/libswift_StringProcessing.dylib
+       0x2c2fb7000 -        0x2c2fc8837  libswiftDistributed.dylib (6.4.0 - 6.4.0.31.5) <C3BE30A6-17F6-31FC-9CAA-07827D001EF9> /usr/lib/swift/libswiftDistributed.dylib
+       0x2c2fdd000 -        0x2c2ff612f  libswiftObservation.dylib (6.4.0 - 6.4.0.31.5) <0319548E-4440-34E8-9E88-AAA72EE5844F> /usr/lib/swift/libswiftObservation.dylib
+       0x2c3002000 -        0x2c300c427  libswiftRegexBuilder.dylib (6.4.0 - 6.4.0.31.5) <CE04CE13-C6D9-38FC-8C9F-5EB29FF9835E> /usr/lib/swift/libswiftRegexBuilder.dylib
+       0x2c3186000 -        0x2c3198f0f  libswiftSynchronization.dylib (6.4.0 - 6.4.0.31.5) <E4EF373F-E936-311D-B58C-C2F4B33F4F8C> /usr/lib/swift/libswiftSynchronization.dylib
+       0x2c319a000 -        0x2c31b7ea7  libswiftSystem.dylib (5027.0.67) <95463C1B-7634-33C6-89B3-FEAE07C9F256> /usr/lib/swift/libswiftSystem.dylib
+       0x2c3323000 -        0x2c332675b  libsystem_darwindirectory.dylib (129.0.1) <61264923-2AA5-3658-B8C4-550C71E9D4B3> /usr/lib/system/libsystem_darwindirectory.dylib
+       0x2c3327000 -        0x2c3331d9b  libsystem_eligibility.dylib (446.1.3) <EDDE8E9C-A2CF-3931-BBB3-321CB852EB30> /usr/lib/system/libsystem_eligibility.dylib
+       0x2c3332000 -        0x2c333b42b  libsystem_sanitizers.dylib (32) <447BAA25-4DFF-3A23-976A-4B96AF067112> /usr/lib/system/libsystem_sanitizers.dylib
+       0x2c333c000 -        0x2c333ca13  libsystem_trial.dylib (511) <6AE48824-EC44-3A8C-B501-BE57DBE892E7> /usr/lib/system/libsystem_trial.dylib
+       0x2c811c000 -        0x2c811cf2f  libobjcMsgSend31.dylib (973.1) <0985E20F-78C3-3466-A2B2-DBB95F7104A3> /usr/lib/objc/libobjcMsgSend31.dylib
+       0x2d011c000 -        0x2d011cf2f  libobjcMsgSend32.dylib (973.1) <0D309D58-D576-3E5D-AD4B-6D55AB491702> /usr/lib/objc/libobjcMsgSend32.dylib
+       0x2d811c000 -        0x2d811cf2f  libobjcMsgSend33.dylib (973.1) <346E0484-48FA-369B-8A64-93B5F5341CFE> /usr/lib/objc/libobjcMsgSend33.dylib
+       0x2e011c000 -        0x2e011cf2f  libobjcMsgSend34.dylib (973.1) <6A31F809-BCBE-3E01-A367-E91FDACCE324> /usr/lib/objc/libobjcMsgSend34.dylib

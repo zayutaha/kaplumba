@@ -1,0 +1,10 @@
+ready in 264s
+{"rep": 0, "target": 60, "prompt_tokens": 126, "ttft": 12.18, "total": 16.11, "comp": 48}
+{"rep": 0, "target": 130, "prompt_tokens": 250, "ttft": 32.18, "total": 35.01, "comp": 48}
+{"rep": 0, "target": 500, "prompt_tokens": 892, "ttft": 108.61, "total": 111.49, "comp": 48}
+{"rep": 1, "target": 60, "prompt_tokens": 127, "ttft": 16.24, "total": 18.9, "comp": 48}
+{"rep": 1, "target": 130, "prompt_tokens": 249, "ttft": 28.89, "total": 31.36, "comp": 48}
+{"rep": 1, "target": 500, "prompt_tokens": 893, "ttft": 108.06, "total": 110.89, "comp": 48}
+{"rep": 2, "target": 60, "prompt_tokens": 127, "ttft": 16.33, "total": 19.07, "comp": 48}
+{"rep": 2, "target": 130, "prompt_tokens": 249, "ttft": 29.83, "total": 32.4, "comp": 48}
+{"rep": 2, "target": 500, "prompt_tokens": null, "ttft": 651.89, "total": 651.89, "comp": null}
