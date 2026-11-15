@@ -1,0 +1,4 @@
+- [ ] R1 code check
+- [ ] R2 pre-encode signal + recall
+- [ ] R3 trace replay
+- [ ] R4 projection + go/kill
