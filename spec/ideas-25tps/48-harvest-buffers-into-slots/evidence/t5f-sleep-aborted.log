@@ -1,0 +1,2 @@
+RUN A 1 tgs 0 ready 0.8216 kept 0.7403 per_turn_tgs [0, 0, 0, 0] ttft [4.45, 4.75, 4.82, 5.62] first64 [16.75, 19.69, 14.19, 13.51] hit1-16 [None, None, None, None] hit17-64 [None, None, None, None] hit65+ [None, None, None, None] fp_steady 14357696640.0 fp_peak 15260340208
+RUN FAILED B 1 RuntimeError('server died during load rc=1')
