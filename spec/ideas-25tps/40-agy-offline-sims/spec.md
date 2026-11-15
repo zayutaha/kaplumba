@@ -1,0 +1,17 @@
+# 40 agy-offline-sims — parallel offline simulations feeding spec 38 (95% ready + kept toward 87.5%)
+Three independent agy instances, OFFLINE ONLY (no model, no builds, no splash processes, no engine edits), each in its own
+scratch dir, run with `nice -n 19` so live benchmarks on this box are not disturbed. Results go to their own out.md;
+the coordinator verifies and forwards to the spec 38 agent.
+Baseline sim: ~/.kaplumba/scratch/r37/sim37.rb (copy, never edit in place); traces ~/.kaplumba/scratch/deep-oracle/trace-b0/routes.jsonl
+and ~/.kaplumba/scratch/bogus0/trace1k/routes.jsonl; 93 slots/layer; held-out = tune on first half, score second half.
+Reference numbers: LRU 74.6, LRU+batch protection 76.7 (= live engine), Hawkeye+prot 77.2, Belady 87.5.
+## S1 (dir ~/.kaplumba/scratch/r40-s1): prefill-topic prior + burst-end/hazard eviction, and their combination, on top of
+   LRU+batch protection. Report held-out kept-hit % both traces + an inverted-version sanity check.
+## S2 (dir ~/.kaplumba/scratch/r40-s2): co-activation partner graph next-use predictor (top-16 partners per (layer,expert),
+   built causally online or from the tuning half), metadata <= 1 MB; same reporting.
+## S3 (dir ~/.kaplumba/scratch/r40-s3): prefetch waste anatomy on the spec 36 trace
+   (spec/ideas-25tps/36-late-read-trace/evidence/t3-trace.csv.gz, format in lead36.py.txt): which speculative reads are
+   unused — by verify-row origin (row 0 vs draft rows) if inferable, by rank position under PREFETCH_LIMIT padding, by layer.
+   Estimate bytes saved and hits lost for "row-0 only", "cap k per layer", "union without padding".
+## Acceptance
+Each out.md: method, exact commands, numbers, sanity check. No claims without a run.
