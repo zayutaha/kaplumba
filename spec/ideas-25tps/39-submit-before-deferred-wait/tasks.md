@@ -1,0 +1,5 @@
+- [ ] R1 implement
+- [ ] R2 traced run
+- [ ] R3 identity
+- [ ] R4 ABAB
+- [ ] keep/deploy or kill
