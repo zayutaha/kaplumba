@@ -12,3 +12,7 @@
 4. Retry `again`: loop uses src->reads.pieces, countAheadIn(*src), and ssdReadSucceeded(*batch,..) where batch is the old batch object (shared_ptr moved, same object). OK.
 5. retireBatch(old) runs after the deferred loop and calls readers->stop(old.batch), which waits for in-flight pieces. OK.
 Coverage caveat: taken[] sabotage not run; identity (greedy 2x256) + ABAB are the only runtime checks. Port 18983 (not 18971).
+- 19:07 first ABAB base run died: 'fatal: model process footprint guard tripped: sample stale' at start (server started 18:52, EOF 19:07, load ~4, agy sims at nice 19); abab.py hung with no server 52 min (killed pid 26534). Evidence abab-failed-guard*. Restarted. Guard not disabled.
+
+## Verdict 2026-11-15 (coordinator)
+ABAB 3x3: base median 15.23 (15.19-15.55), early median 15.15 (14.87-15.41) = -0.5%, ranges overlap. Memory flat (steady 14.476 GB both). KILL; not deployed. Branch agent/earlysub 42c5158 kept for reference.
