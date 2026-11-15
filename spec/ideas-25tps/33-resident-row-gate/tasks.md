@@ -1,4 +1,4 @@
-- [ ] R1 code check
+- [x] R1 code check: exact by construction; rows are GPU-side (Runtime.cpp:2578-2620, DraftSelector.cpp:154-191), so no pre-encode signal (see R2). Commit: see git log.
 - [ ] R2 pre-encode signal + recall
 - [ ] R3 trace replay
 - [ ] R4 projection + go/kill
