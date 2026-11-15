@@ -1,0 +1,4 @@
+- [ ] R1 reproduce
+- [ ] R2 attribute
+- [ ] R3 fix
+- [ ] R4 verify + keep/deploy
