@@ -1,0 +1,2 @@
+cycles 589 LD 30336 RD 29335
+per cycle ms: LD pre 0.15 route 0.43 stage 88.15 post 0.16 | RD read 77.28 stage_total 77.46 finish 50.44 issue->finish 26.84 | pre-read(stage_total-read) 0.18

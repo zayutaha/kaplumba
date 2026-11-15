@@ -1,0 +1,11 @@
+decode cycles used = 579 (decode loads 27792 / 48 blocks); attributed GPU kernel ms per cycle (op timers, run 15.0 tg/s)
+  16.68 ms      94 disp  MoE routed expert kernels (gate_up + down)
+  15.22 ms     233 disp  dense GGUF projections (q8/q6k/q5k/q4k/iq4xs/af4/bf16)
+   2.59 ms      63 disp  expert copy/repack into slots (GPU)
+   1.55 ms     256 disp  hyper-connection (norm/mix/combine)
+   1.11 ms      70 disp  GDN (linear attention) scan/prepare/gate
+   1.01 ms      62 disp  attention (sparse/paged) + indexer
+   0.92 ms     125 disp  router/route/gather/group/combine
+   0.86 ms      63 disp  float projections (router gate etc.)
+   0.08 ms       8 disp  other (sampling, embed, norm, ngram, draft ctx)
+  40.01 ms     974 disp  TOTAL
