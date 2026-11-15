@@ -1,0 +1,6 @@
+records=40560 accesses=1359927 decode_cycles=468 tune_cycles=234 heldout_cycles=234 INVERT=false
+belady done 1.0s
+lrup done 0.6s
+policy	param	tune_hit	heldout_hit	heldout_misses	heldout_MB_per_cycle	full_hit
+belady	-	0.8652	0.8628	69330	616.7	0.8640
+lrup	-	0.7568	0.7510	125853	1119.5	0.7539
