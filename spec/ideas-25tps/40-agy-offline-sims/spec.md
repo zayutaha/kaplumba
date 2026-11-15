@@ -15,3 +15,7 @@ Reference numbers: LRU 74.6, LRU+batch protection 76.7 (= live engine), Hawkeye+
    Estimate bytes saved and hits lost for "row-0 only", "cap k per layer", "union without padding".
 ## Acceptance
 Each out.md: method, exact commands, numbers, sanity check. No claims without a run.
+## S4 (dir ~/.kaplumba/scratch/r40-s4): combine kept-hit predictors on the same harness as S2 (sim40_s2.rb, 93 slots, held-out):
+   (i) decayed frequency of actual routes (EWMA of the "needed" indicator, sweep half-life incl. very slow; spec 38 agent saw
+   79.4% at a=.03 on its own data), (ii) S2 co-activation, (iii) S1 hazard N=150, and combinations (score = weighted sum or
+   lexicographic). Report held-out kept-hit both traces, the best combo's metadata size, inverted sanity check.
