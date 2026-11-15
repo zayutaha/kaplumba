@@ -1,0 +1,7 @@
+- [ ] T0 PREFETCH_LIMIT 4/6/10 live ABAB (env only)
+- [ ] T1 offline verification of r45/m5 claims (a)(b)(c)
+- [ ] T2 L0 fallback flag + test + ABAB (after spec 45 release)
+- [ ] T3 global pool by layout, unit tests + sabotage
+- [ ] T4 global pool ABAB
+- [ ] T5 late-read rescue per T1 + ABAB
+- [ ] T6 stacked final ABAB, deploy-or-kill
