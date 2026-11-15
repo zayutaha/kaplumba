@@ -1,0 +1,5 @@
+- [ ] R1 baseline footprint bytes + tg/s
+- [ ] R2 C1 stream embd; C2 codebook int8 (gate tau)
+- [ ] R3 raise expert-memory by freed/2
+- [ ] R4 identity + ABAB + footprint
+- [ ] Keep/kill, deploy launcher with backup

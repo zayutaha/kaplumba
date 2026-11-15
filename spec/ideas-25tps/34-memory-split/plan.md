@@ -1,0 +1,1 @@
+# plan: launcher ~/.kaplumba/bin/splash-chat (ENGINE_ENV + --expert-memory); bench scripts from spec/splash-gpu-step-diet/bench (fix footprint to bytes). C2 needs engine change in a worktree ~/.kaplumba/dev/wt-memsplit (branch agent/memsplit from agent/stack) — do C1 first; skip C2 if time-boxed.
