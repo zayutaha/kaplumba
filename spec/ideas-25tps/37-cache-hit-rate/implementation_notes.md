@@ -82,3 +82,12 @@ and 16.1% on trace1k: 38,019/245,736 and 41,418/257,690, from the diagnostic run
 ### Commands
 - `cd ~/.kaplumba/scratch/r37 && nice -n 19 ruby sim37.rb <routes.jsonl> 93 lru,lrup,hawk:2,hawk:4,hawk:8,wtl:0.2,reuse:0.25,belady`
 - Variants: `PROT=1 ruby sim37.rb ... hawk:2`; `OVERDUE=stale ruby sim37.rb ... reuse:0.125`; `ADMIT=always ruby sim37.rb ... wtl:0.2`; sabotage: `INVERT=1 ruby sim37.rb ... lrup`.
+
+## Coordinator verdict (2026-11-15)
+- Checked the open item: the live engine ALREADY protects the current batch. SlotRecycler.cpp:133/153/181 skip any slot with
+  lastLoad_[slot]==load, and lastLoad_ is set on touch (SlotRecycler.cpp:292, hits included) and on fill (332, 385).
+  So the live baseline corresponds to sim "(d) LRU + current-batch protection" (76.74), not plain LRU (74.64).
+- Real remaining gain of the winner (Hawkeye + protection) over the live-equivalent baseline: 77.17-76.74 = +0.43 pt
+  (trace-b0), 77.25-76.74 = +0.51 pt (trace1k) ≈ 2% fewer misses ≈ <1% tg/s. KILL; Phase B not started.
+- Conclusion: online eviction policy is exhausted on these traces (7 earlier + 4 here). The remaining 10+ pt to Belady needs
+  future knowledge, i.e. prediction/prefetch, not replacement. Follow-up lives in ideas-25tps/36 (late-read trace).
