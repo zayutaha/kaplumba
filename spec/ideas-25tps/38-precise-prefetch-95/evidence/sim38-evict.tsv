@@ -1,0 +1,22 @@
+-- deep-oracle/trace-b0
+lrup	-	tune 0.7728 held 0.7674 miss 117566
+topic	-	tune 0.7630 held 0.7544 miss 124135
+coact	-	tune 0.7793 held 0.7737 miss 114366
+hazard	20	tune 0.6954 held 0.7368 miss 133002
+hazard	50	tune 0.7042 held 0.7424 miss 130206
+hazard	100	tune 0.7617 held 0.7691 miss 116717
+hazard	200	tune 0.7742 held 0.7699 miss 116270
+topic+hazard	50	tune 0.6932 held 0.7254 miss 138789
+topic+coact	-	tune 0.7707 held 0.7618 miss 120402
+belady	-	tune 0.8774 held 0.8753 miss 63011
+-- bogus0/trace1k
+lrup	-	tune 0.7658 held 0.7674 miss 123178
+topic	-	tune 0.7580 held 0.7582 miss 128048
+coact	-	tune 0.7712 held 0.7759 miss 118670
+hazard	20	tune 0.6836 held 0.7406 miss 137375
+hazard	50	tune 0.6927 held 0.7455 miss 134809
+hazard	100	tune 0.7564 held 0.7717 miss 120926
+hazard	200	tune 0.7673 held 0.7703 miss 121685
+topic+hazard	50	tune 0.6836 held 0.7316 miss 142182
+topic+coact	-	tune 0.7637 held 0.7665 miss 123692
+belady	-	tune 0.8748 held 0.8760 miss 65681
