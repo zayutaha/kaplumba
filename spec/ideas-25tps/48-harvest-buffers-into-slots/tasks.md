@@ -3,3 +3,5 @@
 - [ ] T2 reinvest freed bytes into slots (same footprint)
 - [ ] T3 tests incl. sabotage + identity
 - [ ] T4 live ABAB, verdict, deploy-or-kill
+- [ ] T5 live ABAB byte-aware table vs optimal (+TTFT)
+- [ ] T6 harvested bytes placed by knap rule; final stack ABAB

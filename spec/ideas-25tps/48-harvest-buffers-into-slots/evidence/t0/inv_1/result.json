@@ -1,0 +1,78 @@
+{
+ "kept": 0.7609,
+ "ready": 0.8292,
+ "per_turn": [
+  {
+   "turn": 1,
+   "tok": 96,
+   "ttft_s": 3.97,
+   "total_s": 10.5,
+   "tgs": 0,
+   "prompt_tokens": 37,
+   "first64": 14.93,
+   "t17_64": 15.36,
+   "t65": 14.85,
+   "first16": 13.84,
+   "chars": 446,
+   "ctr": {
+    "routed": 42537,
+    "read": 9978,
+    "resident_hits": 32559,
+    "source_ready_hits": 2906,
+    "correct_but_late_predictions": 4305,
+    "read_bytes": 23924625408,
+    "prefetch_read_bytes": 13197508608,
+    "unused_prefetch_bytes": 0
+   },
+   "kept": 0.7654,
+   "ready": 0.8337,
+   "mb_tok": 23924.6,
+   "cycles": 0,
+   "prefill_hit": null,
+   "hit_1_16": null,
+   "hit_17_64": null,
+   "hit_65p": null,
+   "hit_all": null
+  },
+  {
+   "turn": 2,
+   "tok": 96,
+   "ttft_s": 3.82,
+   "total_s": 9.5,
+   "tgs": 0,
+   "prompt_tokens": 171,
+   "first64": 18.44,
+   "t17_64": 19.13,
+   "t65": 15.85,
+   "first16": 16.66,
+   "chars": 381,
+   "ctr": {
+    "routed": 37800,
+    "read": 9207,
+    "resident_hits": 28593,
+    "source_ready_hits": 2576,
+    "correct_but_late_predictions": 3770,
+    "read_bytes": 22165877760,
+    "prefetch_read_bytes": 11672240128,
+    "unused_prefetch_bytes": 0
+   },
+   "kept": 0.7564,
+   "ready": 0.8246,
+   "mb_tok": 22165.9,
+   "cycles": 0,
+   "prefill_hit": null,
+   "hit_1_16": null,
+   "hit_17_64": null,
+   "hit_65p": null,
+   "hit_all": null
+  }
+ ],
+ "tok": 192,
+ "tgs": 0,
+ "texts": [
+  "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure optimized for high write throughput and sequential disk access. It was popularized by Google\u2019s Bigtable and later adopted by major databases like Cassandra, RocksDB, LevelDB, and HBase.\n\nUnlike traditional B-Trees, which update data in place on random disk locations, LSM-Trees defer updates to memory and append them to sequential log files on disk. This design minimizes random I/O",
+  "To compare an LSM-Tree with a B-Tree for a **read-heavy workload**, we must look at the fundamental architectural differences: **in-place updates vs. append-only logs** and **single-page lookup vs. multi-level search**.\n\n### 1. The Core Conflict: Read Amplification vs. Write Amplification\n\n| Metric | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |"
+ ],
+ "fp_peak": 15259865144,
+ "fp_steady": 14356516920
+}
