@@ -1,0 +1,6 @@
+- [ ] R1 capture
+- [ ] R2 predictor bake-off
+- [ ] R3 schedule sim + validation + frontier
+- [ ] R4 implement
+- [ ] R5 identity + ABAB
+- [ ] R6 keep/deploy or iterate
