@@ -38,3 +38,15 @@ Features that matter (GBM ablation @157/cyc): max-prob/sum-prob/rank/layer/recen
 SIM-vs-LIVE (R3 partial): offline prediction of the logistic scorer (th .35: issued 131, p 0.730, r 0.695) vs live (cap5: issued 140, p 0.741, r 0.669, 588 cycles): within 7%/1.5%/4%. 
 Schedule simulator (sim.py, single-server SSD model) FAILED validation: it predicts 94-95% no-wait and ~100 MB/token versus live 86.5% / 213 MB/token. Cause: unmodelled live behaviour (reads for ~1/3 of demand bytes could not be attributed to needed experts: an5.py D_not_needed 35 of 108 GB; 38% of late predictions have no spec read in the lead window; 12% both a spec and a demand read). Not used for decisions; live ABAB is the arbiter.
 Late-prediction anatomy (an4.py, cap4, layers 2-45): of class-2 (predicted, not ready) experts: 49% waited on an in-flight spec read (no demand read), 38% no spec read found in the lead window then demand read, 12% both. So lateness is mostly queueing/in-flight wait, duplication is minor (~12%).
+
+## Live ABAB 1: logistic prefetch scorer (SPLASH_PREFETCH_SCORER=lr, evidence/abab1), sampled 1024 tok seed 42, 3 interleaved pairs, prod env
+| arm | tg/s median (min-max) | steady footprint |
+| base | 16.04 (15.43-16.08) | 14,475.5 MB |
+| lr th .35 | 15.53 (15.32-15.58) | 14,475.2 MB |
+| lr th .25 | 15.61 (15.31-15.86) | 14,475.2 MB |
+-3.2% / -2.7%, inside base spread (0.65) => NOT a win, no keep. Live capture with scorer th .35 (cap5): precision 0.741 recall 0.669 issued 140/cyc (offline predicted .730/.695/131), unused spec 39.9 -> 25.6 MB/token, total MB/token 212.8 -> 208.0, no-wait hit 86.5% -> 86.5% (unchanged), tg/s unchanged. Conclusion: wasted bytes are not what limits the decode cycle; confirms spec 36 lever (c) (confidence dropping net negative) with a better confidence model.
+
+## Eviction next-use predictors on router scores (evict2.py/evict3.py, cap4 data, 87 slots/layer uniform, held-out second half, kept-hit %)
+lrup (LRU+batch protection) 75.45 | co-activation 76.48 | EWMA of router max-prob (near-miss) a=.05/.2/.5: 75.0/73.9/71.8 (WORSE) |
+decayed-frequency of ACTUAL routes (EWMA of needed indicator) a=.30/.15/.10/.05/.03: 76.0/76.6/77.3/78.7/79.4 | +co 77.4 (no gain over freq alone).
+=> kept-hit headroom is in slow-decay frequency (+4 pt at half-life ~23 layer-cycles), not in router-score predictors. The engine already runs LRFU (half-life 128 'epochs' per SlotRecycler); live test of longer half-lives in ABAB 2.
