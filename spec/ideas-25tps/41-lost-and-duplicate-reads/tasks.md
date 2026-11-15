@@ -1,7 +1,7 @@
-- [ ] A1 h1 never-started quantification + code path
-- [ ] A2 h2 duplicates
-- [ ] A3 h3 unattributed 50 MB/token
-- [ ] B1 fixes (after spec 39)
-- [ ] B2 identity
-- [ ] B3 ABAB
-- [ ] B4 keep/deploy or kill
+- [x] A1 h1 never-started quantification + code path: DONE (see implementation_notes). 12,852 never-started (+4,135 'both') of 34.2k class-2 experts; 25.9 MB/token of demand bytes; ceiling 2.0 ms/cycle.
+- [x] A2 h2 duplicates: DONE, REFUTED: (S+D)/full-expert median 1.00, p99 1.16, 0 cases >1.25 => 0 MB/token duplicated.
+- [x] A3 h3 unattributed ~50 MB/token: DONE, EXPLAINED: ~36 MB/token = prefill reads of the 127-token prompt counted as decode; 0.8 MB/token real in-cycle not-needed; rest = wrong floor (expert is 2.0 MB not 1.4).
+- [-] B1 fixes: NOT STARTED (killed by Phase A ceiling: max 2.0 ms/cycle = 1.8% < +3% keep bar).
+- [-] B2 identity: n/a
+- [-] B3 ABAB: n/a
+- [x] B4 kill, nothing deployed.
