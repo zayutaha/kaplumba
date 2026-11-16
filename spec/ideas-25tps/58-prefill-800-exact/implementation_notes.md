@@ -418,3 +418,16 @@ Reference for the gate: build-t2 (e16ec1c). Candidate: build-t14 (T15 578ac76 + 
 - Gate verdict: ACCEPT (Amendment 2). Gain is small (~0.7% of paste5k); it is a real but modest router win.
 - Contrast with T1: fewer, larger threadgroups helped here, while T1's more, smaller threadgroups hurt. Use this direction for T4b.
 - Harness note: ABAB waited on another agent's model lock (T14) for ~15 min; the gate itself ran unmodified.
+
+## T4b indexer score 16-row tile (2026-11-17): REJECTED, reverted; numbers kept
+- Change: BLOCK_INDEXER_SCORE_ROWS 8 -> 16 (`metal/abi/BlockIndexer.h`); threadgroup memory 32 KB (q 16, k 8, products 8).
+  Patch: `evidence/t4b/rejected-t4b.patch` (reverted in wt-58; build-t4b kept frozen, not committed).
+- Identity: `evidence/t4b/ident/t4b.json`, all four md5 match build-ref. PASS.
+- Sabotage (`evidence/t4b/sabotage/sab.json`, store only rows 0..7): paste5k md5 changes (6766ad4a... vs 47452f30...). mid unchanged
+  (mid never needs top-block selection). Fails loud on paste5k. PASS.
+- ABAB x5 vs build-t4a (accepted, 5a40b27), `evidence/t4b/abab5/`:
+  - paste5k paired NEW-REF (s): +0.03, -0.03, -0.13, +0.15, +0.03; median +0.03; faster 2/5. REJECT (needs median < 0 and 4/5).
+  - paste8k paired %: -0.48, -0.32, -0.11, +0.27, -0.05; median -0.11%.
+  - followup median +0.03 s; fp_peak median 15.01 -> 14.98 (not above).
+- Reading: the indexer is only 0.37 s of GPU time, and the wider tile removed too little. Rows 8->16 is noise at paste5k.
+  Do not retry 16 rows; the indexer would need a different algorithmic change (not in scope for T4).
