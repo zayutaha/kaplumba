@@ -28,3 +28,4 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [x] T14 (R13) GDN scan staging/stores. FINAL 2026-11-17: ACCEPTED under Amendment 5 (bitwise identical; re-apply 677ef7b+762cf27). Earlier: REJECTED under Amendment 2 (see implementation_notes 'T15 / T14'); commits 677ef7b, 762cf27 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 - [ ] T15 (R14) expert_load IQ3_S sign permutation. STATUS 2026-11-17: REJECTED with T14 (combined gate, see implementation_notes); commit 578ac76 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 (T8 superseded by T11. T7 now includes the layer-47 indexer rows, Amendment 4.)
+- [ ] T16 (R15) PLE stage read throughput. Worktree wt-58 (agent A's area: Runtime/PLE). Gate per Amendment 2.

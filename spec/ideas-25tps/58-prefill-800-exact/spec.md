@@ -111,3 +111,14 @@ not above. Changes without a bitwise proof keep the Amendment 2 gate.
 Applied retroactively: T14 (GDN bf16 staging + staged stores; scan 4.92→3.60 ms at 2048 rows, bitwise identical; model gate
 with T15: paste5k median −0.03 s, paste8k −0.16 s 5/5, fp_peak 14.94 vs 15.00) → ACCEPTED. T15 (−0.8% kernel) → rejected (gain
 below 3%).
+
+## Amendment 6 (2026-11-17, coordinator): R15 PLE stage read throughput
+T2 notes: the streamed PLE table staging (Qwen4Steps::preparePrefill → SparseRowStore::stage) takes 830 ms before the first
+GPU submit (312/238/~250 ms per 1664/1664/1460-row chunk, ~18k distinct rows per chunk read from SSD; rows ~0.4 KB; table
+27.5 GB). That is ~58k rows/s, while SsdReaders.hpp:52-56 records 168-230K random 4 KiB reads/s from 16-32 readers and the
+pool has kSsdReaders = 32. T2b (overlap behind the GPU) failed twice; R15 instead makes the stage itself fast:
+- R15 Measure the stage's achieved reads/s, in-flight depth, and what else shares the reader pool during it (expert
+  read-ahead, scheduled-read budget/demand reserve in RuntimeResources.mm:744); then raise throughput (more rows in flight,
+  stage reads not throttled by the scheduled-read budget, dedupe across the command's chunks, reads issued for all chunks
+  at once, offset-sorted submission). Same bytes staged → exact; no new memory (working memory bounded as today).
+  Target: ≤ 250 ms for paste5k's PLE staging.
