@@ -1,0 +1,6 @@
+rand2m: threads=8 chunk=2160KB 5.56 GB/s
+seq8m: threads=8 chunk=8192KB 6.61 GB/s
+seq32m: threads=8 chunk=32768KB 6.17 GB/s
+rand2m: threads=16 chunk=2160KB 6.94 GB/s
+seq8m: threads=16 chunk=8192KB 6.86 GB/s
+seq32m: threads=16 chunk=32768KB 5.53 GB/s
