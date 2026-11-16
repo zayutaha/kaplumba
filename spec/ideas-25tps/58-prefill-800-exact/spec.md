@@ -64,3 +64,12 @@ exact route past the GPU floor on this box.
   gguf_staged_tile.h:104-105/194-195/242-243, occupancy, dequant share, row-list indirection) with microbenchmarks at
   real shapes, then fix it bitwise-preserving. M64/KS64 stay dead. Up to ~1.4 s if MoE reached dense efficiency.
 - R8 MoE 24-row matmul step for 17-24-row tails (moe_expert_slab.h `moe_matmul_rows`), spec 50 estimated ~3% of MoE.
+
+## Amendment 2 (2026-11-17, coordinator): speed gate uses paired differences
+- Reps drift (thermal/sustained load: REF paste5k 12.29-12.90 s within one ABAB), so unpooled ranges overlap even when every
+  interleaved pair moves the same way. New speed criterion: ABAB ≥5 pairs (A B A B ...), per-pair difference NEW-REF on paste5k;
+  accept if the median paired difference < 0 and at least 4 of 5 pairs (or ≥80%) are faster; paste8k median paired difference
+  must not be > +1% (no slower); followup unchanged within its own paired spread. Identity, sabotage and fp_peak rules unchanged.
+- R2 extended: pre-GPU time is mostly the streamed PLE table read (~830 ms SSD, T2 notes), not the lend copy. Overlap PLE row
+  reads with GPU work: read the first chunk's PLE rows, submit, and stream the later chunks' rows behind GPU execution (GPU waits
+  on a shared event only if a row is late). Memory: row staging must stay fixed-size.
