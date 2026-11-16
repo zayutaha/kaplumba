@@ -1,0 +1,3858 @@
+{
+ "fp_idle": 14201629040,
+ "steps": [
+  {
+   "text": "No\n- The code excerpts end abruptly in the middle of a function definition (`WriteBe`), resulting in incomplete syntax.\n- The `settle` function uses a switch statement on an enum without a default case, which may trigger",
+   "ttft": 6.854485874999998,
+   "wall": 11.179464541999998,
+   "usage": {
+    "prompt_tokens": 465,
+    "completion_tokens": 48,
+    "total_tokens": 513,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "t0": 1794831251.1342201,
+   "t1": 1794831262.313788,
+   "status_delta": {
+    "loop.max_tick_ms": 609.67025,
+    "phase_memory.shared_prefill_release_reported_bytes": 126140416,
+    "phase_memory.shared_prefill_release_reports": 1,
+    "memory_actual.allocated_bytes": 118751232,
+    "memory_actual.current_bytes": 118751232,
+    "memory_governor.charged_bytes": 118751232,
+    "memory_governor.headroom_bytes": -118751232,
+    "memory_governor.host_available_bytes": -355811328,
+    "memory_governor.host_spare_bytes": -273858560,
+    "memory_governor.host_headroom_bytes": -273858560,
+    "streamed_table.cached_rows": 6767,
+    "streamed_table.prefill.stages": 1,
+    "streamed_table.prefill.requested_rows": 7440,
+    "streamed_table.prefill.unique_rows": 4648,
+    "streamed_table.prefill.read_rows": 4648,
+    "streamed_table.prefill.hit_rate": -0.278991596624,
+    "streamed_table.prefill.stage_ms.p50": 1.984,
+    "streamed_table.prefill.stage_ms.max": 88.22366699999999,
+    "streamed_table.prefill.stage_ms.total": 89.4875,
+    "streamed_table.prefill.stage_ms.samples": 1,
+    "streamed_table.decode.stages": 23,
+    "streamed_table.decode.requested_rows": 2944,
+    "streamed_table.decode.unique_rows": 2936,
+    "streamed_table.decode.hit_rows": 817,
+    "streamed_table.decode.read_rows": 2119,
+    "streamed_table.decode.hit_rate": 0.0982023411,
+    "streamed_table.decode.stage_ms.p50": 2.048,
+    "streamed_table.decode.stage_ms.p95": 6.144,
+    "streamed_table.decode.stage_ms.p99": 6.144,
+    "streamed_table.decode.stage_ms.max": 3.940833,
+    "streamed_table.decode.stage_ms.total": 61.474002999999996,
+    "streamed_table.decode.stage_ms.samples": 23,
+    "streamed_table.read_bytes": 609030,
+    "streamed_table.read_ms.p99": 0.512,
+    "streamed_table.read_ms.max": 2.208584,
+    "streamed_table.read_ms.total": 1295.53724,
+    "streamed_table.read_ms.samples": 6767,
+    "streamed_experts.resident": 196,
+    "streamed_experts.prefill.loads": 444,
+    "streamed_experts.prefill.routed": 15292,
+    "streamed_experts.prefill.read": 12858,
+    "streamed_experts.prefill.prefetched": 12858,
+    "streamed_experts.prefill.read_ahead": 13763,
+    "streamed_experts.prefill.hit_rate": -0.0442461757,
+    "streamed_experts.prefill.resident_hits": 2434,
+    "streamed_experts.prefill.source_ready_hits": 1875,
+    "streamed_experts.prefill.compute_ready_hits": 2434,
+    "streamed_experts.prefill.read_bytes": 28660989952,
+    "streamed_experts.prefill.prefetch_read_bytes": 28660989952,
+    "streamed_experts.prefill.prefetch_useful_bytes": 26612563968,
+    "streamed_experts.prefill.prefetch_unused_bytes": 2048425984,
+    "streamed_experts.prefill.read_ahead_timing.continuation.read_bytes": 28660989952,
+    "streamed_experts.prefill.read_ahead_timing.continuation.useful_bytes": 26976927744,
+    "streamed_experts.prefill.read_ahead_timing.continuation.unused_bytes": 1684062208,
+    "streamed_experts.prefill.host_steps.pickup_ms.total": 88.52407100000002,
+    "streamed_experts.prefill.host_steps.pickup_ms.samples": 444,
+    "streamed_experts.prefill.host_steps.work_ms.p95": 16.384,
+    "streamed_experts.prefill.host_steps.work_ms.total": 3999.773466,
+    "streamed_experts.prefill.host_steps.work_ms.samples": 444,
+    "streamed_experts.prefill.host_steps.resume_ms.p95": 0.512,
+    "streamed_experts.prefill.host_steps.resume_ms.total": 151.77323199999998,
+    "streamed_experts.prefill.host_steps.resume_ms.samples": 444,
+    "streamed_experts.decode.loads": 1104,
+    "streamed_experts.decode.routed": 19605,
+    "streamed_experts.decode.read": 6701,
+    "streamed_experts.decode.prefetched": 2677,
+    "streamed_experts.decode.read_ahead": 3324,
+    "streamed_experts.decode.hit_rate": -0.055446757999999985,
+    "streamed_experts.decode.resident_hits": 12904,
+    "streamed_experts.decode.source_ready_hits": 1727,
+    "streamed_experts.decode.compute_ready_hits": 12904,
+    "streamed_experts.decode.correct_but_late_predictions": 2750,
+    "streamed_experts.decode.read_bytes": 15305453568,
+    "streamed_experts.decode.demand_read_bytes": 8106209280,
+    "streamed_experts.decode.prefetch_read_bytes": 7199244288,
+    "streamed_experts.decode.prefetch_useful_bytes": 5787860992,
+    "streamed_experts.decode.prefetch_unused_bytes": 1411383296,
+    "streamed_experts.decode.read_ahead_timing.speculative.read_bytes": 7199244288,
+    "streamed_experts.decode.read_ahead_timing.speculative.useful_bytes": 5787860992,
+    "streamed_experts.decode.read_ahead_timing.speculative.unused_bytes": 1411383296,
+    "streamed_experts.decode.host_steps.pickup_ms.p99": 0.064,
+    "streamed_experts.decode.host_steps.pickup_ms.max": 0.093584,
+    "streamed_experts.decode.host_steps.pickup_ms.total": 38.422191,
+    "streamed_experts.decode.host_steps.pickup_ms.samples": 1104,
+    "streamed_experts.decode.host_steps.work_ms.p99": 8.192,
+    "streamed_experts.decode.host_steps.work_ms.max": 7.919249000000001,
+    "streamed_experts.decode.host_steps.work_ms.total": 2596.6653429999997,
+    "streamed_experts.decode.host_steps.work_ms.samples": 1104,
+    "streamed_experts.decode.host_steps.resume_ms.max": 0.24041599999999996,
+    "streamed_experts.decode.host_steps.resume_ms.total": 42.328593999999995,
+    "streamed_experts.decode.host_steps.resume_ms.samples": 1104,
+    "expert_cache_status.cache_tiers.l1_hits": 15338,
+    "expert_cache_status.read_pipeline.demand_read_bytes": 8106209280,
+    "expert_cache_status.read_pipeline.prefetch_read_bytes": 35860234240,
+    "expert_cache_status.read_pipeline.useful_prefetch_bytes": 32400424960,
+    "expert_cache_status.read_pipeline.unused_prefetch_bytes": 3459809280,
+    "expert_cache_status.read_pipeline.source_read_bytes": 43966443520,
+    "expert_cache_status.read_pipeline.speculative_read_bytes": 7199244288,
+    "kv.pages_active": 17,
+    "kv.pages_cache": 16,
+    "kv.pages_free": -17,
+    "kv.reclaimable_bytes": -108527616,
+    "state.entries": 1,
+    "state.bytes": 118751232,
+    "state.allocated_bytes": 118751232,
+    "state.active_lanes": 1,
+    "state.publications": 1,
+    "cache.probe_hashed_blocks": 1,
+    "cache.cold_misses": 1,
+    "cache.replay_state_publications": 1,
+    "cache.state_captures": 1,
+    "cache.kept_lanes": 1,
+    "draft_context.target_prefill_rows": 465,
+    "draft_context.prompt_end_rows": 17,
+    "draft_context.materialization_rows": 448,
+    "draft_context.resets": 1,
+    "model_timing.prefill.last_gpu_ms": 528.7452083,
+    "model_timing.prefill.last_wall_ms": 528.631458,
+    "model_timing.prefill.total_gpu_ms": 6228.922585,
+    "model_timing.prefill.total_wall_ms": 6235.163286000001,
+    "model_timing.decode.last_gpu_ms": 48.10350000000001,
+    "model_timing.decode.last_wall_ms": 48.117334,
+    "model_timing.decode.total_gpu_ms": 3809.9530837,
+    "model_timing.decode.total_wall_ms": 3817.1893339999997,
+    "model_timing.decode.last_host_wait_ms": 55.311374990000004,
+    "model_timing.decode.total_host_wait_ms": 2743.8590003,
+    "model_timing.decode.last_host_spin_gpu_ms": 48.43499996,
+    "model_timing.decode.total_host_spin_gpu_ms": 3651.315458,
+    "scheduler.prefill_batches": 1,
+    "scheduler.prefill_rows": 465,
+    "scheduler.decode_batches": 23,
+    "scheduler.decode_batches_by_width.b1": 23,
+    "requests.submitted": 1,
+    "requests.completed": 1,
+    "metrics.ttft_ms.p50": 6851.143417,
+    "metrics.ttft_ms.p95": 6851.143417,
+    "metrics.ttft_ms.samples": 1,
+    "metrics.itl_ms.p50": 63.941521,
+    "metrics.itl_ms.p95": 213.953791,
+    "metrics.itl_ms.samples": 23,
+    "metrics.prefill_input_tokens": 465,
+    "metrics.prefill_wall_ms": 6235.163291,
+    "metrics.prefill_tokens_per_second": 74.57703645,
+    "metrics.decode_output_tokens": 48,
+    "metrics.decode_wall_ms": 3817.189334,
+    "metrics.decode_cycle_ms": 4324.490042,
+    "metrics.decode_tokens_per_second": 12.57469719,
+    "metrics.drafted_tokens": 30,
+    "metrics.accepted_draft_tokens": 24,
+    "metrics.draft_acceptance_rate": 0.8,
+    "metrics.current_prefill_batch.width": 1,
+    "metrics.current_prefill_batch.input_tokens": 465,
+    "metrics.current_prefill_batch.wall_ms": 783.608041,
+    "metrics.current_prefill_batch.tokens_per_second": 593.4089183,
+    "metrics.current_decode_batch.width": 1,
+    "metrics.current_decode_batch.output_tokens": 3,
+    "metrics.current_decode_batch.drafted_tokens": 1,
+    "metrics.current_decode_batch.accepted_draft_tokens": 1,
+    "metrics.current_decode_batch.wall_ms": 147.53875,
+    "metrics.current_decode_batch.tokens_per_second": 20.33364116,
+    "tokenizer_cache.conversations": 1,
+    "latency.http_request.buckets.30": 1,
+    "latency.http_request.buckets.60": 1,
+    "latency.http_request.buckets.120": 1,
+    "latency.http_request.buckets.300": 1,
+    "latency.http_request.buckets.900": 1,
+    "latency.http_request.buckets.1800": 1,
+    "latency.http_request.buckets.+Inf": 1,
+    "latency.http_request.count": 1,
+    "latency.http_request.sum": 11.178937791999488,
+    "latency.upload.buckets.0.001": 1,
+    "latency.upload.buckets.0.005": 1,
+    "latency.upload.buckets.0.01": 1,
+    "latency.upload.buckets.0.025": 1,
+    "latency.upload.buckets.0.05": 1,
+    "latency.upload.buckets.0.1": 1,
+    "latency.upload.buckets.0.25": 1,
+    "latency.upload.buckets.0.5": 1,
+    "latency.upload.buckets.1": 1,
+    "latency.upload.buckets.2.5": 1,
+    "latency.upload.buckets.5": 1,
+    "latency.upload.buckets.10": 1,
+    "latency.upload.buckets.30": 1,
+    "latency.upload.buckets.60": 1,
+    "latency.upload.buckets.120": 1,
+    "latency.upload.buckets.300": 1,
+    "latency.upload.buckets.900": 1,
+    "latency.upload.buckets.1800": 1,
+    "latency.upload.buckets.+Inf": 1,
+    "latency.upload.count": 1,
+    "latency.upload.sum": 3.987499985669274e-05,
+    "latency.preparation_queue.buckets.0.001": 1,
+    "latency.preparation_queue.buckets.0.005": 1,
+    "latency.preparation_queue.buckets.0.01": 1,
+    "latency.preparation_queue.buckets.0.025": 1,
+    "latency.preparation_queue.buckets.0.05": 1,
+    "latency.preparation_queue.buckets.0.1": 1,
+    "latency.preparation_queue.buckets.0.25": 1,
+    "latency.preparation_queue.buckets.0.5": 1,
+    "latency.preparation_queue.buckets.1": 1,
+    "latency.preparation_queue.buckets.2.5": 1,
+    "latency.preparation_queue.buckets.5": 1,
+    "latency.preparation_queue.buckets.10": 1,
+    "latency.preparation_queue.buckets.30": 1,
+    "latency.preparation_queue.buckets.60": 1,
+    "latency.preparation_queue.buckets.120": 1,
+    "latency.preparation_queue.buckets.300": 1,
+    "latency.preparation_queue.buckets.900": 1,
+    "latency.preparation_queue.buckets.1800": 1,
+    "latency.preparation_queue.buckets.+Inf": 1,
+    "latency.preparation_queue.count": 1,
+    "latency.preparation_queue.sum": 2.5409990485059097e-06,
+    "latency.preparation.buckets.0.005": 1,
+    "latency.preparation.buckets.0.01": 1,
+    "latency.preparation.buckets.0.025": 1,
+    "latency.preparation.buckets.0.05": 1,
+    "latency.preparation.buckets.0.1": 1,
+    "latency.preparation.buckets.0.25": 1,
+    "latency.preparation.buckets.0.5": 1,
+    "latency.preparation.buckets.1": 1,
+    "latency.preparation.buckets.2.5": 1,
+    "latency.preparation.buckets.5": 1,
+    "latency.preparation.buckets.10": 1,
+    "latency.preparation.buckets.30": 1,
+    "latency.preparation.buckets.60": 1,
+    "latency.preparation.buckets.120": 1,
+    "latency.preparation.buckets.300": 1,
+    "latency.preparation.buckets.900": 1,
+    "latency.preparation.buckets.1800": 1,
+    "latency.preparation.buckets.+Inf": 1,
+    "latency.preparation.count": 1,
+    "latency.preparation.sum": 0.0016497919987159548,
+    "latency.template.buckets.0.001": 1,
+    "latency.template.buckets.0.005": 1,
+    "latency.template.buckets.0.01": 1,
+    "latency.template.buckets.0.025": 1,
+    "latency.template.buckets.0.05": 1,
+    "latency.template.buckets.0.1": 1,
+    "latency.template.buckets.0.25": 1,
+    "latency.template.buckets.0.5": 1,
+    "latency.template.buckets.1": 1,
+    "latency.template.buckets.2.5": 1,
+    "latency.template.buckets.5": 1,
+    "latency.template.buckets.10": 1,
+    "latency.template.buckets.30": 1,
+    "latency.template.buckets.60": 1,
+    "latency.template.buckets.120": 1,
+    "latency.template.buckets.300": 1,
+    "latency.template.buckets.900": 1,
+    "latency.template.buckets.1800": 1,
+    "latency.template.buckets.+Inf": 1,
+    "latency.template.count": 1,
+    "latency.template.sum": 0.0002850840010069078,
+    "latency.tokenization.buckets.0.005": 1,
+    "latency.tokenization.buckets.0.01": 1,
+    "latency.tokenization.buckets.0.025": 1,
+    "latency.tokenization.buckets.0.05": 1,
+    "latency.tokenization.buckets.0.1": 1,
+    "latency.tokenization.buckets.0.25": 1,
+    "latency.tokenization.buckets.0.5": 1,
+    "latency.tokenization.buckets.1": 1,
+    "latency.tokenization.buckets.2.5": 1,
+    "latency.tokenization.buckets.5": 1,
+    "latency.tokenization.buckets.10": 1,
+    "latency.tokenization.buckets.30": 1,
+    "latency.tokenization.buckets.60": 1,
+    "latency.tokenization.buckets.120": 1,
+    "latency.tokenization.buckets.300": 1,
+    "latency.tokenization.buckets.900": 1,
+    "latency.tokenization.buckets.1800": 1,
+    "latency.tokenization.buckets.+Inf": 1,
+    "latency.tokenization.count": 1,
+    "latency.tokenization.sum": 0.001170792000266374,
+    "latency.images.buckets.0.001": 1,
+    "latency.images.buckets.0.005": 1,
+    "latency.images.buckets.0.01": 1,
+    "latency.images.buckets.0.025": 1,
+    "latency.images.buckets.0.05": 1,
+    "latency.images.buckets.0.1": 1,
+    "latency.images.buckets.0.25": 1,
+    "latency.images.buckets.0.5": 1,
+    "latency.images.buckets.1": 1,
+    "latency.images.buckets.2.5": 1,
+    "latency.images.buckets.5": 1,
+    "latency.images.buckets.10": 1,
+    "latency.images.buckets.30": 1,
+    "latency.images.buckets.60": 1,
+    "latency.images.buckets.120": 1,
+    "latency.images.buckets.300": 1,
+    "latency.images.buckets.900": 1,
+    "latency.images.buckets.1800": 1,
+    "latency.images.buckets.+Inf": 1,
+    "latency.images.count": 1,
+    "latency.images.sum": 1.0708999980124645e-05,
+    "latency.native_queue.buckets.0.005": 1,
+    "latency.native_queue.buckets.0.01": 1,
+    "latency.native_queue.buckets.0.025": 1,
+    "latency.native_queue.buckets.0.05": 1,
+    "latency.native_queue.buckets.0.1": 1,
+    "latency.native_queue.buckets.0.25": 1,
+    "latency.native_queue.buckets.0.5": 1,
+    "latency.native_queue.buckets.1": 1,
+    "latency.native_queue.buckets.2.5": 1,
+    "latency.native_queue.buckets.5": 1,
+    "latency.native_queue.buckets.10": 1,
+    "latency.native_queue.buckets.30": 1,
+    "latency.native_queue.buckets.60": 1,
+    "latency.native_queue.buckets.120": 1,
+    "latency.native_queue.buckets.300": 1,
+    "latency.native_queue.buckets.900": 1,
+    "latency.native_queue.buckets.1800": 1,
+    "latency.native_queue.buckets.+Inf": 1,
+    "latency.native_queue.count": 1,
+    "latency.native_queue.sum": 0.0010009999999992943,
+    "latency.http_ttft.buckets.10": 1,
+    "latency.http_ttft.buckets.30": 1,
+    "latency.http_ttft.buckets.60": 1,
+    "latency.http_ttft.buckets.120": 1,
+    "latency.http_ttft.buckets.300": 1,
+    "latency.http_ttft.buckets.900": 1,
+    "latency.http_ttft.buckets.1800": 1,
+    "latency.http_ttft.buckets.+Inf": 1,
+    "latency.http_ttft.count": 1,
+    "latency.http_ttft.sum": 6.853637124999295,
+    "latency.output_interval.buckets.0.1": 3,
+    "latency.output_interval.buckets.0.25": 21,
+    "latency.output_interval.buckets.0.5": 22,
+    "latency.output_interval.buckets.1": 23,
+    "latency.output_interval.buckets.2.5": 23,
+    "latency.output_interval.buckets.5": 23,
+    "latency.output_interval.buckets.10": 23,
+    "latency.output_interval.buckets.30": 23,
+    "latency.output_interval.buckets.60": 23,
+    "latency.output_interval.buckets.120": 23,
+    "latency.output_interval.buckets.300": 23,
+    "latency.output_interval.buckets.900": 23,
+    "latency.output_interval.buckets.1800": 23,
+    "latency.output_interval.buckets.+Inf": 23,
+    "latency.output_interval.count": 23,
+    "latency.output_interval.sum": 4.324170083000354
+   },
+   "name": "fu_turn1"
+  },
+  {
+   "text": "The incomplete syntax is the critical issue because it prevents compilation entirely, making the application unbuildable regardless of other logic.",
+   "ttft": 2.225827374999998,
+   "wall": 3.9777735829999976,
+   "usage": {
+    "prompt_tokens": 549,
+    "completion_tokens": 24,
+    "total_tokens": 573,
+    "prompt_tokens_details": {
+     "cached_tokens": 510
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "t0": 1794831262.318441,
+   "t1": 1794831266.2962859,
+   "status_delta": {
+    "phase_memory.shared_prefill_release_reported_bytes": -126140416,
+    "phase_memory.shared_prefill_release_reports": 1,
+    "memory_governor.host_available_bytes": 1048576,
+    "memory_governor.host_spare_bytes": -18890752,
+    "memory_governor.host_headroom_bytes": -18890752,
+    "streamed_table.cached_rows": 1944,
+    "streamed_table.prefill.stages": 1,
+    "streamed_table.prefill.requested_rows": 624,
+    "streamed_table.prefill.unique_rows": 592,
+    "streamed_table.prefill.hit_rows": 176,
+    "streamed_table.prefill.read_rows": 416,
+    "streamed_table.prefill.hit_rate": 0.032141287004,
+    "streamed_table.prefill.stage_ms.p95": 6.144,
+    "streamed_table.prefill.stage_ms.p99": 6.144,
+    "streamed_table.prefill.stage_ms.total": 7.385292000000007,
+    "streamed_table.prefill.stage_ms.samples": 1,
+    "streamed_table.decode.stages": 15,
+    "streamed_table.decode.requested_rows": 1920,
+    "streamed_table.decode.unique_rows": 1920,
+    "streamed_table.decode.hit_rows": 392,
+    "streamed_table.decode.read_rows": 1528,
+    "streamed_table.decode.hit_rate": -0.025885225900000003,
+    "streamed_table.decode.stage_ms.total": 35.01525000000001,
+    "streamed_table.decode.stage_ms.samples": 15,
+    "streamed_table.read_bytes": 174960,
+    "streamed_table.read_ms.total": 352.35145599999987,
+    "streamed_table.read_ms.samples": 1944,
+    "streamed_experts.prefill.loads": 528,
+    "streamed_experts.prefill.routed": 5770,
+    "streamed_experts.prefill.read": 3383,
+    "streamed_experts.prefill.prefetched": 3343,
+    "streamed_experts.prefill.read_ahead": 3343,
+    "streamed_experts.prefill.hit_rate": 0.041944518700000016,
+    "streamed_experts.prefill.resident_hits": 2387,
+    "streamed_experts.prefill.source_ready_hits": 506,
+    "streamed_experts.prefill.compute_ready_hits": 2387,
+    "streamed_experts.prefill.read_bytes": 7005176832,
+    "streamed_experts.prefill.demand_read_bytes": 88294400,
+    "streamed_experts.prefill.prefetch_read_bytes": 6916882432,
+    "streamed_experts.prefill.prefetch_useful_bytes": 6916882432,
+    "streamed_experts.prefill.read_ahead_timing.continuation.read_bytes": 6916882432,
+    "streamed_experts.prefill.read_ahead_timing.continuation.useful_bytes": 6916882432,
+    "streamed_experts.prefill.host_steps.pickup_ms.total": 23.751251999999965,
+    "streamed_experts.prefill.host_steps.pickup_ms.samples": 528,
+    "streamed_experts.prefill.host_steps.work_ms.total": 1290.3893370000005,
+    "streamed_experts.prefill.host_steps.work_ms.samples": 528,
+    "streamed_experts.prefill.host_steps.resume_ms.total": 85.98152200000004,
+    "streamed_experts.prefill.host_steps.resume_ms.samples": 528,
+    "streamed_experts.decode.loads": 720,
+    "streamed_experts.decode.routed": 11524,
+    "streamed_experts.decode.read": 2519,
+    "streamed_experts.decode.prefetched": 1304,
+    "streamed_experts.decode.read_ahead": 1786,
+    "streamed_experts.decode.hit_rate": 0.041658948300000054,
+    "streamed_experts.decode.resident_hits": 9005,
+    "streamed_experts.decode.source_ready_hits": 809,
+    "streamed_experts.decode.compute_ready_hits": 9005,
+    "streamed_experts.decode.correct_but_late_predictions": 1064,
+    "streamed_experts.decode.read_bytes": 6267269120,
+    "streamed_experts.decode.demand_read_bytes": 2395615232,
+    "streamed_experts.decode.prefetch_read_bytes": 3871653888,
+    "streamed_experts.decode.prefetch_useful_bytes": 2811904000,
+    "streamed_experts.decode.prefetch_unused_bytes": 1059749888,
+    "streamed_experts.decode.read_ahead_timing.speculative.read_bytes": 3871653888,
+    "streamed_experts.decode.read_ahead_timing.speculative.useful_bytes": 2811904000,
+    "streamed_experts.decode.read_ahead_timing.speculative.unused_bytes": 1059749888,
+    "streamed_experts.decode.host_steps.pickup_ms.total": 25.343501999999994,
+    "streamed_experts.decode.host_steps.pickup_ms.samples": 720,
+    "streamed_experts.decode.host_steps.work_ms.total": 1018.1650970000001,
+    "streamed_experts.decode.host_steps.work_ms.samples": 720,
+    "streamed_experts.decode.host_steps.resume_ms.total": 29.734223999999998,
+    "streamed_experts.decode.host_steps.resume_ms.samples": 720,
+    "expert_cache_status.cache_tiers.l1_hits": 11392,
+    "expert_cache_status.read_pipeline.demand_read_bytes": 2483909632,
+    "expert_cache_status.read_pipeline.prefetch_read_bytes": 10788536320,
+    "expert_cache_status.read_pipeline.useful_prefetch_bytes": 9728786432,
+    "expert_cache_status.read_pipeline.unused_prefetch_bytes": 1059749888,
+    "expert_cache_status.read_pipeline.source_read_bytes": 13272445952,
+    "expert_cache_status.read_pipeline.speculative_read_bytes": 3871653888,
+    "kv.pages_active": 2,
+    "kv.pages_cache": 1,
+    "kv.pages_free": -2,
+    "cache.probe_hashed_blocks": 17,
+    "cache.hits": 1,
+    "cache.hit_rate": 0.5,
+    "cache.reused_tokens": 510,
+    "cache.kept_lanes": 1,
+    "cache.kept_lane_resumes": 1,
+    "cache.kept_lane_resumed_tokens": 510,
+    "draft_context.target_prefill_rows": 39,
+    "draft_context.prompt_end_rows": 39,
+    "draft_context.resets": 1,
+    "model_timing.prefill.last_gpu_ms": -438.37299999999993,
+    "model_timing.prefill.last_wall_ms": -438.636624,
+    "model_timing.prefill.total_gpu_ms": 2200.1188700000002,
+    "model_timing.prefill.total_wall_ms": 2203.3282600000002,
+    "model_timing.decode.last_gpu_ms": -14.021083300000015,
+    "model_timing.decode.last_wall_ms": -14.028875,
+    "model_timing.decode.total_gpu_ms": 1733.2192909999994,
+    "model_timing.decode.total_wall_ms": 1737.0759600000001,
+    "model_timing.decode.last_host_wait_ms": -13.050750000000008,
+    "model_timing.decode.total_host_wait_ms": 1111.9700829999997,
+    "model_timing.decode.last_host_spin_gpu_ms": -13.703291599999986,
+    "model_timing.decode.total_host_spin_gpu_ms": 1630.3177090000004,
+    "scheduler.prefill_batches": 1,
+    "scheduler.prefill_rows": 39,
+    "scheduler.decode_batches": 15,
+    "scheduler.decode_batches_by_width.b1": 15,
+    "requests.submitted": 1,
+    "requests.completed": 1,
+    "metrics.ttft_ms.p50": -4627.555833,
+    "metrics.ttft_ms.samples": 1,
+    "metrics.itl_ms.p50": 3.8321352500000003,
+    "metrics.itl_ms.p95": 26.886750000000006,
+    "metrics.itl_ms.samples": 14,
+    "metrics.prefill_input_tokens": 39,
+    "metrics.prefill_wall_ms": 2203.328251,
+    "metrics.prefill_tokens_per_second": -14.850721919999991,
+    "metrics.decode_output_tokens": 24,
+    "metrics.decode_wall_ms": 1737.0759599999997,
+    "metrics.decode_cycle_ms": 1751.8580839999995,
+    "metrics.decode_tokens_per_second": 0.3883134300000002,
+    "metrics.drafted_tokens": 14,
+    "metrics.accepted_draft_tokens": 8,
+    "metrics.draft_acceptance_rate": -0.07272727270000001,
+    "metrics.current_prefill_batch.input_tokens": -426,
+    "metrics.current_prefill_batch.wall_ms": -438.636624,
+    "metrics.current_prefill_batch.tokens_per_second": -480.35607369999997,
+    "metrics.current_decode_batch.output_tokens": -1,
+    "metrics.current_decode_batch.accepted_draft_tokens": -1,
+    "metrics.current_decode_batch.wall_ms": -14.028875,
+    "metrics.current_decode_batch.tokens_per_second": -5.35347584,
+    "tokenizer_cache.conversations": 1,
+    "tokenizer_cache.spliced_requests": 1,
+    "tokenizer_cache.spliced_tokens": 513,
+    "latency.http_request.buckets.5": 1,
+    "latency.http_request.buckets.10": 1,
+    "latency.http_request.buckets.30": 1,
+    "latency.http_request.buckets.60": 1,
+    "latency.http_request.buckets.120": 1,
+    "latency.http_request.buckets.300": 1,
+    "latency.http_request.buckets.900": 1,
+    "latency.http_request.buckets.1800": 1,
+    "latency.http_request.buckets.+Inf": 1,
+    "latency.http_request.count": 1,
+    "latency.http_request.sum": 3.9773053749995597,
+    "latency.upload.buckets.0.001": 1,
+    "latency.upload.buckets.0.005": 1,
+    "latency.upload.buckets.0.01": 1,
+    "latency.upload.buckets.0.025": 1,
+    "latency.upload.buckets.0.05": 1,
+    "latency.upload.buckets.0.1": 1,
+    "latency.upload.buckets.0.25": 1,
+    "latency.upload.buckets.0.5": 1,
+    "latency.upload.buckets.1": 1,
+    "latency.upload.buckets.2.5": 1,
+    "latency.upload.buckets.5": 1,
+    "latency.upload.buckets.10": 1,
+    "latency.upload.buckets.30": 1,
+    "latency.upload.buckets.60": 1,
+    "latency.upload.buckets.120": 1,
+    "latency.upload.buckets.300": 1,
+    "latency.upload.buckets.900": 1,
+    "latency.upload.buckets.1800": 1,
+    "latency.upload.buckets.+Inf": 1,
+    "latency.upload.count": 1,
+    "latency.upload.sum": 4.345799970906228e-05,
+    "latency.preparation_queue.buckets.0.001": 1,
+    "latency.preparation_queue.buckets.0.005": 1,
+    "latency.preparation_queue.buckets.0.01": 1,
+    "latency.preparation_queue.buckets.0.025": 1,
+    "latency.preparation_queue.buckets.0.05": 1,
+    "latency.preparation_queue.buckets.0.1": 1,
+    "latency.preparation_queue.buckets.0.25": 1,
+    "latency.preparation_queue.buckets.0.5": 1,
+    "latency.preparation_queue.buckets.1": 1,
+    "latency.preparation_queue.buckets.2.5": 1,
+    "latency.preparation_queue.buckets.5": 1,
+    "latency.preparation_queue.buckets.10": 1,
+    "latency.preparation_queue.buckets.30": 1,
+    "latency.preparation_queue.buckets.60": 1,
+    "latency.preparation_queue.buckets.120": 1,
+    "latency.preparation_queue.buckets.300": 1,
+    "latency.preparation_queue.buckets.900": 1,
+    "latency.preparation_queue.buckets.1800": 1,
+    "latency.preparation_queue.buckets.+Inf": 1,
+    "latency.preparation_queue.count": 1,
+    "latency.preparation_queue.sum": 1.7920010577654466e-06,
+    "latency.preparation.buckets.0.005": 1,
+    "latency.preparation.buckets.0.01": 1,
+    "latency.preparation.buckets.0.025": 1,
+    "latency.preparation.buckets.0.05": 1,
+    "latency.preparation.buckets.0.1": 1,
+    "latency.preparation.buckets.0.25": 1,
+    "latency.preparation.buckets.0.5": 1,
+    "latency.preparation.buckets.1": 1,
+    "latency.preparation.buckets.2.5": 1,
+    "latency.preparation.buckets.5": 1,
+    "latency.preparation.buckets.10": 1,
+    "latency.preparation.buckets.30": 1,
+    "latency.preparation.buckets.60": 1,
+    "latency.preparation.buckets.120": 1,
+    "latency.preparation.buckets.300": 1,
+    "latency.preparation.buckets.900": 1,
+    "latency.preparation.buckets.1800": 1,
+    "latency.preparation.buckets.+Inf": 1,
+    "latency.preparation.count": 1,
+    "latency.preparation.sum": 0.0012117500009480864,
+    "latency.template.buckets.0.001": 1,
+    "latency.template.buckets.0.005": 1,
+    "latency.template.buckets.0.01": 1,
+    "latency.template.buckets.0.025": 1,
+    "latency.template.buckets.0.05": 1,
+    "latency.template.buckets.0.1": 1,
+    "latency.template.buckets.0.25": 1,
+    "latency.template.buckets.0.5": 1,
+    "latency.template.buckets.1": 1,
+    "latency.template.buckets.2.5": 1,
+    "latency.template.buckets.5": 1,
+    "latency.template.buckets.10": 1,
+    "latency.template.buckets.30": 1,
+    "latency.template.buckets.60": 1,
+    "latency.template.buckets.120": 1,
+    "latency.template.buckets.300": 1,
+    "latency.template.buckets.900": 1,
+    "latency.template.buckets.1800": 1,
+    "latency.template.buckets.+Inf": 1,
+    "latency.template.count": 1,
+    "latency.template.sum": 0.00035979099993710406,
+    "latency.tokenization.buckets.0.001": 1,
+    "latency.tokenization.buckets.0.005": 1,
+    "latency.tokenization.buckets.0.01": 1,
+    "latency.tokenization.buckets.0.025": 1,
+    "latency.tokenization.buckets.0.05": 1,
+    "latency.tokenization.buckets.0.1": 1,
+    "latency.tokenization.buckets.0.25": 1,
+    "latency.tokenization.buckets.0.5": 1,
+    "latency.tokenization.buckets.1": 1,
+    "latency.tokenization.buckets.2.5": 1,
+    "latency.tokenization.buckets.5": 1,
+    "latency.tokenization.buckets.10": 1,
+    "latency.tokenization.buckets.30": 1,
+    "latency.tokenization.buckets.60": 1,
+    "latency.tokenization.buckets.120": 1,
+    "latency.tokenization.buckets.300": 1,
+    "latency.tokenization.buckets.900": 1,
+    "latency.tokenization.buckets.1800": 1,
+    "latency.tokenization.buckets.+Inf": 1,
+    "latency.tokenization.count": 1,
+    "latency.tokenization.sum": 0.0007075419998727739,
+    "latency.images.buckets.0.001": 1,
+    "latency.images.buckets.0.005": 1,
+    "latency.images.buckets.0.01": 1,
+    "latency.images.buckets.0.025": 1,
+    "latency.images.buckets.0.05": 1,
+    "latency.images.buckets.0.1": 1,
+    "latency.images.buckets.0.25": 1,
+    "latency.images.buckets.0.5": 1,
+    "latency.images.buckets.1": 1,
+    "latency.images.buckets.2.5": 1,
+    "latency.images.buckets.5": 1,
+    "latency.images.buckets.10": 1,
+    "latency.images.buckets.30": 1,
+    "latency.images.buckets.60": 1,
+    "latency.images.buckets.120": 1,
+    "latency.images.buckets.300": 1,
+    "latency.images.buckets.900": 1,
+    "latency.images.buckets.1800": 1,
+    "latency.images.buckets.+Inf": 1,
+    "latency.images.count": 1,
+    "latency.images.sum": 6.666999979643151e-06,
+    "latency.native_queue.buckets.0.001": 1,
+    "latency.native_queue.buckets.0.005": 1,
+    "latency.native_queue.buckets.0.01": 1,
+    "latency.native_queue.buckets.0.025": 1,
+    "latency.native_queue.buckets.0.05": 1,
+    "latency.native_queue.buckets.0.1": 1,
+    "latency.native_queue.buckets.0.25": 1,
+    "latency.native_queue.buckets.0.5": 1,
+    "latency.native_queue.buckets.1": 1,
+    "latency.native_queue.buckets.2.5": 1,
+    "latency.native_queue.buckets.5": 1,
+    "latency.native_queue.buckets.10": 1,
+    "latency.native_queue.buckets.30": 1,
+    "latency.native_queue.buckets.60": 1,
+    "latency.native_queue.buckets.120": 1,
+    "latency.native_queue.buckets.300": 1,
+    "latency.native_queue.buckets.900": 1,
+    "latency.native_queue.buckets.1800": 1,
+    "latency.native_queue.buckets.+Inf": 1,
+    "latency.native_queue.count": 1,
+    "latency.native_queue.sum": 0.00015000000000009103,
+    "latency.http_ttft.buckets.2.5": 1,
+    "latency.http_ttft.buckets.5": 1,
+    "latency.http_ttft.buckets.10": 1,
+    "latency.http_ttft.buckets.30": 1,
+    "latency.http_ttft.buckets.60": 1,
+    "latency.http_ttft.buckets.120": 1,
+    "latency.http_ttft.buckets.300": 1,
+    "latency.http_ttft.buckets.900": 1,
+    "latency.http_ttft.buckets.1800": 1,
+    "latency.http_ttft.buckets.+Inf": 1,
+    "latency.http_ttft.count": 1,
+    "latency.http_ttft.sum": 2.2251565829992614,
+    "latency.output_interval.buckets.0.1": 4,
+    "latency.output_interval.buckets.0.25": 14,
+    "latency.output_interval.buckets.0.5": 14,
+    "latency.output_interval.buckets.1": 14,
+    "latency.output_interval.buckets.2.5": 14,
+    "latency.output_interval.buckets.5": 14,
+    "latency.output_interval.buckets.10": 14,
+    "latency.output_interval.buckets.30": 14,
+    "latency.output_interval.buckets.60": 14,
+    "latency.output_interval.buckets.120": 14,
+    "latency.output_interval.buckets.300": 14,
+    "latency.output_interval.buckets.900": 14,
+    "latency.output_interval.buckets.1800": 14,
+    "latency.output_interval.buckets.+Inf": 14,
+    "latency.output_interval.count": 14,
+    "latency.output_interval.sum": 1.7517256250011997
+   },
+   "name": "fu_turn2"
+  },
+  {
+   "text": "If `waiting_.front().due` is 100.5 and `cache_.diskWritesAdmittedAt",
+   "ttft": 2.0403939579999992,
+   "wall": 4.072326207999996,
+   "usage": {
+    "prompt_tokens": 609,
+    "completion_tokens": 24,
+    "total_tokens": 633,
+    "prompt_tokens_details": {
+     "cached_tokens": 571
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "t0": 1794831266.300714,
+   "t1": 1794831270.3731132,
+   "status_delta": {
+    "phase_memory.shared_prefill_release_reports": 1,
+    "memory_governor.host_available_bytes": 32571392,
+    "memory_governor.host_spare_bytes": 40697856,
+    "memory_governor.host_headroom_bytes": 40697856,
+    "streamed_table.cached_rows": 1000,
+    "streamed_table.prefill.stages": 1,
+    "streamed_table.prefill.requested_rows": 608,
+    "streamed_table.prefill.unique_rows": 568,
+    "streamed_table.prefill.hit_rows": 200,
+    "streamed_table.prefill.read_rows": 368,
+    "streamed_table.prefill.hit_rate": 0.03005494284,
+    "streamed_table.prefill.stage_ms.total": 7.613084000000001,
+    "streamed_table.prefill.stage_ms.samples": 1,
+    "streamed_table.decode.stages": 10,
+    "streamed_table.decode.requested_rows": 1280,
+    "streamed_table.decode.unique_rows": 1248,
+    "streamed_table.decode.hit_rows": 616,
+    "streamed_table.decode.read_rows": 632,
+    "streamed_table.decode.hit_rate": 0.04909426879999998,
+    "streamed_table.decode.stage_ms.p50": -2.048,
+    "streamed_table.decode.stage_ms.max": 0.16500000000000004,
+    "streamed_table.decode.stage_ms.total": 17.24396,
+    "streamed_table.decode.stage_ms.samples": 10,
+    "streamed_table.read_bytes": 90000,
+    "streamed_table.read_ms.p99": 1.024,
+    "streamed_table.read_ms.total": 205.77091800000017,
+    "streamed_table.read_ms.samples": 1000,
+    "streamed_experts.prefill.loads": 528,
+    "streamed_experts.prefill.routed": 5531,
+    "streamed_experts.prefill.read": 3144,
+    "streamed_experts.prefill.prefetched": 3105,
+    "streamed_experts.prefill.read_ahead": 3104,
+    "streamed_experts.prefill.hit_rate": 0.030486345199999987,
+    "streamed_experts.prefill.resident_hits": 2387,
+    "streamed_experts.prefill.source_ready_hits": 476,
+    "streamed_experts.prefill.compute_ready_hits": 2387,
+    "streamed_experts.prefill.read_bytes": 6502545408,
+    "streamed_experts.prefill.demand_read_bytes": 86046720,
+    "streamed_experts.prefill.prefetch_read_bytes": 6416498688,
+    "streamed_experts.prefill.prefetch_useful_bytes": 6416498688,
+    "streamed_experts.prefill.read_ahead_timing.continuation.read_bytes": 6416498688,
+    "streamed_experts.prefill.read_ahead_timing.continuation.useful_bytes": 6416498688,
+    "streamed_experts.prefill.host_steps.pickup_ms.total": 23.41092100000003,
+    "streamed_experts.prefill.host_steps.pickup_ms.samples": 528,
+    "streamed_experts.prefill.host_steps.work_ms.total": 1164.9014349999998,
+    "streamed_experts.prefill.host_steps.work_ms.samples": 528,
+    "streamed_experts.prefill.host_steps.resume_ms.total": 83.59605900000003,
+    "streamed_experts.prefill.host_steps.resume_ms.samples": 528,
+    "streamed_experts.decode.loads": 480,
+    "streamed_experts.decode.routed": 9257,
+    "streamed_experts.decode.read": 3814,
+    "streamed_experts.decode.prefetched": 1475,
+    "streamed_experts.decode.read_ahead": 1828,
+    "streamed_experts.decode.hit_rate": -0.02566350780000004,
+    "streamed_experts.decode.resident_hits": 5443,
+    "streamed_experts.decode.source_ready_hits": 1005,
+    "streamed_experts.decode.compute_ready_hits": 5443,
+    "streamed_experts.decode.correct_but_late_predictions": 1545,
+    "streamed_experts.decode.read_bytes": 8681292800,
+    "streamed_experts.decode.demand_read_bytes": 4702733312,
+    "streamed_experts.decode.prefetch_read_bytes": 3978559488,
+    "streamed_experts.decode.prefetch_useful_bytes": 3207053312,
+    "streamed_experts.decode.prefetch_unused_bytes": 771506176,
+    "streamed_experts.decode.read_ahead_timing.speculative.read_bytes": 3978559488,
+    "streamed_experts.decode.read_ahead_timing.speculative.useful_bytes": 3207053312,
+    "streamed_experts.decode.read_ahead_timing.speculative.unused_bytes": 771506176,
+    "streamed_experts.decode.host_steps.pickup_ms.total": 17.015133000000006,
+    "streamed_experts.decode.host_steps.pickup_ms.samples": 480,
+    "streamed_experts.decode.host_steps.work_ms.max": 6.621749999999999,
+    "streamed_experts.decode.host_steps.work_ms.total": 1451.495637,
+    "streamed_experts.decode.host_steps.work_ms.samples": 480,
+    "streamed_experts.decode.host_steps.resume_ms.total": 16.451317000000003,
+    "streamed_experts.decode.host_steps.resume_ms.samples": 480,
+    "expert_cache_status.cache_tiers.l1_hits": 7830,
+    "expert_cache_status.read_pipeline.demand_read_bytes": 4788780032,
+    "expert_cache_status.read_pipeline.prefetch_read_bytes": 10395058176,
+    "expert_cache_status.read_pipeline.useful_prefetch_bytes": 9623552000,
+    "expert_cache_status.read_pipeline.unused_prefetch_bytes": 771506176,
+    "expert_cache_status.read_pipeline.source_read_bytes": 15183838208,
+    "expert_cache_status.read_pipeline.speculative_read_bytes": 3978559488,
+    "kv.pages_active": 1,
+    "kv.pages_cache": 2,
+    "kv.pages_free": -1,
+    "cache.probe_hashed_blocks": 18,
+    "cache.hits": 1,
+    "cache.hit_rate": 0.16666666669999997,
+    "cache.reused_tokens": 571,
+    "cache.kept_lanes": 1,
+    "cache.kept_lane_resumes": 1,
+    "cache.kept_lane_resumed_tokens": 571,
+    "draft_context.target_prefill_rows": 38,
+    "draft_context.prompt_end_rows": 38,
+    "draft_context.resets": 1,
+    "model_timing.prefill.last_gpu_ms": -39.94100000000003,
+    "model_timing.prefill.last_wall_ms": -39.95374999999996,
+    "model_timing.prefill.total_gpu_ms": 2017.6787499999991,
+    "model_timing.prefill.total_wall_ms": 2020.759539999999,
+    "model_timing.decode.last_gpu_ms": 141.150125,
+    "model_timing.decode.last_wall_ms": 141.148292,
+    "model_timing.decode.total_gpu_ms": 2017.8725839999997,
+    "model_timing.decode.total_wall_ms": 2021.04925,
+    "model_timing.decode.last_host_wait_ms": 125.45283330000001,
+    "model_timing.decode.total_host_wait_ms": 1503.7728330000004,
+    "model_timing.decode.last_host_spin_gpu_ms": 141.47045830000002,
+    "model_timing.decode.total_host_spin_gpu_ms": 1948.7585409999992,
+    "scheduler.prefill_batches": 1,
+    "scheduler.prefill_rows": 38,
+    "scheduler.decode_batches": 10,
+    "scheduler.decode_batches_by_width.b1": 10,
+    "requests.submitted": 1,
+    "requests.completed": 1,
+    "metrics.ttft_ms.samples": 1,
+    "metrics.itl_ms.p50": 5.204204750000002,
+    "metrics.itl_ms.p95": -26.886750000000006,
+    "metrics.itl_ms.samples": 10,
+    "metrics.prefill_input_tokens": 38,
+    "metrics.prefill_wall_ms": 2020.7595380000002,
+    "metrics.prefill_tokens_per_second": -7.906160710000002,
+    "metrics.decode_output_tokens": 24,
+    "metrics.decode_wall_ms": 2021.04925,
+    "metrics.decode_cycle_ms": 2031.5918339999998,
+    "metrics.decode_tokens_per_second": -0.2902695200000007,
+    "metrics.drafted_tokens": 15,
+    "metrics.accepted_draft_tokens": 14,
+    "metrics.draft_acceptance_rate": 0.05238828959999997,
+    "metrics.current_prefill_batch.input_tokens": -1,
+    "metrics.current_prefill_batch.wall_ms": -39.95374999999996,
+    "metrics.current_prefill_batch.tokens_per_second": 11.530102900000003,
+    "metrics.current_decode_batch.output_tokens": 2,
+    "metrics.current_decode_batch.drafted_tokens": 2,
+    "metrics.current_decode_batch.accepted_draft_tokens": 3,
+    "metrics.current_decode_batch.wall_ms": 141.148292,
+    "metrics.current_decode_batch.tokens_per_second": -0.4166078500000001,
+    "tokenizer_cache.conversations": 1,
+    "tokenizer_cache.spliced_requests": 1,
+    "tokenizer_cache.spliced_tokens": 573,
+    "latency.http_request.buckets.5": 1,
+    "latency.http_request.buckets.10": 1,
+    "latency.http_request.buckets.30": 1,
+    "latency.http_request.buckets.60": 1,
+    "latency.http_request.buckets.120": 1,
+    "latency.http_request.buckets.300": 1,
+    "latency.http_request.buckets.900": 1,
+    "latency.http_request.buckets.1800": 1,
+    "latency.http_request.buckets.+Inf": 1,
+    "latency.http_request.count": 1,
+    "latency.http_request.sum": 4.07186295900101,
+    "latency.upload.buckets.0.001": 1,
+    "latency.upload.buckets.0.005": 1,
+    "latency.upload.buckets.0.01": 1,
+    "latency.upload.buckets.0.025": 1,
+    "latency.upload.buckets.0.05": 1,
+    "latency.upload.buckets.0.1": 1,
+    "latency.upload.buckets.0.25": 1,
+    "latency.upload.buckets.0.5": 1,
+    "latency.upload.buckets.1": 1,
+    "latency.upload.buckets.2.5": 1,
+    "latency.upload.buckets.5": 1,
+    "latency.upload.buckets.10": 1,
+    "latency.upload.buckets.30": 1,
+    "latency.upload.buckets.60": 1,
+    "latency.upload.buckets.120": 1,
+    "latency.upload.buckets.300": 1,
+    "latency.upload.buckets.900": 1,
+    "latency.upload.buckets.1800": 1,
+    "latency.upload.buckets.+Inf": 1,
+    "latency.upload.count": 1,
+    "latency.upload.sum": 3.62920000043232e-05,
+    "latency.preparation_queue.buckets.0.001": 1,
+    "latency.preparation_queue.buckets.0.005": 1,
+    "latency.preparation_queue.buckets.0.01": 1,
+    "latency.preparation_queue.buckets.0.025": 1,
+    "latency.preparation_queue.buckets.0.05": 1,
+    "latency.preparation_queue.buckets.0.1": 1,
+    "latency.preparation_queue.buckets.0.25": 1,
+    "latency.preparation_queue.buckets.0.5": 1,
+    "latency.preparation_queue.buckets.1": 1,
+    "latency.preparation_queue.buckets.2.5": 1,
+    "latency.preparation_queue.buckets.5": 1,
+    "latency.preparation_queue.buckets.10": 1,
+    "latency.preparation_queue.buckets.30": 1,
+    "latency.preparation_queue.buckets.60": 1,
+    "latency.preparation_queue.buckets.120": 1,
+    "latency.preparation_queue.buckets.300": 1,
+    "latency.preparation_queue.buckets.900": 1,
+    "latency.preparation_queue.buckets.1800": 1,
+    "latency.preparation_queue.buckets.+Inf": 1,
+    "latency.preparation_queue.count": 1,
+    "latency.preparation_queue.sum": 1.5829991752980277e-06,
+    "latency.preparation.buckets.0.001": 1,
+    "latency.preparation.buckets.0.005": 1,
+    "latency.preparation.buckets.0.01": 1,
+    "latency.preparation.buckets.0.025": 1,
+    "latency.preparation.buckets.0.05": 1,
+    "latency.preparation.buckets.0.1": 1,
+    "latency.preparation.buckets.0.25": 1,
+    "latency.preparation.buckets.0.5": 1,
+    "latency.preparation.buckets.1": 1,
+    "latency.preparation.buckets.2.5": 1,
+    "latency.preparation.buckets.5": 1,
+    "latency.preparation.buckets.10": 1,
+    "latency.preparation.buckets.30": 1,
+    "latency.preparation.buckets.60": 1,
+    "latency.preparation.buckets.120": 1,
+    "latency.preparation.buckets.300": 1,
+    "latency.preparation.buckets.900": 1,
+    "latency.preparation.buckets.1800": 1,
+    "latency.preparation.buckets.+Inf": 1,
+    "latency.preparation.count": 1,
+    "latency.preparation.sum": 0.0007114580002962612,
+    "latency.template.buckets.0.001": 1,
+    "latency.template.buckets.0.005": 1,
+    "latency.template.buckets.0.01": 1,
+    "latency.template.buckets.0.025": 1,
+    "latency.template.buckets.0.05": 1,
+    "latency.template.buckets.0.1": 1,
+    "latency.template.buckets.0.25": 1,
+    "latency.template.buckets.0.5": 1,
+    "latency.template.buckets.1": 1,
+    "latency.template.buckets.2.5": 1,
+    "latency.template.buckets.5": 1,
+    "latency.template.buckets.10": 1,
+    "latency.template.buckets.30": 1,
+    "latency.template.buckets.60": 1,
+    "latency.template.buckets.120": 1,
+    "latency.template.buckets.300": 1,
+    "latency.template.buckets.900": 1,
+    "latency.template.buckets.1800": 1,
+    "latency.template.buckets.+Inf": 1,
+    "latency.template.count": 1,
+    "latency.template.sum": 0.00013475000014295802,
+    "latency.tokenization.buckets.0.001": 1,
+    "latency.tokenization.buckets.0.005": 1,
+    "latency.tokenization.buckets.0.01": 1,
+    "latency.tokenization.buckets.0.025": 1,
+    "latency.tokenization.buckets.0.05": 1,
+    "latency.tokenization.buckets.0.1": 1,
+    "latency.tokenization.buckets.0.25": 1,
+    "latency.tokenization.buckets.0.5": 1,
+    "latency.tokenization.buckets.1": 1,
+    "latency.tokenization.buckets.2.5": 1,
+    "latency.tokenization.buckets.5": 1,
+    "latency.tokenization.buckets.10": 1,
+    "latency.tokenization.buckets.30": 1,
+    "latency.tokenization.buckets.60": 1,
+    "latency.tokenization.buckets.120": 1,
+    "latency.tokenization.buckets.300": 1,
+    "latency.tokenization.buckets.900": 1,
+    "latency.tokenization.buckets.1800": 1,
+    "latency.tokenization.buckets.+Inf": 1,
+    "latency.tokenization.count": 1,
+    "latency.tokenization.sum": 0.0004983329999959096,
+    "latency.images.buckets.0.001": 1,
+    "latency.images.buckets.0.005": 1,
+    "latency.images.buckets.0.01": 1,
+    "latency.images.buckets.0.025": 1,
+    "latency.images.buckets.0.05": 1,
+    "latency.images.buckets.0.1": 1,
+    "latency.images.buckets.0.25": 1,
+    "latency.images.buckets.0.5": 1,
+    "latency.images.buckets.1": 1,
+    "latency.images.buckets.2.5": 1,
+    "latency.images.buckets.5": 1,
+    "latency.images.buckets.10": 1,
+    "latency.images.buckets.30": 1,
+    "latency.images.buckets.60": 1,
+    "latency.images.buckets.120": 1,
+    "latency.images.buckets.300": 1,
+    "latency.images.buckets.900": 1,
+    "latency.images.buckets.1800": 1,
+    "latency.images.buckets.+Inf": 1,
+    "latency.images.count": 1,
+    "latency.images.sum": 3.0420014809351414e-06,
+    "latency.native_queue.buckets.0.001": 1,
+    "latency.native_queue.buckets.0.005": 1,
+    "latency.native_queue.buckets.0.01": 1,
+    "latency.native_queue.buckets.0.025": 1,
+    "latency.native_queue.buckets.0.05": 1,
+    "latency.native_queue.buckets.0.1": 1,
+    "latency.native_queue.buckets.0.25": 1,
+    "latency.native_queue.buckets.0.5": 1,
+    "latency.native_queue.buckets.1": 1,
+    "latency.native_queue.buckets.2.5": 1,
+    "latency.native_queue.buckets.5": 1,
+    "latency.native_queue.buckets.10": 1,
+    "latency.native_queue.buckets.30": 1,
+    "latency.native_queue.buckets.60": 1,
+    "latency.native_queue.buckets.120": 1,
+    "latency.native_queue.buckets.300": 1,
+    "latency.native_queue.buckets.900": 1,
+    "latency.native_queue.buckets.1800": 1,
+    "latency.native_queue.buckets.+Inf": 1,
+    "latency.native_queue.count": 1,
+    "latency.native_queue.sum": 0.0001220000000002983,
+    "latency.http_ttft.buckets.2.5": 1,
+    "latency.http_ttft.buckets.5": 1,
+    "latency.http_ttft.buckets.10": 1,
+    "latency.http_ttft.buckets.30": 1,
+    "latency.http_ttft.buckets.60": 1,
+    "latency.http_ttft.buckets.120": 1,
+    "latency.http_ttft.buckets.300": 1,
+    "latency.http_ttft.buckets.900": 1,
+    "latency.http_ttft.buckets.1800": 1,
+    "latency.http_ttft.buckets.+Inf": 1,
+    "latency.http_ttft.count": 1,
+    "latency.http_ttft.sum": 2.0399100840004394,
+    "latency.output_interval.buckets.0.25": 8,
+    "latency.output_interval.buckets.0.5": 10,
+    "latency.output_interval.buckets.1": 10,
+    "latency.output_interval.buckets.2.5": 10,
+    "latency.output_interval.buckets.5": 10,
+    "latency.output_interval.buckets.10": 10,
+    "latency.output_interval.buckets.30": 10,
+    "latency.output_interval.buckets.60": 10,
+    "latency.output_interval.buckets.120": 10,
+    "latency.output_interval.buckets.300": 10,
+    "latency.output_interval.buckets.900": 10,
+    "latency.output_interval.buckets.1800": 10,
+    "latency.output_interval.buckets.+Inf": 10,
+    "latency.output_interval.count": 10,
+    "latency.output_interval.sum": 2.03148875000079
+   },
+   "name": "fu_turn3"
+  },
+  {
+   "text": "No",
+   "ttft": 12.77665725,
+   "wall": 13.548338999999999,
+   "usage": {
+    "prompt_tokens": 4699,
+    "completion_tokens": 2,
+    "total_tokens": 4701,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "t0": 1794831270.3795462,
+   "t1": 1794831283.927988,
+   "status_delta": {
+    "loop.max_tick_ms": 630.816041,
+    "phase_memory.shared_prefill_release_reported_bytes": 1125400576,
+    "phase_memory.shared_prefill_release_reports": 1,
+    "memory_actual.allocated_bytes": 118759532,
+    "memory_actual.current_bytes": 118751232,
+    "memory_actual.peak_bytes": 35913728,
+    "memory_governor.charged_bytes": 118759532,
+    "memory_governor.headroom_bytes": -118759532,
+    "memory_governor.host_available_bytes": -107184128,
+    "memory_governor.host_spare_bytes": -111837184,
+    "memory_governor.host_headroom_bytes": -111837184,
+    "streamed_table.cached_rows": 42689,
+    "streamed_table.prefill.stages": 3,
+    "streamed_table.prefill.requested_rows": 75184,
+    "streamed_table.prefill.unique_rows": 46821,
+    "streamed_table.prefill.hit_rows": 4212,
+    "streamed_table.prefill.read_rows": 42609,
+    "streamed_table.prefill.hit_rate": 0.01867896508,
+    "streamed_table.prefill.stage_ms.p50": 6.144,
+    "streamed_table.prefill.stage_ms.p95": 516.096,
+    "streamed_table.prefill.stage_ms.p99": 516.096,
+    "streamed_table.prefill.stage_ms.max": 180.46779099999998,
+    "streamed_table.prefill.stage_ms.total": 744.095208,
+    "streamed_table.prefill.stage_ms.samples": 3,
+    "streamed_table.decode.stages": 1,
+    "streamed_table.decode.requested_rows": 128,
+    "streamed_table.decode.unique_rows": 104,
+    "streamed_table.decode.hit_rows": 24,
+    "streamed_table.decode.read_rows": 80,
+    "streamed_table.decode.hit_rate": -0.001050334900000005,
+    "streamed_table.decode.stage_ms.total": 5.173665999999997,
+    "streamed_table.decode.stage_ms.samples": 1,
+    "streamed_table.read_bytes": 3842010,
+    "streamed_table.read_ms.p50": -0.128,
+    "streamed_table.read_ms.p99": -1.024,
+    "streamed_table.read_ms.total": 6644.119015,
+    "streamed_table.read_ms.samples": 42689,
+    "streamed_experts.resident": -398,
+    "streamed_experts.prefill.loads": 512,
+    "streamed_experts.prefill.routed": 21634,
+    "streamed_experts.prefill.read": 18660,
+    "streamed_experts.prefill.prefetched": 18660,
+    "streamed_experts.prefill.read_ahead": 20236,
+    "streamed_experts.prefill.hit_rate": -0.0457179999,
+    "streamed_experts.prefill.resident_hits": 2974,
+    "streamed_experts.prefill.source_ready_hits": 449,
+    "streamed_experts.prefill.compute_ready_hits": 2974,
+    "streamed_experts.prefill.read_bytes": 42035871744,
+    "streamed_experts.prefill.prefetch_read_bytes": 42035871744,
+    "streamed_experts.prefill.prefetch_useful_bytes": 38628196352,
+    "streamed_experts.prefill.prefetch_unused_bytes": 3407675392,
+    "streamed_experts.prefill.read_ahead_timing.continuation.read_bytes": 42035871744,
+    "streamed_experts.prefill.read_ahead_timing.continuation.useful_bytes": 38780272640,
+    "streamed_experts.prefill.read_ahead_timing.continuation.unused_bytes": 3255599104,
+    "streamed_experts.prefill.host_steps.pickup_ms.max": 8.789417,
+    "streamed_experts.prefill.host_steps.pickup_ms.total": 84.47768300000001,
+    "streamed_experts.prefill.host_steps.pickup_ms.samples": 512,
+    "streamed_experts.prefill.host_steps.work_ms.total": 178.9054419999993,
+    "streamed_experts.prefill.host_steps.work_ms.samples": 512,
+    "streamed_experts.prefill.host_steps.resume_ms.total": 52.327937999999904,
+    "streamed_experts.prefill.host_steps.resume_ms.samples": 512,
+    "streamed_experts.decode.loads": 48,
+    "streamed_experts.decode.routed": 823,
+    "streamed_experts.decode.read": 698,
+    "streamed_experts.decode.prefetched": 220,
+    "streamed_experts.decode.read_ahead": 230,
+    "streamed_experts.decode.hit_rate": -0.01011784250000003,
+    "streamed_experts.decode.resident_hits": 125,
+    "streamed_experts.decode.source_ready_hits": 157,
+    "streamed_experts.decode.compute_ready_hits": 125,
+    "streamed_experts.decode.correct_but_late_predictions": 242,
+    "streamed_experts.decode.read_bytes": 1483070464,
+    "streamed_experts.decode.demand_read_bytes": 981507072,
+    "streamed_experts.decode.prefetch_read_bytes": 501563392,
+    "streamed_experts.decode.prefetch_useful_bytes": 478855168,
+    "streamed_experts.decode.prefetch_unused_bytes": 22708224,
+    "streamed_experts.decode.read_ahead_timing.speculative.read_bytes": 501563392,
+    "streamed_experts.decode.read_ahead_timing.speculative.useful_bytes": 478855168,
+    "streamed_experts.decode.read_ahead_timing.speculative.unused_bytes": 22708224,
+    "streamed_experts.decode.host_steps.pickup_ms.total": 1.5427490000000006,
+    "streamed_experts.decode.host_steps.pickup_ms.samples": 48,
+    "streamed_experts.decode.host_steps.work_ms.total": 257.1889030000002,
+    "streamed_experts.decode.host_steps.work_ms.samples": 48,
+    "streamed_experts.decode.host_steps.resume_ms.total": 2.831117000000006,
+    "streamed_experts.decode.host_steps.resume_ms.samples": 48,
+    "expert_cache_status.cache_tiers.l1_hits": 3099,
+    "expert_cache_status.read_pipeline.demand_read_bytes": 981507072,
+    "expert_cache_status.read_pipeline.prefetch_read_bytes": 42537435136,
+    "expert_cache_status.read_pipeline.useful_prefetch_bytes": 39107051520,
+    "expert_cache_status.read_pipeline.unused_prefetch_bytes": 3430383616,
+    "expert_cache_status.read_pipeline.source_read_bytes": 43518942208,
+    "expert_cache_status.read_pipeline.speculative_read_bytes": 501563392,
+    "kv.pages_active": 128,
+    "kv.pages_cache": 146,
+    "kv.pages_free": -147,
+    "state.entries": 1,
+    "state.bytes": 118751232,
+    "state.allocated_bytes": 118751232,
+    "state.publications": 1,
+    "cache.probe_hashed_blocks": 1,
+    "cache.cold_misses": 1,
+    "cache.hit_rate": -0.16666666669999997,
+    "cache.replay_state_publications": 1,
+    "cache.state_captures": 1,
+    "cache.kept_lanes": 1,
+    "cache.kept_lane_released.mismatch": 1,
+    "draft_context.target_prefill_rows": 4699,
+    "draft_context.prompt_end_rows": 27,
+    "draft_context.materialization_rows": 2048,
+    "draft_context.avoided_rows": 2624,
+    "draft_context.resets": 1,
+    "model_timing.prefill.last_gpu_ms": 142.6075833,
+    "model_timing.prefill.last_wall_ms": 142.58741599999996,
+    "model_timing.prefill.total_gpu_ms": 11489.357340000002,
+    "model_timing.prefill.total_wall_ms": 11499.054619999999,
+    "model_timing.decode.last_gpu_ms": 57.635291600000016,
+    "model_timing.decode.last_wall_ms": 58.142875000000004,
+    "model_timing.decode.total_gpu_ms": 332.03320800000074,
+    "model_timing.decode.total_wall_ms": 332.80104200000096,
+    "model_timing.decode.last_host_wait_ms": 50.181749999999965,
+    "model_timing.decode.total_host_wait_ms": 267.016834,
+    "model_timing.decode.last_host_spin_gpu_ms": 53.98333329999997,
+    "model_timing.decode.total_host_spin_gpu_ms": 321.7124590000003,
+    "scheduler.prefill_batches": 1,
+    "scheduler.prefill_rows": 4699,
+    "scheduler.decode_batches": 1,
+    "scheduler.decode_batches_by_width.b1": 1,
+    "requests.submitted": 1,
+    "requests.completed": 1,
+    "metrics.ttft_ms.p95": 5917.573412999999,
+    "metrics.ttft_ms.samples": 1,
+    "metrics.itl_ms.p95": 26.886750000000006,
+    "metrics.itl_ms.samples": 1,
+    "metrics.prefill_input_tokens": 4699,
+    "metrics.prefill_wall_ms": 11499.05463,
+    "metrics.prefill_tokens_per_second": 186.85946338,
+    "metrics.decode_output_tokens": 2,
+    "metrics.decode_wall_ms": 332.80104200000005,
+    "metrics.decode_cycle_ms": 771.4577499999996,
+    "metrics.decode_tokens_per_second": -0.2804083199999994,
+    "metrics.drafted_tokens": 1,
+    "metrics.draft_acceptance_rate": -0.012994350199999949,
+    "metrics.current_prefill_batch.input_tokens": 4661,
+    "metrics.current_prefill_batch.wall_ms": 142.58741599999996,
+    "metrics.current_prefill_batch.tokens_per_second": 10373.5105225,
+    "metrics.current_decode_batch.output_tokens": -2,
+    "metrics.current_decode_batch.drafted_tokens": -2,
+    "metrics.current_decode_batch.accepted_draft_tokens": -3,
+    "metrics.current_decode_batch.wall_ms": 58.142875000000004,
+    "metrics.current_decode_batch.tokens_per_second": -8.553960901,
+    "tokenizer_cache.entries": 1,
+    "tokenizer_cache.bytes": 35945,
+    "tokenizer_cache.conversations": 1,
+    "latency.http_request.buckets.30": 1,
+    "latency.http_request.buckets.60": 1,
+    "latency.http_request.buckets.120": 1,
+    "latency.http_request.buckets.300": 1,
+    "latency.http_request.buckets.900": 1,
+    "latency.http_request.buckets.1800": 1,
+    "latency.http_request.buckets.+Inf": 1,
+    "latency.http_request.count": 1,
+    "latency.http_request.sum": 13.547806583999773,
+    "latency.upload.buckets.0.001": 1,
+    "latency.upload.buckets.0.005": 1,
+    "latency.upload.buckets.0.01": 1,
+    "latency.upload.buckets.0.025": 1,
+    "latency.upload.buckets.0.05": 1,
+    "latency.upload.buckets.0.1": 1,
+    "latency.upload.buckets.0.25": 1,
+    "latency.upload.buckets.0.5": 1,
+    "latency.upload.buckets.1": 1,
+    "latency.upload.buckets.2.5": 1,
+    "latency.upload.buckets.5": 1,
+    "latency.upload.buckets.10": 1,
+    "latency.upload.buckets.30": 1,
+    "latency.upload.buckets.60": 1,
+    "latency.upload.buckets.120": 1,
+    "latency.upload.buckets.300": 1,
+    "latency.upload.buckets.900": 1,
+    "latency.upload.buckets.1800": 1,
+    "latency.upload.buckets.+Inf": 1,
+    "latency.upload.count": 1,
+    "latency.upload.sum": 5.3875000958214514e-05,
+    "latency.preparation_queue.buckets.0.001": 1,
+    "latency.preparation_queue.buckets.0.005": 1,
+    "latency.preparation_queue.buckets.0.01": 1,
+    "latency.preparation_queue.buckets.0.025": 1,
+    "latency.preparation_queue.buckets.0.05": 1,
+    "latency.preparation_queue.buckets.0.1": 1,
+    "latency.preparation_queue.buckets.0.25": 1,
+    "latency.preparation_queue.buckets.0.5": 1,
+    "latency.preparation_queue.buckets.1": 1,
+    "latency.preparation_queue.buckets.2.5": 1,
+    "latency.preparation_queue.buckets.5": 1,
+    "latency.preparation_queue.buckets.10": 1,
+    "latency.preparation_queue.buckets.30": 1,
+    "latency.preparation_queue.buckets.60": 1,
+    "latency.preparation_queue.buckets.120": 1,
+    "latency.preparation_queue.buckets.300": 1,
+    "latency.preparation_queue.buckets.900": 1,
+    "latency.preparation_queue.buckets.1800": 1,
+    "latency.preparation_queue.buckets.+Inf": 1,
+    "latency.preparation_queue.count": 1,
+    "latency.preparation_queue.sum": 1.45800004247576e-06,
+    "latency.preparation.buckets.0.01": 1,
+    "latency.preparation.buckets.0.025": 1,
+    "latency.preparation.buckets.0.05": 1,
+    "latency.preparation.buckets.0.1": 1,
+    "latency.preparation.buckets.0.25": 1,
+    "latency.preparation.buckets.0.5": 1,
+    "latency.preparation.buckets.1": 1,
+    "latency.preparation.buckets.2.5": 1,
+    "latency.preparation.buckets.5": 1,
+    "latency.preparation.buckets.10": 1,
+    "latency.preparation.buckets.30": 1,
+    "latency.preparation.buckets.60": 1,
+    "latency.preparation.buckets.120": 1,
+    "latency.preparation.buckets.300": 1,
+    "latency.preparation.buckets.900": 1,
+    "latency.preparation.buckets.1800": 1,
+    "latency.preparation.buckets.+Inf": 1,
+    "latency.preparation.count": 1,
+    "latency.preparation.sum": 0.006953124999199645,
+    "latency.template.buckets.0.001": 1,
+    "latency.template.buckets.0.005": 1,
+    "latency.template.buckets.0.01": 1,
+    "latency.template.buckets.0.025": 1,
+    "latency.template.buckets.0.05": 1,
+    "latency.template.buckets.0.1": 1,
+    "latency.template.buckets.0.25": 1,
+    "latency.template.buckets.0.5": 1,
+    "latency.template.buckets.1": 1,
+    "latency.template.buckets.2.5": 1,
+    "latency.template.buckets.5": 1,
+    "latency.template.buckets.10": 1,
+    "latency.template.buckets.30": 1,
+    "latency.template.buckets.60": 1,
+    "latency.template.buckets.120": 1,
+    "latency.template.buckets.300": 1,
+    "latency.template.buckets.900": 1,
+    "latency.template.buckets.1800": 1,
+    "latency.template.buckets.+Inf": 1,
+    "latency.template.count": 1,
+    "latency.template.sum": 9.775000035006087e-05,
+    "latency.tokenization.buckets.0.01": 1,
+    "latency.tokenization.buckets.0.025": 1,
+    "latency.tokenization.buckets.0.05": 1,
+    "latency.tokenization.buckets.0.1": 1,
+    "latency.tokenization.buckets.0.25": 1,
+    "latency.tokenization.buckets.0.5": 1,
+    "latency.tokenization.buckets.1": 1,
+    "latency.tokenization.buckets.2.5": 1,
+    "latency.tokenization.buckets.5": 1,
+    "latency.tokenization.buckets.10": 1,
+    "latency.tokenization.buckets.30": 1,
+    "latency.tokenization.buckets.60": 1,
+    "latency.tokenization.buckets.120": 1,
+    "latency.tokenization.buckets.300": 1,
+    "latency.tokenization.buckets.900": 1,
+    "latency.tokenization.buckets.1800": 1,
+    "latency.tokenization.buckets.+Inf": 1,
+    "latency.tokenization.count": 1,
+    "latency.tokenization.sum": 0.006773249999241671,
+    "latency.images.buckets.0.001": 1,
+    "latency.images.buckets.0.005": 1,
+    "latency.images.buckets.0.01": 1,
+    "latency.images.buckets.0.025": 1,
+    "latency.images.buckets.0.05": 1,
+    "latency.images.buckets.0.1": 1,
+    "latency.images.buckets.0.25": 1,
+    "latency.images.buckets.0.5": 1,
+    "latency.images.buckets.1": 1,
+    "latency.images.buckets.2.5": 1,
+    "latency.images.buckets.5": 1,
+    "latency.images.buckets.10": 1,
+    "latency.images.buckets.30": 1,
+    "latency.images.buckets.60": 1,
+    "latency.images.buckets.120": 1,
+    "latency.images.buckets.300": 1,
+    "latency.images.buckets.900": 1,
+    "latency.images.buckets.1800": 1,
+    "latency.images.buckets.+Inf": 1,
+    "latency.images.count": 1,
+    "latency.images.sum": 3.1250001484295353e-06,
+    "latency.native_queue.buckets.0.001": 1,
+    "latency.native_queue.buckets.0.005": 1,
+    "latency.native_queue.buckets.0.01": 1,
+    "latency.native_queue.buckets.0.025": 1,
+    "latency.native_queue.buckets.0.05": 1,
+    "latency.native_queue.buckets.0.1": 1,
+    "latency.native_queue.buckets.0.25": 1,
+    "latency.native_queue.buckets.0.5": 1,
+    "latency.native_queue.buckets.1": 1,
+    "latency.native_queue.buckets.2.5": 1,
+    "latency.native_queue.buckets.5": 1,
+    "latency.native_queue.buckets.10": 1,
+    "latency.native_queue.buckets.30": 1,
+    "latency.native_queue.buckets.60": 1,
+    "latency.native_queue.buckets.120": 1,
+    "latency.native_queue.buckets.300": 1,
+    "latency.native_queue.buckets.900": 1,
+    "latency.native_queue.buckets.1800": 1,
+    "latency.native_queue.buckets.+Inf": 1,
+    "latency.native_queue.count": 1,
+    "latency.native_queue.sum": 0.0001920000000009167,
+    "latency.http_ttft.buckets.30": 1,
+    "latency.http_ttft.buckets.60": 1,
+    "latency.http_ttft.buckets.120": 1,
+    "latency.http_ttft.buckets.300": 1,
+    "latency.http_ttft.buckets.900": 1,
+    "latency.http_ttft.buckets.1800": 1,
+    "latency.http_ttft.buckets.+Inf": 1,
+    "latency.http_ttft.count": 1,
+    "latency.http_ttft.sum": 12.776057500001116,
+    "latency.output_interval.buckets.1": 1,
+    "latency.output_interval.buckets.2.5": 1,
+    "latency.output_interval.buckets.5": 1,
+    "latency.output_interval.buckets.10": 1,
+    "latency.output_interval.buckets.30": 1,
+    "latency.output_interval.buckets.60": 1,
+    "latency.output_interval.buckets.120": 1,
+    "latency.output_interval.buckets.300": 1,
+    "latency.output_interval.buckets.900": 1,
+    "latency.output_interval.buckets.1800": 1,
+    "latency.output_interval.buckets.+Inf": 1,
+    "latency.output_interval.count": 1,
+    "latency.output_interval.sum": 0.7713349589994323
+   },
+   "name": "paste5k"
+  },
+  {
+   "text": "No",
+   "ttft": 20.655670167000004,
+   "wall": 21.428238874999998,
+   "usage": {
+    "prompt_tokens": 7179,
+    "completion_tokens": 2,
+    "total_tokens": 7181,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "t0": 1794831283.937715,
+   "t1": 1794831305.3661819,
+   "status_delta": {
+    "phase_memory.shared_prefill_release_reported_bytes": -80904192,
+    "phase_memory.shared_prefill_release_reports": 1,
+    "memory_actual.allocated_bytes": 108528144,
+    "memory_actual.current_bytes": 108527616,
+    "memory_actual.peak_bytes": 235487232,
+    "memory_governor.charged_bytes": 108528144,
+    "memory_governor.headroom_bytes": -108528144,
+    "memory_governor.host_available_bytes": -232538112,
+    "memory_governor.host_spare_bytes": -241926144,
+    "memory_governor.host_headroom_bytes": -241926144,
+    "streamed_table.cached_rows": 10976,
+    "streamed_table.evictions": 55395,
+    "streamed_table.prefill.stages": 4,
+    "streamed_table.prefill.requested_rows": 114864,
+    "streamed_table.prefill.unique_rows": 78294,
+    "streamed_table.prefill.hit_rows": 38460,
+    "streamed_table.prefill.read_rows": 39834,
+    "streamed_table.prefill.hit_rate": 0.2411692393,
+    "streamed_table.prefill.stage_ms.max": 62.066250000000025,
+    "streamed_table.prefill.stage_ms.total": 686.6160410000001,
+    "streamed_table.prefill.stage_ms.samples": 4,
+    "streamed_table.decode.stages": 1,
+    "streamed_table.decode.requested_rows": 128,
+    "streamed_table.decode.unique_rows": 104,
+    "streamed_table.decode.hit_rows": 8,
+    "streamed_table.decode.read_rows": 96,
+    "streamed_table.decode.hit_rate": -0.0034797575999999664,
+    "streamed_table.decode.stage_ms.total": 4.955624999999998,
+    "streamed_table.decode.stage_ms.samples": 1,
+    "streamed_table.read_bytes": 5973390,
+    "streamed_table.read_ms.p50": 0.128,
+    "streamed_table.read_ms.p95": 0.512,
+    "streamed_table.read_ms.max": 2.904832,
+    "streamed_table.read_ms.total": 15338.474898999999,
+    "streamed_table.read_ms.samples": 66371,
+    "streamed_table.prefetch_requested_rows": 49328,
+    "streamed_table.prefetch_read_rows": 26441,
+    "streamed_experts.resident": 23,
+    "streamed_experts.prefill.loads": 1012,
+    "streamed_experts.prefill.routed": 42509,
+    "streamed_experts.prefill.read": 36677,
+    "streamed_experts.prefill.prefetched": 36677,
+    "streamed_experts.prefill.read_ahead": 39381,
+    "streamed_experts.prefill.hit_rate": -0.032735925499999985,
+    "streamed_experts.prefill.resident_hits": 5832,
+    "streamed_experts.prefill.source_ready_hits": 3168,
+    "streamed_experts.prefill.compute_ready_hits": 5832,
+    "streamed_experts.prefill.read_bytes": 81908252672,
+    "streamed_experts.prefill.prefetch_read_bytes": 81908252672,
+    "streamed_experts.prefill.prefetch_useful_bytes": 75909840896,
+    "streamed_experts.prefill.prefetch_unused_bytes": 5998411776,
+    "streamed_experts.prefill.read_ahead_timing.continuation.read_bytes": 81908252672,
+    "streamed_experts.prefill.read_ahead_timing.continuation.useful_bytes": 76196675584,
+    "streamed_experts.prefill.read_ahead_timing.continuation.unused_bytes": 5711577088,
+    "streamed_experts.prefill.host_steps.pickup_ms.p50": 0.064,
+    "streamed_experts.prefill.host_steps.pickup_ms.total": 146.710283,
+    "streamed_experts.prefill.host_steps.pickup_ms.samples": 1012,
+    "streamed_experts.prefill.host_steps.work_ms.p50": 0.016,
+    "streamed_experts.prefill.host_steps.work_ms.total": 1893.8479500000012,
+    "streamed_experts.prefill.host_steps.work_ms.samples": 1012,
+    "streamed_experts.prefill.host_steps.resume_ms.total": 143.487528,
+    "streamed_experts.prefill.host_steps.resume_ms.samples": 1012,
+    "streamed_experts.decode.loads": 48,
+    "streamed_experts.decode.routed": 819,
+    "streamed_experts.decode.read": 685,
+    "streamed_experts.decode.prefetched": 217,
+    "streamed_experts.decode.read_ahead": 229,
+    "streamed_experts.decode.hit_rate": -0.009470299500000001,
+    "streamed_experts.decode.resident_hits": 134,
+    "streamed_experts.decode.source_ready_hits": 156,
+    "streamed_experts.decode.compute_ready_hits": 134,
+    "streamed_experts.decode.correct_but_late_predictions": 245,
+    "streamed_experts.decode.read_bytes": 1459057664,
+    "streamed_experts.decode.demand_read_bytes": 958379008,
+    "streamed_experts.decode.prefetch_read_bytes": 500678656,
+    "streamed_experts.decode.prefetch_useful_bytes": 475103232,
+    "streamed_experts.decode.prefetch_unused_bytes": 25575424,
+    "streamed_experts.decode.read_ahead_timing.speculative.read_bytes": 500678656,
+    "streamed_experts.decode.read_ahead_timing.speculative.useful_bytes": 475103232,
+    "streamed_experts.decode.read_ahead_timing.speculative.unused_bytes": 25575424,
+    "streamed_experts.decode.host_steps.pickup_ms.total": 1.655417,
+    "streamed_experts.decode.host_steps.pickup_ms.samples": 48,
+    "streamed_experts.decode.host_steps.work_ms.total": 251.61060300000008,
+    "streamed_experts.decode.host_steps.work_ms.samples": 48,
+    "streamed_experts.decode.host_steps.resume_ms.total": 2.4435399999999987,
+    "streamed_experts.decode.host_steps.resume_ms.samples": 48,
+    "expert_cache_status.cache_tiers.l1_hits": 5966,
+    "expert_cache_status.read_pipeline.demand_read_bytes": 958379008,
+    "expert_cache_status.read_pipeline.prefetch_read_bytes": 82408931328,
+    "expert_cache_status.read_pipeline.useful_prefetch_bytes": 76384944128,
+    "expert_cache_status.read_pipeline.unused_prefetch_bytes": 6023987200,
+    "expert_cache_status.read_pipeline.source_read_bytes": 83367310336,
+    "expert_cache_status.read_pipeline.speculative_read_bytes": 500678656,
+    "kv.pages_allocated": 256,
+    "kv.pages_active": 77,
+    "kv.pages_cache": 205,
+    "kv.pages_free": 52,
+    "kv.allocated_bytes": 108527616,
+    "kv.extent_allocations": 1,
+    "state.publications": 2,
+    "state.evictions": 2,
+    "state.checkpoint_evictions": 1,
+    "cache.probe_hashed_blocks": 1,
+    "cache.cold_misses": 1,
+    "cache.hit_rate": -0.09999999999999998,
+    "cache.replay_state_publications": 1,
+    "cache.state_captures": 1,
+    "cache.checkpoint_publications": 1,
+    "cache.kept_lanes": 1,
+    "cache.kept_lane_released.mismatch": 1,
+    "draft_context.target_prefill_rows": 7179,
+    "draft_context.prompt_end_rows": 11,
+    "draft_context.materialization_rows": 4096,
+    "draft_context.avoided_rows": 3072,
+    "draft_context.resets": 2,
+    "model_timing.prefill.last_gpu_ms": 133.25579170000003,
+    "model_timing.prefill.last_wall_ms": 133.66220900000002,
+    "model_timing.prefill.total_gpu_ms": 19448.383079999996,
+    "model_timing.prefill.total_wall_ms": 19462.22258,
+    "model_timing.decode.last_gpu_ms": -6.486833300000001,
+    "model_timing.decode.last_wall_ms": -6.497457999999995,
+    "model_timing.decode.total_gpu_ms": 325.5463749999999,
+    "model_timing.decode.total_wall_ms": 326.3035839999993,
+    "model_timing.decode.last_host_wait_ms": -6.037833299999988,
+    "model_timing.decode.total_host_wait_ms": 260.97899999999936,
+    "model_timing.decode.last_host_spin_gpu_ms": -6.0937915999999746,
+    "model_timing.decode.total_host_spin_gpu_ms": 315.6186660000003,
+    "scheduler.prefill_batches": 2,
+    "scheduler.prefill_rows": 7179,
+    "scheduler.decode_batches": 1,
+    "scheduler.decode_batches_by_width.b1": 1,
+    "requests.submitted": 1,
+    "requests.completed": 1,
+    "metrics.ttft_ms.p50": 4627.555833,
+    "metrics.ttft_ms.p95": 7875.652050000002,
+    "metrics.ttft_ms.samples": 1,
+    "metrics.itl_ms.p50": 3.520013999999989,
+    "metrics.itl_ms.p95": 530.526667,
+    "metrics.itl_ms.samples": 1,
+    "metrics.prefill_input_tokens": 7179,
+    "metrics.prefill_wall_ms": 19462.22258,
+    "metrics.prefill_tokens_per_second": 61.171700799999996,
+    "metrics.decode_output_tokens": 2,
+    "metrics.decode_wall_ms": 326.3035839999993,
+    "metrics.decode_cycle_ms": 772.253584,
+    "metrics.decode_tokens_per_second": -0.24818540000000056,
+    "metrics.drafted_tokens": 1,
+    "metrics.draft_acceptance_rate": -0.012568306000000029,
+    "metrics.current_prefill_batch.input_tokens": -1616,
+    "metrics.current_prefill_batch.wall_ms": 133.66220900000002,
+    "metrics.current_prefill_batch.tokens_per_second": -5194.165239,
+    "metrics.current_decode_batch.wall_ms": -6.497457999999995,
+    "metrics.current_decode_batch.tokens_per_second": 0.11966494699999952,
+    "tokenizer_cache.entries": 1,
+    "tokenizer_cache.bytes": 56072,
+    "tokenizer_cache.conversations": 1,
+    "latency.http_request.buckets.30": 1,
+    "latency.http_request.buckets.60": 1,
+    "latency.http_request.buckets.120": 1,
+    "latency.http_request.buckets.300": 1,
+    "latency.http_request.buckets.900": 1,
+    "latency.http_request.buckets.1800": 1,
+    "latency.http_request.buckets.+Inf": 1,
+    "latency.http_request.count": 1,
+    "latency.http_request.sum": 21.42758516699905,
+    "latency.upload.buckets.0.001": 1,
+    "latency.upload.buckets.0.005": 1,
+    "latency.upload.buckets.0.01": 1,
+    "latency.upload.buckets.0.025": 1,
+    "latency.upload.buckets.0.05": 1,
+    "latency.upload.buckets.0.1": 1,
+    "latency.upload.buckets.0.25": 1,
+    "latency.upload.buckets.0.5": 1,
+    "latency.upload.buckets.1": 1,
+    "latency.upload.buckets.2.5": 1,
+    "latency.upload.buckets.5": 1,
+    "latency.upload.buckets.10": 1,
+    "latency.upload.buckets.30": 1,
+    "latency.upload.buckets.60": 1,
+    "latency.upload.buckets.120": 1,
+    "latency.upload.buckets.300": 1,
+    "latency.upload.buckets.900": 1,
+    "latency.upload.buckets.1800": 1,
+    "latency.upload.buckets.+Inf": 1,
+    "latency.upload.count": 1,
+    "latency.upload.sum": 8.366600013687275e-05,
+    "latency.preparation_queue.buckets.0.001": 1,
+    "latency.preparation_queue.buckets.0.005": 1,
+    "latency.preparation_queue.buckets.0.01": 1,
+    "latency.preparation_queue.buckets.0.025": 1,
+    "latency.preparation_queue.buckets.0.05": 1,
+    "latency.preparation_queue.buckets.0.1": 1,
+    "latency.preparation_queue.buckets.0.25": 1,
+    "latency.preparation_queue.buckets.0.5": 1,
+    "latency.preparation_queue.buckets.1": 1,
+    "latency.preparation_queue.buckets.2.5": 1,
+    "latency.preparation_queue.buckets.5": 1,
+    "latency.preparation_queue.buckets.10": 1,
+    "latency.preparation_queue.buckets.30": 1,
+    "latency.preparation_queue.buckets.60": 1,
+    "latency.preparation_queue.buckets.120": 1,
+    "latency.preparation_queue.buckets.300": 1,
+    "latency.preparation_queue.buckets.900": 1,
+    "latency.preparation_queue.buckets.1800": 1,
+    "latency.preparation_queue.buckets.+Inf": 1,
+    "latency.preparation_queue.count": 1,
+    "latency.preparation_queue.sum": 1.5000005078036338e-06,
+    "latency.preparation.buckets.0.025": 1,
+    "latency.preparation.buckets.0.05": 1,
+    "latency.preparation.buckets.0.1": 1,
+    "latency.preparation.buckets.0.25": 1,
+    "latency.preparation.buckets.0.5": 1,
+    "latency.preparation.buckets.1": 1,
+    "latency.preparation.buckets.2.5": 1,
+    "latency.preparation.buckets.5": 1,
+    "latency.preparation.buckets.10": 1,
+    "latency.preparation.buckets.30": 1,
+    "latency.preparation.buckets.60": 1,
+    "latency.preparation.buckets.120": 1,
+    "latency.preparation.buckets.300": 1,
+    "latency.preparation.buckets.900": 1,
+    "latency.preparation.buckets.1800": 1,
+    "latency.preparation.buckets.+Inf": 1,
+    "latency.preparation.count": 1,
+    "latency.preparation.sum": 0.010106124998856103,
+    "latency.template.buckets.0.001": 1,
+    "latency.template.buckets.0.005": 1,
+    "latency.template.buckets.0.01": 1,
+    "latency.template.buckets.0.025": 1,
+    "latency.template.buckets.0.05": 1,
+    "latency.template.buckets.0.1": 1,
+    "latency.template.buckets.0.25": 1,
+    "latency.template.buckets.0.5": 1,
+    "latency.template.buckets.1": 1,
+    "latency.template.buckets.2.5": 1,
+    "latency.template.buckets.5": 1,
+    "latency.template.buckets.10": 1,
+    "latency.template.buckets.30": 1,
+    "latency.template.buckets.60": 1,
+    "latency.template.buckets.120": 1,
+    "latency.template.buckets.300": 1,
+    "latency.template.buckets.900": 1,
+    "latency.template.buckets.1800": 1,
+    "latency.template.buckets.+Inf": 1,
+    "latency.template.count": 1,
+    "latency.template.sum": 0.0002827499993145466,
+    "latency.tokenization.buckets.0.01": 1,
+    "latency.tokenization.buckets.0.025": 1,
+    "latency.tokenization.buckets.0.05": 1,
+    "latency.tokenization.buckets.0.1": 1,
+    "latency.tokenization.buckets.0.25": 1,
+    "latency.tokenization.buckets.0.5": 1,
+    "latency.tokenization.buckets.1": 1,
+    "latency.tokenization.buckets.2.5": 1,
+    "latency.tokenization.buckets.5": 1,
+    "latency.tokenization.buckets.10": 1,
+    "latency.tokenization.buckets.30": 1,
+    "latency.tokenization.buckets.60": 1,
+    "latency.tokenization.buckets.120": 1,
+    "latency.tokenization.buckets.300": 1,
+    "latency.tokenization.buckets.900": 1,
+    "latency.tokenization.buckets.1800": 1,
+    "latency.tokenization.buckets.+Inf": 1,
+    "latency.tokenization.count": 1,
+    "latency.tokenization.sum": 0.00969420799992804,
+    "latency.images.buckets.0.001": 1,
+    "latency.images.buckets.0.005": 1,
+    "latency.images.buckets.0.01": 1,
+    "latency.images.buckets.0.025": 1,
+    "latency.images.buckets.0.05": 1,
+    "latency.images.buckets.0.1": 1,
+    "latency.images.buckets.0.25": 1,
+    "latency.images.buckets.0.5": 1,
+    "latency.images.buckets.1": 1,
+    "latency.images.buckets.2.5": 1,
+    "latency.images.buckets.5": 1,
+    "latency.images.buckets.10": 1,
+    "latency.images.buckets.30": 1,
+    "latency.images.buckets.60": 1,
+    "latency.images.buckets.120": 1,
+    "latency.images.buckets.300": 1,
+    "latency.images.buckets.900": 1,
+    "latency.images.buckets.1800": 1,
+    "latency.images.buckets.+Inf": 1,
+    "latency.images.count": 1,
+    "latency.images.sum": 5.333000444807112e-06,
+    "latency.native_queue.buckets.0.001": 1,
+    "latency.native_queue.buckets.0.005": 1,
+    "latency.native_queue.buckets.0.01": 1,
+    "latency.native_queue.buckets.0.025": 1,
+    "latency.native_queue.buckets.0.05": 1,
+    "latency.native_queue.buckets.0.1": 1,
+    "latency.native_queue.buckets.0.25": 1,
+    "latency.native_queue.buckets.0.5": 1,
+    "latency.native_queue.buckets.1": 1,
+    "latency.native_queue.buckets.2.5": 1,
+    "latency.native_queue.buckets.5": 1,
+    "latency.native_queue.buckets.10": 1,
+    "latency.native_queue.buckets.30": 1,
+    "latency.native_queue.buckets.60": 1,
+    "latency.native_queue.buckets.120": 1,
+    "latency.native_queue.buckets.300": 1,
+    "latency.native_queue.buckets.900": 1,
+    "latency.native_queue.buckets.1800": 1,
+    "latency.native_queue.buckets.+Inf": 1,
+    "latency.native_queue.count": 1,
+    "latency.native_queue.sum": 0.0001670000000012805,
+    "latency.http_ttft.buckets.30": 1,
+    "latency.http_ttft.buckets.60": 1,
+    "latency.http_ttft.buckets.120": 1,
+    "latency.http_ttft.buckets.300": 1,
+    "latency.http_ttft.buckets.900": 1,
+    "latency.http_ttft.buckets.1800": 1,
+    "latency.http_ttft.buckets.+Inf": 1,
+    "latency.http_ttft.count": 1,
+    "latency.http_ttft.sum": 20.654987416999575,
+    "latency.output_interval.buckets.1": 1,
+    "latency.output_interval.buckets.2.5": 1,
+    "latency.output_interval.buckets.5": 1,
+    "latency.output_interval.buckets.10": 1,
+    "latency.output_interval.buckets.30": 1,
+    "latency.output_interval.buckets.60": 1,
+    "latency.output_interval.buckets.120": 1,
+    "latency.output_interval.buckets.300": 1,
+    "latency.output_interval.buckets.900": 1,
+    "latency.output_interval.buckets.1800": 1,
+    "latency.output_interval.buckets.+Inf": 1,
+    "latency.output_interval.count": 1,
+    "latency.output_interval.sum": 0.7721609580003133
+   },
+   "name": "paste8k"
+  }
+ ],
+ "timeline": [
+  [
+   1794831251.1313028,
+   14201629040,
+   14874338232
+  ],
+  [
+   1794831251.268076,
+   14536780360,
+   14874338232
+  ],
+  [
+   1794831251.405542,
+   14091233648,
+   14874338232
+  ],
+  [
+   1794831251.545362,
+   13962750104,
+   14874338232
+  ],
+  [
+   1794831251.67785,
+   14241163224,
+   14874338232
+  ],
+  [
+   1794831251.808218,
+   14666852096,
+   14874338232
+  ],
+  [
+   1794831251.93757,
+   14667163824,
+   14874338232
+  ],
+  [
+   1794831252.070979,
+   14667196640,
+   14874338232
+  ],
+  [
+   1794831252.1956391,
+   14667196640,
+   14874338232
+  ],
+  [
+   1794831252.328222,
+   14667196640,
+   14874338232
+  ],
+  [
+   1794831252.4616451,
+   14667196640,
+   14874338232
+  ],
+  [
+   1794831252.593279,
+   14667589856,
+   14874338232
+  ],
+  [
+   1794831252.729493,
+   14667589856,
+   14874338232
+  ],
+  [
+   1794831252.863914,
+   14667589856,
+   14874338232
+  ],
+  [
+   1794831252.9887202,
+   14667589856,
+   14874338232
+  ],
+  [
+   1794831253.1221309,
+   14667589856,
+   14874338232
+  ],
+  [
+   1794831253.256568,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831253.391823,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831253.520185,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831253.6526809,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831253.78129,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831253.9149911,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831254.046328,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831254.178275,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831254.311768,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831254.443392,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831254.5779982,
+   14670588128,
+   14874338232
+  ],
+  [
+   1794831254.712906,
+   14670604536,
+   14874338232
+  ],
+  [
+   1794831254.8419142,
+   14668146936,
+   14874338232
+  ],
+  [
+   1794831254.974371,
+   14668146936,
+   14874338232
+  ],
+  [
+   1794831255.111001,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831255.2442932,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831255.379719,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831255.514422,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831255.6456609,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831255.778879,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831255.914422,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.048728,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.18321,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.3181171,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.44737,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.5798779,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.7123442,
+   14671587576,
+   14874338232
+  ],
+  [
+   1794831256.847039,
+   14668933440,
+   14874338232
+  ],
+  [
+   1794831256.980866,
+   14668933440,
+   14874338232
+  ],
+  [
+   1794831257.112916,
+   14668933440,
+   14874338232
+  ],
+  [
+   1794831257.240988,
+   14668933440,
+   14874338232
+  ],
+  [
+   1794831257.3738291,
+   14670653760,
+   14874338232
+  ],
+  [
+   1794831257.5077682,
+   14670653760,
+   14874338232
+  ],
+  [
+   1794831257.6402261,
+   14670653760,
+   14874338232
+  ],
+  [
+   1794831257.775424,
+   14670653760,
+   14874338232
+  ],
+  [
+   1794831257.906573,
+   14670653760,
+   14874338232
+  ],
+  [
+   1794831258.040891,
+   14748723520,
+   14874338232
+  ],
+  [
+   1794831258.177269,
+   13915695040,
+   14890854720
+  ],
+  [
+   1794831258.312783,
+   14083860656,
+   14890854720
+  ],
+  [
+   1794831258.4480052,
+   14450207064,
+   14890854720
+  ],
+  [
+   1794831258.583643,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831258.7158332,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831258.8449018,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831258.9700239,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831259.093801,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831259.222378,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831259.3537111,
+   14413769192,
+   14890854720
+  ],
+  [
+   1794831259.480532,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831259.613734,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831259.7386491,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831259.868785,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.003665,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.130517,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.260842,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.3947892,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.526607,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.65489,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.7813382,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831260.9124851,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.046595,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.1718578,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.3061602,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.43138,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.563404,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.696217,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.8258078,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831261.96091,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831262.0973928,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831262.2231832,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831262.346281,
+   14414637544,
+   14890854720
+  ],
+  [
+   1794831262.472026,
+   14778346080,
+   14890854720
+  ],
+  [
+   1794831262.607723,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831262.7348769,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831262.868644,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831262.9949791,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.128248,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.2619362,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.391807,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.5232341,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.655075,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.782429,
+   14778362464,
+   14890854720
+  ],
+  [
+   1794831263.905306,
+   14761372256,
+   14890854720
+  ],
+  [
+   1794831264.029143,
+   14761372256,
+   14890854720
+  ],
+  [
+   1794831264.160295,
+   14761372256,
+   14890854720
+  ],
+  [
+   1794831264.289776,
+   14761372256,
+   14890854720
+  ],
+  [
+   1794831264.41463,
+   14761372256,
+   14890854720
+  ],
+  [
+   1794831264.5405161,
+   14761372256,
+   14890854720
+  ],
+  [
+   1794831264.66911,
+   14414719488,
+   14890854720
+  ],
+  [
+   1794831264.7983391,
+   14414735872,
+   14890854720
+  ],
+  [
+   1794831264.9330392,
+   14414735872,
+   14890854720
+  ],
+  [
+   1794831265.063582,
+   14414735872,
+   14890854720
+  ],
+  [
+   1794831265.192427,
+   14414735872,
+   14890854720
+  ],
+  [
+   1794831265.325804,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831265.459832,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831265.596328,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831265.733726,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831265.8651829,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831265.9919739,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831266.12332,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831266.259488,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831266.392071,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831266.5251782,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831266.65271,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831266.7882721,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831266.917356,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.040895,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.174531,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.307204,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.432189,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.556949,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.687847,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.820225,
+   14778411616,
+   14890854720
+  ],
+  [
+   1794831267.94369,
+   14761421408,
+   14890854720
+  ],
+  [
+   1794831268.076589,
+   14761421408,
+   14890854720
+  ],
+  [
+   1794831268.201077,
+   14761421408,
+   14890854720
+  ],
+  [
+   1794831268.32839,
+   14761421408,
+   14890854720
+  ],
+  [
+   1794831268.458486,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831268.59096,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831268.725791,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831268.850983,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831268.9768262,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.108325,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.2440178,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.373204,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.4995599,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.633357,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.760502,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831269.889172,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831270.01619,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831270.150089,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831270.2790349,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831270.402624,
+   14414752256,
+   14890854720
+  ],
+  [
+   1794831270.532088,
+   14283467120,
+   14890854720
+  ],
+  [
+   1794831270.6681678,
+   13361571536,
+   14890854720
+  ],
+  [
+   1794831270.8115132,
+   12575368360,
+   14890854720
+  ],
+  [
+   1794831270.9428859,
+   14814946184,
+   14890854720
+  ],
+  [
+   1794831271.064735,
+   14814946184,
+   14890854720
+  ],
+  [
+   1794831271.191641,
+   14814946184,
+   14890854720
+  ],
+  [
+   1794831271.31742,
+   14814946184,
+   14890854720
+  ],
+  [
+   1794831271.4452748,
+   14814946184,
+   14890854720
+  ],
+  [
+   1794831271.57523,
+   14814962568,
+   14890854720
+  ],
+  [
+   1794831271.69369,
+   14815028128,
+   14890854720
+  ],
+  [
+   1794831271.8286011,
+   14815175800,
+   14890854720
+  ],
+  [
+   1794831271.959235,
+   14781670736,
+   14890854720
+  ],
+  [
+   1794831272.089876,
+   14781818408,
+   14890854720
+  ],
+  [
+   1794831272.22227,
+   14781834816,
+   14890854720
+  ],
+  [
+   1794831272.358032,
+   14784800320,
+   14890854720
+  ],
+  [
+   1794831272.4901938,
+   14784816704,
+   14890854720
+  ],
+  [
+   1794831272.6237388,
+   14784816704,
+   14890854720
+  ],
+  [
+   1794831272.760294,
+   14784816704,
+   14890854720
+  ],
+  [
+   1794831272.892957,
+   14784816704,
+   14890854720
+  ],
+  [
+   1794831273.028754,
+   14784849472,
+   14890854720
+  ],
+  [
+   1794831273.1627898,
+   14784849472,
+   14890854720
+  ],
+  [
+   1794831273.2975569,
+   14784849472,
+   14890854720
+  ],
+  [
+   1794831273.432068,
+   14784865856,
+   14890854720
+  ],
+  [
+   1794831273.565356,
+   14784865856,
+   14890854720
+  ],
+  [
+   1794831273.697372,
+   14784865856,
+   14890854720
+  ],
+  [
+   1794831273.827059,
+   14784882240,
+   14890854720
+  ],
+  [
+   1794831273.9630358,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.093822,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.2229419,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.3545759,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.488626,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.620578,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.7474618,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831274.877014,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.00542,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.141217,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.2691782,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.3931148,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.527151,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.656249,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.790694,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831275.92502,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.061785,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.2001421,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.332673,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.464318,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.595649,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.7226508,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.856735,
+   14785390144,
+   14890854720
+  ],
+  [
+   1794831276.990807,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831277.12649,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831277.262497,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831277.3864121,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831277.522621,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831277.65589,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831277.7814841,
+   14784702016,
+   14890854720
+  ],
+  [
+   1794831277.915254,
+   14784669248,
+   14890854720
+  ],
+  [
+   1794831278.049144,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.179903,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.315305,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.447256,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.58195,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.7170691,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.8452759,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831278.9798248,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.1100218,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.246287,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.375954,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.512836,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.648145,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.778434,
+   14785406528,
+   14890854720
+  ],
+  [
+   1794831279.914412,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.047332,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.180415,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.313726,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.446623,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.57533,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.705364,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.838996,
+   14784915008,
+   14890854720
+  ],
+  [
+   1794831280.9744651,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831281.107445,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831281.240819,
+   14784685632,
+   14890854720
+  ],
+  [
+   1794831281.370367,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831281.496175,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831281.632881,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831281.769727,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831281.8962822,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.03128,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.1616,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.291253,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.427726,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.561974,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.695756,
+   14785914432,
+   14890854720
+  ],
+  [
+   1794831282.8304079,
+   14785930816,
+   14890854720
+  ],
+  [
+   1794831282.957727,
+   14785717824,
+   14890854720
+  ],
+  [
+   1794831283.089065,
+   14785717824,
+   14890854720
+  ],
+  [
+   1794831283.213543,
+   14943610432,
+   14943610432
+  ],
+  [
+   1794831283.3461251,
+   13053273424,
+   15040783888
+  ],
+  [
+   1794831283.480926,
+   13850781440,
+   15040783888
+  ],
+  [
+   1794831283.616896,
+   14721395104,
+   15040783888
+  ],
+  [
+   1794831283.746165,
+   14535698992,
+   15040783888
+  ],
+  [
+   1794831283.88078,
+   14535698992,
+   15040783888
+  ],
+  [
+   1794831284.0134232,
+   14939499200,
+   15040783888
+  ],
+  [
+   1794831284.151637,
+   14058350768,
+   15100570352
+  ],
+  [
+   1794831284.285227,
+   13336208984,
+   15100570352
+  ],
+  [
+   1794831284.409188,
+   13209707400,
+   15100570352
+  ],
+  [
+   1794831284.538421,
+   15051777024,
+   15100570352
+  ],
+  [
+   1794831284.667433,
+   15051777024,
+   15100570352
+  ],
+  [
+   1794831284.788741,
+   15051842560,
+   15100570352
+  ],
+  [
+   1794831284.926969,
+   15051842560,
+   15100570352
+  ],
+  [
+   1794831285.058337,
+   15022564352,
+   15100570352
+  ],
+  [
+   1794831285.1833138,
+   15024301056,
+   15100570352
+  ],
+  [
+   1794831285.3145988,
+   15024579992,
+   15100570352
+  ],
+  [
+   1794831285.447892,
+   15024579992,
+   15100570352
+  ],
+  [
+   1794831285.575226,
+   15025907240,
+   15100570352
+  ],
+  [
+   1794831285.7072709,
+   15025972872,
+   15100570352
+  ],
+  [
+   1794831285.8393779,
+   15025972872,
+   15100570352
+  ],
+  [
+   1794831285.9723039,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.106573,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.239485,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.374944,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.508738,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.64242,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.777183,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831286.901867,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831287.026732,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831287.157408,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831287.290699,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831287.4282181,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831287.560266,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831287.698018,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831287.83072,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831287.95968,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831288.091956,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831288.2175071,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831288.350008,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831288.4868,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831288.618814,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831288.748492,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831288.881459,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.015338,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.150125,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.2851741,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.421778,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.553597,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.6796072,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.815524,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831289.94594,
+   15026497160,
+   15100570352
+  ],
+  [
+   1794831290.080888,
+   15026497160,
+   15100570352
+  ],
+  [
+   1794831290.212808,
+   15026497160,
+   15100570352
+  ],
+  [
+   1794831290.3490949,
+   15026497160,
+   15100570352
+  ],
+  [
+   1794831290.4809768,
+   15026497160,
+   15100570352
+  ],
+  [
+   1794831290.616676,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831290.753387,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831290.8882592,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831291.026201,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831291.158765,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831291.2981188,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831291.4352582,
+   15027201672,
+   15100570352
+  ],
+  [
+   1794831291.5690932,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831291.702653,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831291.839351,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831291.970339,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.101396,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.228273,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.365953,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.50286,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.6337368,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.761199,
+   15027725960,
+   15100570352
+  ],
+  [
+   1794831292.8899689,
+   15027447432,
+   15100570352
+  ],
+  [
+   1794831293.025682,
+   15027447432,
+   15100570352
+  ],
+  [
+   1794831293.151289,
+   15027447432,
+   15100570352
+  ],
+  [
+   1794831293.2876632,
+   15027447432,
+   15100570352
+  ],
+  [
+   1794831293.425327,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831293.559472,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831293.689279,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831293.819463,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831293.949858,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.08521,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.214627,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.350838,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.482611,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.614461,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.747892,
+   15028430472,
+   15100570352
+  ],
+  [
+   1794831294.874563,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831295.010864,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831295.1397939,
+   15026988680,
+   15100570352
+  ],
+  [
+   1794831295.27128,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831295.406467,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831295.542884,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831295.667307,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831295.798548,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831295.928985,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831296.063075,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831296.200939,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831296.33507,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831296.4723358,
+   15027136256,
+   15100570352
+  ],
+  [
+   1794831296.610935,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831296.737183,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831296.8735821,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.005055,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.133582,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.2592452,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.388324,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.515591,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.652739,
+   15028856576,
+   15100570352
+  ],
+  [
+   1794831297.785967,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831297.9238012,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.059603,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.191742,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.328036,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.457738,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.594344,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.732555,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.8669739,
+   15029856000,
+   15100570352
+  ],
+  [
+   1794831298.9993339,
+   15027398400,
+   15100570352
+  ],
+  [
+   1794831299.130212,
+   15027398400,
+   15100570352
+  ],
+  [
+   1794831299.268312,
+   15027398400,
+   15100570352
+  ],
+  [
+   1794831299.404137,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831299.532533,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831299.662234,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831299.799349,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831299.929992,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.065851,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.199691,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.330032,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.468313,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.595982,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.73391,
+   15029364480,
+   15100570352
+  ],
+  [
+   1794831300.865927,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831300.998178,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.128198,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.258559,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.3936698,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.529997,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.6652632,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.792279,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831301.927487,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831302.0638871,
+   15028872960,
+   15100570352
+  ],
+  [
+   1794831302.197995,
+   15028872960,
+   15100570352
+  ],
+  [
+   1794831302.3323689,
+   15028872960,
+   15100570352
+  ],
+  [
+   1794831302.464211,
+   15028872960,
+   15100570352
+  ],
+  [
+   1794831302.5975611,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831302.731194,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831302.864696,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831302.9958222,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.128143,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.262005,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.3973708,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.532116,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.6640298,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.794126,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831303.9299479,
+   15030347520,
+   15100570352
+  ],
+  [
+   1794831304.0628328,
+   15029610240,
+   15100570352
+  ],
+  [
+   1794831304.198447,
+   15029610240,
+   15100570352
+  ],
+  [
+   1794831304.332442,
+   15029610240,
+   15100570352
+  ],
+  [
+   1794831304.459624,
+   15029610240,
+   15100570352
+  ],
+  [
+   1794831304.591342,
+   15029610240,
+   15100570352
+  ],
+  [
+   1794831304.723959,
+   13239346536,
+   15400707216
+  ],
+  [
+   1794831304.8611772,
+   13681207184,
+   15400707216
+  ],
+  [
+   1794831304.997678,
+   14393338200,
+   15400707216
+  ],
+  [
+   1794831305.1290612,
+   14769384104,
+   15400707216
+  ],
+  [
+   1794831305.2625668,
+   14769384104,
+   15400707216
+  ],
+  [
+   1794831305.392357,
+   14769384104,
+   15400707216
+  ],
+  [
+   1794831305.522464,
+   14769384104,
+   15400707216
+  ],
+  [
+   1794831305.652101,
+   14650583648,
+   15400707216
+  ],
+  [
+   1794831305.780195,
+   14650583648,
+   15400707216
+  ],
+  [
+   1794831305.908059,
+   14650583648,
+   15400707216
+  ],
+  [
+   1794831306.029012,
+   14650583648,
+   15400707216
+  ],
+  [
+   1794831306.157711,
+   14650583648,
+   15400707216
+  ],
+  [
+   1794831306.2876632,
+   14650583648,
+   15400707216
+  ],
+  [
+   1794831306.41621,
+   14650600032,
+   15400707216
+  ]
+ ],
+ "fp_peak": 15400707216,
+ "fp_steady": 14650583648.0,
+ "done_lines": [
+  "Done \u00b7 input 465 \u00b7 cached 0 \u00b7 output 48 \u00b7 TTFT 6.9s \u00b7 10.9 tok/s \u00b7 2.1 tok/cycle",
+  "Done \u00b7 input 549 \u00b7 cached 510 \u00b7 output 24 \u00b7 TTFT 2.2s \u00b7 13.1 tok/s \u00b7 1.7 tok/cycle",
+  "Done \u00b7 input 609 \u00b7 cached 571 \u00b7 output 24 \u00b7 TTFT 2.0s \u00b7 11.3 tok/s \u00b7 2.4 tok/cycle",
+  "Done \u00b7 input 4,699 \u00b7 cached 0 \u00b7 output 2 \u00b7 TTFT 12.8s \u00b7 1.3 tok/s \u00b7 1.0 tok/cycle",
+  "Done \u00b7 input 7,179 \u00b7 cached 0 \u00b7 output 2 \u00b7 TTFT 20.6s \u00b7 1.3 tok/s \u00b7 1.0 tok/cycle"
+ ]
+}

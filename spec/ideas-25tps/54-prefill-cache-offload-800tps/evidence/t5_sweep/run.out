@@ -1,0 +1,4 @@
+RUN BASE_CPUCOPY 1 [('fu_turn1', 465, 6.82), ('fu_turn2', 549, 2.19), ('fu_turn3', 609, 2.06), ('paste5k', 4699, 12.66), ('paste8k', 7179, 20.55)] fp_peak_GB 15.39 idle 14.16
+RUN GPUCOPY_MOELIST2 1 [('fu_turn1', 465, 6.63), ('fu_turn2', 549, 2.19), ('fu_turn3', 609, 1.99), ('paste5k', 4699, 12.55), ('paste8k', 7179, 20.44)] fp_peak_GB 15.42 idle 14.16
+RUN BASE_CPUCOPY 1 [('fu_turn1', 465, 6.85), ('fu_turn2', 549, 2.23), ('fu_turn3', 609, 2.04), ('paste5k', 4699, 12.78), ('paste8k', 7179, 20.66)] fp_peak_GB 15.4 idle 14.2
+RUN GPUCOPY_MOELIST2 1 [('fu_turn1', 465, 6.74), ('fu_turn2', 549, 2.2), ('fu_turn3', 609, 1.99), ('paste5k', 4699, 12.64), ('paste8k', 7179, 20.41)] fp_peak_GB 15.45 idle 14.16

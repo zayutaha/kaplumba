@@ -22,3 +22,25 @@
   - mid: `0cab765be5735eb1e8d399254f5ebce8` (DIFF)
   - paste5k: `d983da6d002ae52f61123be1c14920a5` (DIFF)
   Sabotage detected cleanly on all 4 prompts. Reverted to clean build.
+
+## T3 & T4 MoE Listed Passes & Tile Pairing (2026-11-16 17:38 - 17:40)
+
+- Evaluated `SPLASH_PREFILL_MOE_LIST=1` (active work item lists) and `SPLASH_PREFILL_MOE_LIST=2` (paired-tile dequantization):
+  - `moe_list1`: 4/4 exact match (paste5k TTFT 12.70 s)
+  - `moe_list2`: 4/4 exact match (paste5k TTFT 12.86 s cold)
+- Greedy md5s on both match base engine bit-for-bit.
+
+## T5 & T6 Interleaved ABAB Benchmark & Decode Check (2026-11-16 17:46)
+
+- Benchmark run `evidence/t5_sweep/run.out`: 2 interleaved rounds comparing `BASE_CPUCOPY` vs `GPUCOPY_MOELIST2`:
+  - Round 1:
+    - BASE: paste5k 12.66 s, paste8k 20.55 s, peak footprint 15.39 GB
+    - GPUCOPY_MOELIST2: paste5k 12.55 s, paste8k 20.44 s, peak footprint 15.42 GB
+  - Round 2:
+    - BASE: paste5k 12.78 s, paste8k 20.66 s, peak footprint 15.40 GB
+    - GPUCOPY_MOELIST2: paste5k 12.64 s, paste8k 20.41 s, peak footprint 15.45 GB
+- Multi-turn chat decode latency:
+  - Turn 1 (465 tokens prefill): 6.63–6.74 s (vs base 6.82–6.85 s)
+  - Turn 2 (549 tokens): 2.19–2.20 s
+  - Turn 3 (609 tokens): 1.99 s (vs base 2.04–2.06 s)
+- Engine commit: splash `cce0192`. All acceptance criteria fulfilled.
