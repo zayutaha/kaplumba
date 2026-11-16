@@ -1,0 +1,80 @@
+== R2048V0
+padding: live rows 20480, executed matmul rows 22600 (10.4% waste)
+listed items: 512 (pairs 453) from 1029 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 59, 33-64: 453, >64: 0; tiles 965, two-tile experts 453
+graph GPU ms (median of 5): 31.931
+moe_expert_gguf_m32l_a_v0                           10.236 ms    6.56 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v0               21.510 ms    6.24 TFLOPS(live routes)
+replay total ms: 31.746
+== R2048V1
+padding: live rows 20480, executed matmul rows 22600 (10.4% waste)
+listed items: 512 (pairs 453) from 1029 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 59, 33-64: 453, >64: 0; tiles 965, two-tile experts 453
+graph GPU ms (median of 5): 29.188
+moe_expert_gguf_m32l_a_v1                            9.484 ms    7.08 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v1               19.488 ms    6.89 TFLOPS(live routes)
+replay total ms: 28.972
+== R2048V2
+padding: live rows 20480, executed matmul rows 22600 (10.4% waste)
+listed items: 512 (pairs 453) from 1029 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 59, 33-64: 453, >64: 0; tiles 965, two-tile experts 453
+graph GPU ms (median of 5): 2.857
+moe_expert_gguf_m32l_a_v2                            0.908 ms   73.92 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v2                0.262 ms  513.10 TFLOPS(live routes)
+replay total ms: 1.169
+== R2048V3
+padding: live rows 20480, executed matmul rows 22600 (10.4% waste)
+listed items: 512 (pairs 453) from 1029 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 59, 33-64: 453, >64: 0; tiles 965, two-tile experts 453
+graph GPU ms (median of 5): 0.862
+moe_expert_gguf_m32l_a_v3                            0.557 ms  120.56 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v3                0.139 ms  962.13 TFLOPS(live routes)
+replay total ms: 0.696
+== R2048V4
+padding: live rows 20480, executed matmul rows 22600 (10.4% waste)
+listed items: 512 (pairs 453) from 1029 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 59, 33-64: 453, >64: 0; tiles 965, two-tile experts 453
+graph GPU ms (median of 5): 31.836
+moe_expert_gguf_m32l_a_v4                           10.342 ms    6.49 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v4               21.508 ms    6.24 TFLOPS(live routes)
+replay total ms: 31.850
+== R603V0
+padding: live rows 6030, executed matmul rows 8168 (35.5% waste)
+listed items: 512 (pairs 0) from 531 tiles
+routing: 6030 routed rows over 512 experts used; experts <=8: 85, 9-16: 386, 17-32: 41, 33-64: 0, >64: 0; tiles 512, two-tile experts 0
+graph GPU ms (median of 5): 13.647
+moe_expert_gguf_m32l_a_v0                            4.281 ms    4.61 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v0                9.348 ms    4.23 TFLOPS(live routes)
+replay total ms: 13.630
+== R603V1
+padding: live rows 6030, executed matmul rows 8168 (35.5% waste)
+listed items: 512 (pairs 0) from 531 tiles
+routing: 6030 routed rows over 512 experts used; experts <=8: 85, 9-16: 386, 17-32: 41, 33-64: 0, >64: 0; tiles 512, two-tile experts 0
+graph GPU ms (median of 5): 10.837
+moe_expert_gguf_m32l_a_v1                            3.440 ms    5.74 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v1                7.383 ms    5.35 TFLOPS(live routes)
+replay total ms: 10.823
+== R603V2
+padding: live rows 6030, executed matmul rows 8168 (35.5% waste)
+listed items: 512 (pairs 0) from 531 tiles
+routing: 6030 routed rows over 512 experts used; experts <=8: 85, 9-16: 386, 17-32: 41, 33-64: 0, >64: 0; tiles 512, two-tile experts 0
+graph GPU ms (median of 5): 0.416
+moe_expert_gguf_m32l_a_v2                            0.185 ms  107.05 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v2                0.234 ms  168.70 TFLOPS(live routes)
+replay total ms: 0.419
+== R603V3
+padding: live rows 6030, executed matmul rows 8168 (35.5% waste)
+listed items: 512 (pairs 0) from 531 tiles
+routing: 6030 routed rows over 512 experts used; experts <=8: 85, 9-16: 386, 17-32: 41, 33-64: 0, >64: 0; tiles 512, two-tile experts 0
+graph GPU ms (median of 5): 0.300
+moe_expert_gguf_m32l_a_v3                            0.182 ms  108.57 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v3                0.135 ms  293.18 TFLOPS(live routes)
+replay total ms: 0.317
+== R603V4
+padding: live rows 6030, executed matmul rows 8168 (35.5% waste)
+listed items: 512 (pairs 0) from 531 tiles
+routing: 6030 routed rows over 512 experts used; experts <=8: 85, 9-16: 386, 17-32: 41, 33-64: 0, >64: 0; tiles 512, two-tile experts 0
+graph GPU ms (median of 5): 13.661
+moe_expert_gguf_m32l_a_v4                            4.284 ms    4.61 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up_mixed_v4                9.428 ms    4.19 TFLOPS(live routes)
+replay total ms: 13.712

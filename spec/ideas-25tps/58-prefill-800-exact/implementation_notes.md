@@ -242,3 +242,102 @@ path would need a model load, which this task forbade.
   - Sabotage (`evidence/t2/sabotage-ident.log`): prefetch rows at position+4096 → engine throws, identity fails loudly.
 - Reference for T1/T4 is now build-t2 (e16ec1c). Frozen binary: ~/.kaplumba/dev/wt-58/build-t2.
 - Engine branch: e16ec1c restored by revert of the revert (75d7418 undone).
+
+## T9 research (R7 MoE limiter, 2026-11-16/17, Opus worker; research only, no product change)
+
+Worktree `~/.kaplumba/dev/wt-58-moe`, branch `agent/prefill-58-moe` (from e67ec88). Probe source
+`dev/benchmarks/moe_m32_probe.mm` (+ instrumented kernels appended to `runtime/metal/kernels/shared/moe_gguf.metal`,
+suffixes `_v0.._v4` and `_v5`). Evidence in `evidence/t9/`. Binaries and AIR not committed.
+Build: `make -j8 build/splash.metallib`; probe: `xcrun -sdk macosx clang++ -std=c++20 -O2 -Iruntime -Idev -fobjc-arc
+dev/benchmarks/moe_m32_probe.mm build/engine/libsplash.a -framework Foundation -framework Metal -framework IOKit
+-framework IOSurface -o build/engine-tests/moe-m32-probe`.
+
+### Harness facts (read before reusing)
+- The paste5k kernels are the LISTED m32l passes (`MoE::addRoutedSubset` -> `addExpertsListed`): gate/up
+  `moe_expert_gguf_m32l_gate_up[_mixed]` and down `moe_expert_gguf_m32l_a`, one item per tile or per pair (full 32-row
+  tile + next tile of the same expert). The probe rebuilds the item list on the CPU from the tile descriptors of a
+  full run (same pairing rule). Non-listed `m32_*` kernels are NOT the paste path.
+- Trace grids of m32l are `0,0,0` (indirect); row counts were not in the trace. The routing histogram from
+  `selectedExperts` disagrees with the tile descriptors (different layout): use the descriptors.
+- Variant rename applies only to the MIXED kernel name (`gate_up_mixed`, when gate and up formats differ). With
+  identical gate/up formats the name is `gate_up` and the rename does not apply (an early V0-V4 table was invalid for
+  gate/up for this reason). Use `iq2s iq3s iq4nl` for variant runs.
+- Route order inside tiles comes from atomics: two PROCESSES do not share a tile layout. Bitwise comparisons must run
+  in one process (MOE_PROBE_CMP). The first cross-process dump compare showed "differ" and was not a kernel difference.
+- Instrumented NOMMA variants are invalid: without the matmul the dequant and loads are dead code and are removed.
+  NODEQ also removes the (now dead) payload loads, so NODEQ = matmul + barriers only.
+- First use of a new kernel name compiles its pipeline in MTLCompilerService for several minutes (100% CPU, GPU idle).
+  A Metal "command completion timed out after 120 seconds" was seen when a command was submitted during such a compile
+  (study run, `evidence/t9/study.log`); pre-warm variants in a separate run.
+- Pitfall: `until ! pgrep -f 'x'` waiting loops match their own shell command line and never exit. Bracket the pattern
+  (`pgrep -f '[x]'`).
+- Model-process guard used before every GPU run: `pgrep -f '[s]erver.server|[s]erve-native|[r]un.py|[i]dent.py'`.
+  Two probe runs overlapped a model load once (box at 23 GB); no GPU runs since, per coordinator instruction.
+
+### Measurements (flash-next shape, H 2560, I 640, 512 experts, top 10; formats gate/up iq2s/iq3s, down iq4nl; GPU ms)
+Listed passes, one dispatch per kernel, single layer, median of 5 (`evidence/t9/decomp.log`):
+
+| rows | exec / live matmul rows | gate_up | down | total | TFLOPS (live) |
+|---|---|---|---|---|---|
+| 2048 (V0) | 22600 / 20480 (10.4% waste) | 21.51 | 10.24 | 31.73 | 6.2 / 6.6 |
+| 2048, NODEQ | same | 19.49 | 9.48 | 28.97 | 6.9 / 7.1 |
+| 603 (V0) | 8168 / 6030 (35.5% waste) | 9.35 | 4.28 | 13.63 | 4.2 / 4.6 |
+| 603, NODEQ | same | 7.38 | 3.44 | 10.82 | 5.4 / 5.7 |
+
+Findings:
+1. Time is proportional to EXECUTED matmul rows, not live rows: down NODEQ 9.48 ms / 22600 = 0.42 us per executed row;
+   603 rows 3.44 ms / 8168 = 0.42 us per executed row. That is 7.8 TFLOPS on executed rows = the matmul2d practical peak
+   (7.7, spec 50). So the matmul is at its roof; the "5.1-5.3 live" figure is the padding.
+2. Dequant plus payload loads cost ~8-9% (NODEQ). Barrier removal (NOBAR): 0% (matches spec 57 T1).
+3. Splitting into 10 subset dispatches costs ~5% (33.3 vs 31.7 ms, listed 2048 rows, base).
+4. Padding is the only large lever: the 603-row chunk pays 35.5% (every tail rounds to 8/16/32 rows).
+5. Two-point time model fitted on the measured V0 runs: T = 1.254 us x executed rows + 6.61 us x items
+   (2048: 22600 rows, 512 items, 31.73 ms; 603: 8168 rows, 512 items, 13.63 ms). Only two points: treat as a model.
+
+### Chunking study (CPU-only prediction, `evidence/t9/padding_sim.py`, `padding_sim.csv`)
+Engine today: `Runtime::preparePrefill` fills chunks greedily at `chunkRows` = the arena's prefillRows (2048 by default,
+RuntimeArenas.hpp:181, Model.hpp:594 prefillTokenBudget 2048), so paste5k (4788 tokens) is 2048 / 2048 / 692, not the
+balanced 1664/1664/1371 of spec 52. Uniform-routing model (each row 10 distinct experts uniform over 512; the REAL paste
+router is skewed, no routing dump was available, so this is an estimate):
+
+| config | rounding | live rows | exec rows | waste | items | pred. MoE s (raw) | calibrated (x1.149) | vs today |
+|---|---|---|---|---|---|---|---|---|
+| A today 2048/2048/692 | base 8/16/32 | 47880 | 54782 | 14.4% | 1536 | 3.79 | 4.35 | - |
+| B balanced 1596x3 | base | 47880 | 54615 | 14.1% | 1536 | 3.78 | 4.34 | +0.01 s |
+| C merged 4788 (one tiling) | base | 47880 | 50670 | 5.8% | 1024 | 3.38 | 3.88 | -0.47 s |
+| A + 8-row tails (d) | 8/16/24/32 | 47880 | 53245 | 11.2% | 1536 | 3.69 | 4.24 | -0.11 s |
+| B + tails | tail8 | 47880 | 53268 | 11.3% | 1536 | 3.69 | 4.24 | -0.10 s |
+| C + tails | tail8 | 47880 | 49698 | 3.8% | 1024 | 3.32 | 3.81 | -0.54 s |
+
+Calibration: 4.348 s measured MoE (gate_up + down, spec 52 T6n) divided by the raw model 3.79 s = x1.149.
+Balanced chunks (b) buy nothing: the padding is per expert per chunk and the same count of tails exists.
+Merged tiling (c) removes 1/3 of the tails (one tail per expert per layer instead of per chunk) and the per-item
+overhead: about -0.47 s on paste5k (estimate). The 8-row tail step (d) alone is about -0.1 s.
+
+Memory implications (lists only, no buffers added): the merged tiling needs one MoE tile scratch sized for
+moeMaximumTiles(4788) = ~2.0 k tiles instead of 3 chunks x ~1.15 k tiles (-~40% MoE tile slots); the non-MoE per-row
+scratch is sized for 4788 rows once instead of 2048 x 3 chunk slots. Both must be checked against the sizing in
+`Runtime::sizePrefill` / `prefillArenaBytes` before any change. No new activation buffer is needed in either case.
+
+### Bitwise status
+- 8-row tail variant (v5, R8 step: matmul rows 8/16/24/32): IN-PROCESS BITWISE IDENTICAL to baseline at 2048 rows
+  (`evidence/t9/v5-compare-2048.log`: intermediate 0 of 24.9 M elements differ, down 0 of 99.6 M; baseline run 1 vs run 2
+  identical). 603-row compare and timing of v5: NOT RUN (GPU hold by coordinator).
+- Cross-chunk merged tiling (c): NOT VERIFIED. Expected identical (per-row arithmetic is row-independent in the listed
+  path, which has no column-tile branch), but needs an in-process compare of per-route down outputs (routeRows) between
+  chunked and merged tilings. The study mode is written (`MOE_PROBE_CHUNKS`, `MOE_PROBE_V5`) but has not run successfully:
+  its first run hit the 120 s pipeline-compile timeout (`evidence/t9/study.log`).
+- Timing of the chunked-vs-merged configs on the GPU: NOT MEASURED (the predictions above are a model).
+
+### Integration candidates (not implemented)
+1. Merged expert tiling across the chunks of one prefill command (c): largest item, predicted -0.47 s on paste5k
+   (-12% of MoE). Needs a per-command tile list over all chunks; the routing/gather and combine per chunk stay.
+   Verify bitwise per route before any product change.
+2. 8-row tail step (d): predicted -0.10 s alone; in-process bitwise identical at 2048 rows; kernels `moe_expert_gguf_m32l_*_v5`
+   (`runtime/metal/kernels/shared/moe_gguf.metal`, `moe_item_rows8`).
+3. Dequant/load share (8-9%) and barrier (0%): not worth a fix.
+
+### Open
+- Coordinator to decide when GPU runs resume: (i) v5 at 603 rows, (ii) the chunked-vs-merged per-route bitwise study,
+  (iii) timing of v5 and merged tiling in the listed path.
+- The 2048-row per-expert histogram of the real paste5k router is unknown (no dump). Skewed routing changes tail counts.

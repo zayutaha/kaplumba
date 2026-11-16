@@ -1,0 +1,5 @@
+padding: live rows 20480, executed matmul rows 22600 (10.4% waste)
+listed items: 512 (pairs 453) from 1029 tiles
+baseline run 1 vs run 2 (determinism) BITWISE IDENTICAL (0 of 24903680 bf16 elements differ)
+baseline vs variant: intermediate  BITWISE IDENTICAL (0 of 24903680 bf16 elements differ)
+baseline vs variant: down          BITWISE IDENTICAL (0 of 99614720 bf16 elements differ)

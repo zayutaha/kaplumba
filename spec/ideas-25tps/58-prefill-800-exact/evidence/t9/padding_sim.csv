@@ -1,0 +1,7 @@
+config,round8,live,exec,waste_pct,items,pairs (mean over 20 routing draws)
+A today 2048/2048/692,base,47880,54782,14.4,1536,907
+A today 2048/2048/692,tail8,47880,53245,11.2,1536,911
+B balanced 1596x3,base,47880,54615,14.1,1536,605
+B balanced 1596x3,tail8,47880,53268,11.3,1536,605
+C merged 4788,base,47880,50670,5.8,1024,706
+C merged 4788,tail8,47880,49698,3.8,1024,702

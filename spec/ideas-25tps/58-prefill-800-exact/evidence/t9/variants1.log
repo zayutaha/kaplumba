@@ -1,0 +1,48 @@
+== dumpV0
+listed items: 512 (pairs 448) from 1024 tiles
+dump /private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/v0.intermediate.bin 49807360 bytes
+dump /private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/v0.down.bin 199229440 bytes
+dump /private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/v0.output.bin 10485760 bytes
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 1): 31.842
+moe_expert_gguf_m32l_a_v0                           10.263 ms    6.54 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up                        21.136 ms    6.35 TFLOPS(live routes)
+replay total ms: 31.398
+/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/base.intermediate.bin /private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/v0.intermediate.bin differ: char 5121, line 15
+/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/base.down.bin /private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/dump/v0.down.bin differ: char 20481, line 59
+output BITWISE IDENTICAL
+== V0
+listed items: 512 (pairs 448) from 1024 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 5): 31.497
+moe_expert_gguf_m32l_a_v0                           10.259 ms    6.54 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up                        21.223 ms    6.32 TFLOPS(live routes)
+replay total ms: 31.482
+== V1
+listed items: 512 (pairs 448) from 1024 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 5): 30.773
+moe_expert_gguf_m32l_a_v1                            9.498 ms    7.07 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up                        21.131 ms    6.35 TFLOPS(live routes)
+replay total ms: 30.628
+== V2
+listed items: 512 (pairs 448) from 1024 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 5): 21.803
+moe_expert_gguf_m32l_a_v2                            0.518 ms  129.60 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up                        21.156 ms    6.34 TFLOPS(live routes)
+replay total ms: 21.674
+== V3
+listed items: 512 (pairs 448) from 1024 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 5): 21.745
+moe_expert_gguf_m32l_a_v3                            0.544 ms  123.42 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up                        21.140 ms    6.35 TFLOPS(live routes)
+replay total ms: 21.684
+== V4
+listed items: 512 (pairs 448) from 1024 tiles
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 5): 31.464
+moe_expert_gguf_m32l_a_v4                           10.270 ms    6.53 TFLOPS(live routes)
+moe_expert_gguf_m32l_gate_up                        21.177 ms    6.34 TFLOPS(live routes)
+replay total ms: 31.447
