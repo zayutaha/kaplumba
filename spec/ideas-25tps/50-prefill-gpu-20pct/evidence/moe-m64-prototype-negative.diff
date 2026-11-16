@@ -1,0 +1,154 @@
+diff --git a/dev/benchmarks/gguf_moe_benchmark.mm b/dev/benchmarks/gguf_moe_benchmark.mm
+index c9f970a..aa031ff 100644
+--- a/dev/benchmarks/gguf_moe_benchmark.mm
++++ b/dev/benchmarks/gguf_moe_benchmark.mm
+@@ -208,9 +208,27 @@ int timing(MetalBackend &backend, const MoeShape &shape, uint32_t rounds, Fmt ga
+   outputParity();
+   // Prefill chunks first: they also bring the GPU clocks up for the short decode layers.
+   for (const uint32_t rows : kPrefillRows) {
++    if (const char *only = std::getenv("GGUF_MOE_ROWS"); only && std::stoul(only) != rows) continue;
++    if (std::getenv("GGUF_MOE_AB")) continue;
+     const MoePlan plan = plans.moePrefill(shape, rows);
+     const MoeGgufTile device = plan.configuration().ggufTile, other = otherTile(device);
+-    printf("  prefill chunk of %4u rows: %s %.4f", rows, tileName(device), time(layers(plan, Routing::Random)));
++    {
++      const Layers l = layers(plan, Routing::Random);
++      printf("  prefill chunk of %4u rows: %s %.4f", rows, tileName(device), time(l));
++      // GGUF_MOE_DUMP=<prefix>: layer 0's output and per-route expert outputs, for a bitwise comparison of two runs.
++      if (const char *prefix = std::getenv("GGUF_MOE_DUMP")) {
++        const MoeBuffers &b = l.buffers.front();
++        const auto write = [&](const char *what, const MetalBuffer &buffer, uint64_t bytes) {
++          const std::string path = std::string(prefix) + "." + std::to_string(rows) + "." + what + ".bin";
++          if (FILE *f = std::fopen(path.c_str(), "wb")) {
++            std::fwrite(buffer.contents(), 1, std::min<uint64_t>(bytes, buffer.sizeBytes()), f);
++            std::fclose(f);
++          }
++        };
++        write("output", b.output, uint64_t{rows} * H * 2);
++        write("expert", b.scratch.expertOutput, uint64_t{rows} * topK * H * 2);
++      }
++    }
+     // The register tile takes the weights of quant_register_tensor only, on 8-row tiles.
+     if (other == MoeGgufTile::Staged || shape.registerFormats) {
+       MoeConfig config = plan.configuration();
+@@ -220,6 +238,29 @@ int timing(MetalBackend &backend, const MoeShape &shape, uint32_t rounds, Fmt ga
+     }
+     printf("\n");
+   }
++  // GGUF_MOE_AB=1: the prefill chunks on 32-row and 64-row expert tiles, rounds interleaved (A B A B ...).
++  if (std::getenv("GGUF_MOE_AB")) {
++    for (const uint32_t rows : kPrefillRows) {
++      if (const char *only = std::getenv("GGUF_MOE_ROWS"); only && std::stoul(only) != rows) continue;
++      unsetenv("SPLASH_PROTO_M64");
++      const Layers a = layers(plans.moePrefill(shape, rows), Routing::Random);
++      setenv("SPLASH_PROTO_M64", "1", 1);
++      const Layers b = layers(plans.moePrefill(shape, rows), Routing::Random);
++      unsetenv("SPLASH_PROTO_M64");
++      std::vector<double> sa, sb;
++      for (uint32_t i = 0; i < rounds + 1; ++i) {
++        const double ta = backend.submitCommandAsync(a.graph.dispatches()).wait().gpuSeconds;
++        const double tb = std::string(std::getenv("GGUF_MOE_AB")) == "2" ? ta : backend.submitCommandAsync(b.graph.dispatches()).wait().gpuSeconds;
++        if (i) { sa.push_back(ta * 1e3 / a.buffers.size()); sb.push_back(tb * 1e3 / b.buffers.size()); }
++      }
++      std::sort(sa.begin(), sa.end());
++      std::sort(sb.begin(), sb.end());
++      printf("  AB prefill %4u rows: m32 %.4f [%.4f-%.4f]  m64 %.4f [%.4f-%.4f]  (%+.1f%%)\n", rows, sa[sa.size() / 2],
++             sa.front(), sa.back(), sb[sb.size() / 2], sb.front(), sb.back(), 100.0 * (sb[sb.size() / 2] / sa[sa.size() / 2] - 1.0));
++    }
++    return 0;
++  }
++  if (std::getenv("GGUF_MOE_PREFILL_ONLY")) return 0;
+   for (uint32_t lanes = 1; lanes <= 4; ++lanes) {
+     printf("  decode %2u rows:", lanes * kLaneRows);
+     for (const Routing routing : {Routing::Random, Routing::Pooled}) {
+@@ -264,7 +305,7 @@ int timing(MetalBackend &backend, const MoeShape &shape, uint32_t rounds, Fmt ga
+         std::vector<double> sa, sb;
+         for (uint32_t i = 0; i < rounds + 1; ++i) {
+           const double ta = backend.submitCommandAsync(a.graph.dispatches()).wait().gpuSeconds;
+-          const double tb = backend.submitCommandAsync(b.graph.dispatches()).wait().gpuSeconds;
++          const double tb = std::string(std::getenv("GGUF_MOE_AB")) == "2" ? ta : backend.submitCommandAsync(b.graph.dispatches()).wait().gpuSeconds;
+           if (i) {
+             sa.push_back(ta * 1e3 / a.buffers.size());
+             sb.push_back(tb * 1e3 / b.buffers.size());
+diff --git a/runtime/metal/kernels/common/moe_expert_slab.h b/runtime/metal/kernels/common/moe_expert_slab.h
+index 66a343b..8e766de 100644
+--- a/runtime/metal/kernels/common/moe_expert_slab.h
++++ b/runtime/metal/kernels/common/moe_expert_slab.h
+@@ -11,7 +11,7 @@
+ // (moe_column_tile), which run over their live rows alone. The gather fills
+ // exactly the rows its passes read: no kernel reads past them.
+ inline uint moe_matmul_rows(uint rows, uint tile_rows) {
+-  return min(tile_rows, rows <= 8 ? 8u : rows <= 16 ? 16u : tile_rows);
++  return min(tile_rows, rows <= 8 ? 8u : rows <= 16 ? 16u : rows <= 32 ? 32u : tile_rows);
+ }
+ // The staged expert passes run an expert's only tile of at most
+ // MOE_GGUF_COLUMN_ROWS live rows on the column tile (moe_column_tile in
+@@ -42,6 +42,10 @@ inline void moe_live_rows(uint rows, Run run) {
+     if (matmul == 16)
+       return run(integral_constant<ushort, 16>{});
+   }
++  if constexpr (32 < Max) {
++    if (matmul == 32)
++      return run(integral_constant<ushort, 32>{});
++  }
+   run(integral_constant<ushort, Max>{});
+ }
+ 
+diff --git a/runtime/metal/kernels/shared/moe_gguf.metal b/runtime/metal/kernels/shared/moe_gguf.metal
+index d182220..425450a 100644
+--- a/runtime/metal/kernels/shared/moe_gguf.metal
++++ b/runtime/metal/kernels/shared/moe_gguf.metal
+@@ -196,6 +196,8 @@ template [[host_name("moe_expert_gguf_m8_a")]] kernel MoeExpertGgufKernel moe_ex
+ template [[host_name("moe_expert_gguf_m8_g")]] kernel MoeExpertGgufKernel moe_expert_gguf<8, EpUpWithGate, 1>;
+ template [[host_name("moe_expert_gguf_m32_a")]] kernel MoeExpertGgufKernel moe_expert_gguf<32, EpNone, 1>;
+ template [[host_name("moe_expert_gguf_m32_g")]] kernel MoeExpertGgufKernel moe_expert_gguf<32, EpUpWithGate, 1>;
++template [[host_name("moe_expert_gguf_m64_a")]] kernel MoeExpertGgufKernel moe_expert_gguf<64, EpNone, 1>;
++template [[host_name("moe_expert_gguf_m64_g")]] kernel MoeExpertGgufKernel moe_expert_gguf<64, EpUpWithGate, 1>;
+ template [[host_name("moe_expert_gguf_m8_a_s2")]] kernel MoeExpertGgufKernel moe_expert_gguf<8, EpNone, 2>;
+ template [[host_name("moe_expert_gguf_m8_g_s2")]] kernel MoeExpertGgufKernel moe_expert_gguf<8, EpUpWithGate, 2>;
+ template [[host_name("moe_expert_gguf_m32_a_s2")]] kernel MoeExpertGgufKernel moe_expert_gguf<32, EpNone, 2>;
+@@ -416,6 +418,10 @@ template [[host_name("moe_expert_gguf_m8_gate_up_mixed")]] kernel MoeExpertGgufG
+     moe_expert_gguf_gate_up<8, 2, 1>;
+ template [[host_name("moe_expert_gguf_m32_gate_up_mixed")]] kernel MoeExpertGgufGateUpKernel
+     moe_expert_gguf_gate_up<32, 2, 1>;
++template [[host_name("moe_expert_gguf_m64_gate_up")]] kernel MoeExpertGgufGateUpKernel
++    moe_expert_gguf_gate_up<64, 1, 1>;
++template [[host_name("moe_expert_gguf_m64_gate_up_mixed")]] kernel MoeExpertGgufGateUpKernel
++    moe_expert_gguf_gate_up<64, 2, 1>;
+ template [[host_name("moe_expert_gguf_m8_gate_up_s2")]] kernel MoeExpertGgufGateUpKernel
+     moe_expert_gguf_gate_up<8, 1, 2>;
+ template [[host_name("moe_expert_gguf_m32_gate_up_s2")]] kernel MoeExpertGgufGateUpKernel
+diff --git a/runtime/ops/MoE.hpp b/runtime/ops/MoE.hpp
+index 6e1af26..ea80c17 100644
+--- a/runtime/ops/MoE.hpp
++++ b/runtime/ops/MoE.hpp
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <cstdlib>
+ 
+ #include "metal/CommandGraph.hpp"
+ #include "metal/abi/ExecutionGeometry.h"
+@@ -249,7 +250,7 @@ inline constexpr auto kMoeWorkspaceFields = [] {
+ // The tile applies to grouping, gather and the expert passes together;
+ // changing it never changes the physical rows in a command. Plans run their
+ // passes on M8 tiles, or on M32 tiles to prefill (moeGgufPrefillTile).
+-enum class MoeExpertTile : uint8_t { M8 = 8, M32 = 32 };
++enum class MoeExpertTile : uint8_t { M8 = 8, M32 = 32, M64 = 64 };
+ 
+ // The expert tile of GGUF plans, which run grouped passes (gate, up with
+ // silu(gate), down; the staged tile runs gate and up in one pass) over the
+@@ -361,12 +362,12 @@ enum class MoeGgufTile : uint8_t {
+ // same time, and 32-row tiles beyond, which stream an expert's weights once
+ // for up to 32 of its rows (its tiles run 8-, 16- or 32-row matmuls by their
+ // live rows, moe_live_rows).
+-[[nodiscard]] constexpr MoeExpertTile moeGgufPrefillTile(MoeShape shape, uint32_t rows,
++[[nodiscard]] inline MoeExpertTile moeGgufPrefillTile(MoeShape shape, uint32_t rows,
+                                                          MoeGgufTile tile) noexcept {
+   return !isStagedFamily(tile) ||
+                  uint64_t{rows} * shape.expertsPerToken <= shape.experts
+              ? MoeExpertTile::M8
+-             : MoeExpertTile::M32;
++             : (std::getenv("SPLASH_PROTO_M64") ? MoeExpertTile::M64 : MoeExpertTile::M32);
+ }
+ 
+ // The device's policy for a MoE plan, which the execution plans derive.

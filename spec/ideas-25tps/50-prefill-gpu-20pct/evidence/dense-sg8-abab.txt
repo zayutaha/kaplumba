@@ -1,0 +1,13 @@
+q80 2560 6144 none rows=2048,696 rep1 A(base)= 9.0630 3.4785  | B(cand)= 9.1299 3.6534 
+q80 2560 6144 none rows=2048,696 rep2 A(base)= 9.0562 3.4737  | B(cand)= 9.1250 3.6511 
+q80 2560 6144 none rows=2048,696 rep3 A(base)= 9.0620 3.4760  | B(cand)= 9.1215 3.6513 
+q80 2560 640 residual rows=2048,696 rep1 A(base)= 0.9951 0.3848  | B(cand)= 1.0360 0.4249 
+q80 2560 640 residual rows=2048,696 rep2 A(base)= 0.9935 0.3846  | B(cand)= 3.8028 0.7432 
+q80 2560 640 residual rows=2048,696 rep3 A(base)= 0.9943 0.3849  | B(cand)= 1.0393 0.4268 
+q6k 10240 2560 none rows=2048,696 rep1 A(base)= 15.2103 5.4676  | B(cand)= 15.3532 5.3548 
+q6k 10240 2560 none rows=2048,696 rep2 A(base)= 15.2106 5.4643  | B(cand)= 15.3459 5.3468 
+q6k 10240 2560 none rows=2048,696 rep3 A(base)= 15.2118 5.4681  | B(cand)= 15.3422 5.3557 
+q4k 6144 2560 none rows=2048,696 rep1 A(base)= 9.0070 3.2982  | B(cand)= 9.2208 3.3024 
+q4k 6144 2560 none rows=2048,696 rep2 A(base)= 9.0087 3.3058  | B(cand)= 9.3141 3.3062 
+q4k 6144 2560 none rows=2048,696 rep3 A(base)= 9.0063 3.2988  | B(cand)= 9.2236 3.3031 
+SUITE-DONE

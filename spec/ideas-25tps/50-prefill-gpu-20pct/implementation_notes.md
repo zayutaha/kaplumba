@@ -68,3 +68,27 @@ Candidate: GGUF_PREFILL_SIMDGROUPS 4 -> 8 (256-row tile, 256 threads, shared 64-
 Interpretation: the dense kernel is at 90-94% of the 7.7 TFLOPS practical peak; dequant amortisation is not its limiter. Reverted.
 Harness sabotage check (dense): multiplying the epilogue acc by 1.01 in gguf_prefill_tile makes ident.sh print DIFF for both R100 and R2048
 of q80 2560x6144 and exit 1; reverted.
+
+### T4 MoE expert tile experiments (prototype tree wt-prefill-gpu-moe, not committed to the branch; files owned by spec 49)
+Benchmark: gguf-moe-benchmark flash-next shape (2560x640, 512 experts, top 10), gate/up iq3xxs, down iq4nl, shared q4k, 2048-row random-routed
+chunk, GPU ms per layer, quiet windows, interleaved, spread < 0.3%. Output bitwise identity of the final MoE output vs M32 at 512 rows: PASS
+for both variants (dump compare); timing rows below.
+- M64 expert tile (Rows=64 instance, matmul rows 8/16/32/64 by live rows): 38.34 -> 52.85 ms/layer (+37.8%). evidence/moe-m64-ab.txt,
+  diff in evidence/moe-m64-prototype-negative.diff. Also ~60 s shader compile per pipeline.
+- K step 64 in the staged MoE tile (GGUF_STAGED_STEP 32 -> 64; bitwise identical output): 38.34/38.34/38.32 -> 53.79/53.24/53.20 (+39%).
+  evidence/moe-ks64-abab.txt.
+- Identity fact: staged decode tile (K step 32) and dense prefill tile (K step 64) give bitwise equal rows (q6k 640x2560, 32 rows), so K-step
+  grouping does not change bits here.
+- Model: both slowdowns fit "dequant is ~20% of the m32 kernel, matmul ~80% at ~6.6 TFLOPS": halving dequant cannot pay for 60% more
+  padded matmul rows (M64), and the larger stage/registers reduce occupancy (KS64). m32 expert kernels run 5.3 TFLOPS counted on live rows
+  (201 GFLOP / 38.3 ms per 2048-row layer incl. shared expert) i.e. near their own tile floor.
+
+### Floor analysis (R1 conclusion, stop clause of spec.md)
+- Matrix work of the paste: ~55 TFLOP. At the measured practical peak (7.7 TFLOPS) that is 7.1 s; non-matrix GPU time (attention 0.55, GDN 0.41,
+  indexer 0.30, expert load 0.53, conversions/hyper-connection/gather/combine ~1.0) is ~2.8 s of the 12.15 s. So the bit-exact floor with every
+  matmul at 100% of peak is ~9.9 s; 9.5 s needs matmuls above peak. Dense kernels are measured at 90-94% of peak, MoE at ~80% of peak
+  (matmul-bound) with no candidate that beat it. => A1 (<= 9.5 s) is NOT reachable by kernel tuning under the bit-exact/no-new-hardware rules.
+- Remaining small items (not done): moe_expert_load bandwidth (<= 0.15-0.2 s, 160 of ~230 GB/s), shexp/hyper-connection fusions (<= ~0.3 s total),
+  24-row MoE matmul step for tails (~3% of MoE). Together <= ~0.5 s (4%), well short of 2.6 s.
+- Unexplained: profile's q80 1.98 s vs microbench bottom-up ~1.16 s. A per-dispatch (rows) in-situ profile would resolve it; not done (T5
+  needs the model; serve-native was running the whole session).
