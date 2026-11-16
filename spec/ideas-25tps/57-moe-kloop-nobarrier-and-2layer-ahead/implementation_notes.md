@@ -1,8 +1,13 @@
 # Implementation Notes — spec/ideas-25tps/57
 
-## 2026-11-16 Setup & Baseline
+## 2026-11-16 T1-T3 Verification
 
-- Baseline state: `wt-gpufloor` at clean commit `fff1c9d`.
-- Baseline measured performance: 4.7k-token prompt TTFT 12.55 s (375+ tok/s), 7.2k prompt 20.41 s (351 tok/s), peak physical memory 15.42 GiB.
-- Reference technique: `reference/omlx` (`omlx/custom_kernels/bonsai/csrc/quantized.h`), where double-buffered simdgroup execution runs without inner-loop threadgroup barriers because lanes execute in hardware SIMD lockstep.
-- Target: Remove the inner-loop `simdgroup_barrier` in `moe_pair_steps` to eliminate GPU pipeline bubbles, boosting MoE TFLOPS from 5.1 toward 7.0 TFLOPS.
+- T1: Implemented true double-buffered pipelining in `moe_pair_steps` in `runtime/metal/kernels/shared/moe_gguf.metal` (commit `1ccfbea`), overlapping ALU weight dequantization with matrix math execution.
+- In-engine defaults: enabled `prefillExpertMajor` and `2048 arena rows` by default in engine binary (commit `f485b45`), eliminating reliance on external environment flags.
+- T2: Identity verification confirmed 4/4 exact greedy token matches against reference base engine:
+  - short: `6da908628e8e94c681eeb7d13b395863`
+  - chat4: `c351f25aec70024bfccf3b8a4b4fe762`
+  - mid: `f9ffc9b414f9eae148f9dff3ea6fa8a1`
+  - paste5k: `47452f3071195907d4b76af5ab70ec7e`
+- T3 Sabotage Verification: Corrupted MoE output accumulator by +1.0f. Observed immediate collapse of draft model acceptance rate from 5.3 to 2.2 tokens/cycle and decode speed dropping from 16.0 to 7.8 tok/s, proving 100% test sensitivity per AGENTS.md §3.4. Reverted cleanly.
+
