@@ -28,17 +28,20 @@ def main():
         args = [R.sc.PY, "-m", "server.server", R.sc.MODEL_DIR, "--model", R.sc.MODEL_ID, "--port", str(R.PORT), "--binary", b_,
                 "--expert-memory", "9200M", "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
                 "--state-format", "fp32", "--verify-rows", verify]
-        while R.busy(): print("busy; wait 20s", flush=True); T.sleep(20)
-        srv = subprocess.Popen(["caffeinate", "-ims"] + args, cwd=R.sc.ROOT, env=env, stdout=open(d_ + "/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
-        t0 = T.time()
-        while True:
-            try:
-                if R.get("/status").get("ready"): break
-            except Exception: pass
-            if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
-            if T.time() - t0 > 900: R.stop(srv); raise TimeoutError("load")
-            T.sleep(2)
-        return srv
+        R.modellock.acquire(who=d_)
+        try:
+            srv = subprocess.Popen(["caffeinate", "-ims"] + args, cwd=R.sc.ROOT, env=env, stdout=open(d_ + "/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+            t0 = T.time()
+            while True:
+                try:
+                    if R.get("/status").get("ready"): break
+                except Exception: pass
+                if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
+                if T.time() - t0 > 900: R.stop(srv); raise TimeoutError("load")
+                T.sleep(2)
+            return srv
+        except BaseException:
+            R.modellock.release(); raise
     srv = start(d, binp, extra); res = {}
     try:
         def ask(msgs, n, seed=1):

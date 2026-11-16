@@ -6,6 +6,8 @@ follow-up (cached history >= 400); paste5k/paste8k = fresh distinct conversation
 Server death detected by pid poll; no lockf (one model process: pgrep check)."""
 import os, sys, json, time, statistics, subprocess, signal, threading, urllib.request, re, random, glob
 import importlib.machinery, importlib.util
+sys.path.insert(0, '/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common')
+import modellock
 ldr = importlib.machinery.SourceFileLoader("sc", os.path.expanduser("~/.kaplumba/bin/splash-chat"))
 sp = importlib.util.spec_from_loader("sc", ldr); sc = importlib.util.module_from_spec(sp); ldr.exec_module(sc)
 PORT = 19052
@@ -30,7 +32,12 @@ def start(d, binp, extra):
     args = [sc.PY, "-m", "server.server", sc.MODEL_DIR, "--model", sc.MODEL_ID, "--port", str(PORT), "--binary", binp,
             "--expert-memory", "9200M", "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
             "--state-format", "fp32", "--verify-rows", "auto"]
-    waitfree()
+    modellock.acquire(who=d)
+    try:
+        return _launch(d, args, env)
+    except BaseException:
+        modellock.release(); raise
+def _launch(d, args, env):
     srv = subprocess.Popen(["caffeinate", "-ims"] + args, cwd=sc.ROOT, env=env, stdout=open(d + "/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
     t0 = time.time()
     while True:
@@ -42,10 +49,13 @@ def start(d, binp, extra):
         time.sleep(2)
     return srv
 def stop(srv):
-    if srv.poll() is None:
-        os.killpg(srv.pid, signal.SIGTERM)
-        try: srv.wait(timeout=90)
-        except subprocess.TimeoutExpired: os.killpg(srv.pid, signal.SIGKILL)
+    try:
+        if srv.poll() is None:
+            os.killpg(srv.pid, signal.SIGTERM)
+            try: srv.wait(timeout=90)
+            except subprocess.TimeoutExpired: os.killpg(srv.pid, signal.SIGKILL); srv.wait(timeout=30)
+    finally:
+        modellock.release()
 def stream(srv, messages, seed, ntok, greedy, tmo=1800):
     preset = sc.PRESETS["greedy" if greedy else "nothink"]
     body = {"model": sc.MODEL_ID, "messages": messages, "max_tokens": ntok, "seed": seed, "stream": True,

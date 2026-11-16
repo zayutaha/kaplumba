@@ -62,3 +62,13 @@ fp16 values), CPU-side fp32 GEMM.
 - Scratch is now mmap'd (CpuPrefillSplit::Scratch), released 1 s after the last job. m2: idle C 14.30 vs B 14.29, steady after paste
   14.58 vs 14.55, peak 15.19 vs 15.05 GB (base engine 15.26). Peak scratch at 1024 blocks 89.4 MB (a K~10k projection splits) +
   21 MB fp16 weights buffer. s4 measures 512 blocks (~45 MB) vs 1024 for speed and peak, plus the sabotage identity.
+
+## 2026-11-16 15:16 system hang (two models loaded at once) and the harness lock
+- 15:16:50 s4.sh (B_r1) and spec 52's harness (t2c S320_1) both polled `pgrep serve-native`, saw none, and launched in the same
+  second; both died "footprint guard tripped: sample stale" while the Mac thrashed; audio broke, user force-restarted.
+  The Splash engine has NO single-model lock (only CacheDirectory flock); AGENTS.md §10's exit-75 lock is the old Rust engine's.
+- Fix: spec/ideas-25tps/bench_common/modellock.py — flock on ~/.kaplumba/model-run.lock held by the harness (O_CLOEXEC: the server
+  child never holds it), then waits out any stray serve-native. Wired into spec 49 and spec 52 run.py/ident.py start()/stop().
+  Tested without a model: 2 and 3 simultaneous holders serialize (0 / 5.1 / 10.1 s), kill -9 of a holder frees it at once.
+- s4 partial: sabotage build (CPU columns shifted by one) ident mid/paste5k md5 aaaff0.../8b3f2a... != good f9ffc9.../47452f... ->
+  identity test detects a wrong CPU slice. ABAB of s4 did not run.
