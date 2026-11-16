@@ -1,0 +1,18 @@
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+RUN A 1 [('paste5k', 4699, 16.73)] fp_peak_GB 15.03 idle 14.29
+RUN FAILED C 1 RuntimeError("server died during load rc=1: e: 385024000 bytes (367.19 MiB)\nminimum required: 15495441640 bytes (14777.60 MiB)\ndeficit: 0 bytes (0.00 MiB)\n15:04:38 Error · maximum_prefill threw: Metal command 551 failed: host step failed: an expert load's round has fewer places than experts due (host steps: 31 of 720 ran; the longest worked 0.020 s, step 1; the longest pickup 0.001 s, step 30)\n15:04:38 Stopping · releasing engine resources\n")
+RUN FAILED CT 1 RuntimeError("server died during load rc=1: e: 385024000 bytes (367.19 MiB)\nminimum required: 15495441640 bytes (14777.60 MiB)\ndeficit: 0 bytes (0.00 MiB)\n15:04:51 Error · maximum_prefill threw: Metal command 551 failed: host step failed: an expert load's round has fewer places than experts due (host steps: 31 of 720 ran; the longest worked 0.019 s, step 1; the longest pickup 0.001 s, step 30)\n15:04:51 Stopping · releasing engine resources\n")

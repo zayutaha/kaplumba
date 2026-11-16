@@ -1,0 +1,19 @@
+base {'short': '6da908628e8e94c681eeb7d13b395863', 'chat4': 'c351f25aec70024bfccf3b8a4b4fe762', 'mid': 'f9ffc9b414f9eae148f9dff3ea6fa8a1', 'paste5k': '47452f3071195907d4b76af5ab70ec7e'}
+new {'short': '6da908628e8e94c681eeb7d13b395863', 'chat4': 'c351f25aec70024bfccf3b8a4b4fe762', 'mid': 'f9ffc9b414f9eae148f9dff3ea6fa8a1', 'paste5k': '47452f3071195907d4b76af5ab70ec7e'}
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/52-prefill-gpu-floor/bench/ident.py", line 67, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/52-prefill-gpu-floor/bench/ident.py", line 45, in main
+    srv = start(d, binp, extra); res = {}
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/52-prefill-gpu-floor/bench/ident.py", line 39, in start
+    if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
+RuntimeError: server died: .50 MiB)
+KV capacity of one request: 6400 pages / 204800 tokens
+context: 204793 tokens (memory; window 262144, resident 204793, spilled 0, disk 0)
+minimum dynamic runtime: 385024000 bytes (367.19 MiB)
+minimum required: 15376657640 bytes (14664.32 MiB)
+deficit: 0 bytes (0.00 MiB)
+15:27:50 Error · maximum_prefill threw: target prefill row is not finite
+15:27:50 Stopping · releasing engine resources
+
+sab_live {'short': '6da908628e8e94c681eeb7d13b395863', 'chat4': 'faca6c9f0f2a9ec64841e2fe86b78965', 'mid': 'f9ffc9b414f9eae148f9dff3ea6fa8a1', 'paste5k': '47452f3071195907d4b76af5ab70ec7e'}

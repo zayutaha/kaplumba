@@ -64,3 +64,11 @@ Ranked recoverable time (floor per op: FLOPs at 7.7 TFLOPS or bytes at ~220 GB/s
   (load failures from low free memory, then the hang).
 - Next (not started): chain_ident_t2.sh (greedy identity base vs build-c5 with CARRY+STAGING 480+LIVE_LAST, plus 2 sabotage builds),
   then ABAB >=3 vs base EM, P320/P480, with spec 51's CPU split (share 0.25) combined after merge.
+
+## ident-t2 (coordinator ran the agent's chain_ident_t2.sh, 15:2x, under modellock)
+- greedy 4 prompts: base (build-base, EM) == new (build-c5, CARRY_AHEAD + STAGING_PLACES=480 + LIVE_LAST), all md5 equal.
+- sabotage: sab_carry -> server died at startup prefill "target prefill row is not finite"; sab_live -> chat4 md5 differs
+  (faca6c...). Both detected. (What exactly each sabotage changes is not recorded by the agent; binaries in wt-gpufloor/build-sab*.)
+- paste5k ttft (greedy): base 18.38 s, new 14.09 s.
+- Combined worktree ~/.kaplumba/dev/wt-combo (branch agent/combo = 1d92fa3 + agent's WIP diff + 82d2daa CPU split), frozen build-x.
+  T5a ABAB x3 (A base / N build-c5 / X build-x + CPU 0.25): bench/chain_t5a.sh -> evidence/t5a.

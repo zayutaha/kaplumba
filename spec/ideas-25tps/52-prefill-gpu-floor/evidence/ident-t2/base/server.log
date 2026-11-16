@@ -1,0 +1,41 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+15:25:04 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:25:04 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:25:08 Weights loaded in 3.54 s.
+15:25:08 SSD cache off: the memory budget has no room for its 113 MiB of state staging beside the model; no state staging is set aside.
+15:25:08 Shared SSD read pool: 8 readers.
+15:25:08 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:25:08 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:25:08 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+15:25:08 Decode cycles verify every row of the draft's block (--verify-rows all).
+15:25:08 Kernel policy for GPU family 9 with 20 cores.
+15:25:08 Long requests keep their KV in memory, the SSD cache is off: 204793 tokens of context.
+15:25:19 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19052
+15:25:20 Started · input 22 · cached 0 · effort none · enable_thinking false · thinking off
+15:25:24 Done · input 22 · cached 0 · output 48 · TTFT 1.5s · 14.8 tok/s · 5.3 tok/cycle
+15:25:24 Kept lane: released (mismatch)
+15:25:24 Started · input 28 · cached 0 · effort none · enable_thinking false · thinking off
+15:25:31 Done · input 28 · cached 0 · output 48 · TTFT 2.0s · 9.8 tok/s · 2.5 tok/cycle
+15:25:31 Kept lane: resuming request 3 at 74 of 100 tokens (76 committed)
+15:25:31 Started · input 100 · cached 74 · effort none · enable_thinking false · thinking off
+15:25:37 Done · input 100 · cached 74 · output 48 · TTFT 1.4s · 11.2 tok/s · 2.7 tok/cycle
+15:25:37 Kept lane: resuming request 4 at 144 of 174 tokens (148 committed)
+15:25:37 Started · input 174 · cached 144 · effort none · enable_thinking false · thinking off
+15:25:40 Done · input 174 · cached 144 · output 14 · TTFT 1.5s · 8.4 tok/s · 2.2 tok/cycle
+15:25:40 Kept lane: resuming request 5 at 186 of 208 tokens (187 committed)
+15:25:40 Started · input 208 · cached 186 · effort none · enable_thinking false · thinking off
+15:25:45 Done · input 208 · cached 186 · output 35 · TTFT 1.3s · 8.5 tok/s · 2.1 tok/cycle
+15:25:45 Kept lane: released (mismatch)
+15:25:45 Started · input 523 · cached 0 · effort none · enable_thinking false · thinking off
+15:25:57 Done · input 523 · cached 0 · output 48 · TTFT 7.2s · 10.1 tok/s · 4.0 tok/cycle
+15:25:57 Kept lane: released (mismatch)
+15:25:57 Started · input 4,788 · cached 0 · effort none · enable_thinking false · thinking off
+15:26:00 Memory: growth paused; waiting=0; suspended=0
+15:26:02 Memory: growth available; resource wait cleared
+15:26:21 Done · input 4,788 · cached 0 · output 48 · TTFT 18.4s · 7.4 tok/s · 2.2 tok/cycle
+15:26:21 Stopping · releasing engine resources
+[lookahead] used=4925 late=46 wait=428.6 us/use depth=1 rows=8 MB/token=1111.4 unused=10090.9 MB
+[lookahead] depth 1 used=4925 late=46

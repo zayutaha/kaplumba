@@ -27,6 +27,18 @@
 T0 profile + ranking → T1 MoE kernels → T2 dispatch-serialisation fusions → T3 attention/GDN/indexer →
 T4 dead layer-47 compute → T5 end-to-end ABAB + identity + footprint + decode.
 
+### Amendment 2026-11-16 (coordinator directive after T0): SSD stall first
+
+T0 showed 4.16 s of GPU idle in the MoE phases (SSD-bound subsets) and 5.44 GB of cross-layer read-ahead dropped unused.
+Before T1, in owned files (`model/ExpertStore.*`, `model/Runtime.cpp` prefill sizing):
+- T2a: a long expert-major command's read-ahead keeps what it read (carried groups across plans; a stage keeps the places
+  of groups a later subset or the next block loads; one extra empty subset; full-remaining-list plans), env
+  `SPLASH_PREFILL_CARRY_AHEAD=1`. Identity: read scheduling only -> top-k logits bitwise equal; sabotage = stage a
+  carried group from a wrong offset.
+- T2b: the slot lend also grows the expert staging to `SPLASH_PREFILL_STAGING_PLACES` places for the command (paid with
+  further lent slots: footprint unchanged), restored before the slots; lend/restore copies run on 8 threads.
+- T4 is built alongside (env `SPLASH_PREFILL_LIVE_LAST=1`); the store skips the blind read of the last block under it.
+
 ## Risks
 
 - MoE kernel changes are shared with decode (moe_gguf.metal m8 tiles): keep prefill instances separate.

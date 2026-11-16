@@ -1,0 +1,3 @@
+RUN FAILED A 1 RuntimeError("server died during load rc=1: r macOS, system pressure normal): close other applications for the best performance, or pass --max-memory to limit Splash's memory\n15:15:47 Error · not enough free memory to start (229 MiB reclaimable, 256 MiB protected for macOS, system pressure normal): close other applications for the best performance, or pass --max-memory to limit Splash's memory\n15:15:47 Stopping · releasing engine resources\n")
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
