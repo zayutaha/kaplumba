@@ -1,0 +1,55 @@
+# spec/ideas-25tps/58 — prefill toward 800 tok/s, exact answers, memory not above today
+
+User goal (2026-11-16): "get prefill to 800 t/s with the least amount of memory possible", and
+"NO MATTER WHAT NO QUALITY LOSS". Interview answers: target 800 hard; memory no higher than today; judged on
+paste5k (4.8k tokens), other sizes no slower; measured cold (fresh server, cached_tokens 0, as today); answers
+token-identical and chat (decode) speed unchanged; implementers are Haiku agents; no separate baseline ABAB
+before building.
+
+## Goal
+Cut cold paste5k TTFT from ~12.5-13.9 s (~350-380 tok/s) toward 6.0 s (800 tok/s) with exact greedy answers and
+peak footprint not above the reference build. Track A removes the remaining GPU-side waste (exact floor on the
+GPU alone is ~9.9 s ≈ 485 tok/s, spec 50 "Floor analysis"). Track B measures whether the Apple Neural Engine
+(ANE), idle during prefill, can carry part of the dense matrix work with token-identical answers — the only
+exact route past the GPU floor on this box.
+
+## Non-goals / restrictions
+- **No quality loss, ever**: greedy md5 of `short`, `chat4`, `mid`, `paste5k` identical to the reference build
+  (`6da908628e8e94c681eeb7d13b395863`, `c351f25aec70024bfccf3b8a4b4fe762`, `f9ffc9b414f9eae148f9dff3ea6fa8a1`,
+  `47452f3071195907d4b76af5ab70ec7e`). No expert skipping/top-k cuts (spec 53 is out of scope), no extra weight
+  quantization, no KV quantization, no layer skipping, no approximate attention.
+- Peak phys footprint (harness `fp_peak`, `phys_footprint_peak`) on paste5k and paste8k **not above the reference
+  build** measured in the same ABAB. Any change that raises it is rejected regardless of speed.
+- Decode / follow-up turn time unchanged (followup scenario within spread).
+- No new hardware. One model process at a time (engine lock + `bench_common/modellock.py`).
+- Known dead ends — do not retry: M64 / KS64 MoE tiles (spec 50, +38% slower), CPU/SME co-compute split
+  (spec 51/52/56: wash, shares package power), dense kernel retuning (already 90-94% of 7.7 TFLOPS peak).
+
+## Requirements
+- R0 Reference: freeze the current engine (`agent/gpufloor` e67ec88) as `build-ref`; one op-trace profile of the
+  paste5k window to refresh the time table of spec 52 T6.
+- R1 hc-down (q80, N=320, K=10240, 65 threadgroups ≈ 5.2 TFLOPS, ~0.56 s) fills all 20 cores (split-K or
+  narrower tiles) with deterministic reduction order fixed per shape.
+- R2 Pre-GPU host time (~1.3 s: lend "pools resized" plane copies ~0.49 s, request setup) overlapped with or
+  removed from the TTFT path (e.g. start layer-0 dense work while the lend copy runs).
+- R3 `moe_gather_rows_list` folded into the MoE gate_up kernel (gather rows through the index list inside the
+  kernel; no gathered copy), removing ~0.4 s of gather time and its scratch.
+- R4 `block_indexer_score` (~0.36 s) and the f32 router (`gguf_float_bf16_f32`, ~0.17 s at 4 TFLOPS) tiles
+  re-shaped toward peak.
+- R5 ANE feasibility (research, no product change): measured ANE fp16 matmul throughput on this M4 Pro at the
+  real dense shapes, alone and concurrently with a GPU q80 loop; whether the GGUF block formats used by dense
+  weights map exactly onto an ANE-executable weight format; memory cost; and whether ANE results are
+  token-identical when substituted. Output: go/no-go with numbers.
+- Every product task (R1-R4) lands only with: 4/4 md5 identity, a sabotage run proving the identity check fails
+  when the new path is broken (AGENTS.md §3.4), ABAB ×3 vs the previous accepted build with median faster beyond
+  spread, fp_peak not above, followup unchanged.
+
+## Acceptance criteria
+1. Each accepted task: evidence folder with identity json, sabotage result, ABAB table (paste5k, paste8k,
+   followup; TTFT and fp_peak), commit hash.
+2. Final ABAB ×3: reference vs final build, paste5k TTFT and tok/s, fp_peak, followup.
+3. R5 report with measured ANE TFLOPS (alone / concurrent), exactness verdict, memory verdict, and a projected
+   paste5k TTFT if adopted.
+
+## Open questions
+- None from the interview. If R5 is "go", ANE integration gets its own spec and user sign-off on memory.
