@@ -1,0 +1,18 @@
+{
+ "paste5k": "No",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 1,
+  "total_tokens": 4789,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 38.556013750000005,
+ "md5": {
+  "paste5k": "8b3c0854a2df352fc430ac78fe9479fb"
+ }
+}

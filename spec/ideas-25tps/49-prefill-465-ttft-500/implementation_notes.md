@@ -84,3 +84,22 @@ Floors:
   dense q80 1.98, q6k 1.33, q5k .57, attention .55, repack .53, GDN .41 ...). => at current kernels the GPU alone caps pp at ~388 tok/s; 465 needs <=10.1 s.
 - Per-layer picture: ~150 ms non-MoE GPU (SSD idle) + ~160 ms MoE phase (SSD-bound: 885 MB per layer vs 92 ms of expert GPU time) = 14.9 s.
   AHEAD_READERS 8/16, SSD_READERS 16, DEFER_AHEAD_WAIT 0: 16.14 -> 15.75-15.94 s (noise-level). Fix needs read-ahead buffer across the non-MoE phase (staging is only 220 MB).
+
+### paste5k identity failure: root cause and fix (engine 565dced)
+Symptom (t2b): 4,792-token paste, base "No"+EOS, em2048x3 EOS at once. Method: SPLASH_DUMP_TOPK (top-5 target logits of the first sampled row), evidence/t2c-t2g, ident.py --scen paste5k --ntok 1.
+- Bisect by command size (all with expert-major): 256x1, 1024x1, 2048x1 are BIT-IDENTICAL (top-5 logits equal to 9 digits: 2665 17.6755066, 760 16.7265148, 9205 15.6813517);
+  64x1: 17.874 (same ranking); base (5-row commands): 18.373 (same ranking, 2665/760/9205/9175/27775). 256x2, 256x3, 2048x2, 2048x3: DIFFERENT AND DIFFERENT FROM EACH OTHER
+  (top token 9205 at 23.7, 23.0, 21.0; 2048x3: EOS 248046 at 15.79) => a chunk-count bug, not rounding.
+- Forcing 8-row MoE tiles (SPLASH_PREFILL_MOE_TILE=8) gave bit-identical logits to the 32-row tiles: the MoE tile kernel is not the variable.
+- SPLASH_PREFILL_EM_PER_CHUNK=1 (each chunk's subsets and routed work in turn, not the union) on the 516-token prompt: 256x2 == 256x1 bitwise; the union (default) differed => the union flow.
+- Root cause: prefillGroupTensor (model/RuntimeArenas.hpp) makes only the MoE ROUTING scratch per chunk; groupedInput / expertIntermediate / expertOutput are one scratch the chunks SHARE,
+  and the target's block output scratch (Qwen4Scratch::branch) is shared too. The original union path runs each step's routed work (gather, passes, combine) in turn and then its hyper-connection combine.
+  My first subset flow gathered every step up front and combined every step at the end: step 1's gather/outputs overwrote step 0's, and step 1's combine overwrote step 0's branch.
+  The unit test (steps with separate scratch) could not see it.
+- Fix: expertOutput became a per-chunk (group) tensor (+ one chunk-size scratch per extra chunk); the gather is filtered by the subset tag (MoeGatherParams.tile_execution) and runs per (subset, step),
+  next to that step's passes (groupedInput and the intermediate stay shared); the ordered combine moved out of addSubsetLoads into each step's addPrefillExperts (MoE::addCombine), so it is followed
+  by that step's hyper combine before the next step's combine. Unit test now shares groupedInput/intermediate across the steps like the engine; sabotage (also sharing expertOutput) fails it: 'subset union ... output differs'.
+- After the fix: 256x2 and 2048x3 top-5 logits are bit-identical to 256x1/1024x1/2048x1 (evidence/t2g).
+- Logit gap to the BASE engine (5-row commands): top logit 18.373 vs 17.676 (-0.70), 760: 17.057 vs 16.727, 9205: 16.198 vs 15.681; ranking and top token equal. 64-row commands give 17.874. The logits move
+  monotonically with the command's row count up to 256 rows and are constant above it, i.e. the dense/attention/GDN kernels reduce differently below ~256 rows: rounding-level, not a bug,
+  but NOT bit-identical to base. Reported, not declared a pass; the greedy-text comparison of the 4 prompts (t2h) is the pass criterion with this caveat.

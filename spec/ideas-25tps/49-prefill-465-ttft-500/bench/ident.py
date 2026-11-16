@@ -54,7 +54,7 @@ def main():
         if "mid" in scen:
             r = ask([{"role": "user", "content": R.paste(600, 31) + "\n\nDescribe in detail, as a numbered list, what each of these excerpts does."}], ntok); res["mid"] = r["text"]
         if "paste5k" in scen:
-            r = ask([{"role": "user", "content": R.paste(5000, 41) + "\n\nDescribe in detail, as a numbered list, what each of these excerpts does."}], ntok); res["paste5k"] = r["text"]
+            r = ask([{"role": "user", "content": R.paste(5000, 41) + "\n\nSummarize in three sentences what these excerpts are about."}], ntok); res["paste5k"] = r["text"]
             res["paste5k_usage"] = r["usage"]; res["paste5k_ttft"] = r["ttft"]
     finally:
         R.stop(srv)
