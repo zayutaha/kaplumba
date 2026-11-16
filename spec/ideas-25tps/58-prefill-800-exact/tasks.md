@@ -14,5 +14,5 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T3 Gather fused into MoE gate_up (R3). Files: moe_gguf.metal, ops/MoE.*. Test: bitwise expert output vs
   old path on a captured layer, then gate.
 - [ ] T4 Indexer score + router tiles (R4). Test: bitwise vs old, then gate.
-- [ ] T5 ANE feasibility report (R5, research, separate agent, no model load). Output: evidence/t5/ + notes.
+- [x] T5 ANE feasibility report (R5). NO-GO (4fc20a6a): ANE fp16 10.9 TFLOPS at 2560x6144 with GPU unaffected, but not exact (56% bit-identical, rms floor ~5e-4, 5.6% rel. error on small-scale layers), Q8_0 block-32 scales fall back to CPU, K-quants not representable, fp16 weights +0.94 B/param memory. Projected TTFT 10-11 s at best.
 - [ ] T6 Final ABAB ×3 build-ref vs final; summary numbers.
