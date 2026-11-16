@@ -60,3 +60,18 @@ packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash
 08:30:04 Memory: growth paused; waiting=0; suspended=0
 08:30:04 Memory: growth available; resource wait cleared
 08:30:05 Memory: growth paused; waiting=0; suspended=0
+08:30:17 Memory: growth available; resource wait cleared
+08:30:56 Memory: growth paused; waiting=0; suspended=0
+08:31:40 Memory: growth available; resource wait cleared
+08:31:43 Memory: growth paused; waiting=0; suspended=0
+08:33:09 Memory: growth available; resource wait cleared
+08:33:20 Memory: growth paused; waiting=0; suspended=0
+08:34:07 Memory: growth available; resource wait cleared
+08:34:16 Memory: growth paused; waiting=0; suspended=0
+08:34:17 Memory: growth available; resource wait cleared
+08:34:21 Memory: growth paused; waiting=0; suspended=0
+08:34:22 Memory: growth available; resource wait cleared
+08:36:48 Done · input 4,788 · cached 0 · output 48 · TTFT 618.4s · 10.4 tok/s · 2.3 tok/cycle
+08:36:48 Stopping · releasing engine resources
+[lookahead] used=4923 late=1 wait=365.8 us/use depth=1 rows=8 MB/token=1080.7 unused=9433.4 MB
+[lookahead] depth 1 used=4923 late=1

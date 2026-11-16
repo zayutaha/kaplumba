@@ -103,3 +103,8 @@ Symptom (t2b): 4,792-token paste, base "No"+EOS, em2048x3 EOS at once. Method: S
 - Logit gap to the BASE engine (5-row commands): top logit 18.373 vs 17.676 (-0.70), 760: 17.057 vs 16.727, 9205: 16.198 vs 15.681; ranking and top token equal. 64-row commands give 17.874. The logits move
   monotonically with the command's row count up to 256 rows and are constant above it, i.e. the dense/attention/GDN kernels reduce differently below ~256 rows: rounding-level, not a bug,
   but NOT bit-identical to base. Reported, not declared a pass; the greedy-text comparison of the 4 prompts (t2h) is the pass criterion with this caveat.
+
+### T2 identity gate result (evidence/t2h, engine 565dced; greedy, --verify-rows all, 48 tokens)
+short, chat4 (4 turns), mid (516 tok), paste5k (4,788 tok, "Summarize in three sentences..."): md5 of base == md5 of em2048x3 on all four (paste5k now 48 tokens, not 2).
+Test has teeth: the pre-fix engine (t2b) FAILED this exact comparison on paste5k (EOS at the first token), and the 3-chunk first-token logits were visibly wrong (t2c). The top-5 logit gap to base
+(rounding-level, 0.7 on the top logit, same ranking) is documented above; the identity here is at greedy-token level over 48 tokens x 4 prompts, not bitwise logits.
