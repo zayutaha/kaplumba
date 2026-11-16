@@ -431,3 +431,22 @@ Reference for the gate: build-t2 (e16ec1c). Candidate: build-t14 (T15 578ac76 + 
   - followup median +0.03 s; fp_peak median 15.01 -> 14.98 (not above).
 - Reading: the indexer is only 0.37 s of GPU time, and the wider tile removed too little. Rows 8->16 is noise at paste5k.
   Do not retry 16 rows; the indexer would need a different algorithmic change (not in scope for T4).
+
+## T2b streamed PLE staging overlapped with the GPU (2026-11-17): REJECTED after two failed designs, reverted
+- Design: chunk 0 staged as now; the thread (Qwen4Steps::stageAhead) stages chunks 1..n on a background thread while the
+  encode and GPU run; each chunk's first layer (its PLE gather) waits for the chunk's staged count. Patch:
+  `evidence/t2b/rejected-t2b.patch` (reverted in wt-58; nothing committed).
+- Attempt 1, `graph.wait(SharedEvent)` before chunk c's first layer: the engine refused the graph at preflight:
+  "event steps take more command buffers than its queue holds (requires 673, limit 512)". Cause (read in
+  MetalBackend.mm checkEvents): a graph whose event steps are all host steps is exempt from the 512-buffer limit
+  (`hostOnly`); any Wait step removes that exemption, and the prefill graph is host-heavy (expert streaming, 49 host steps).
+- Attempt 2, a host step that blocks on a mutex/condition gate until the staged count reaches c+1 (graph stays host-only):
+  paste5k failed in the engine: "host step failed: std::bad_function_call (host steps: 1 of 49 ran ...)". The same
+  failure also happens with a no-op host step (`[] {}`), so the blocking lambda is not the cause. The failing step is
+  a pre-existing host step; its cause was not found. paste5k md5 was wrong (8b3c0854..., a partial result).
+  Single-chunk commands (short, chat4, mid) with the same extra host steps passed.
+- Verdict: two failed designs, per the rule, rejected. The 0.3-0.5 s estimate (PLE staging 830 ms before the first
+  GPU submit, chunk 1 needed ~83 ms into the GPU) is not measured. Next step if anyone retries: find which pre-existing
+  host step gets an empty `work` in a multi-chunk prefill (step ids in MetalBackend "host steps: n of m"), and why it
+  depends on the staging thread. The layer-0 PLE gather is in Qwen4ExpTarget::addPrefillLayer (line ~228).
+- Engine side note: `Qwen4Steps.hpp` declares `addPleGather`-related state only; no change to the accepted T4a build.

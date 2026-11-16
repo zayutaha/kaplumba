@@ -8,6 +8,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   committed); refreshed time table in implementation_notes.md. Also record whether spec 57 T4 2-layer lookahead is
   actually active (server.log printed `depth=1`).
 - [x] T1 REJECTED 2026-11-17 (narrow 2-simdgroup hc-down tile): identity PASS, sabotage v2 fails loud, ABAB x5 paste5k median +0.18 s, 0/5 faster, paste8k slower. Reverted; numbers in implementation_notes 'T1 hc-down narrow tile'.
+- [x] T2b (2026-11-17) REJECTED after two failed designs (event wait: 512-buffer limit; host-step gate: bad_function_call, md5 mismatch); reverted; notes 'T2b'. T2 plain e16ec1c stays accepted.
 - [ ] T2 Pre-GPU host time off the TTFT path (R2). Files: Runtime.cpp, ExpertStore.cpp. Test: timestamps of
   - STATUS 2026-11-17: ACCEPTED as plain e16ec1c (T2b not built). ABAB x5 paired paste5k median -0.297 s, 5/5 faster; paste8k median +0.21%; fp_peak not above; identity PASS; sabotage fails loud. See implementation_notes 'T2 re-gate'.
   pre-GPU span before/after, then gate.

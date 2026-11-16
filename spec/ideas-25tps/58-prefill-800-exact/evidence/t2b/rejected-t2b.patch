@@ -1,0 +1,209 @@
+diff --git a/runtime/model/Qwen4ExpTarget.cpp b/runtime/model/Qwen4ExpTarget.cpp
+index 050c24c..f5676d1 100644
+--- a/runtime/model/Qwen4ExpTarget.cpp
++++ b/runtime/model/Qwen4ExpTarget.cpp
+@@ -127,10 +127,19 @@ std::vector<metal::MetalBuffer> Qwen4ExpTarget::addPrefill(metal::CommandGraph &
+   const std::vector<uint32_t> offsets = indexOffsets(kv, geometry_.kvLayout.attentionLayers);
+   // The inputs of the chunks' rows are written once, for their first layer.
+   const bool begins = !layers.first;
++  // T2b (spec 58): a streamed PLE table's rows are staged on a background thread (Qwen4Steps::stageAhead) while the
++  // GPU runs: each chunk's first layer waits on its event, so the GPU starts with chunk 0 and the rest stage behind it.
++  const bool ahead = begins && weights_.streamedTable;
++  std::vector<std::vector<Qwen4Blocks>> aheadBlocks;
+   for (uint32_t index = 0; index < steps.size(); ++index) {
+     PrefillStep &step = steps[index];
+     step.scratch = steps_.prefillScratch(index);
+-    step.blocks = begins ? steps_.preparePrefill(index, chunks[index]) : steps_.prefillBlocks(index, chunks[index]);
++    if (ahead) {
++      aheadBlocks.push_back(steps_.prefillBlocks(index, chunks[index]));
++      step.blocks = aheadBlocks.back();
++    } else {
++      step.blocks = begins ? steps_.preparePrefill(index, chunks[index]) : steps_.prefillBlocks(index, chunks[index]);
++    }
+     step.indexOffsets = offsets;
+     step.ffn = {step.buffers.normalized, step.scratch.zeros, step.scratch.branch, step.buffers.moe, {}, {}, {}, {}};
+     step.ffn.traceRows = step.traceRows;
+@@ -153,6 +162,14 @@ std::vector<metal::MetalBuffer> Qwen4ExpTarget::addPrefill(metal::CommandGraph &
+     steps_.readAhead(chunks);
+     readAheadEmbedding(chunks);
+   }
++  if (ahead) {
++    auto gate = std::make_shared<PleStageGate>();
++    for (uint32_t index = 0; index < steps.size(); ++index) {
++      steps[index].scratch.pleGate = gate;
++      steps[index].scratch.pleGateCount = index + 1;
++    }
++    steps_.stageAhead(std::vector<QwenTargetPrefillChunk>(chunks.begin(), chunks.end()), std::move(aheadBlocks), gate);
++  }
+   return addPrefillLayers(std::span(steps), *this, layers);
+ }
+ 
+@@ -203,6 +220,13 @@ bool Qwen4ExpTarget::attends(uint32_t index) const {
+ void Qwen4ExpTarget::addPrefillLayer(PrefillStep &step, uint32_t index) const {
+   const QwenTargetPrefillBuffers &b = step.buffers;
+   const Qwen4Scratch &h = step.scratch;
++  // T2b: the chunk's staged PLE rows are read from its first layer on (addPleGather). A host step holds the GPU at
++  // this point until Qwen4Steps::stageAhead has staged the chunk (a host-only graph keeps its buffer budget).
++  if (index == 0 && h.pleGate)
++    step.graph.host([gate = h.pleGate, count = h.pleGateCount] {
++      std::unique_lock<std::mutex> lock(gate->mutex);
++      gate->cv.wait(lock, [&] { return gate->staged >= count; });
++    });
+   const uint32_t rows = step.rows;
+   const auto f32Rows = [&](const metal::MetalBuffer &buffer, uint32_t begin, uint32_t count, uint32_t width) {
+     return rowsOf<float>(buffer, begin, count, width);
+diff --git a/runtime/model/Qwen4Steps.cpp b/runtime/model/Qwen4Steps.cpp
+index 61e5b16..2364033 100644
+--- a/runtime/model/Qwen4Steps.cpp
++++ b/runtime/model/Qwen4Steps.cpp
+@@ -299,9 +299,14 @@ std::vector<Qwen4Blocks> Qwen4Steps::prefillBlocks(uint32_t index, const QwenTar
+ }
+ 
+ std::vector<Qwen4Blocks> Qwen4Steps::preparePrefill(uint32_t index, const QwenTargetPrefillChunk &chunk) {
++  std::vector<Qwen4Blocks> blocks = prefillBlocks(index, chunk);
++  writePrefill(index, chunk, blocks);
++  return blocks;
++}
++
++void Qwen4Steps::writePrefill(uint32_t index, const QwenTargetPrefillChunk &chunk, const std::vector<Qwen4Blocks> &blocks) {
+   const Qwen4Scratch scratch = prefillScratch(index);
+   auto *indices = contents<uint32_t>(scratch.pleIndices);
+-  std::vector<Qwen4Blocks> blocks = prefillBlocks(index, chunk);
+   for (size_t at = 0; at < chunk.sequences.size(); ++at) {
+     const QwenTargetPrefillSequence &sequence = chunk.sequences[at];
+     const uint64_t position = sequence.chunk.committed_tokens;
+@@ -313,10 +318,39 @@ std::vector<Qwen4Blocks> Qwen4Steps::preparePrefill(uint32_t index, const QwenTa
+   // A chunk's rows at once, so that its lanes share their rows.
+   if (weights_.streamedTable)
+     stage(*weights_.streamedTable, pleRowBytes_, scratch, chunk.rows * geometry_.pleHeads(), true);
+-  return blocks;
++}
++
++Qwen4Steps::~Qwen4Steps() {
++  if (stager_.joinable()) stager_.join();
++}
++
++void Qwen4Steps::joinStaging() const {
++  if (stager_.joinable()) stager_.join();
++  if (stageError_) std::rethrow_exception(std::exchange(stageError_, nullptr));
++}
++
++void Qwen4Steps::stageAhead(std::vector<QwenTargetPrefillChunk> chunks, std::vector<std::vector<Qwen4Blocks>> blocks,
++                            std::shared_ptr<PleStageGate> gate) {
++  joinStaging();
++  stager_ = std::thread([this, chunks = std::move(chunks), blocks = std::move(blocks), gate = std::move(gate)] {
++    for (uint32_t index = 0; index < chunks.size(); ++index) {
++      try {
++        writePrefill(index, chunks[index], blocks[index]);
++      } catch (...) {
++        // The first error is kept; the chunk still counts as staged, so the command never waits on a failed stage.
++        if (!stageError_) stageError_ = std::current_exception();
++      }
++      {
++        const std::lock_guard<std::mutex> lock(gate->mutex);
++        ++gate->staged;
++      }
++      gate->cv.notify_all();
++    }
++  });
+ }
+ 
+ void Qwen4Steps::prefetchPrompt(std::span<const QwenPrefillPrefetch> parts) const {
++  joinStaging();
+   if (!weights_.streamedTable) return;
+   const uint32_t heads = geometry_.pleHeads();
+   std::vector<uint32_t> ids;
+@@ -330,6 +364,7 @@ void Qwen4Steps::prefetchPrompt(std::span<const QwenPrefillPrefetch> parts) cons
+ }
+ 
+ void Qwen4Steps::readAhead(std::span<const QwenTargetPrefillChunk> chunks) {
++  joinStaging();
+   if (!weights_.streamedTable) return;
+   // Each lane's last sequence of the command, which ends its rows there.
+   std::array<const QwenTargetPrefillSequence *, kLanes> last{};
+@@ -441,8 +476,9 @@ void Qwen4Steps::addVerifyInput(metal::CommandGraph &graph, metal::MetalBuffer t
+   // proposals, which the GPU chose) in the same host step, so it costs no
+   // step of its own.
+   if (weights_.streamedTable || weights_.streamedEmbedding)
+-    graph.host([store = weights_.streamedTable, rowBytes = pleRowBytes_, scratch, count = params.rows * heads,
++    graph.host([this, store = weights_.streamedTable, rowBytes = pleRowBytes_, scratch, count = params.rows * heads,
+                 embedding = weights_.streamedEmbedding, tokens = std::move(tokens), rows = params.rows] {
++                 joinStaging();
+                  if (store) stage(*store, rowBytes, scratch, count, false);
+                  if (embedding) embedding->stageNow(StreamedEmbedding::Use::Verify, 0, tokens, rows);
+                },
+diff --git a/runtime/model/Qwen4Steps.hpp b/runtime/model/Qwen4Steps.hpp
+index 99e4139..0b1c58f 100644
+--- a/runtime/model/Qwen4Steps.hpp
++++ b/runtime/model/Qwen4Steps.hpp
+@@ -15,8 +15,13 @@
+ #include "model/QwenTarget.hpp"
+ 
+ #include <array>
++#include <condition_variable>
+ #include <cstdint>
++#include <exception>
++#include <memory>
++#include <mutex>
+ #include <span>
++#include <thread>
+ #include <vector>
+ 
+ namespace splash::model {
+@@ -36,6 +41,13 @@ class SparseRowStore;
+ // ops::AttentionBlocks) with their counts. A streamed PLE
+ // table's step also stages each distinct row it gathers once (pleStaging)
+ // and each row id's row there (pleSlots).
++// T2b: the chunks of one prefill command whose PLE rows the staging thread has written.
++struct PleStageGate {
++  std::mutex mutex;
++  std::condition_variable cv;
++  uint32_t staged = 0;
++};
++
+ struct Qwen4Scratch final {
+   metal::MetalBuffer streams;
+   metal::MetalBuffer normalized;
+@@ -69,6 +81,10 @@ struct Qwen4Scratch final {
+   uint32_t maskWords = 0;
+   uint32_t listStride = 0;
+   uint32_t keyLayerRows = 0;
++  // T2b: the gate of a prefill command's staging (Qwen4Steps::stageAhead), and how many chunks it must count before the
++  // chunk's first layer may read its rows (null: staged before the command).
++  std::shared_ptr<PleStageGate> pleGate;
++  uint32_t pleGateCount = 0;
+ };
+ 
+ // The PLE rows of `tokens` from `position` on into `out`, each row's heads'
+@@ -113,9 +129,19 @@ public:
+ 
+   // Chunk `index`'s scratch of a prefill command.
+   [[nodiscard]] Qwen4Scratch prefillScratch(uint32_t index);
++  // Joins the background staging of a prefill command (stageAhead), and rethrows its error.
++  void joinStaging() const;
++  // T2b: stages every chunk's PLE rows and writes its QSA blocks on a background thread, in chunk order: chunk c's
++  // rows are ready when `gate->staged` counts c + 1. `blocks[c]` are prefillBlocks' blocks of chunk c. Reads the table's rows
++  // ahead of the command, so the GPU starts with chunk 0 and waits only where a chunk's rows are not there yet.
++  void stageAhead(std::vector<QwenTargetPrefillChunk> chunks, std::vector<std::vector<Qwen4Blocks>> blocks,
++                  std::shared_ptr<PleStageGate> gate);
+   // Writes the PLE rows and QSA blocks of chunk `index`'s sequences and,
+   // when the table streams, stages the chunk's PLE rows. Returns each
+   // sequence's blocks.
++  ~Qwen4Steps();
++  Qwen4Steps(const Qwen4Steps &) = delete;
++  Qwen4Steps &operator=(const Qwen4Steps &) = delete;
+   [[nodiscard]] std::vector<Qwen4Blocks> preparePrefill(uint32_t index, const QwenTargetPrefillChunk &chunk);
+   // Each sequence's blocks preparePrefill wrote, which the chunk's later
+   // passes over the layers read on (QwenPrefillLayers).
+@@ -177,6 +203,11 @@ private:
+   // The bytes of a row of a streamed PLE table, which a step stages; zero
+   // for a table in memory.
+   uint64_t pleRowBytes_ = 0;
++  // T2b: the staging thread of stageAhead, and its error (rethrown by joinStaging).
++  mutable std::thread stager_;
++  mutable std::exception_ptr stageError_;
++  // Writes chunk `index`'s PLE rows and QSA blocks, staging its rows when the table streams (preparePrefill's body).
++  void writePrefill(uint32_t index, const QwenTargetPrefillChunk &chunk, const std::vector<Qwen4Blocks> &blocks);
+   uint64_t prefillBytes_ = 0;
+   // The prefill scratch: its tensors, a carried one's per chunk, then each
+   // chunk's QSA blocks from byte prefillBlocksOffset_. The decode scratch:
