@@ -96,18 +96,18 @@ def delta(a, b): return {k: b[k] - a.get(k, 0) for k in b if b[k] != a.get(k, 0)
 FOLLOW = ["Thanks. In two sentences, which of those points matters most for a single-user desktop app, and why?",
           "Good. Now give one concrete example with real numbers, and mention what could go wrong with it in practice."]
 def run(d, binp, extra, scens, greedy, rep):
-    srv = start(d, binp, extra); curs = []; peak = [0]; stop_ev = threading.Event(); res = {}
+    srv = start(d, binp, extra); curs = []; timeline = []; peak = [0]; stop_ev = threading.Event(); res = {}
     def poll():
         while not stop_ev.is_set():
             pk, cu = fp(binp); peak[0] = max(peak[0], pk, cu)
-            if cu: curs.append(cu)
-            stop_ev.wait(3)
+            if cu: curs.append(cu); timeline.append((time.time(), cu, pk))
+            stop_ev.wait(0.05)
     threading.Thread(target=poll, daemon=True).start()
     try:
         idle = fp(binp); res["fp_idle"] = idle[1]
         def snap(): return numeric(get("/status"))
         def one(name, msgs, ntok, seed):
-            s0 = snap(); r = stream(srv, msgs, seed, ntok, greedy); s1 = snap(); r["status_delta"] = delta(s0, s1); r["name"] = name; return r
+            s0 = snap(); tb = time.time(); r = stream(srv, msgs, seed, ntok, greedy); r['t0'] = tb; r['t1'] = time.time(); s1 = snap(); r["status_delta"] = delta(s0, s1); r["name"] = name; return r
         steps = []
         if "followup" in scens:
             base = paste(420, 7000 + rep)
@@ -119,9 +119,21 @@ def run(d, binp, extra, scens, greedy, rep):
             steps.append(one("fu_turn3", m, 24, 3))
         if "paste5k" in scens: steps.append(one("paste5k", [{"role": "user", "content": paste(5000, 100 + rep)}], 2, 4))
         if "paste8k" in scens: steps.append(one("paste8k", [{"role": "user", "content": paste(8000, 200 + rep)}], 2, 5))
+        if "tg4" in scens:
+            TG = ["Write a detailed explanation of how a log-structured merge tree works, including compaction, bloom filters and write amplification.",
+                  "Now compare it with a B-tree for a read-heavy workload and say when you would choose each. Use concrete numbers.",
+                  "Given that, design a small key-value store API in Rust for a single-user app. Show the main structs and function signatures with short comments.",
+                  "Finally, write a test plan for that store: list the failure modes (crashes, torn writes, full disk) and how each test would check them."]
+            m = []
+            for i, u in enumerate(TG):
+                m.append({"role": "user", "content": u})
+                r = one("tg_turn%d" % (i + 1), m, 384, 42 + i); m.append({"role": "assistant", "content": r["text"]})
+                n = (r["usage"] or {}).get("completion_tokens") or 0
+                r["tgs"] = round((n - 1) / max(1e-6, r["wall"] - (r["ttft"] or 0)), 2); steps.append(r)
         res["steps"] = steps
         time.sleep(1)
     finally: stop_ev.set()
+    res["timeline"] = timeline
     res["fp_peak"] = peak[0]; res["fp_steady"] = statistics.median(curs[-6:]) if curs else 0
     log = open(d + "/server.log", errors="replace").read()
     res["done_lines"] = re.findall(r"Done · .*", log)

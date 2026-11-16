@@ -127,3 +127,24 @@ Test has teeth: the pre-fix engine (t2b) FAILED this exact comparison on paste5k
 Identity is a TOKEN-LEVEL PASS: greedy output of the base engine and of expert-major (2048x3) has equal md5 on short, chat4, mid and the 48-token paste5k. The first-token logit shift against base
 (top logit 17.676 vs 18.373, same top-5 ranking; 64-row commands 17.874) is a ROUNDING-LEVEL difference caused by the command's row count (kernels reduce differently below ~256 rows); commands of >=256 rows
 are bit-identical to each other whatever their rows or chunks. It is not bitwise identity with base and is not claimed to be.
+
+### T3/T5 work after the identity fix (engine 60fe921, 1d92fa3; cherry-pick ec98bef of spec 50's e157ed3)
+- T3 overlap, MEASURED, mostly negative. Step log (SPLASH_PREFILL_STEP_LOG, evidence/t6/steplog_1): a subset stages 40 experts (staging 80 places / 2), the stage (SSD wait) costs 9-10 ms of every
+  subset (8.2-10 GB/s effective incl. ahead hits), 3.07 s of the 16 s total; the GPU work of a subset is ~10 ms, a subset's reads ~13 ms => the MoE phase is SSD-bound per layer.
+  More staging (SPLASH_EXPERT_STAGING_LANES=2/4, +220/+660 MB): 15.94 -> 15.24 -> 15.11 s. "Deep" read-ahead (SPLASH_PREFILL_DEEP_AHEAD=1: plan the layer's remaining experts once, keep the groups,
+  cross-layer ahead leaves S places for demand): 16.5 s at 4 lanes, no gain (the staging holds only the first ~320 experts of a layer, the rest is still demand-read; the ahead cannot be topped up without a second batch).
+  Kept as an env-gated experiment, default off. The idle-MoE-scratch-as-staging idea (the MoE scratch is idle during the non-MoE phase) was NOT built: the experts staged there would have to be repacked
+  into slots before the subsets overwrite the scratch, so the gain is capped by the pool's slots (~80 experts/layer, ~1.2 s) and the staging/arena plumbing is invasive.
+- Spec 50's finding fixed: the tag-filtered gather launched the full grid per subset. Now moe_gather_rows_list (host-written list of the subset's tiles + indirect grid): bit-identical (unit test
+  --subset-loads PASS; sabotage: grid count minus one -> 78 FAILs). In situ: 527 ms (2,256 dispatches x 234 us) vs 713 ms before: the remaining cost is per-dispatch serialisation (each tiny dependent
+  dispatch idles the GPU ~0.2 ms), not the grid; one gather per layer-chunk would need a per-chunk groupedInput (+160 MB per extra chunk). Total attributed GPU 12.69 s (spec 50 measured 13.01).
+- T5 (a) per-request prefill scratch sizing: Runtime::sizePrefill sizes arena + Qwen4Steps scratch (configurePrefill) to the command's rows (never more than the geometry); nothing is allocated at load.
+  A 40-token follow-up allocates 260.6 + 86.2 MB (base 389.7 + 101.9), a 4.7k paste 1333.8 + 485.2 MB. The memory plan reserves what the base engine's slot-limited prefill needed (RuntimeGeometry::from planning=true;
+  planned 515.5 MB after discounting the per-chunk expertOutput copies).
+- T5 (b) ExpertStore::lendSlots / restoreLentSlots: for a long command the scratch above the plan comes out of the arenas: slots dropped in proportion per streaming pool (floor experts-per-token x 4), the kept
+  slots' planes copied pool by pool (440-530 ms to lend, 500 ms to restore; 642 experts dropped for a 4.7k paste). The restore happens at the NEXT command (decode or prefill), not in the completion
+  callback: there the command's buffers still hold the prefill scratch and a restore peaked 0.8 GB above the plan. The existing decode-growth path (growExpertArena, target = the governor's decode budget)
+  would also regrow the arena after a prompt, so it is skipped while slots are lent. A lend margin of 256 MB keeps the footprint under base.
+  Result (evidence/t5/lend2_1, 1 rep): footprint peak 15.16 GB (base 15.26), steady paste window 15.2 GB; TTFT of the paste 17.2 s; tg/s on the 4-turn harness AFTER the paste 16.3 / 16.8 / 15.8 / 14.0 (base 15.6/15.8/15.0/14.5
+  in spec 48); follow-up TTFT after the paste 2.3-2.9 s.
+- Not built: T7 proposal (skip layer 47's post-mixer work for all rows but the last).

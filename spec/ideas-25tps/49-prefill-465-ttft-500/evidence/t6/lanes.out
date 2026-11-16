@@ -1,0 +1,3 @@
+RUN lanes1 1 [('paste5k', 4699, 15.94)] fp_peak_GB 18.21 idle 14.28
+RUN lanes2 1 [('paste5k', 4699, 15.24)] fp_peak_GB 18.4 idle 14.49
+RUN lanes4 1 [('paste5k', 4699, 15.11)] fp_peak_GB 18.84 idle 14.92

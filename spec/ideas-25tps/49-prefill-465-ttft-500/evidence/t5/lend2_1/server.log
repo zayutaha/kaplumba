@@ -1,0 +1,201 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+09:10:04 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+09:10:05 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+09:10:07 Weights loaded in 2.12 s.
+09:10:07 Shared SSD read pool: 8 readers.
+09:10:07 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+09:10:07 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+09:10:07 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+09:10:07 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+09:10:07 SSD cache: up to 2.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 8.2 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+09:10:07 Kernel policy for GPU family 9 with 20 cores.
+09:10:07 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 8.2 GiB.
+[lend] pools resized: arena=7709016064 dropped=0 ms=806.1
+[lend] scratch 1352876032 planned 515522560: lent 1056702464
+[lend] pools resized: arena=8765718528 dropped=0 ms=472.9
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+09:10:18 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19049
+09:10:19 Started · input 465 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=8501723136 dropped=126 ms=602.0
+[lend] scratch 558874624 planned 515522560: lent 263995392
+[lend] pools resized: arena=8765718528 dropped=0 ms=529.7
+09:10:31 Done · input 465 · cached 0 · output 48 · TTFT 7.6s · 10.8 tok/s · 2.1 tok/cycle
+09:10:31 Kept lane: resuming request 2 at 510 of 549 tokens (512 committed)
+09:10:31 Started · input 549 · cached 510 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+09:10:35 Done · input 549 · cached 510 · output 24 · TTFT 2.2s · 13.3 tok/s · 1.7 tok/cycle
+09:10:35 Kept lane: resuming request 3 at 571 of 609 tokens (572 committed)
+09:10:35 Started · input 609 · cached 571 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+09:10:39 Done · input 609 · cached 571 · output 24 · TTFT 2.1s · 11.4 tok/s · 2.4 tok/cycle
+09:10:39 Kept lane: released (mismatch)
+09:10:39 Started · input 4,699 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=7163854848 dropped=760 ms=447.5
+[lend] scratch 1907376128 planned 515522560: lent 1601863680
+[lend] pools resized: arena=8765718528 dropped=0 ms=482.6
+09:10:57 Done · input 4,699 · cached 0 · output 2 · TTFT 17.2s · 1.3 tok/s · 1.0 tok/cycle
+09:10:57 Kept lane: released (mismatch)
+09:10:57 Started · input 37 · cached 0 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=32 attempt=2/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=48 attempt=3/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=64 attempt=4/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=80 attempt=5/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=96 attempt=6/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=112 attempt=7/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=128 attempt=8/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+09:11:23 Done · input 37 · cached 0 · output 384 · TTFT 2.5s · 16.3 tok/s · 2.2 tok/cycle
+09:11:23 Kept lane: resuming request 6 at 417 of 459 tokens (420 committed)
+09:11:23 Started · input 459 · cached 417 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=32 attempt=2/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=48 attempt=3/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=64 attempt=4/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=80 attempt=5/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=96 attempt=6/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=112 attempt=7/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=128 attempt=8/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+09:11:48 Done · input 459 · cached 417 · output 384 · TTFT 2.3s · 16.8 tok/s · 2.7 tok/cycle
+09:11:48 Kept lane: resuming request 7 at 840 of 886 tokens (843 committed)
+09:11:48 Started · input 886 · cached 840 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=32 attempt=2/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=48 attempt=3/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=64 attempt=4/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=80 attempt=5/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=96 attempt=6/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=112 attempt=7/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=128 attempt=8/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+09:12:15 Done · input 886 · cached 840 · output 384 · TTFT 2.4s · 15.8 tok/s · 2.7 tok/cycle
+09:12:15 Kept lane: resuming request 8 at 1266 of 1316 tokens (1269 committed)
+09:12:15 Started · input 1,316 · cached 1,266 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=32 attempt=2/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=48 attempt=3/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=64 attempt=4/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=80 attempt=5/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=96 attempt=6/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=112 attempt=7/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[grow] retry step=128 attempt=8/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+09:12:45 Done · input 1,316 · cached 1,266 · output 384 · TTFT 2.9s · 14.0 tok/s · 2.3 tok/cycle
+09:12:46 Stopping · releasing engine resources
+[lookahead] used=35835 late=6 wait=187.1 us/use depth=1 rows=8 MB/token=576.5 unused=56259.5 MB
+[lookahead] depth 1 used=35835 late=6
