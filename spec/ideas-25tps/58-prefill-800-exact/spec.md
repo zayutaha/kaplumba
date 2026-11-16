@@ -88,3 +88,17 @@ exact route past the GPU floor on this box.
   because tails remain once per expert).
 - Exactness note for R9: chunk boundaries may change math (e.g. later chunks read earlier chunks' K/V from the int8 KV cache
   while rows inside one chunk may not). The gate is token identity vs build-ref; if md5 differs, R9 is rejected (report why).
+
+## Amendment 4 (2026-11-17, coordinator; agy r48 round 2, ~/.kaplumba/scratch/research/agy/r48/b/out.md, code-checked)
+Claims checked against code: GDN scan stages q/k in fp32 threadgroup arrays (17.5 KB, gdn.metal:179-182) and writes one bf16
+per row per token from 1 of 8 lanes (gdn.metal:147-150); IQ3_S repack builds the sign word with a 32-iteration loop
+(gguf_repack.metal:201-202, quant_slot = fixed 5-bit permutation, QuantFormat.h:229); sparse prefill attention uses 8-row
+query tiles (ExecutionGeometry.h:23). agy's savings are estimates (GUESS) — measure. Rejected agy claim: "single chunk saves
+530 ms host encoding" (T2 measured pre-GPU time is PLE reads).
+- R11 Sparse prefill attention (557 ms): fewer barriers per step / scores kept in registers / larger query tile; agy GUESS −0.33 s.
+- R12 Hyper-connection fusions: combine→next norm, hc-up epilogue→mix (no gate round trip); GUESS −0.17 s.
+- R13 GDN scan (413 ms): bf16 threadgroup staging (higher occupancy), staged coalesced output stores; GUESS −0.16 s. Staging bf16
+  must reproduce the same fp32 values (inputs are bf16) — bitwise check.
+- R14 moe_expert_load IQ3_S sign repack: closed-form bit permutation instead of the 32-step loop; bitwise identical arena; GUESS −0.14 s.
+- R6 (T7) extended: layer 47 indexer query projection / score / select / block lists only for last rows (keys + pooling for all).
+- T8 (R8 24-row step) superseded by T11 (8-row tails).
