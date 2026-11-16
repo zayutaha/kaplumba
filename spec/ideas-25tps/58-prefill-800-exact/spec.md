@@ -53,3 +53,14 @@ exact route past the GPU floor on this box.
 
 ## Open questions
 - None from the interview. If R5 is "go", ANE integration gets its own spec and user sign-off on memory.
+
+## Amendment 1 (2026-11-16, coordinator; agy r48 ideas verified against code)
+- R6 Last-layer dead rows: in layer 47 (full attention, not a capture slot) only the K/V (and indexer keys) of rows
+  0..n-2 are needed by decode; Q, sparse attention, indexer score/select, attention output projection, hyper-connection
+  combine/mix, ffnHyper and finalHyper (`addPrefillEnd`) are needed for each sequence's last row only. Today only the
+  MoE routing honours `liveRows` (Qwen4ExpTarget.cpp:136-150, 249-254). Expected ~0.14 s (GUESS from per-layer shares).
+- R7 MoE kernel efficiency root cause: MoE gate_up/down run ~5.1-5.3 TFLOPS on live rows vs dense 7.1; spec 57 T1
+  ("no-barrier") left MoE time unchanged (4.34 s spec 52 vs 4.35 s T0). Find the limiter (per-K-step barriers in
+  gguf_staged_tile.h:104-105/194-195/242-243, occupancy, dequant share, row-list indirection) with microbenchmarks at
+  real shapes, then fix it bitwise-preserving. M64/KS64 stay dead. Up to ~1.4 s if MoE reached dense efficiency.
+- R8 MoE 24-row matmul step for 17-24-row tails (moe_expert_slab.h `moe_matmul_rows`), spec 50 estimated ~3% of MoE.

@@ -16,3 +16,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T4 Indexer score + router tiles (R4). Test: bitwise vs old, then gate.
 - [x] T5 ANE feasibility report (R5). NO-GO (4fc20a6a): ANE fp16 10.9 TFLOPS at 2560x6144 with GPU unaffected, but not exact (56% bit-identical, rms floor ~5e-4, 5.6% rel. error on small-scale layers), Q8_0 block-32 scales fall back to CPU, K-quants not representable, fp16 weights +0.94 B/param memory. Projected TTFT 10-11 s at best.
 - [ ] T6 Final ABAB ×3 build-ref vs final; summary numbers.
+- [ ] T7 (R6) Last layer: restrict Q/attention/indexer score/o-proj/combine/mix/ffnHyper/finalHyper to each sequence's
+  last row; K/V and indexer keys keep all rows. Gate as T1-T4.
+- [ ] T8 (R8) 24-row MoE step. Gate as T1-T4.
+- [ ] T9 (R7) MoE kernel limiter: microbenchmark → root cause → fix. Gate as T1-T4. Do before T7/T8.

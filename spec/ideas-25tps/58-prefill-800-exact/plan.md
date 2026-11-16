@@ -57,3 +57,10 @@ the GPU, so it must not run during the T-agent's ABAB windows (check `pgrep -f '
 
 ## Requirement → task
 R0→T0, R1→T1, R2→T2, R3→T3, R4→T4, R5→T5, acceptance 2→T6.
+
+## Amendment 1
+- Order after T1-T4: T9 (R7, largest) → T7 (R6) → T8 (R8). Same gate as T1-T4. R7 starts as research: a standalone
+  microbenchmark of the m32 expert kernel at paste5k's real per-expert row counts (dump them from a T0-style trace),
+  varying one factor at a time; record negative results.
+- R6 touchpoints: Qwen4ExpTarget.cpp (`addPrefillLayer` mixer/combine/ffnHyper for the last layer, `addPrefillEnd`),
+  attention/indexer ops that take a query row range. K/V/indexer-key stores keep all rows.
