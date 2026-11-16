@@ -96,3 +96,17 @@ Ranked recoverable time (floor per op: FLOPs at 7.7 TFLOPS or bytes at ~220 GB/s
 - Both arms drift slower r1 -> r3 (sustained runs; likely thermal/power). The CPU split no longer wins once the GPU is not stalled:
   on one SoC the CPU's SME load shares the package power with the GPU. CPU split stays OFF (default).
 - Engine commit 7671542 (agent/gpufloor) = the agent's carry/staging/live-last work, verified.
+
+## T6 profiles (evidence/t6 = with CPU 0.25, t6n = without; build-prof2 = wt-combo build-x2 + op_trace.diff; staging 320)
+- t6n (no CPU): TTFT 13.08 s; GPU span 11.81 s, **idle 0.35 s** (was 4.16 s at T0): the MoE phase is no longer SSD-bound.
+  Per op (ms): dense gguf_prefill q80 2104, q6k 1362, q5k 588, iq4xs 364, q4k 330, bf16 45, af4g64 39 (= 4.83 s);
+  MoE gate_up_mixed 1920 + gate_up 1002 + down (m32_a) 1415 (= 4.34 s, floor 2.9 s) + expert_load 473 + gather_rows_list 472 +
+  combine 84 + route 77; attention sparse 561; gdn_scan 417; block_indexer_score 356; hyper_connection ~360; router f32 168.
+  Before the GPU: lend "pools resized" 0.49 s (7 GB plane copies) + staging 0.016 s; a paste right after a paste also pays the
+  restore copy (0.42 s) at its start.
+- t6 (CPU 0.25): TTFT 14.56 s. cpu_split_dequant_* costs **1.61 s of GPU** (q6k 896 ms: one thread per (column, 32-group), LUT
+  per threadgroup, uncoalesced 64 B stores) and the GPU idles **1.13 s before prefill_gdn_prepare** (= waiting for the CPU
+  host step at resume()). Net: the split as built is a wash. Redesign: CPU-side dequant from the quantized planes (no GPU cost),
+  share sized so the CPU finishes first (~0.15).
+- Remaining to 10.1 s (465 tok/s): ~3 s. Ranked: MoE expert kernels -1.0..1.4 (T1), gather fused into the expert kernel -0.4 (T2b),
+  lend copy -0.4 (T7 coordinator), CPU split redesign -0.3..0.6 (spec 51, coordinator), block_indexer_score -0.2 (T3).

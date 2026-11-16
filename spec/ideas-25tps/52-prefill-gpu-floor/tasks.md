@@ -8,3 +8,5 @@
 - [ ] T3 Attention, GDN scan, block indexer vs their floors; fix those with >= 0.1 s recoverable.
 - [x] T4 (SPLASH_PREFILL_LIVE_LAST, engine 7671542, ident-t2 PASS + sabotage) Layer-47 dead post-mixer compute for non-final prompt rows.
 - [~] T5 (T5a/T5b/T5c ABAB x2-3 done; staging 320 chosen) End-to-end ABAB >= 3: paste 4.8k/8k pp/s, identity PASS + sabotage, footprint <= base, decode tg/s unchanged.
+- [ ] T2b Fuse the subset gather (moe_gather_rows_list, 0.47 s) into the m32 expert kernels' A-tile loads (rows by index), identity-gated.
+- [ ] T7 (coordinator) Lend without the 7 GB plane copy (pools resized 0.49 s per long paste): lend whole slots in place / remap.
