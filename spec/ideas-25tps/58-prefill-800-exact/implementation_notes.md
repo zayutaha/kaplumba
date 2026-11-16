@@ -403,3 +403,18 @@ Reference for the gate: build-t2 (e16ec1c). Candidate: build-t14 (T15 578ac76 + 
 - T7 (last-layer row restriction, incl. Amendment 4 indexer rows), T13 (hyper-connection fusions) and T12 (sparse attention)
   were not started. Start point for T7: Qwen4ExpTarget.cpp addPrefillLayer / addPrefillQsa / addPrefillEnd (liveRows already
   restricts only MoE routing at lines ~136-150, ~249-254).
+
+## T4a float router 64-row tile (2026-11-17): ACCEPTED (engine 5a40b27, wt-58 branch agent/prefill-58)
+- Change: `gguf_float.metal` kFragments 4 -> 8 (simdgroup tile 64 rows; per-row K-split order unchanged), host `tileRows` 32 -> 64
+  in `ops/LinearGguf.cpp` addGgufFloat. Reference for next: build-t4a (frozen, = 5a40b27).
+- Identity (`evidence/t4a/ident/t4a.json`): short, chat4, mid, paste5k match build-ref md5. PASS.
+- Sabotage (`evidence/t4a/sabotage/sab.json`, build-sab-t4a: router computes only 32 of its 64 rows): mid and paste5k md5
+  change, short and chat4 unchanged. Fails loud. PASS.
+- ABAB x5 (`evidence/t4a/abab5/`, REF build-t2, NEW build-t4a; stats via `abstat.py`-equivalent in notes):
+  - paste5k paired NEW-REF (s): +0.03, -0.19, -0.09, -0.09, -0.19; median -0.09; faster 4/5. PASS.
+  - paste8k paired %: +0.16, -0.21, -0.53, +0.00, -0.53; median -0.21%. PASS (<= +1%).
+  - followup turn-3 paired (s): +0.09, -0.07, +0.07, -0.08, +0.00; median 0.00. PASS.
+  - fp_peak GB median REF 14.99, NEW 14.96. PASS.
+- Gate verdict: ACCEPT (Amendment 2). Gain is small (~0.7% of paste5k); it is a real but modest router win.
+- Contrast with T1: fewer, larger threadgroups helped here, while T1's more, smaller threadgroups hurt. Use this direction for T4b.
+- Harness note: ABAB waited on another agent's model lock (T14) for ~15 min; the gate itself ran unmodified.
