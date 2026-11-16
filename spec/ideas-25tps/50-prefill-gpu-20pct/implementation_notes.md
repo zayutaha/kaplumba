@@ -60,3 +60,11 @@
   Prototype M64 expert tile (Rows=64 instance of moe_expert_gguf / gate_up, moe_live_rows gains a 32 step) final output is bitwise
   identical to M32 at 512 rows (iq3xxs/iq4nl/q4k, flash-next shape). Timing: PENDING a quiet window.
   Risk: M64 pipelines took ~60 s each to compile on first use.
+
+### T1 dense tile: negative result (quiet-window ABAB, 3 reps, median-of-5 each, base vs candidate; spread < 0.2% on base)
+Candidate: GGUF_PREFILL_SIMDGROUPS 4 -> 8 (256-row tile, 256 threads, shared 64-col stage amortised over 2x rows). Bitwise identical to base
+(ident.sh) but SLOWER everywhere: q80 2560x6144 R2048 9.06 -> 9.12-9.13 ms (+0.7%), R696 3.48 -> 3.65 (+5%); q80 2560x640 residual
+0.994 -> 1.04 (+4.5%); q6k 10240x2560 15.21 -> 15.35 (+0.9%), R696 5.47 -> 5.35 (-2%); q4k 6144x2560 9.01 -> 9.22-9.31 (+2.4-3.4%).
+Interpretation: the dense kernel is at 90-94% of the 7.7 TFLOPS practical peak; dequant amortisation is not its limiter. Reverted.
+Harness sabotage check (dense): multiplying the epilogue acc by 1.01 in gguf_prefill_tile makes ident.sh print DIFF for both R100 and R2048
+of q80 2560x6144 and exit 1; reverted.
