@@ -4,7 +4,7 @@
 - [ ] T2a Carried read-ahead in long expert-major commands (SPLASH_PREFILL_CARRY_AHEAD=1; ExpertStore.cpp). Test: expert-store --subset-loads with the env (sabotage: carried group staged from a wrong offset -> 5 FAILs), in-situ paste5k read counters, top-k identity + sabotage.
 - [ ] T2b Lent staging growth (SPLASH_PREFILL_STAGING_PLACES=n; ExpertStore lendSlots/restoreLentSlots, Runtime sizePrefill) + 8-thread lend/restore copy. Test: paste5k ABAB, footprint <= base, identity.
 - [ ] T1 MoE expert kernels at prefill row counts toward ~90% of peak (identity-gated, microbench + in situ).
-- [ ] T2 Dispatch-serialisation: gather / per-subset load+combine / hyper-connection chains / conversions fused or batched.
+- [~] T2 (carry read-ahead + lent staging done: engine 7671542, ident-t2 PASS, T5a/T5b; dispatch fusions not started) Dispatch-serialisation: gather / per-subset load+combine / hyper-connection chains / conversions fused or batched.
 - [ ] T3 Attention, GDN scan, block indexer vs their floors; fix those with >= 0.1 s recoverable.
-- [ ] T4 Layer-47 dead post-mixer compute for non-final prompt rows.
-- [ ] T5 End-to-end ABAB >= 3: paste 4.8k/8k pp/s, identity PASS + sabotage, footprint <= base, decode tg/s unchanged.
+- [x] T4 (SPLASH_PREFILL_LIVE_LAST, engine 7671542, ident-t2 PASS + sabotage) Layer-47 dead post-mixer compute for non-final prompt rows.
+- [~] T5 (T5a/T5b/T5c ABAB x2-3 done; staging 320 chosen) End-to-end ABAB >= 3: paste 4.8k/8k pp/s, identity PASS + sabotage, footprint <= base, decode tg/s unchanged.

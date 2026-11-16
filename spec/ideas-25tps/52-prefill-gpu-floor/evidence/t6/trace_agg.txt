@@ -1,0 +1,124 @@
+window: 9308 runs, span 13313.7 ms, busy 13543.5 ms (101.7%)
+idle total 2067.0 ms in 6901 gaps; >1ms: 1727.2 ms (186); 0.05-1ms: 334.5 ms (829); <0.05: 5.3
+idle-before-op (ms, count): [('prefill_gdn_prepare_p16512', 1132.4, 140), ('prefill_attention_qkv_kv2_g12_f32', 385.8, 36), ('moe_expert_load', 211.6, 330), ('hyper_connection_mix', 204.2, 291), ('hyper_connection_norm_loaded', 35.0, 235), ('moe_expert_gguf_m32_gate_up_mixed', 30.4, 958), ('cpu_split_dequant_bf16', 16.9, 2), ('moe_expert_gguf_m32_gate_up', 16.0, 505), ('moe_gather_rows_list', 12.7, 794), ('hyper_connection_combine', 9.2, 241), ('norm_rms', 7.8, 2), ('gguf_embed_iq4nl', 1.3, 3)]
+
+# per op: ms dispatches us/dispatch
+moe_expert_gguf_m32_gate_up_mixed                   2074.7   1038    1998.8
+gguf_prefill_q80_a                                  1874.0    726    2581.2
+moe_expert_gguf_m32_a                               1534.7   1581     970.7
+gguf_prefill_q6k_a                                  1121.8    120    9348.4
+moe_expert_gguf_m32_gate_up                         1095.4    543    2017.2
+cpu_split_dequant_q6k                                896.4    123    7287.6
+prefill_attention_q8_sparse_kv2_g12                  605.0     36   16804.5
+moe_gather_rows_list                                 508.9   1155     440.6
+gguf_prefill_q5k_a                                   484.8     48   10100.3
+moe_expert_load                                      484.1    337    1436.4
+prefill_gdn_scan                                     449.3    144    3120.3
+cpu_split_dequant_q5k                                394.4     51    7733.9
+gguf_prefill_iq4xs_a                                 300.9     39    7716.1
+gguf_prefill_q4k_a                                   272.4     33    8254.2
+gguf_float_bf16_f32                                  176.5    180     980.5
+block_indexer_score                                  168.2    156    1078.0
+hyper_connection_combine                             145.4    288     504.9
+hyper_connection_norm_loaded                         137.7    291     473.0
+cpu_split_dequant_iq4xs                              121.7     39    3120.5
+cpu_split_dequant_q4k                                117.4     39    3010.4
+moe_combine                                           89.8    144     623.8
+hyper_connection_mix                                  83.7    291     287.5
+cpu_split_dequant_q80                                 72.5    435     166.8
+moe_route_select_f32_e512                             53.3    144     370.1
+prefill_gdn_prepare_p16512                            41.9    144     291.0
+gguf_prefill_bf16_a                                   34.1      6    5687.0
+gguf_prefill_af4g64_a                                 32.6     12    2712.9
+prefill_gdn_gate_p16512_f32                           27.5    108     254.2
+block_indexer_select                                  26.9    156     172.1
+prefill_attention_sparse_reduce_kv2_g12               22.7     36     631.3
+gguf_float_bf16_bf16                                  21.4    108     198.4
+prefill_attention_qkv_kv2_g12_f32                     19.6     36     544.2
+moe_group_routes_e512                                 10.0    141      71.1
+prefill_attention_gate_kv2_g12                         9.0     36     251.4
+cpu_split_dequant_bf16                                 8.1      6    1344.5
+prefill_attention_q8_store_kv2_vt                      3.9     36     107.8
+ngram_embedding_conv                                   3.2      3    1060.2
+ngram_embedding_gate                                   3.2      3    1054.7
+gguf_embed_iq4nl                                       2.4      3     785.1
+gguf_decode_sg_q6k_l1_a_f32                            2.2      1    2214.7
+hyper_connection_low                                   2.1    291       7.1
+hyper_connection_stream_mean                           1.9     10     192.9
+block_indexer_project                                  1.8     36      49.2
+gguf_embed_iq4xs                                       1.7      3     565.2
+hyper_connection_init                                  1.2      3     394.9
+
+# per (op, grid): ms dispatches us/dispatch
+moe_expert_gguf_m32_gate_up_mixed                0,0,0             2074.7   1038    1998.8
+moe_expert_gguf_m32_a                            0,0,0             1534.7   1581     970.7
+moe_expert_gguf_m32_gate_up                      0,0,0             1095.4    543    2017.2
+cpu_split_dequant_q6k                            6400,1,1           770.1     66   11667.5
+gguf_prefill_q80_a                               13,30,1            615.6     96    6412.4
+moe_gather_rows_list                             0,0,0              508.9   1155     440.6
+moe_expert_load                                  0,0,0              484.1    337    1436.4
+gguf_prefill_q80_a                               13,5,1             456.9    194    2355.4
+prefill_gdn_scan                                 384,1,1            449.3    144    3120.3
+prefill_attention_q8_sparse_kv2_g12              2,208,1            334.1     24   13921.2
+cpu_split_dequant_q5k                            6400,1,1           323.9     30   10797.8
+gguf_prefill_q6k_a                               13,120,1           295.9     28   10566.1
+prefill_attention_q8_sparse_kv2_g12              2,172,1            270.9     12   22571.3
+gguf_prefill_q6k_a                               13,192,1           264.8     16   16551.9
+gguf_prefill_q80_a                               11,30,1            260.6     48    5430.2
+gguf_prefill_q80_a                               13,120,1           257.7    194    1328.3
+gguf_prefill_q80_a                               11,5,1             176.4     97    1818.9
+gguf_prefill_q5k_a                               13,120,1           169.4     16   10588.2
+block_indexer_score                              26,32,1            162.8     72    2260.7
+gguf_prefill_q6k_a                               13,160,1           138.2     10   13822.7
+cpu_split_dequant_q6k                            7680,1,1           124.2     15    8282.2
+gguf_prefill_q6k_a                               11,120,1           122.6     14    8757.4
+gguf_prefill_q6k_a                               11,192,1           109.7      8   13717.3
+gguf_prefill_q80_a                               11,120,1           106.6     97    1099.4
+hyper_connection_combine                         1664,10,1          103.4    192     538.5
+gguf_prefill_q4k_a                               13,72,1            100.3     16    6265.9
+gguf_prefill_iq4xs_a                             13,72,1             99.4     16    6212.2
+gguf_float_bf16_f32                              64,52,1             97.9     96    1020.2
+hyper_connection_norm_loaded                     1664,1,1            97.6    194     503.2
+cpu_split_dequant_q4k                            6400,1,1            92.3      6   15386.7
+gguf_prefill_q6k_a                               13,72,1             76.6     12    6386.2
+gguf_prefill_q5k_a                               11,120,1            70.5      8    8816.2
+cpu_split_dequant_q5k                            7680,1,1            69.8      9    7757.9
+gguf_prefill_q5k_a                               13,192,1            66.8      4   16694.6
+gguf_prefill_q4k_a                               13,192,1            66.7      4   16686.6
+cpu_split_dequant_iq4xs                          7680,1,1            65.1      9    7230.7
+moe_combine                                      1664,10,1           63.4     96     660.1
+hyper_connection_mix                             1664,10,1           59.8    194     308.0
+gguf_prefill_q6k_a                               11,160,1            57.3      5   11456.8
+cpu_split_dequant_iq4xs                          6400,1,1            55.1      6    9186.6
+moe_route_select_f32_e512                        1664,1,1            51.3     96     534.8
+gguf_prefill_q5k_a                               13,144,1            50.7      4   12679.1
+gguf_prefill_iq4xs_a                             13,144,1            46.4      4   11600.2
+cpu_split_dequant_q80                            3840,1,1            42.7    144     296.6
+hyper_connection_combine                         1371,10,1           42.0     96     437.8
+gguf_prefill_iq4xs_a                             11,72,1             41.0      8    5128.4
+gguf_prefill_q4k_a                               11,72,1             40.9      8    5112.8
+gguf_prefill_iq4xs_a                             13,120,1            40.6      4   10155.8
+hyper_connection_norm_loaded                     1371,1,1            40.0     97     412.8
+gguf_float_bf16_f32                              64,43,1             36.6     48     761.8
+gguf_prefill_q6k_a                               11,72,1             31.3      6    5213.2
+gguf_float_bf16_f32                              80,52,1             30.5     24    1272.2
+cpu_split_dequant_q80                            800,1,1             29.8    291     102.5
+prefill_gdn_prepare_p16512                       26624,1,1           29.6     72     410.5
+gguf_prefill_q5k_a                               11,192,1            27.7      2   13871.5
+gguf_prefill_q4k_a                               11,192,1            27.5      2   13758.3
+gguf_prefill_q5k_a                               13,152,1            27.3      2   13646.8
+moe_combine                                      1371,10,1           26.5     48     551.3
+gguf_prefill_q5k_a                               13,72,1             26.4      4    6601.8
+gguf_prefill_iq4xs_a                             13,152,1            26.3      2   13152.7
+gguf_prefill_q4k_a                               13,144,1            26.1      2   13058.3
+block_indexer_select                             256,1,1             25.8    132     195.3
+hyper_connection_mix                             1371,10,1           23.9     97     246.4
+cpu_split_dequant_q4k                            7680,1,1            23.4      3    7808.4
+gguf_prefill_q5k_a                               11,144,1            21.2      2   10601.5
+prefill_gdn_gate_p16512_f32                      79872,1,1           19.5     72     270.6
+gguf_prefill_iq4xs_a                             11,144,1            19.4      2    9684.9
+gguf_prefill_bf16_a                              13,120,1            19.1      2    9561.6
+gguf_prefill_iq4xs_a                             11,120,1            16.9      2    8454.8
+prefill_attention_sparse_reduce_kv2_g12          2,96,208            16.1     24     670.7
+
+union busy 11246.6 ms of span 13313.7 ms (84.5%), idle 2067.0 ms; summed durations 13543.5 (overlap 2296.8)

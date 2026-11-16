@@ -1,0 +1,7 @@
+x2 {'short': '6da908628e8e94c681eeb7d13b395863', 'chat4': 'c351f25aec70024bfccf3b8a4b4fe762', 'mid': 'f9ffc9b414f9eae148f9dff3ea6fa8a1', 'paste5k': '47452f3071195907d4b76af5ab70ec7e'}
+RUN N320 1 [('fu_turn1', 465, 6.88), ('fu_turn2', 549, 2.01), ('fu_turn3', 609, 1.82), ('paste5k', 4699, 13.45), ('paste8k', 7179, 21.48)] fp_peak_GB 15.53 idle 14.19
+RUN X2 1 [('fu_turn1', 465, 6.79), ('fu_turn2', 549, 1.97), ('fu_turn3', 609, 1.78), ('paste5k', 4699, 13.35), ('paste8k', 7179, 21.04)] fp_peak_GB 15.31 idle 14.2
+RUN N320 1 [('fu_turn1', 465, 6.86), ('fu_turn2', 549, 1.98), ('fu_turn3', 609, 1.91), ('paste5k', 4699, 14.2), ('paste8k', 7179, 21.68)] fp_peak_GB 15.47 idle 14.19
+RUN X2 1 [('fu_turn1', 465, 6.84), ('fu_turn2', 549, 2.0), ('fu_turn3', 608, 1.81), ('paste5k', 4699, 14.55), ('paste8k', 7179, 22.62)] fp_peak_GB 15.33 idle 14.2
+RUN N320 1 [('fu_turn1', 465, 6.84), ('fu_turn2', 549, 2.07), ('fu_turn3', 609, 1.79), ('paste5k', 4699, 15.33), ('paste8k', 7179, 23.25)] fp_peak_GB 15.46 idle 14.2
+RUN X2 1 [('fu_turn1', 465, 6.93), ('fu_turn2', 549, 2.1), ('fu_turn3', 609, 1.82), ('paste5k', 4699, 16.68), ('paste8k', 7179, 23.5)] fp_peak_GB 15.33 idle 14.31

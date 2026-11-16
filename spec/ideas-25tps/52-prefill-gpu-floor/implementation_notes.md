@@ -88,3 +88,11 @@ Ranked recoverable time (floor per op: FLOPs at 7.7 TFLOPS or bytes at ~220 GB/s
 - build-x2 (wt-combo, uncommitted): CPU split armed only in a command whose lend covers CpuPrefillSplit::kReserveBytes (160 MB,
   added to Runtime::sizePrefill's need); release() at Runtime::restoreLentSlots (next command start, before the slots return); no timer;
   conversion threads QOS_USER_INITIATED (was USER_INTERACTIVE). T5c: identity + ABAB x3 vs N320.
+
+## T5c (evidence/t5c): X2 vs N320 x3, followup+paste5k+paste8k
+- ident x2 (build-x2, staging 320 + CPU 0.25 lent): 4/4 md5 == base.
+- paste5k N320 13.45/14.20/15.33 (med 14.20), X2 13.35/14.55/16.68 (med 14.55); paste8k N320 21.48/21.68/23.25, X2 21.04/22.62/23.50.
+  Peak N320 15.46-15.53, X2 15.31-15.33 (the lent CPU reserve also lends slack). No freeze in 3 runs.
+- Both arms drift slower r1 -> r3 (sustained runs; likely thermal/power). The CPU split no longer wins once the GPU is not stalled:
+  on one SoC the CPU's SME load shares the package power with the GPU. CPU split stays OFF (default).
+- Engine commit 7671542 (agent/gpufloor) = the agent's carry/staging/live-last work, verified.

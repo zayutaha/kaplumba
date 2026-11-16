@@ -1,0 +1,128 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+15:57:37 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:57:38 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:57:41 Weights loaded in 2.57 s.
+15:57:41 SSD cache off: the memory budget has no room for its 113 MiB of state staging beside the model; no state staging is set aside.
+15:57:41 Shared SSD read pool: 8 readers.
+15:57:41 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:57:41 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:57:41 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+15:57:41 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+15:57:41 Kernel policy for GPU family 9 with 20 cores.
+15:57:41 Long requests keep their KV in memory, the SSD cache is off: 204793 tokens of context.
+[lend] pools resized: arena=6875283456 dropped=0 ms=484.2
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=17.0
+[lend] scratch 1520648192 planned 503480320: lent 1229832192
+15:57:41 Warning · SPLASH_GPU_OP_TIMES: timestamp counter sampling unavailable
+[cpu-split] jobs 100  host 685.8 ms (convert 53.8, gemm 587.0, store 45.0)  2.32 TFLOPS host, 2.72 gemm
+[cpu-split] jobs 200  host 1345.0 ms (convert 106.7, gemm 1155.4, store 82.8)  2.32 TFLOPS host, 2.70 gemm
+[cpu-split] releasing scratch 89.4 MB, weights 21.0 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=428.8
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+15:57:50 Warning · SPLASH_GPU_OP_TIMES: timestamp counter sampling unavailable
+15:57:50 Warning · SPLASH_GPU_OP_TIMES: timestamp counter sampling unavailable
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+15:57:51 Warning · SPLASH_GPU_OP_TIMES: timestamp counter sampling unavailable
+15:57:51 Thermal state: fair
+15:57:52 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19052
+15:57:52 Started · input 4,699 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=6327336960 dropped=1121 ms=398.2
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.0
+[lend] scratch 2075148288 planned 503480320: lent 1777778688
+[cpu-split] jobs 300  host 1903.9 ms (convert 159.2, gemm 1618.8, store 126.0)  2.27 TFLOPS host, 2.67 gemm
+[cpu-split] jobs 400  host 2445.5 ms (convert 208.9, gemm 2075.5, store 161.1)  2.26 TFLOPS host, 2.66 gemm
+[cpu-split] jobs 500  host 3010.1 ms (convert 264.3, gemm 2545.8, store 200.0)  2.24 TFLOPS host, 2.64 gemm
+[cpu-split] jobs 600  host 3571.3 ms (convert 318.1, gemm 3014.7, store 238.4)  2.22 TFLOPS host, 2.63 gemm
+[cpu-split] jobs 700  host 4131.7 ms (convert 371.6, gemm 3482.8, store 277.3)  2.21 TFLOPS host, 2.63 gemm
+[cpu-split] releasing scratch 89.4 MB, weights 21.0 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=454.7
+15:58:07 Warning · SPLASH_GPU_OP_TIMES: timestamp counter sampling unavailable
+15:58:08 Done · input 4,699 · cached 0 · output 2 · TTFT 14.6s · 1.2 tok/s · 1.0 tok/cycle
+15:58:09 Stopping · releasing engine resources
+[lookahead] used=150 late=0 wait=167.9 us/use depth=1 rows=8 MB/token=886.6 unused=170.7 MB
+[lookahead] depth 1 used=150 late=0
+SPLASH_GPU_OP_TIMES cycles=0 (verify_input_tokens dispatches) commands=579 attributed_ms=13929.8 span_ms=6.6237e+07 attributed_ms_per_cycle=13929.8
+# op, total_ms, ms_per_cycle, dispatches_per_cycle, runs_per_cycle, us_per_dispatch, weight_MB_per_cycle, GB/s, floor_ms_per_cycle@273GB/s, x_over_floor (0 = bytes not annotated)
+op moe_expert_gguf_m32_gate_up_mixed 2074.7251 2074.7251 1038.0000 1038.0000 1998.7717 0.0000 0.0000 0.0000 0.0000
+op gguf_prefill_q80_a 1873.9572 1873.9572 726.0000 726.0000 2581.2083 0.0000 0.0000 0.0000 0.0000
+op moe_expert_gguf_m32_a 1534.7034 1534.7034 1581.0000 1581.0000 970.7169 0.0000 0.0000 0.0000 0.0000
+op gguf_prefill_q6k_a 1121.8089 1121.8089 120.0000 120.0000 9348.4076 0.0000 0.0000 0.0000 0.0000
+op moe_expert_gguf_m32_gate_up 1095.3609 1095.3609 543.0000 543.0000 2017.2392 0.0000 0.0000 0.0000 0.0000
+op cpu_split_dequant_q6k 896.3747 896.3747 123.0000 123.0000 7287.5992 0.0000 0.0000 0.0000 0.0000
+op prefill_attention_q8_sparse_kv2_g12 606.3093 606.3093 60.0000 60.0000 10105.1554 0.0000 0.0000 0.0000 0.0000
+op moe_gather_rows_list 516.4008 516.4008 1821.0000 1821.0000 283.5809 0.0000 0.0000 0.0000 0.0000
+op moe_expert_load 494.4068 494.4068 767.0000 767.0000 644.5981 0.0000 0.0000 0.0000 0.0000
+op gguf_prefill_q5k_a 484.8145 484.8145 48.0000 48.0000 10100.3029 0.0000 0.0000 0.0000 0.0000
+op prefill_gdn_scan 452.7583 452.7583 216.0000 216.0000 2096.1030 0.0000 0.0000 0.0000 0.0000
+op cpu_split_dequant_q5k 394.4288 394.4288 51.0000 51.0000 7733.8971 0.0000 0.0000 0.0000 0.0000
+op gguf_prefill_iq4xs_a 300.9288 300.9288 39.0000 39.0000 7716.1241 0.0000 0.0000 0.0000 0.0000
+op gguf_prefill_q4k_a 272.3891 272.3891 33.0000 33.0000 8254.2160 0.0000 0.0000 0.0000 0.0000
+op gguf_float_bf16_f32 179.0897 179.0897 300.0000 300.0000 596.9657 825.7536 4.6108 3.0247 59.2083
+op gguf_repack 176.0315 176.0315 550.0000 550.0000 320.0572 0.0000 0.0000 0.0000 0.0000
+op block_indexer_score 168.1736 168.1736 156.0000 156.0000 1078.0358 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_combine 146.7178 146.7178 480.0000 480.0000 305.6620 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_norm_loaded 137.6914 137.6914 293.0000 293.0000 469.9367 0.0000 0.0000 0.0000 0.0000
+op cpu_split_dequant_iq4xs 121.6985 121.6985 39.0000 39.0000 3120.4754 0.0000 0.0000 0.0000 0.0000
+op cpu_split_dequant_q4k 117.4042 117.4042 39.0000 39.0000 3010.3643 0.0000 0.0000 0.0000 0.0000
+op moe_combine 90.9285 90.9285 240.0000 240.0000 378.8687 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_mix 84.9376 84.9376 485.0000 485.0000 175.1291 0.0000 0.0000 0.0000 0.0000
+op cpu_split_dequant_q80 72.5438 72.5438 435.0000 435.0000 166.7673 0.0000 0.0000 0.0000 0.0000
+op moe_route_select_f32_e512 54.5370 54.5370 240.0000 240.0000 227.2375 0.0000 0.0000 0.0000 0.0000
+op prefill_gdn_prepare_p16512 42.8075 42.8075 216.0000 216.0000 198.1829 0.0000 0.0000 0.0000 0.0000
+op moe_expert_gguf_m8_gate_up_mixed 38.4819 38.4819 160.0000 160.0000 240.5117 0.0000 0.0000 0.0000 0.0000
+op gguf_decode_q80_m8_a 35.6223 35.6223 484.0000 484.0000 73.5999 2955.1821 82.9587 10.8248 3.2908
+op gguf_prefill_af4g64_a 34.5058 34.5058 17.0000 17.0000 2029.7526 0.0000 0.0000 0.0000 0.0000
+op gguf_prefill_bf16_a 34.1220 34.1220 6.0000 6.0000 5686.9933 0.0000 0.0000 0.0000 0.0000
+op prefill_gdn_gate_p16512_f32 27.9463 27.9463 180.0000 180.0000 155.2570 0.0000 0.0000 0.0000 0.0000
+op block_indexer_select 26.8520 26.8520 156.0000 156.0000 172.1280 0.0000 0.0000 0.0000 0.0000
+op moe_expert_gguf_m8_a 26.2952 26.2952 240.0000 240.0000 109.5634 0.0000 0.0000 0.0000 0.0000
+op prefill_attention_sparse_reduce_kv2_g12 23.0162 23.0162 60.0000 60.0000 383.6035 0.0000 0.0000 0.0000 0.0000
+op gguf_float_bf16_bf16 22.2464 22.2464 180.0000 180.0000 123.5914 88.4736 3.9770 0.3241 68.6451
+op gguf_decode_q6k_m8_a 20.8285 20.8285 124.0000 124.0000 167.9715 1625.9891 78.0657 5.9560 3.4971
+op moe_expert_gguf_m8_gate_up 19.9914 19.9914 80.0000 80.0000 249.8921 0.0000 0.0000 0.0000 0.0000
+op prefill_attention_qkv_kv2_g12_f32 19.8366 19.8366 60.0000 60.0000 330.6098 0.0000 0.0000 0.0000 0.0000
+op moe_group_routes_e512 10.9705 10.9705 235.0000 235.0000 46.6830 0.0000 0.0000 0.0000 0.0000
+op gguf_decode_sg_q6k_l1_a_f32 10.3029 10.3029 3.0000 3.0000 3434.2917 1579.3152 153.2888 5.7850 1.7810
+op prefill_attention_gate_kv2_g12 9.2048 9.2048 60.0000 60.0000 153.4132 0.0000 0.0000 0.0000 0.0000
+op cpu_split_dequant_bf16 8.0667 8.0667 6.0000 6.0000 1344.4512 0.0000 0.0000 0.0000 0.0000
+op gguf_decode_q5k_m8_a 7.6960 7.6960 38.0000 38.0000 202.5264 580.3213 75.4056 2.1257 3.6204
+op gguf_decode_iq4xs_m8_a 5.4138 5.4138 28.0000 28.0000 193.3497 291.0618 53.7630 1.0662 5.0778
+op gguf_decode_q4k_m8_a 4.5373 4.5373 26.0000 26.0000 174.5112 271.3190 59.7976 0.9938 4.5654
+op prefill_attention_q8_store_kv2_vt 4.0565 4.0565 60.0000 60.0000 67.6083 0.0000 0.0000 0.0000 0.0000
+op ngram_embedding_gate 3.3446 3.3446 5.0000 5.0000 668.9166 0.0000 0.0000 0.0000 0.0000
+op ngram_embedding_conv 3.2139 3.2139 5.0000 5.0000 642.7832 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_norm_quarters 3.1898 3.1898 192.0000 192.0000 16.6137 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_low 2.9747 2.9747 485.0000 485.0000 6.1334 0.0000 0.0000 0.0000 0.0000
+op gguf_embed_iq4nl 2.3707 2.3707 5.0000 5.0000 474.1334 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_stream_mean 1.9812 1.9812 20.0000 20.0000 99.0583 0.0000 0.0000 0.0000 0.0000
+op block_indexer_project 1.9417 1.9417 60.0000 60.0000 32.3625 0.0000 0.0000 0.0000 0.0000
+op gguf_embed_iq4xs 1.7102 1.7102 5.0000 5.0000 342.0414 0.0000 0.0000 0.0000 0.0000
+op hyper_connection_init 1.1973 1.1973 5.0000 5.0000 239.4666 0.0000 0.0000 0.0000 0.0000
+op gguf_decode_af4g64_m8_a 1.0843 1.0843 12.0000 12.0000 90.3612 66.3552 61.1944 0.2431 4.4612
+op gguf_decode_bf16_m8_a 0.9481 0.9481 4.0000 4.0000 237.0313 132.0960 139.3234 0.4839 1.9595
+op cpu_split_dequant_af4g64 0.8403 0.8403 12.0000 12.0000 70.0277 0.0000 0.0000 0.0000 0.0000
+op prefill_draft_context_kv 0.8357 0.8357 25.0000 25.0000 33.4266 0.0000 0.0000 0.0000 0.0000
+op prefill_draft_context_store 0.4289 0.4289 6.0000 6.0000 71.4860 0.0000 0.0000 0.0000 0.0000
+op block_indexer_pool 0.3089 0.3089 48.0000 48.0000 6.4357 0.0000 0.0000 0.0000 0.0000
+op block_indexer_pending 0.2577 0.2577 72.0000 72.0000 3.5787 0.0000 0.0000 0.0000 0.0000
+op attention_block_lists 0.2548 0.2548 24.0000 24.0000 10.6163 0.0000 0.0000 0.0000 0.0000
+op decode_sample_vocabulary_search 0.2529 0.2529 1.0000 1.0000 252.9170 0.0000 0.0000 0.0000 0.0000
+op moe_group_routes_verified_e512 0.2009 0.2009 5.0000 5.0000 40.1750 0.0000 0.0000 0.0000 0.0000
+op norm_rms 0.1886 0.1886 4.0000 4.0000 47.1457 0.0000 0.0000 0.0000 0.0000
+op decode_linear_gguf_prepare 0.0857 0.0857 3.0000 3.0000 28.5553 0.0000 0.0000 0.0000 0.0000
+op decode_sample_argmax_sharded 0.0810 0.0810 2.0000 2.0000 40.4795 0.0000 0.0000 0.0000 0.0000
+op rope_build_tables 0.0717 0.0717 5.0000 5.0000 14.3332 0.0000 0.0000 0.0000 0.0000
+op decode_sample_vocabulary_draw 0.0275 0.0275 1.0000 1.0000 27.5420 0.0000 0.0000 0.0000 0.0000
+op decode_sample_mass_sharded 0.0250 0.0250 1.0000 1.0000 25.0410 0.0000 0.0000 0.0000 0.0000
+op copy_rows_bf16 0.0198 0.0198 3.0000 3.0000 6.5833 0.0000 0.0000 0.0000 0.0000
+op decode_sample_argmax_reduce 0.0141 0.0141 2.0000 2.0000 7.0625 0.0000 0.0000 0.0000 0.0000
+op decode_sample_penalize 0.0081 0.0081 1.0000 1.0000 8.0840 0.0000 0.0000 0.0000 0.0000
+op prefill_draft_context_load 0.0079 0.0079 1.0000 1.0000 7.9160 0.0000 0.0000 0.0000 0.0000
+op rope_build_draft_range_tables 0.0057 0.0057 1.0000 1.0000 5.7090 0.0000 0.0000 0.0000 0.0000
+op ngram_embedding_history 0.0047 0.0047 1.0000 1.0000 4.7080 0.0000 0.0000 0.0000 0.0000
