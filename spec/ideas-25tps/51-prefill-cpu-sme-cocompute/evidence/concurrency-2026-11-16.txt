@@ -1,0 +1,12 @@
+quiet at Mon Nov 16 09:12:49 IST 2026
+== GPU alone
+sg_fma: median 7.71 TFLOPS (min 7.48 max 7.79) over 7 rounds
+mpp_fma: median 7.69 TFLOPS (min 7.67 max 7.69) over 7 rounds
+== CPU alone
+sgemm 2048x2560x6144: 20.328 ms/iter  3.17 TFLOPS
+== both
+sg_fma: median 7.70 TFLOPS (min 7.68 max 7.79) over 7 rounds
+mpp_fma: median 7.69 TFLOPS (min 7.69 max 7.70) over 7 rounds
+sgemm 2048x2560x6144: 20.159 ms/iter  3.20 TFLOPS
+
+[exited with code 1]
