@@ -22,3 +22,24 @@
 - Not yet measured: CPU dequant throughput per format from the engine's plane layout, MTLSharedEvent round trip, SSD rate while CPU busy.
 - Budget (coordinator estimate): dense matmul ~34.7 TFLOP / paste, GPU ~4.9 s of it. A per-projection column split at the rate ratio (CPU ~30%) saves ~1.45 s GPU
   with no pipelining; pipelining CPU projections of chunk c+1 under the GPU's MoE of chunk c could move ~50% (save ~2.4 s).
+
+## T1+T2 as built (coordinator, 2026-11-16 ~14:40; engine worktree ~/.kaplumba/dev/wt-prefill, uncommitted until the smoke passes)
+Design changed from plan.md: dequant on the GPU instead of the CPU (exactness for free: the production dequantizer's
+fp16 values), CPU-side fp32 GEMM.
+- `runtime/metal/kernels/shared/cpu_split.metal`: `cpu_split_dequant_<fmt>` (all QUANT_FORMATS): one thread per (column, group
+  of 32) via `dequant32<F>` (kernels/common/gguf_staged.h, the same routine the prefill tile stages with), fp16 rows [cols][K]
+  natural element order (dequant32 stores elements 4c..4c+3 at dst+4c and 16+4c.. at dst+16+4c). Params reuse GgufDecodeParams
+  {input_size=K, out_stride=columns, out_offset=first column}.
+- `runtime/ops/CpuPrefillSplit.{hpp,cpp}`: singleton configured in engine/RuntimeResources.mm after backend creation, off unless
+  `SPLASH_PREFILL_CPU_SHARE` in (0, 0.9); `SPLASH_PREFILL_CPU_MIN_ROWS` (512), `SPLASH_PREFILL_CPU_MIN_COLUMNS` (1024).
+  begin(): dequant dispatches for each slice into one Shared fp16 buffer ("cpu-split-weights"), then graph.hostDeferred(work);
+  caller adds the GPU dispatches over the leading columns, then graph.resume(). work(): bf16->fp32 input (dispatch_apply_f, 8 blocks),
+  fp16->fp32 weights, cblas_sgemm (Accelerate, SME), fp32 -> bf16 round-to-nearest-even (+ residual for EpResidual) into the output
+  columns. CPU fp32 scratch (a_, b_, c_) kept between commands (memory: see T4).
+- `runtime/ops/LinearGguf.cpp` addGgufPrefill: plain path (EpNone, no planeInputs): per segment gpuColumns() = floor(N*(1-share)/64)*64;
+  params.cols reduced; residual path (EpResidual, no planeInputs): groups.y reduced. UpWithGate / GateUp / planeInputs / float segments
+  never split.
+- Makefile: CpuPrefillSplit.cpp in ENGINE_CPP_SOURCES, `-framework Accelerate` in ENGINE_LINKFLAGS.
+- Builds clean (-Werror). Smoke: bench/s1.sh (paste5k, C = share 0.3 vs B = off, interleaved x2) -> evidence/s1.
+- t7 baseline for comparison (spec 49 evidence/t7, expert-major, 3 reps): paste5k 4,699 tok 17.0/17.05/17.25 s; paste8k 7,179 tok
+  21.71/21.76/21.78 s (~330 tok/s); follow-up 2.04-2.26 s; fp peak 15.49 GB (base engine 15.26) -> the EM default still +0.23 GB.
