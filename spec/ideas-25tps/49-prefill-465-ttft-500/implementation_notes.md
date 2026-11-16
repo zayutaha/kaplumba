@@ -108,3 +108,17 @@ Symptom (t2b): 4,792-token paste, base "No"+EOS, em2048x3 EOS at once. Method: S
 short, chat4 (4 turns), mid (516 tok), paste5k (4,788 tok, "Summarize in three sentences..."): md5 of base == md5 of em2048x3 on all four (paste5k now 48 tokens, not 2).
 Test has teeth: the pre-fix engine (t2b) FAILED this exact comparison on paste5k (EOS at the first token), and the 3-chunk first-token logits were visibly wrong (t2c). The top-5 logit gap to base
 (rounding-level, 0.7 on the top logit, same ranking) is documented above; the identity here is at greedy-token level over 48 tokens x 4 prompts, not bitwise logits.
+
+### Follow-up floor (A2) measured, memory experiment (t5), state at hand-off
+- Follow-up under expert-major (512-row commands, evidence/t3/EM512_1): one command of ~38 rows routes 122 distinct experts a layer (5,878 routed over 48 layers), 72 missing a layer = 3,438 reads = 7.15 GB
+  (base: 9.4-10.2 GB over 8 commands). 7.15 GB / 6.5 GB/s (SSD ceiling) = 1.1 s; measured TTFT 1.93-2.0 s (host-step work 1.2-1.3 s of it). => A2 (<500 ms) is NOT reachable without skipping/approximating
+  experts or more RAM/SSD (all forbidden); the floor is ~1.1 s and the best demonstrated is ~1.9 s (from 3.75-3.99 s). Remaining gap 1.9 -> 1.1: read ahead across layers (below).
+- Memory (A4) is NOT met: 3x2048-row scratch = 1528.7 MB shared prefill (+380 MB for the per-chunk expertOutput the fix needs) + 582.2 MB target scratch = 2.11 GB vs 0.49 GB base; peak 16.4-16.7 GB vs 15.26.
+  Experiment evidence/t5 (SPLASH_EXPERT_SLOTS_BY_LAYER = optimal x0.8 (3,345 slots, 6,677 MiB) + SPLASH_EXPERT_DECODE_BYTES=9200M): with a by-layer table the store's capacityBytes equals the --expert-memory budget
+  from load, so the shrink-before-prefill / grow-after-prompt machinery never fires ([grow] capacity=9646899200 >= target; no [shrink] line): the arena just stays 20% smaller (idle 12.5 GB) and the peak was still 16.4 GB.
+  => R4 needs real work: either make loadCapacityBytes follow the table (so shrinkResident/growResident fire), or size the prefill arena per request (a 40-token follow-up should not allocate 2.1 GB: today every request
+  allocates qwen-shared-prefill + qwen4-prefill-scratch at the geometry's chunks x rows) and shrink the arena by the delta for long pastes. Qwen4Steps (model/Qwen4Steps.cpp) fixes its chunk layout at construction.
+- Overlap (T3): per layer ~150 ms non-MoE GPU with the SSD idle, then ~160 ms MoE phase that is SSD-bound (885 MB/layer vs 92 ms of expert GPU time). 220 MB of staging cannot bridge it. Idea not built: while the
+  non-MoE part of a layer runs, the MoE scratch (groupedInput 160 MB + expertIntermediate + 3 x expertOutput 160 MB = ~700 MB) is idle; reading the next layer's experts into it (as a bigger staging, repacked from there)
+  would let the SSD work during the non-MoE phase at zero extra memory. GPU floor of the 4.7k paste is ~12.1 s (388 tok/s); spec 50 (bit-exact GPU kernel speedups) owns lowering it.
+- Identity: see 'T2 identity gate result'. Logit gap to base is documented; commands of >=256 rows are bit-identical to each other (rows/chunks do not matter), so changing the row/chunk budget later cannot change outputs.
