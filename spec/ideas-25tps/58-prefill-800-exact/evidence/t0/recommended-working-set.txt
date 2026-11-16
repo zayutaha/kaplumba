@@ -1,0 +1,7 @@
+Metal recommendedMaxWorkingSetSize on this Mac (M4 Pro, 24 GiB, macOS 27.0.0), queried with a 10-line Metal
+program (no model loaded), 2026-11-16 ~22:21 local:
+  19069665280 bytes (18186.25 MiB) x3 reads, stable
+Every earlier evidence file in spec/ (207 status files across specs 24-43, 53-57) records 24117248000 bytes.
+Difference: 5047582720 bytes (4.70 GiB). Engine hard budget = recommended - max(1 GiB, 2%) = 17995923456 bytes.
+Probable cause (not verified): Virtualization.framework VM XPC (pid 9409, started 6:16 PM) running on this box.
+Not stopped by the agent (user's process).

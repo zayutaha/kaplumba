@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 69, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 47, in main
+    srv = start(d, binp, extra); res = {}
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 41, in start
+    if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
+RuntimeError: server died: kens
+context: 196601 tokens (memory; window 262144, resident 196601, spilled 0, disk 0)
+minimum dynamic runtime: 385024000 bytes (367.19 MiB)
+minimum required: 18263645192 bytes (17417.57 MiB)
+deficit: 267721736 bytes (255.32 MiB)
+22:21:05 Error · the floors of the memory plan require 18263645192 bytes but the Metal memory budget is 17995923456 bytes
+22:21:05 Stopping · releasing engine resources
+
