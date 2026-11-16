@@ -43,3 +43,22 @@ fp16 values), CPU-side fp32 GEMM.
 - Builds clean (-Werror). Smoke: bench/s1.sh (paste5k, C = share 0.3 vs B = off, interleaved x2) -> evidence/s1.
 - t7 baseline for comparison (spec 49 evidence/t7, expert-major, 3 reps): paste5k 4,699 tok 17.0/17.05/17.25 s; paste8k 7,179 tok
   21.71/21.76/21.78 s (~330 tok/s); follow-up 2.04-2.26 s; fp peak 15.49 GB (base engine 15.26) -> the EM default still +0.23 GB.
+
+## Smoke results (2026-11-16, wt-prefill uncommitted build; evidence/s1, s2, s3)
+- s1 (whole-matrix scratch, share 0.3 vs off, interleaved x2): paste5k 16.14/15.95 vs 16.87/16.71 s; fp peak 15.40/15.42 vs 15.05.
+- s2 greedy identity (spec 49 ident.py, 4 prompts incl. paste5k): share 0.3 == off, all md5 equal. Share sweep with log:
+  0.4 -> 17.18 s (CPU becomes the critical path: host 5.41 s, gemm 2.98 TFLOPS); 0.2 -> 16.04 s (host 2.84 s). 0.3 run failed to
+  load (system pressure critical at load: another process had memory at that moment; not reproduced).
+- s3 (blockwise 1024x1024 scratch + 1 s idle release): identity share 0.25 == off (4/4). ABAB x2 paste5k B(off) 17.01/17.44 vs
+  C(0.25) 16.55/16.45 (-0.7 s, ~4%); follow-up unchanged (rows < 512: no split). CPU: 700 jobs, host 4.18 s, gemm 3.59 s at
+  2.55 TFLOPS (blocking cost: whole-matrix gave 2.95), convert 0.34 + store 0.26 s.
+- MEMORY FAIL so far: C peak 15.41 vs B 15.18 GB; steady (after paste, scratch released per log) 14.86 vs 14.67 -> ~0.19 GB persists.
+  Probe m1 (footprint by category at ready / after paste) running to locate it.
+
+## Memory fix (evidence/m1, m2; engine commit 82d2daa on agent/prefill)
+- m1 (footprint categories): the +0.19 GB that stayed after a paste was **Malloc Large** (+120 MB already at "ready": a startup
+  prefill splits too). std::vector free() of 40-90 MB blocks is NOT returned by libmalloc (scratchpad acc.c: footprint unchanged after
+  free and malloc_zone_pressure_relief); mmap/munmap returns it (acc2.c: 102 MB -> 14 MB; Accelerate itself keeps ~12 MB).
+- Scratch is now mmap'd (CpuPrefillSplit::Scratch), released 1 s after the last job. m2: idle C 14.30 vs B 14.29, steady after paste
+  14.58 vs 14.55, peak 15.19 vs 15.05 GB (base engine 15.26). Peak scratch at 1024 blocks 89.4 MB (a K~10k projection splits) +
+  21 MB fp16 weights buffer. s4 measures 512 blocks (~45 MB) vs 1024 for speed and peak, plus the sabotage identity.

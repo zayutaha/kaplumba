@@ -1,0 +1,43 @@
+======================================================================
+splash [94730]: 64-bit    Footprint: 13 GB (16384 bytes per page)
+======================================================================
+
+  Dirty      Clean  Reclaimable    Regions    Category
+    ---        ---          ---        ---    ---
+  13 GB        0 B       120 MB       4761    IOAccelerator (graphics)
+ 175 MB        0 B          0 B         14    Malloc Large
+  90 MB        0 B          0 B         38    Malloc Small
+7195 KB        0 B          0 B          1    page table
+5568 KB        0 B        40 MB         14    Owned physical footprint (unmapped) (graphics)
+1312 KB        0 B          0 B         10    Malloc Metadata
+ 736 KB        0 B          0 B         16    IOAccelerator
+ 483 KB        0 B          0 B        287    __DATA_DIRTY
+ 352 KB        0 B          0 B         36    Stack
+ 320 KB        0 B          0 B          1    Malloc Tiny
+ 270 KB        0 B          0 B        337    __DATA
+ 256 KB        0 B          0 B         18    Untagged
+ 169 KB        0 B          0 B        973    unused dyld shared cache area
+  86 KB        0 B          0 B        170    __AUTH
+  80 KB        0 B          0 B          5    IOKit
+  48 KB        0 B          0 B          4    __TPRO_CONST
+  44 KB        0 B          0 B          1    __OBJC_RW
+  32 KB        0 B          0 B          1    Malloc Nano
+  32 KB        0 B          0 B          1    Activity Tracing
+  20 KB      48 KB          0 B        327    __DATA_CONST
+  16 KB        0 B          0 B          1    Deferred Reclaim
+  16 KB        0 B          0 B          1    OS Alloc Once
+    0 B    4992 KB          0 B          7    mapped file
+    0 B    2640 KB          0 B        392    __TEXT
+    0 B     128 KB          0 B          2    __LINKEDIT
+    0 B        0 B          0 B          1    __CTF
+    0 B        0 B          0 B        329    __AUTH_CONST
+    0 B        0 B          0 B          1    __FONT_DATA
+    0 B        0 B          0 B          1    IOSurface
+    0 B        0 B          0 B          1    __OBJC_RO
+    ---        ---          ---        ---    ---
+  13 GB    7808 KB       160 MB       7753    TOTAL
+
+Auxiliary data:
+    phys_footprint: 13 GB
+    phys_footprint_peak: 14 GB
+

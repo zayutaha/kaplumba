@@ -14,3 +14,11 @@ packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash
 14:40:27 SSD cache: up to 2.2 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 8.7 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
 14:40:27 Kernel policy for GPU family 9 with 20 cores.
 14:40:27 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 8.7 GiB.
+14:42:03 Memory: growth paused; waiting=0; suspended=0
+14:42:04 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19049
+14:42:04 Started · input 4,699 · cached 0 · effort none · enable_thinking false · thinking off
+14:42:21 Memory: growth available; resource wait cleared
+14:42:21 Done · input 4,699 · cached 0 · output 2 · TTFT 16.1s · 1.3 tok/s · 1.0 tok/cycle
+14:42:22 Stopping · releasing engine resources
+[lookahead] used=150 late=0 wait=167.5 us/use depth=1 rows=8 MB/token=794.7 unused=177.9 MB
+[lookahead] depth 1 used=150 late=0

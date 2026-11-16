@@ -1,0 +1,59 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+15:06:15 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:06:16 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:06:18 Weights loaded in 2.23 s.
+15:06:18 Shared SSD read pool: 8 readers.
+15:06:18 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:06:18 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:06:18 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+15:06:18 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+15:06:18 SSD cache: up to 2.1 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 8.5 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+15:06:18 Kernel policy for GPU family 9 with 20 cores.
+15:06:18 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 8.5 GiB.
+[cpu-split] jobs 100  host 1143.8 ms (convert 222.3, gemm 835.5, store 86.0)  1.39 TFLOPS host, 1.91 gemm
+[cpu-split] jobs 200  host 3595.3 ms (convert 548.8, gemm 2908.5, store 138.0)  0.87 TFLOPS host, 1.07 gemm
+[lookahead] used=0 late=0 wait=0.0 us/use depth=1 rows=0 MB/token=0.0 unused=0.0 MB
+[lookahead] depth 1 used=0 late=0
+[cpu-split] scratch released
+15:06:39 Bootstrap attempt failed: runtime bootstrap failed [decode_warmup]: decode_warmup threw: unable to resize the expert arena: host memory reserve protected physical memory: 25769803776 bytes (24576.00 MiB) recommended working set: 24117248000 bytes (23000.00 MiB) configured memory limit: automatic working-set margin (max of 1 GiB or 2%): 1073741824 bytes (1024.00 MiB) hard budget: 23043506176 bytes (21976.00 MiB) target weights: 12861657360 bytes (12265.83 MiB) draft weights: 523436032 bytes (499.19 MiB) vision weights: 0 bytes (0.00 MiB) maximum DFlash batch width: 4 lane state: 276496384 bytes (263.69 MiB) shared prefill: 788807680 bytes (752.27 MiB) shared decode: 90430472 bytes (86.24 MiB) pipeline reserve: 268435456 bytes (256.00 MiB) allocator/runtime re...
+15:06:39 Waiting for sufficient available memory to start; the macOS reserve remains protected...
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+[lookahead] used=0 late=0 wait=0.0 us/use depth=1 rows=0 MB/token=0.0 unused=0.0 MB
+[lookahead] depth 1 used=0 late=0
+15:06:42 Bootstrap attempt failed: runtime bootstrap failed [resource_assembly/model_loading]: not enough free memory to start (43 MiB reclaimable, 256 MiB protected for macOS, system pressure critical): close other applications for the best performance, or pass --max-memory to limit Splash's memory
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+[lookahead] used=0 late=0 wait=0.0 us/use depth=1 rows=0 MB/token=0.0 unused=0.0 MB
+[lookahead] depth 1 used=0 late=0
+15:06:49 Bootstrap attempt failed: runtime bootstrap failed [resource_assembly/model_loading]: not enough free memory to start (151 MiB reclaimable, 256 MiB protected for macOS, system pressure critical): close other applications for the best performance, or pass --max-memory to limit Splash's memory
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:06:57 Weights loaded in 6.76 s.
+15:06:57 Shared SSD read pool: 8 readers.
+15:06:57 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:06:57 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:06:57 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+15:06:57 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+15:06:57 SSD cache: up to 1.9 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 7.5 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+15:06:57 Kernel policy for GPU family 9 with 20 cores.
+15:06:57 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 6.5 GiB.
+[cpu-split] jobs 100  host 776.8 ms (convert 56.7, gemm 661.5, store 58.7)  2.05 TFLOPS host, 2.41 gemm
+[cpu-split] jobs 200  host 1475.0 ms (convert 110.1, gemm 1260.3, store 104.6)  2.12 TFLOPS host, 2.48 gemm
+[cpu-split] scratch released
+15:07:09 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19049
+15:07:15 Started · input 4,979 · cached 0 · effort none · enable_thinking false · thinking off
+[cpu-split] jobs 300  host 2062.4 ms (convert 156.8, gemm 1766.4, store 139.2)  2.13 TFLOPS host, 2.49 gemm
+[cpu-split] jobs 400  host 2646.0 ms (convert 204.2, gemm 2268.1, store 173.6)  2.14 TFLOPS host, 2.50 gemm
+[cpu-split] jobs 500  host 3237.2 ms (convert 253.3, gemm 2774.4, store 209.6)  2.14 TFLOPS host, 2.50 gemm
+[cpu-split] jobs 600  host 3828.9 ms (convert 300.4, gemm 3285.1, store 243.5)  2.15 TFLOPS host, 2.50 gemm
+[cpu-split] jobs 700  host 4416.5 ms (convert 348.9, gemm 3790.0, store 277.6)  2.15 TFLOPS host, 2.51 gemm
+15:07:32 Done · input 4,979 · cached 0 · output 2 · TTFT 16.7s · 1.2 tok/s · 1.0 tok/cycle
+[cpu-split] scratch released
+15:07:37 Stopping · releasing engine resources
+[lookahead] used=138 late=10 wait=463.7 us/use depth=1 rows=8 MB/token=823.6 unused=246.4 MB
+[lookahead] depth 1 used=138 late=10

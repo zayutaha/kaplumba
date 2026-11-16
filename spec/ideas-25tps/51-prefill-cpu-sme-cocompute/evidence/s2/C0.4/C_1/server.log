@@ -1,0 +1,29 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+14:50:13 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+14:50:13 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-split] prefill CPU share 0.400 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+14:50:16 Weights loaded in 2.03 s.
+14:50:16 Shared SSD read pool: 8 readers.
+14:50:16 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+14:50:16 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+14:50:16 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+14:50:16 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+14:50:16 SSD cache: up to 1.9 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 7.7 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+14:50:16 Kernel policy for GPU family 9 with 20 cores.
+14:50:16 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 7.7 GiB.
+[cpu-split] jobs 100  host 928.8 ms (convert 37.5, gemm 842.9, store 48.3)  2.75 TFLOPS host, 3.04 gemm
+[cpu-split] jobs 200  host 1804.7 ms (convert 75.3, gemm 1643.0, store 86.4)  2.78 TFLOPS host, 3.05 gemm
+14:50:26 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19049
+14:50:28 Started · input 4,699 · cached 0 · effort none · enable_thinking false · thinking off
+[cpu-split] jobs 300  host 2539.6 ms (convert 120.2, gemm 2303.1, store 116.3)  2.73 TFLOPS host, 3.01 gemm
+[cpu-split] jobs 400  host 3249.9 ms (convert 154.0, gemm 2952.5, store 143.4)  2.73 TFLOPS host, 3.00 gemm
+[cpu-split] jobs 500  host 3977.6 ms (convert 188.7, gemm 3617.9, store 171.0)  2.72 TFLOPS host, 2.99 gemm
+[cpu-split] jobs 600  host 4696.6 ms (convert 222.7, gemm 4276.8, store 197.2)  2.71 TFLOPS host, 2.98 gemm
+[cpu-split] jobs 700  host 5412.3 ms (convert 255.3, gemm 4934.2, store 222.8)  2.71 TFLOPS host, 2.98 gemm
+14:50:46 Done · input 4,699 · cached 0 · output 2 · TTFT 17.2s · 1.3 tok/s · 1.0 tok/cycle
+[lookahead] used=150 late=0 wait=173.0 us/use depth=1 rows=8 MB/token=794.4 unused=176.9 MB
+[lookahead] depth 1 used=150 late=0
+14:50:47 Stopping · releasing engine resources
