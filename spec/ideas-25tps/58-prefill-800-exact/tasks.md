@@ -28,4 +28,8 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [x] T14 (R13) GDN scan staging/stores. FINAL 2026-11-17: ACCEPTED under Amendment 5 (bitwise identical; re-apply 677ef7b+762cf27). Earlier: REJECTED under Amendment 2 (see implementation_notes 'T15 / T14'); commits 677ef7b, 762cf27 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 - [ ] T15 (R14) expert_load IQ3_S sign permutation. STATUS 2026-11-17: REJECTED with T14 (combined gate, see implementation_notes); commit 578ac76 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 (T8 superseded by T11. T7 now includes the layer-47 indexer rows, Amendment 4.)
-- [ ] T16 (R15) PLE stage read throughput. Worktree wt-58 (agent A's area: Runtime/PLE). Gate per Amendment 2.
+- [x] T16 (R15) PLE stage read throughput. ACCEPTED engine 5b98b36 (prefill-only 32-thread PLE reader pool; shared pool
+  unchanged for decode). PLE stage 482-541 -> 140-183 ms (target <=250 ms met); reads/s 57k -> 90k. Gate: paste5k paired
+  median -0.31 s, 10/10 faster; paste8k -0.50 s, 10/10 faster; followup within spread; identity 4/4; sabotage fails
+  (identity v2 + unit test). FLAG for coordinator: fp_peak paired median +0.005 GB (5/10 pairs above, at 0.01 GB
+  resolution). Notes under 'T16'.

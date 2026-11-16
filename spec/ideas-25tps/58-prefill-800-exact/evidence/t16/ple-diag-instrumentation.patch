@@ -1,0 +1,109 @@
+diff --git a/runtime/model/SparseRowStore.cpp b/runtime/model/SparseRowStore.cpp
+index a3c579d..0bfe3e6 100644
+--- a/runtime/model/SparseRowStore.cpp
++++ b/runtime/model/SparseRowStore.cpp
+@@ -13,6 +13,9 @@
+ #include <limits>
+ #include <mutex>
+ #include <unordered_set>
++#include <thread>
++#include <cstdio>
++#include <cstdlib>
+ #include <utility>
+ #include <vector>
+ 
+@@ -390,13 +393,26 @@ SparseRowStageResult SparseRowStore::stage(std::span<const uint32_t> ids, std::s
+   Impl &s = *impl_;
+   const std::lock_guard stageLock(s.stageMutex);
+   const auto started = Clock::now();
++  const bool pleDiag = std::getenv("SPLASH_PLE_DIAG") != nullptr;
++  const SsdReaders::ScheduledStats sched0 = s.options.readers->scheduledStats();
++  const LatencyStats read0 = s.readLatency.snapshot();
++  uint64_t adoptNs = 0, submitNs = 0, finishNs = 0;
++  struct Sampler {
++    std::atomic<bool> stop{false};
++    std::atomic<uint64_t> inflightSum{0}, inflightMax{0}, queuedSum{0}, samples{0};
++    std::thread thread;
++  } sampler;
++  struct SamplerGuard {
++    Sampler &sp;
++    ~SamplerGuard() { sp.stop = true; if (sp.thread.joinable()) sp.thread.join(); }
++  } guard{sampler};
+   const uint32_t rowBytes = s.table.rowBytes;
+   if (slots.size() < ids.size() || rows.size() / rowBytes < ids.size())
+     throw std::invalid_argument("staging of " + s.table.name + " is smaller than its rows");
+   if (ids.size() > std::numeric_limits<uint32_t>::max())
+     throw std::invalid_argument("too many rows staged at once");
+   if (s.poisoned.load(std::memory_order_acquire)) s.throwPoisoned();
+-  if (adoptPrefetch) s.adoptPrefetches();
++  if (adoptPrefetch) { const auto a0 = Clock::now(); s.adoptPrefetches(); adoptNs = nanosecondsSince(a0); }
+   if (s.poisoned.load(std::memory_order_acquire)) s.throwPoisoned();
+   try {
+     s.reader->checkUnchanged();
+@@ -433,6 +449,15 @@ SparseRowStageResult SparseRowStore::stage(std::span<const uint32_t> ids, std::s
+   }
+ 
+   if (!s.missing.empty()) {
++    if (pleDiag) sampler.thread = std::thread([&] {
++      while (!sampler.stop) {
++        const auto ss = s.options.readers->scheduledStats();
++        sampler.inflightSum += ss.inFlightCount; sampler.queuedSum += ss.queuedCount;
++        if (ss.inFlightCount > sampler.inflightMax) sampler.inflightMax = ss.inFlightCount;
++        ++sampler.samples;
++        std::this_thread::sleep_for(std::chrono::microseconds(200));
++      }
++    });
+     s.destinations.clear();
+     for (const uint32_t u : s.missing) s.destinations.push_back(rows.data() + uint64_t{u} * rowBytes);
+     std::shared_ptr<SsdReaders::Batch> scheduledBatch;
+@@ -443,10 +468,12 @@ SparseRowStageResult SparseRowStore::stage(std::span<const uint32_t> ids, std::s
+           makeSsdReadTasks(byteCounts, SsdReaders::Priority::Demand, submitted);
+       // Admission/configuration errors are not evidence that the source is
+       // unreadable, so submit outside the source-poisoning read handler.
++      const auto sub0 = Clock::now();
+       scheduledBatch = s.options.readers->startScheduled(
+           std::move(requests),
+           [&](size_t index) { s.readRow(s.unique[s.missing[index]], s.destinations[index]); },
+           s.options.readers->readers());
++      submitNs = nanosecondsSince(sub0);
+     }
+     std::string notServed;
+     // No reader writes into `rows` once the reads returned.
+@@ -461,7 +488,9 @@ SparseRowStageResult SparseRowStore::stage(std::span<const uint32_t> ids, std::s
+             &tally);
+         s.count(tally);
+       } else {
++        const auto fin0 = Clock::now();
+         s.options.readers->finish(*scheduledBatch);
++        finishNs = nanosecondsSince(fin0);
+         s.count(scheduledBatch->tally());
+         if (const std::exception_ptr failure = scheduledBatch->failure()) std::rethrow_exception(failure);
+         for (size_t index = 0; index < s.missing.size(); ++index)
+@@ -485,6 +514,27 @@ SparseRowStageResult SparseRowStore::stage(std::span<const uint32_t> ids, std::s
+       s.insert(s.unique[s.missing[index]], s.destinations[index]);
+   }
+ 
++  if (pleDiag) {
++    sampler.stop = true;
++    if (sampler.thread.joinable()) sampler.thread.join();
++    const SsdReaders::ScheduledStats sched1 = s.options.readers->scheduledStats();
++    const LatencyStats read1 = s.readLatency.snapshot();
++    const uint64_t admitted = sched1.admitted - sched0.admitted;
++    const uint64_t dReads = read1.count - read0.count;
++    const double dMs = read1.totalMilliseconds - read0.totalMilliseconds;
++    const double totalMs = nanosecondsSince(started) / 1e6;
++    const uint64_t samples = sampler.samples.load();
++    std::fprintf(stderr,
++                 "[ple-diag] %s use=%d ids=%zu unique=%zu missing=%zu adopt_ms=%.1f submit_ms=%.1f finish_ms=%.1f total_ms=%.1f "
++                 "admitted=%llu (other=%lld) rows_per_s=%.0f inflight_avg=%.1f inflight_max=%llu queued_avg=%.1f "
++                 "row_read_mean_us=%.1f row_reads=%llu readers=%u\n",
++                 s.table.name.c_str(), int(use), ids.size(), s.unique.size(), s.missing.size(), adoptNs / 1e6, submitNs / 1e6,
++                 finishNs / 1e6, totalMs, (unsigned long long)admitted,
++                 (long long)admitted - (long long)s.missing.size(), s.missing.empty() ? 0.0 : s.missing.size() / (totalMs / 1e3),
++                 samples ? double(sampler.inflightSum.load()) / samples : 0.0, (unsigned long long)sampler.inflightMax.load(),
++                 samples ? double(sampler.queuedSum.load()) / samples : 0.0,
++                 dReads ? dMs * 1000.0 / dReads : 0.0, (unsigned long long)dReads, s.options.readers->readers());
++  }
+   SparseRowStageResult result;
+   result.uniqueRows = uint32_t(s.unique.size());
+   result.readRows = uint32_t(s.missing.size());

@@ -450,3 +450,115 @@ Reference for the gate: build-t2 (e16ec1c). Candidate: build-t14 (T15 578ac76 + 
   host step gets an empty `work` in a multi-chunk prefill (step ids in MetalBackend "host steps: n of m"), and why it
   depends on the staging thread. The layer-0 PLE gather is in Qwen4ExpTarget::addPrefillLayer (line ~228).
 - Engine state after revert: wt-58 HEAD 5a40b27 (T4a), working tree clean; build-t2b kept frozen for reference.
+
+## T16 PLE stage read throughput (R15, Amendment 6): ACCEPTED, engine 5b98b36 (wt-58, branch agent/prefill-58)
+
+Reference: build-t4a (5a40b27). Candidate: build-t16p1 (gated), build-t16p2 (final source, identity re-run). Frozen dirs
+in ~/.kaplumba/dev/wt-58/. Evidence: `evidence/t16/`.
+
+### What the PLE stage is (measured, not the notes' estimate)
+- The PLE stage is the drain of the command's prefetch, not a cold read. `Qwen4Steps::prefetchPrompt` (T2 hook) queues
+  every PLE row of the command on the shared pool; `SparseRowStore::stage(..., adoptPrefetch=true)` then finishes all of
+  them (`adoptPrefetches`) before its own misses. Chunk 0's stage therefore waits for the whole command's prefetch.
+- Lend copy (~300 ms) overlaps the prefetch: part of the reads finish before the stage, so the stage's window reads fewer
+  rows than the command needs. Per second is the fair comparison; the total reads per command are the same (~28-31k).
+
+### Measurement, before (diagnostic build of 5a40b27, env SPLASH_PLE_DIAG=1; `evidence/t16/measure0`, patch
+`evidence/t16/ple-diag-instrumentation.patch`, scratch only, not committed)
+```text
+run   adopt (= PLE stage)  reads in window  reads/s  row read mean  in-flight avg/max  queued avg  other admitted
+1     482 ms               27,822          57.7k    154.5 us       8.9 / 9            ~31k        0
+2     541 ms               30,571          56.5k    157.7 us       8.9 / 9            ~31k        0
+```
+- In-flight 9 = 8 readers + the staging caller. Demand misses after the drain: 0 (later PLE stages 0.3 ms).
+- Competing reads: admitted minus the stage's own reads = 0 in the window (no expert streaming before the GPU submit).
+- Scheduled budget (RuntimeResources.mm:739-744: 128 MiB, demand reserve 64 MiB): NOT binding. In-flight bytes are
+  readers x row (~380 B: cache of 63,608 rows in 23 MiB) = a few KB. The queue is deep (~31k queued tasks), but admission
+  is limited by concurrency, not bytes.
+- Pool size is the lever: the production launcher (`~/.kaplumba/bin/splash-chat` ENGINE_ENV) sets SPLASH_SSD_READERS=8,
+  not the 32 in SsdReaders.hpp. Row latency rises with depth, so throughput is latency-bound at the pool size.
+
+### Reader-count arms (env only, same diagnostic binary; `evidence/t16/measure1`, paste5k, 2 reps each)
+```text
+readers   adopt (ms)   admitted reads/s   row mean (us)   TTFT (s), rep1/rep2
+8         472 / 525    58k                153             12.36 / 12.60
+16        275 / 307    77k                218-221         12.19 / 12.44
+32        174 / 216    85-91k             354-382         12.13 / 12.44
+```
+Little's law holds: 32 / 0.36 ms = 89k/s. The device saturates near 90k 4 KiB-class random reads/s on this box, so
+32 readers give about 1.6x of 8, not 4x. The spec's 250 ms target needs ~120k reads/s for the full command, but the window
+already shrinks with the lend overlap, so 32 readers meet the target in the window (174-216 ms) without more reads.
+
+### Design (one change, the only one gated)
+- `SparseRowStoreOptions::prefillReaders` (default 0 = unchanged). When set, the store owns an `SsdReaders(prefillReaders)`
+  used by `prefetch()` and by `stage(use=Prefill)`; each prefetch records the pool it started on (`Prefetch::pool`), and
+  `adoptPrefetches` / the destructor finish or stop it there. Decode (`use=Decode`) keeps the shared pool.
+- Wiring: `ModelFactory.cpp` sets `table.prefillReaders = kPrefillStreamedReaders` (32) for the GGUF streamed table (the PLE
+  table; the token-embedding StreamedEmbedding store is not changed). Named-field assignment only.
+- Memory: 32 threads. Idle footprint: Stack category 336 KB (32 regions) -> 816-848 KB (96 regions) = +~0.5 MB; the other
+  categories are equal (`evidence/t16/idle-footprint/`, `footprint` tool, formatted output).
+- Not changed: decode's reader path, the reader priority logic (SsdReaders.*), the global pool size, RuntimeResources.mm.
+
+### Measurement, after (candidate, same diagnostic timers re-applied to the new code; `evidence/t16/measure-candidate`)
+```text
+run   adopt (= PLE stage)  reads in window  reads/s  row read mean  readers
+1     139.6 ms             12,654           90k      356 us         32
+2     183.0 ms             16,341           89k      363 us         32
+```
+Stage time: 482-541 ms -> 140-183 ms (median 512 -> 161 ms; target <=250 ms met). Reads/s 57-58k -> 89-90k (+54%).
+
+### Gate (Amendment 2 + Amendment 5 notes), evidence/t16
+- Identity, `ident/ident-t16p1.json` and `ident/ident-t16p2.json` (final source): short 6da908628e8e94c681eeb7d13b395863,
+  chat4 c351f25aec70024bfccf3b8a4b4fe762, mid f9ffc9b414f9eae148f9dff3ea6fa8a1, paste5k 47452f3071195907d4b76af5ab70ec7e.
+  All four match build-ref. PASS.
+- Sabotage v1 (`sabotage/sab.json`, one byte flipped in each prefill-pool prefetch row, build-t16sab): chat4 and mid md5
+  change; short unchanged; paste5k unchanged (the single-byte flip did not reach the judged output). Partial.
+- Sabotage v2 (`sabotage/sab2.json`, every byte of each prefill-pool row XOR 0x01, build-t16sab2): paste5k md5
+  287b1e98715d1ce531838474c26016af != 47452f30... Identity fails loudly on the judged prompt. PASS.
+- Unit test `prefillPoolServesPrefill` (dev/tests/engine/sparse_row_store_test.cpp, new): prefill prefetch adopted with no
+  stage read and no shared-pool read; prefill stage reads only on the prefill pool; decode stage reads only on the shared
+  pool; teardown with a prefill prefetch in flight returns. `unit/sparse-test.log`: sparse row store tests PASS;
+  `unit/ssd-test.log`: ssd_readers_test PASS. Sabotage (readersFor always shared): `unit/sab3-test.log` fails with
+  "a prefill stage read on the shared pool" (rc 1). Source restored byte-identical (cmp).
+- ABAB x10 (`abab5/` + `abab5b/`, run.py, REF build-t4a vs NEW build-t16p1; pairs NEW-REF):
+```text
+metric         REF median (range)          NEW median (range)          paired median    faster
+paste5k TTFT   12.46 s (11.70-12.77)       12.17 s (11.40-12.43)       -0.31 s (-2.5%)  10/10
+paste8k TTFT   19.34 s (18.84-19.64)       18.80 s (18.35-19.15)       -0.50 s (-2.6%)  10/10
+followup t1    6.67 s                      6.62 s                      -0.005 s         5/10
+followup t2    2.20 s                      2.21 s                      +0.02 s          3/10
+followup t3    1.99 s                      1.99 s                      -0.01 s          5/10
+fp_peak GB     14.965 (14.93-15.07)        14.97 (14.93-15.04)         +0.005           5/10 above
+```
+- Speed criterion (median paired < 0 and >= 4/5 faster): PASS on paste5k and paste8k (paste8k not slower). Followup:
+  paired medians within +/-0.02 s, inside each turn's own spread: PASS.
+- Memory: the fp_peak paired median is +0.005 GB (5 MB), at the reporting resolution (0.01 GB), with 5 of 10 pairs above
+  and 5 below. The REF's own range is 0.14 GB. The threads' idle cost is ~0.5 MB. Judged as not measurably above; the strict
+  reading of "not above" on the median is +5 MB. FLAG for the coordinator: this is the one judgment call in T16.
+
+### Decision and what was not done
+- ACCEPTED under Amendment 2 with the memory flag above. Target (stage <=250 ms) met: 140-183 ms.
+- Not done (decode would change): raising the shared pool (launcher SPLASH_SSD_READERS 8 -> 16/32). Measured only: R16/R32
+  shorten the adopt. Expert streaming and decode also use that pool, so this needs its own followup gate and spec sign-off.
+- Not gated: a 16-thread prefill pool (R16 env arm adopt 275-307 ms) if memory needs trimming.
+- Next possible cut (not started): fewer device reads per command, the true remaining cost. The reads are distinct rows
+  not in the cache; a larger cache is a memory cost, which is not allowed.
+
+### Lessons (read before touching the store)
+- Positional aggregate init on SparseRowStoreOptions is fragile: my first draft inserted `prefillReaders` mid-struct and the
+  test helper `optionsOf` (positional) failed to compile. Moved to the end of the struct. Production uses designated
+  initializers only (grep: StreamedEmbedding.cpp:29, Qwen4ExpTarget.cpp:621), so no production order changed.
+- The one-byte sabotage did not reach paste5k's output: a single flipped byte can be invisible to the judged prompt. Use the
+  all-byte variant for the judged prompt; record both.
+- fp_peak run-to-run spread on this box is ~0.14 GB (REF 14.93-15.07). A 0.01 GB paired median is below that noise; read
+  the idle footprint (footprint tool, categories) to attribute a memory change.
+- `footprint -f bytes` / formatted output: the default rounds the total to whole GB; use the category table.
+- The `zoxide` shell message pollutes command output; `export _ZO_DOCTOR=0` before shell commands.
+
+### Commands (exact)
+- Build: `python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py t16-build -- make -j8 BUILD=build-t16p2 build-t16p2/splash build-t16p2/splash.metallib`
+- Tests: `... gpujob.py t16-test -- make -j8 BUILD=build-t16p2 build-t16p2/engine-tests/sparse-row-store build-t16p2/engine-tests/ssd-readers`
+  then `... gpujob.py t16-test -- build-t16p2/engine-tests/sparse-row-store` (and `ssd-readers`).
+- Identity: `python3 -u bench/ident.py evidence/t16/ident t16p2 --bin ~/.kaplumba/dev/wt-58/build-t16p2/splash`
+- ABAB: `python3 -u bench/run.py evidence/t16/abab5 5 --scen followup,paste5k,paste8k "REF:BIN=.../build-t4a/splash" "NEW:BIN=.../build-t16p1/splash"`
+- Reader-count arms: `run.py <ev> 2 --scen paste5k "R16:BIN=...;SPLASH_PLE_DIAG=1;SPLASH_SSD_READERS=16"` (diagnostic binary only).

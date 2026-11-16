@@ -1,0 +1,18 @@
+{
+ "paste5k": "No\n\nThese excerpts define C++ classes and functions for managing spilled key-value cache reads, expert routing oracles, and SSD read task scheduling within a machine learning inference runtime. They also include Metal shader code for draft context processing and utility functions",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "total_tokens": 4836,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 12.42393525,
+ "md5": {
+  "paste5k": "287b1e98715d1ce531838474c26016af"
+ }
+}

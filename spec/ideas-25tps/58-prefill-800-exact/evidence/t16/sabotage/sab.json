@@ -1,0 +1,29 @@
+{
+ "short": "The eight planets in our solar system, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **Venus**\n3. **Earth**\n4. **Mars**\n",
+ "chat4": [
+  "A Log-Structured Merge Tree (LSM-Tree) optimizes write-heavy workloads by buffering incoming data in an in-memory structure called a memtable and appending it to a sequential write-ahead log, thereby converting random disk writes into efficient",
+  "Unlike B-trees, which update data in-place and suffer from random I/O overhead during writes, LSM-trees defer updates by appending to sequential logs and merging them in the background, significantly improving write throughput. However, this design trades off",
+  "```rust\nstruct KvStore {\n    memtable: std",
+  "1. **Crash during flush**: Simulate a process crash while the memtable is being written to disk to ensure the write-ahead log correctly recovers unflushed data.\n2. **Compaction interruption**: Kill the process mid"
+ ],
+ "mid": "No\n\n1.  **Defines the `Interrupted` exception class**: This class inherits from `std::runtime_error` and is used to signal that a caller voluntarily stopped waiting for a service operation (such as compiling or loading a model",
+ "paste5k": "No\n\nThese excerpts define C++ classes and functions for managing spilled key-value cache reads, expert routing oracles, and SSD read task scheduling within a high-performance inference engine. They also include utility functions for thread-safe stderr logging and data structures",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "total_tokens": 4836,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 12.338200207999996,
+ "md5": {
+  "short": "6da908628e8e94c681eeb7d13b395863",
+  "chat4": "089283578b8a7ea6eb983f396a36903a",
+  "mid": "3e684b39d8348c0b0514b7fa75438aa3",
+  "paste5k": "47452f3071195907d4b76af5ab70ec7e"
+ }
+}

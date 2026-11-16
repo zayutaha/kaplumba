@@ -1,0 +1,6 @@
+RUN R8 1 [('paste5k', 4699, 12.36)] fp_peak_GB 15.0 idle 14.17
+RUN R16 1 [('paste5k', 4699, 12.19)] fp_peak_GB 15.0 idle 14.17
+RUN R32 1 [('paste5k', 4699, 12.13)] fp_peak_GB 15.02 idle 14.17
+RUN R8 2 [('paste5k', 4750, 12.6)] fp_peak_GB 15.02 idle 14.17
+RUN R16 2 [('paste5k', 4750, 12.44)] fp_peak_GB 14.93 idle 14.17
+RUN R32 2 [('paste5k', 4750, 12.44)] fp_peak_GB 14.98 idle 14.17

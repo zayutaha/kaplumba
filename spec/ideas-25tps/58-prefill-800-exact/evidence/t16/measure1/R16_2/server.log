@@ -1,0 +1,46 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+02:12:10 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+02:12:11 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+[ple-diag] token_embd.weight use=0 ids=1 unique=1 missing=1 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.2 total_ms=0.6 admitted=1 (other=0) rows_per_s=1781 inflight_avg=0.0 inflight_max=0 queued_avg=1.0 row_read_mean_us=168.0 row_reads=1 readers=16
+02:12:13 Weights loaded in 2.74 s.
+02:12:13 Shared SSD read pool: 16 readers.
+02:12:13 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+02:12:13 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+02:12:13 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+02:12:13 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+02:12:13 SSD cache off: 6.4 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+02:12:13 Kernel policy for GPU family 9 with 20 cores.
+02:12:13 Long requests keep their KV in memory, the SSD cache is off: 262144 tokens of context.
+[ple-diag] token_embd.weight use=0 ids=2048 unique=1 missing=1 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.2 total_ms=0.7 admitted=1 (other=0) rows_per_s=1456 inflight_avg=0.0 inflight_max=0 queued_avg=0.5 row_read_mean_us=143.3 row_reads=1 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=32768 unique=40 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.1 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] token_embd.weight use=0 ids=1 unique=1 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=16 unique=16 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] token_embd.weight use=1 ids=1 unique=1 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] per_layer_token_embd.weight use=1 ids=128 unique=120 missing=104 adopt_ms=0.0 submit_ms=0.0 finish_ms=1.4 total_ms=1.6 admitted=104 (other=0) rows_per_s=65786 inflight_avg=11.8 inflight_max=17 queued_avg=49.6 row_read_mean_us=183.7 row_reads=104 readers=16
+[ple-diag] token_embd.weight use=1 ids=8 unique=6 missing=5 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.5 total_ms=0.6 admitted=5 (other=0) rows_per_s=7699 inflight_avg=0.5 inflight_max=1 queued_avg=2.5 row_read_mean_us=230.9 row_reads=5 readers=16
+[ple-diag] token_embd.weight use=0 ids=64 unique=1 missing=1 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.2 total_ms=0.5 admitted=1 (other=0) rows_per_s=2024 inflight_avg=0.0 inflight_max=0 queued_avg=1.0 row_read_mean_us=183.3 row_reads=1 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=1024 unique=40 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] token_embd.weight use=0 ids=8 unique=1 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=128 unique=16 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] token_embd.weight use=1 ids=1 unique=1 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] per_layer_token_embd.weight use=1 ids=128 unique=64 missing=48 adopt_ms=0.0 submit_ms=0.1 finish_ms=0.8 total_ms=1.0 admitted=48 (other=0) rows_per_s=46271 inflight_avg=9.3 inflight_max=17 queued_avg=23.0 row_read_mean_us=214.4 row_reads=48 readers=16
+[ple-diag] token_embd.weight use=1 ids=8 unique=2 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+02:12:22 Memory: growth paused; waiting=0; suspended=0
+02:12:23 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19058
+02:12:25 Started · input 4,750 · cached 0 · effort none · enable_thinking false · thinking off
+[ple-diag] token_embd.weight use=0 ids=1664 unique=446 missing=442 adopt_ms=0.0 submit_ms=0.1 finish_ms=7.6 total_ms=8.1 admitted=504 (other=62) rows_per_s=54628 inflight_avg=16.6 inflight_max=17 queued_avg=24954.9 row_read_mean_us=241.7 row_reads=442 readers=16
+[ple-diag] token_embd.weight use=0 ids=1664 unique=377 missing=251 adopt_ms=0.0 submit_ms=0.0 finish_ms=4.6 total_ms=5.1 admitted=344 (other=93) rows_per_s=48988 inflight_avg=16.6 inflight_max=17 queued_avg=24797.5 row_read_mean_us=232.7 row_reads=251 readers=16
+[ple-diag] token_embd.weight use=0 ids=1422 unique=500 missing=327 adopt_ms=0.0 submit_ms=0.0 finish_ms=4.8 total_ms=5.4 admitted=412 (other=85) rows_per_s=60964 inflight_avg=16.7 inflight_max=17 queued_avg=24729.4 row_read_mean_us=216.5 row_reads=327 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=26624 unique=17376 missing=0 adopt_ms=307.2 submit_ms=0.0 finish_ms=0.0 total_ms=307.6 admitted=23317 (other=23317) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=221.0 row_reads=23333 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=26624 unique=15896 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.3 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] per_layer_token_embd.weight use=0 ids=22752 unique=16744 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.3 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+[ple-diag] token_embd.weight use=1 ids=1 unique=1 missing=1 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.2 total_ms=0.4 admitted=1 (other=0) rows_per_s=2697 inflight_avg=0.0 inflight_max=0 queued_avg=1.0 row_read_mean_us=133.9 row_reads=1 readers=16
+[ple-diag] per_layer_token_embd.weight use=1 ids=128 unique=104 missing=96 adopt_ms=0.0 submit_ms=0.0 finish_ms=1.2 total_ms=1.7 admitted=96 (other=0) rows_per_s=57900 inflight_avg=10.2 inflight_max=17 queued_avg=24.0 row_read_mean_us=184.6 row_reads=96 readers=16
+[ple-diag] token_embd.weight use=1 ids=8 unique=5 missing=0 adopt_ms=0.0 submit_ms=0.0 finish_ms=0.0 total_ms=0.0 admitted=0 (other=0) rows_per_s=0 inflight_avg=0.0 inflight_max=0 queued_avg=0.0 row_read_mean_us=0.0 row_reads=0 readers=16
+02:12:38 Done · input 4,750 · cached 0 · output 2 · TTFT 12.4s · 1.5 tok/s · 1.0 tok/cycle
+[lookahead] used=150 late=0 wait=238.4 us/use depth=1 rows=8 MB/token=876.8 unused=185.7 MB
+[lookahead] depth 1 used=150 late=0
+02:12:39 Stopping · releasing engine resources
