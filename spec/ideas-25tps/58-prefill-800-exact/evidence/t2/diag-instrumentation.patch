@@ -1,0 +1,160 @@
+diff --git a/runtime/model/Qwen4ExpTarget.cpp b/runtime/model/Qwen4ExpTarget.cpp
+index 050c24c..291dcbf 100644
+--- a/runtime/model/Qwen4ExpTarget.cpp
++++ b/runtime/model/Qwen4ExpTarget.cpp
+@@ -1,3 +1,4 @@
++#include <chrono>
+ #include "model/PrefillExpertMajor.hpp"
+ #include "model/Qwen4ExpTarget.hpp"
+ 
+@@ -123,14 +124,19 @@ std::vector<metal::MetalBuffer> Qwen4ExpTarget::addPrefill(metal::CommandGraph &
+                                                            std::span<const QwenTargetPrefillChunk> chunks,
+                                                            const kv::PageStorage &kv, SpilledKvReads &spilled,
+                                                            QwenPrefillLayers layers, ops::AneFfn *aneFfn) {
++  const auto diagS0 = std::chrono::steady_clock::now();
+   std::vector<PrefillStep> steps = prefillSteps<PrefillStep>(graph, chunks, kv, spilled, layers, aneFfn);
++  const auto diagS1 = std::chrono::steady_clock::now();
+   const std::vector<uint32_t> offsets = indexOffsets(kv, geometry_.kvLayout.attentionLayers);
+   // The inputs of the chunks' rows are written once, for their first layer.
+   const bool begins = !layers.first;
++  double diagPrep = 0;
+   for (uint32_t index = 0; index < steps.size(); ++index) {
+     PrefillStep &step = steps[index];
+     step.scratch = steps_.prefillScratch(index);
++    const auto diagP0 = std::chrono::steady_clock::now();
+     step.blocks = begins ? steps_.preparePrefill(index, chunks[index]) : steps_.prefillBlocks(index, chunks[index]);
++    diagPrep += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagP0).count();
+     step.indexOffsets = offsets;
+     step.ffn = {step.buffers.normalized, step.scratch.zeros, step.scratch.branch, step.buffers.moe, {}, {}, {}, {}};
+     step.ffn.traceRows = step.traceRows;
+@@ -149,11 +155,19 @@ std::vector<metal::MetalBuffer> Qwen4ExpTarget::addPrefill(metal::CommandGraph &
+         if (sequence.rows) live[sequence.rowBegin + sequence.rows - 1] = 1;
+     }
+   }
++  const auto diagR0 = std::chrono::steady_clock::now();
+   if (begins) {
+     steps_.readAhead(chunks);
+     readAheadEmbedding(chunks);
+   }
+-  return addPrefillLayers(std::span(steps), *this, layers);
++  const auto diagR1 = std::chrono::steady_clock::now();
++  auto result = addPrefillLayers(std::span(steps), *this, layers);
++  if (std::getenv("SPLASH_PREGPU_LOG"))
++    std::fprintf(stderr, "[pregpu-encode] prefillSteps %.1f ms, prepare-loop %.1f ms, readAhead %.1f ms, layers %.1f ms\n",
++                 std::chrono::duration<double, std::milli>(diagS1 - diagS0).count(), diagPrep,
++                 std::chrono::duration<double, std::milli>(diagR1 - diagR0).count(),
++                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagR1).count());
++  return result;
+ }
+ 
+ void Qwen4ExpTarget::readAheadEmbedding(std::span<const QwenTargetPrefillChunk> chunks) const {
+diff --git a/runtime/model/Qwen4Steps.cpp b/runtime/model/Qwen4Steps.cpp
+index 1e8f4bd..188bb6b 100644
+--- a/runtime/model/Qwen4Steps.cpp
++++ b/runtime/model/Qwen4Steps.cpp
+@@ -1,3 +1,4 @@
++#include <chrono>
+ #include "model/Qwen4Steps.hpp"
+ #include "model/ExpertLookahead.hpp"
+ #include "model/PrefillExpertMajor.hpp"
+@@ -311,8 +312,15 @@ std::vector<Qwen4Blocks> Qwen4Steps::preparePrefill(uint32_t index, const QwenTa
+       writeBlocks(position, sequence.rows, sequence.request, contents<BlockIndexerBlock>(blocks[at].records));
+   }
+   // A chunk's rows at once, so that its lanes share their rows.
++  const auto diagT0 = std::chrono::steady_clock::now();
+   if (weights_.streamedTable)
+     stage(*weights_.streamedTable, pleRowBytes_, scratch, chunk.rows * geometry_.pleHeads(), true);
++  if (std::getenv("SPLASH_PREGPU_LOG")) {
++    const auto stats = weights_.streamedTable ? weights_.streamedTable->stats() : SparseRowStats{};
++    std::fprintf(stderr, "[pregpu-encode] PLE stage chunk %u rows %u: %.1f ms (cache hits so far %llu, reads %llu)\n", index,
++                 chunk.rows, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagT0).count(),
++                 (unsigned long long)stats.uses[0].hitRows, (unsigned long long)stats.uses[0].readRows);
++  }
+   return blocks;
+ }
+ 
+diff --git a/runtime/model/Runtime.cpp b/runtime/model/Runtime.cpp
+index 99ec6ce..e664e68 100644
+--- a/runtime/model/Runtime.cpp
++++ b/runtime/model/Runtime.cpp
+@@ -2379,7 +2379,11 @@ struct Runtime::Impl {
+                                     std::array<Request *, kLaneCount> &entries, SpilledKvReads &reads,
+                                     QwenPrefillLayers layers) {
+     const bool begins = !layers.first, ends = layers.end == geometry.target.layers;
++    const auto diagT0 = std::chrono::steady_clock::now();
+     const std::vector<PrefillChunk> chunks = preparePrefill(items, entries);
++    const auto diagPrepared = std::chrono::steady_clock::now();
++    if (std::getenv("SPLASH_PREGPU_LOG") && begins)
++      std::fprintf(stderr, "[pregpu-encode] preparePrefill %.1f ms\n", std::chrono::duration<double, std::milli>(diagPrepared - diagT0).count());
+     const uint32_t lanes = static_cast<uint32_t>(items.size());
+     // Each lane's parts, (chunk, sequence) in order.
+     std::array<std::vector<std::pair<uint32_t, uint32_t>>, kLaneCount> parts;
+@@ -2438,8 +2442,12 @@ struct Runtime::Impl {
+         addRopeTables(graph, p(PrefillTensor::TargetPositions), chunk.rows, p(PrefillTensor::DraftPositions),
+                       chunk.capturedRows, model.buffers.ropeCos, model.buffers.ropeSin,
+                       p(PrefillTensor::DraftRopeCos), p(PrefillTensor::DraftRopeSin));
++        const auto diagE0 = std::chrono::steady_clock::now();
+         targetModel->addEmbedding(graph, p(PrefillTensor::InputTokens), model.buffers.hidden[0], chunk.rows,
+                                   QwenTarget::EmbeddingInput::Prefill, c);
++        if (std::getenv("SPLASH_PREGPU_LOG"))
++          std::fprintf(stderr, "[pregpu-encode] addEmbedding chunk %u rows %u %.1f ms\n", c, chunk.rows,
++                       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagE0).count());
+       }
+       for (uint32_t s = 0; s < chunk.sequences.size(); ++s) {
+         const PrefillSequence &sequence = chunk.sequences[s];
+@@ -2485,8 +2493,12 @@ struct Runtime::Impl {
+     // image on a small GPU (about 8 s for 2048 x 1792 on an M6), and Metal
+     // fails a command buffer whose event wait stays unmet for 5 s
+     // (ops/AneFfn.cpp), which fails the engine.
++    const auto diagP0 = std::chrono::steady_clock::now();
+     const std::vector<MetalBuffer> finalHidden =
+         targetModel->addPrefill(graph, modelChunks, kvPages, reads, layers, encodesImages ? nullptr : aneFfn);
++    if (std::getenv("SPLASH_PREGPU_LOG"))
++      std::fprintf(stderr, "[pregpu-encode] addPrefill layers %u..%u %.1f ms\n", layers.first, layers.end,
++                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagP0).count());
+     for (uint32_t c = 0; ends && c < chunks.size(); ++c) addDraftContext(graph, chunks, c);
+ 
+     PrefillOutputs outputs;
+@@ -3648,6 +3660,10 @@ std::unique_ptr<ModelBatchTicket>
+ Runtime::prefillAsync(const BatchPlan &plan,
+                       std::span<const ModelBatchItem> items,
+                       std::function<void()> completion) {
++  // SPLASH_PREGPU_LOG (spec ideas-25tps/58 T2): host time from this command's entry to its GPU submit, by phase.
++  static const bool pregpuLog = std::getenv("SPLASH_PREGPU_LOG") != nullptr;
++  const auto pregpuNow = [] { return std::chrono::steady_clock::now(); };
++  const auto pregpuT0 = pregpuNow();
+   validatePlan(plan, items, WorkKind::Prefill);
+   if (plan.decodeStage != DecodeStage::Regular) {
+     throw std::invalid_argument("Qwen prefill cannot resume a mask plan");
+@@ -3661,6 +3677,7 @@ Runtime::prefillAsync(const BatchPlan &plan,
+     for (const ModelBatchItem &item : items) commandRows += item.tokenCount;
+     impl_->sizePrefill(commandRows);
+   }
++  const auto pregpuSized = pregpuNow();
+   static_cast<void>(impl_->ensurePrefillArena());
+   const QwenPrefillLayers layers = impl_->passLayers(plan, items, prefillPasses());
+   const bool begins = !layers.first, ends = layers.end == impl_->geometry.target.layers;
+@@ -3686,7 +3703,9 @@ Runtime::prefillAsync(const BatchPlan &plan,
+     impl_->aneFfn->begin();
+   }
+   const std::shared_ptr<SpilledKvReads> reads = impl_->prefillReads(items);
++  const auto pregpuReads = pregpuNow();
+   const auto outputs = impl_->encodePrefillGraph(graph, items, entries, *reads, layers);
++  const auto pregpuEncoded = pregpuNow();
+   const bool encodesImages = std::any_of(
+       entries.begin(), entries.begin() + items.size(), [](const auto *entry) {
+         return std::any_of(entry->images.begin(), entry->images.end(),
+@@ -3708,6 +3727,13 @@ Runtime::prefillAsync(const BatchPlan &plan,
+   CommandTicket command =
+       impl_->aneFfn ? impl_->aneFfn->commit(graph, std::move(completion))
+                     : impl_->backend.submitCommandAsync(graph.command(), std::move(completion));
++  if (pregpuLog) {
++    const auto pregpuSubmitted = pregpuNow();
++    const auto ms = [](auto a, auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
++    std::fprintf(stderr, "[pregpu] rows %u: validate+size %.1f ms, arena+layers+reads %.1f ms, encode %.1f ms, submit %.1f ms, total %.1f ms\n",
++                 items.empty() ? 0u : items[0].tokenCount, ms(pregpuT0, pregpuSized), ms(pregpuSized, pregpuReads),
++                 ms(pregpuReads, pregpuEncoded), ms(pregpuEncoded, pregpuSubmitted), ms(pregpuT0, pregpuSubmitted));
++  }
+   Impl *impl = impl_.get();
+   auto finish = [impl, entries, outputs, draws, reads, ends,
+                  items = std::move(copiedItems)](CommandTiming &timing) mutable {

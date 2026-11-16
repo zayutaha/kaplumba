@@ -10,6 +10,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T1 hc-down split-K / full-core tiling (R1). Files: dense prefill kernel + dispatch. Test: per-shape bitwise
   or ulp check vs old kernel in engine-tests, then gate.
 - [ ] T2 Pre-GPU host time off the TTFT path (R2). Files: Runtime.cpp, ExpertStore.cpp. Test: timestamps of
+  - STATUS 2026-11-16: REJECTED (strict gate: paired -0.12..-0.29 s on paste5k, unpooled ranges overlap; identity PASS; sabotage FAIL-loud; fp_peak lower). Code reverted 75d7418. See implementation_notes 'T2'.
   pre-GPU span before/after, then gate.
 - [ ] T3 Gather fused into MoE gate_up (R3). Files: moe_gguf.metal, ops/MoE.*. Test: bitwise expert output vs
   old path on a captured layer, then gate.

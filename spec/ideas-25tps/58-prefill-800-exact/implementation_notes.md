@@ -192,3 +192,39 @@ path would need a model load, which this task forbade.
 - Raw outputs (~45 MB) kept in `<scratch>/t5raw/`, not committed.
 - Dead ends: the first block-size sweep crashed on a Python closure bug (fixed in `gen_block_sweep.py`); the first
   coremltools conversion with `numpy` strided `.T` emitted spurious NaN warnings, fixed by contiguous transposes.
+
+## T2 (2026-11-16) — REJECTED under the strict gate, code reverted; numbers kept
+- Lookahead default stays depth 1 (coordinator decision 1).
+- Pre-GPU span, measured with env-gated timers (diagnostic patch: `evidence/t2/diag-instrumentation.patch`,
+  not committed). Paste5k first command, per prefillAsync: validate+size (lend copy of expert slots) 290-340 ms;
+  encode 860 ms, of which the streamed PLE table staging in `Qwen4Steps::preparePrefill` is 830 ms (chunks 0-2 of
+  1664/1664/1460 rows: 312 / 238 / ~250 ms, reads 18k rows per chunk from SSD, cache starts cold). Everything else
+  (embedding 18 ms, arena, layers, submit) < 60 ms. Later passes ~1 ms each. Total before the first GPU submit ~1.2 s.
+  Evidence: `evidence/t2/diag2..7/*/server.log`.
+- Change tried: `QwenTarget::prefetchPrefill` hook, called in `Runtime::prefillAsync` before `restoreLentSlots` /
+  `sizePrefill`, which starts `SparseRowStore::prefetch` of the command's PLE rows (computed by `qwen4PleRows`
+  from item position, tokens and full request history). Goal: overlap the 300 ms lend copy with the SSD reads.
+  Exactness: prefetch only warms the cache; the same bytes are staged. Memory: no new allocation.
+- Identity (greedy md5, `evidence/t2/ident/t2-prefetch.json`): short, chat4, mid, paste5k all identical to build-ref.
+- Sabotage (`evidence/t2/sabotage-ident.log`, build-sab = prefetch rows at position+4096): the engine threw
+  "PLE history is shorter than its position" at maximum_prefill and no answer was produced. The identity check
+  fails loudly for this sabotage. Note: a prefetch with a *different* but in-range id set would leave identity
+  unchanged (a hint cannot change bytes), so identity is not the gate for timing claims; the TTFT ABAB is.
+- ABAB ×3 (`evidence/t2/abab/`, log `abab-t2.log`, build-ref (REF) vs build-t2 (NEW), run.py, followup/paste5k/paste8k):
+
+  | metric        | REF r1 / r2 / r3          | NEW r1 / r2 / r3          | REF median (range) | NEW median (range) |
+  |---------------|---------------------------|---------------------------|--------------------|--------------------|
+  | paste5k TTFT  | 12.71 / 12.90 / 12.29     | 12.45 / 12.61 / 12.17     | 12.71 (12.29-12.90)| 12.45 (12.17-12.61)|
+  | paste8k TTFT  | 18.86 / 19.94 / 19.55     | 19.01 / 19.75 / 19.67     | 19.55 (18.86-19.94)| 19.67 (19.01-19.75)|
+  | followup t3   | 2.13 / 2.05 / 1.97        | 1.99 / 2.04 / 1.93        | (within noise)     | (within noise)     |
+  | fp_peak GB    | 15.02 / 15.02 / 15.03     | 14.96 / 14.96 / 14.95     | 15.02              | 14.96 (not above)  |
+
+  Paired paste5k differences (NEW - REF, same rep): -0.26, -0.29, -0.12 s. All three pairs faster, median -0.26 s (2%).
+  Paste8k: no change (+0.15, -0.19, +0.12 s).
+- Verdict: the gate says median faster BEYOND SPREAD. Unpooled ranges overlap (REF 12.29-12.90, NEW 12.17-12.61), so
+  the gate is not met and T2 is rejected and reverted (engine commits e16ec1c then revert 75d7418, wt-58). The
+  paired result is consistent and small; if the coordinator wants it, the decision is a larger ABAB, not a changed gate.
+- Memory: fp_peak lower by ~0.07 GB, consistent with no added allocation.
+- Reference for T1 and T4 stays build-ref (e67ec88): T2 was not accepted.
+- Also: `git checkout` on a file with uncommitted work deleted the new prefetch body once; restored from the
+  scratch copy and re-verified byte-identical build (`cmp` vs build-t2). Lesson: commit or stash before any checkout.
