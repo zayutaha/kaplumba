@@ -1,0 +1,53 @@
+diff --git a/runtime/metal/MetalBackend.mm b/runtime/metal/MetalBackend.mm
+index ea57b03..0264652 100644
+--- a/runtime/metal/MetalBackend.mm
++++ b/runtime/metal/MetalBackend.mm
+@@ -1541,7 +1541,12 @@ static bool gpuLabelsEnabled() {
+         std::string name;
+         uint32_t dispatches = 0;
+         uint64_t bytes = 0;
++        uint64_t gx = 0, gy = 0, gz = 0;  // diagnostic SPLASH_GPU_OP_TRACE: grid of the run's last dispatch (0 = indirect)
+     };
++    static FILE *opTraceFile() {
++        static FILE *file = [] { const char *p = std::getenv("SPLASH_GPU_OP_TRACE"); return p && *p ? std::fopen(p, "a") : nullptr; }();
++        return file;
++    }
+     id<MTLCounterSampleBuffer> newOpSampleBuffer(NSUInteger samples) {
+         id<MTLCounterSet> timestampSet = nil;
+         for (id<MTLCounterSet> set in device.counterSets)
+@@ -1575,12 +1580,17 @@ void accumulateOpRuns(id<MTLCounterSampleBuffer> samples, const std::vector<OpRu
+             entry.calls += runs[i].dispatches;
+             entry.bytes += runs[i].bytes;
+             ++entry.runs;
++            if (FILE *trace = opTraceFile())
++                std::fprintf(trace, "%s %u %llu,%llu,%llu %.1f %.3f\n", runs[i].name.c_str(), runs[i].dispatches,
++                             (unsigned long long)runs[i].gx, (unsigned long long)runs[i].gy, (unsigned long long)runs[i].gz,
++                             seconds * 1e6, static_cast<double>(begin) * scale * 1e3);
+             stats.attributedSeconds += seconds;
+             if (runs[i].name == "verify_input_tokens") stats.cycles += runs[i].dispatches;
+         }
+         // First encoder start to last encoder end: the gaps in it are idle GPU (host steps, event waits).
+         if (spanEnd > spanBegin) stats.commandSeconds += static_cast<double>(spanEnd - spanBegin) * scale;
+         (void)commandSeconds;
++        if (FILE *trace = opTraceFile()) std::fflush(trace);
+         if (stats.commands % 20 == 0) stats.dumpFile();
+     }
+ 
+@@ -1723,7 +1733,7 @@ CommandTicket commit(std::span<const PreparedDispatch> dispatches,
+                     for (int pass = 0; pass < passes; ++pass) {
+                     const std::string repName = pass ? dispatch.pipelineName + "#rep" : std::string();
+                     const std::string &runName = pass ? repName : dispatch.pipelineName;
+-                        if (labelsOn && encoder && runName != opRuns.back().name) {
++                        if (labelsOn && encoder && (runName != opRuns.back().name || opTraceFile())) {
+                             [encoder endEncoding];
+                             encoder = nil;
+                         }
+@@ -1750,6 +1760,8 @@ CommandTicket commit(std::span<const PreparedDispatch> dispatches,
+                         if (labelsOn) {
+                         ++opRuns.back().dispatches;
+                         opRuns.back().bytes += dispatch.weightBytes;
++                        if (dispatch.indirectThreadgroups.buffer) opRuns.back().gx = opRuns.back().gy = opRuns.back().gz = 0;
++                        else { opRuns.back().gx = item.groups.width; opRuns.back().gy = item.groups.height; opRuns.back().gz = item.groups.depth; }
+                     }
+                         [encoder setComputePipelineState:item.pipeline];
+                         for (const BufferBinding &binding : dispatch.buffers) {

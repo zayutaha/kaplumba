@@ -1,0 +1,118 @@
+window: 10116 runs, span 15536.6 ms, busy 12279.3 ms (79.0%)
+idle total 4164.0 ms in 8067 gaps; >1ms: 4097.3 ms (474); 0.05-1ms: 61.2 ms (227); <0.05: 5.5
+idle-before-op (ms, count): [('moe_expert_load', 4066.7, 497), ('hyper_connection_norm_loaded', 46.3, 239), ('moe_expert_gguf_m32_gate_up_mixed', 21.9, 1258), ('moe_gather_rows_list', 13.2, 1070), ('moe_expert_gguf_m32_gate_up', 11.4, 628), ('gguf_embed_iq4nl', 1.6, 3), ('moe_expert_gguf_m32_a', 1.3, 1822), ('gguf_prefill_q80_a', 0.3, 569), ('hyper_connection_combine', 0.1, 232), ('hyper_connection_low', 0.1, 228), ('prefill_gdn_prepare_p16512', 0.1, 124), ('hyper_connection_mix', 0.1, 232)]
+
+# per op: ms dispatches us/dispatch
+gguf_prefill_q80_a                                  2038.1    726    2807.4
+moe_expert_gguf_m32_gate_up_mixed                   1972.4   1344    1467.5
+moe_expert_gguf_m32_a                               1441.5   2016     715.0
+gguf_prefill_q6k_a                                  1330.1    120   11084.5
+moe_expert_gguf_m32_gate_up                          989.9    672    1473.1
+gguf_prefill_q5k_a                                   569.5     48   11864.3
+prefill_attention_q8_sparse_kv2_g12                  541.1     36   15030.1
+moe_gather_rows_list                                 535.9   1637     327.4
+moe_expert_load                                      476.9    498     957.6
+prefill_gdn_scan                                     402.8    144    2797.4
+gguf_prefill_iq4xs_a                                 354.1     39    9079.1
+block_indexer_score                                  342.8    156    2197.2
+gguf_prefill_q4k_a                                   320.3     33    9704.8
+gguf_float_bf16_f32                                  165.2    180     917.6
+hyper_connection_combine                             148.0    288     513.8
+hyper_connection_norm_loaded                         140.7    291     483.4
+moe_combine                                           81.9    144     568.7
+hyper_connection_mix                                  80.4    291     276.2
+moe_route_select_f32_e512                             69.7    144     484.3
+gguf_prefill_bf16_a                                   44.8      6    7474.0
+gguf_prefill_af4g64_a                                 37.5     12    3125.7
+prefill_gdn_prepare_p16512                            36.7    144     255.0
+block_indexer_select                                  29.9    156     191.7
+prefill_gdn_gate_p16512_f32                           26.8    108     248.0
+gguf_float_bf16_bf16                                  20.9    108     193.6
+prefill_attention_sparse_reduce_kv2_g12               20.3     36     564.9
+prefill_attention_qkv_kv2_g12_f32                     19.3     36     536.3
+prefill_attention_gate_kv2_g12                         8.9     36     246.0
+moe_group_routes_e512                                  7.4    144      51.5
+ngram_embedding_gate                                   3.2      3    1072.1
+ngram_embedding_conv                                   3.2      3    1060.3
+prefill_attention_q8_store_kv2_vt                      3.0     36      82.4
+gguf_embed_iq4nl                                       2.3      3     771.6
+hyper_connection_low                                   2.2    291       7.5
+gguf_decode_sg_q6k_l1_a_f32                            2.1      1    2141.8
+hyper_connection_stream_mean                           2.1     10     213.6
+block_indexer_project                                  1.7     36      48.1
+gguf_embed_iq4xs                                       1.7      3     561.6
+hyper_connection_init                                  1.3      3     422.5
+
+# per (op, grid): ms dispatches us/dispatch
+moe_expert_gguf_m32_gate_up_mixed                0,0,0             1972.4   1344    1467.5
+moe_expert_gguf_m32_a                            0,0,0             1441.5   2016     715.0
+moe_expert_gguf_m32_gate_up                      0,0,0              989.9    672    1473.1
+gguf_prefill_q80_a                               13,40,1            735.8     96    7664.7
+moe_gather_rows_list                             0,0,0              535.9   1637     327.4
+moe_expert_load                                  0,0,0              476.9    498     957.6
+gguf_prefill_q80_a                               13,5,1             407.0    194    2097.8
+prefill_gdn_scan                                 384,1,1            402.8    144    2797.4
+gguf_prefill_q6k_a                               13,160,1           356.6     28   12736.7
+gguf_prefill_q6k_a                               13,256,1           317.3     16   19832.3
+gguf_prefill_q80_a                               11,40,1            308.5     48    6426.6
+gguf_prefill_q80_a                               13,160,1           303.6    194    1565.0
+prefill_attention_q8_sparse_kv2_g12              2,208,1            298.4     24   12434.2
+prefill_attention_q8_sparse_kv2_g12              2,172,1            242.7     12   20221.9
+gguf_prefill_q5k_a                               13,160,1           199.5     16   12465.9
+block_indexer_score                              26,32,1            186.3     72    2587.2
+gguf_prefill_q6k_a                               13,208,1           161.5     10   16148.8
+gguf_prefill_q80_a                               11,5,1             157.9     97    1628.2
+block_indexer_score                              37,32,1            155.8     60    2596.7
+gguf_prefill_q6k_a                               11,160,1           144.2     14   10300.4
+gguf_prefill_q6k_a                               11,256,1           131.5      8   16440.0
+gguf_prefill_q80_a                               11,160,1           125.3     97    1292.1
+gguf_prefill_q4k_a                               13,96,1            119.9     16    7492.4
+gguf_prefill_iq4xs_a                             13,96,1            115.4     16    7210.6
+hyper_connection_combine                         1664,10,1          105.2    192     547.9
+hyper_connection_norm_loaded                     1664,1,1            99.8    194     514.4
+gguf_float_bf16_f32                              64,52,1             92.2     96     960.9
+gguf_prefill_q6k_a                               13,96,1             90.2     12    7513.2
+gguf_prefill_q5k_a                               11,160,1            83.0      8   10368.9
+gguf_prefill_q5k_a                               13,256,1            79.7      4   19924.2
+gguf_prefill_q4k_a                               13,256,1            77.9      4   19463.0
+moe_route_select_f32_e512                        1664,1,1            68.0     96     708.1
+gguf_prefill_q6k_a                               11,208,1            67.2      5   13432.4
+gguf_prefill_q5k_a                               13,192,1            59.8      4   14945.2
+moe_combine                                      1664,10,1           57.5     96     598.5
+hyper_connection_mix                             1664,10,1           57.3    194     295.4
+gguf_prefill_iq4xs_a                             13,192,1            57.0      4   14254.9
+gguf_prefill_q4k_a                               11,96,1             48.9      8    6112.8
+gguf_prefill_iq4xs_a                             11,96,1             47.9      8    5990.0
+gguf_prefill_iq4xs_a                             13,160,1            47.5      4   11865.3
+hyper_connection_combine                         1371,10,1           42.8     96     445.8
+hyper_connection_norm_loaded                     1371,1,1            40.9     97     421.5
+gguf_prefill_q6k_a                               11,96,1             37.7      6    6284.0
+gguf_float_bf16_f32                              64,43,1             33.8     48     703.8
+gguf_prefill_q5k_a                               11,256,1            33.1      2   16554.2
+gguf_prefill_q4k_a                               11,256,1            32.3      2   16135.2
+gguf_prefill_q5k_a                               13,200,1            31.3      2   15651.9
+gguf_prefill_iq4xs_a                             13,200,1            30.3      2   15130.8
+gguf_prefill_q5k_a                               13,96,1             30.2      4    7551.7
+gguf_prefill_q4k_a                               13,192,1            29.2      2   14601.9
+gguf_float_bf16_f32                              80,52,1             28.6     24    1192.5
+block_indexer_select                             256,1,1             28.5    132     216.2
+prefill_gdn_prepare_p16512                       26624,1,1           25.8     72     358.7
+gguf_prefill_bf16_a                              13,160,1            25.0      2   12517.5
+gguf_prefill_q5k_a                               11,192,1            25.0      2   12477.4
+moe_combine                                      1371,10,1           24.4     48     509.3
+gguf_prefill_iq4xs_a                             11,192,1            23.8      2   11906.4
+hyper_connection_mix                             1371,10,1           23.1     97     237.9
+gguf_prefill_iq4xs_a                             11,160,1            19.8      2    9894.8
+prefill_gdn_gate_p16512_f32                      79872,1,1           19.1     72     264.6
+gguf_float_bf16_bf16                             12,52,1             15.3     72     213.1
+prefill_attention_sparse_reduce_kv2_g12          2,96,208            14.4     24     598.8
+gguf_prefill_af4g64_a                            11,40,1             13.4      1   13417.7
+prefill_attention_qkv_kv2_g12_f32                43264,1,1           13.1     24     547.3
+gguf_prefill_q5k_a                               11,200,1            13.0      1   13048.7
+gguf_prefill_q5k_a                               11,96,1             12.5      2    6271.1
+gguf_prefill_iq4xs_a                             11,200,1            12.5      1   12450.4
+gguf_prefill_q4k_a                               11,192,1            12.2      1   12152.3
+gguf_prefill_q6k_a                               13,16,1             11.4      8    1427.5
+gguf_prefill_af4g64_a                            11,32,1             10.6      5    2127.6
+
+union busy 11372.6 ms of span 15536.6 ms (73.2%), idle 4164.0 ms; summed durations 12279.3 (overlap 906.7)

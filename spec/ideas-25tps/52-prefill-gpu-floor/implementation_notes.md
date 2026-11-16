@@ -6,3 +6,44 @@
   T8 gather finding, T7 dead-layer proposal), spec 51 implementation_notes.md (CPU co-compute; coordinator's).
 - Drafter target layers: [5,15,25,35,45] (draft config dflash_config.target_layer_ids).
 - Sonnet quota exhausted until 2026-11-21; this spec's agent runs on Opus.
+
+## Agent session 2026-11-16 (implementer, Opus)
+
+### Setup
+- Worktree `~/.kaplumba/dev/wt-gpufloor` (branch agent/gpufloor from 1d92fa3), own `build/`. Build: `make -j8 build/splash build/splash.metallib`
+  (~25 s warm; grep `error:` only). Frozen base binary + metallibs of 1d92fa3: `~/.kaplumba/dev/wt-gpufloor/build-base/`.
+- Profiling binary `build-prof/` = 1d92fa3 + `bench/op_trace.diff` (local, NOT committed: MetalBackend.mm is the coordinator's file):
+  `SPLASH_GPU_OP_TRACE=<file>` (needs SPLASH_GPU_OP_TIMES=1) splits every dispatch into its own encoder and appends
+  `name dispatches gx,gy,gz us begin_ms` per encoder (grid 0,0,0 = indirect). `bench/trace_agg.py trace.txt` aggregates the paste window
+  (per op, per (op, grid), GPU idle gaps by the op after them, union busy time).
+- Harness: `bench/run.py` / `bench/ident.py` = spec 49's with (a) port 19052 (spec 49/51 use 19049: a shared port would talk to the
+  other agent's server), (b) bounded busy wait (45 min, then the run fails), (c) WT = wt-gpufloor.
+- Expert-major env for every arm: `SPLASH_PREFILL_EXPERT_MAJOR=1 SPLASH_PREFILL_ARENA_ROWS=2048 SPLASH_PREFILL_GROUP_CHUNKS=3`
+  (lending is built into 1d92fa3 under EXPERT_MAJOR; no extra env). The 4,699-token paste runs as ONE command of 3 chunks of
+  1664/1664/1371 rows (sizePrefill balances: grid x 13/13/11 row tiles), not 2048/2048/603.
+
+### T0 in-situ profile (evidence/t0: trace.txt, trace_agg.txt, optimes.txt, PROF_1/server.log; 1 rep, TTFT 16.85 s with tracing)
+Paste timeline: TTFT 16.85 s = GPU window 15.54 s + ~1.3 s before it (request, lend of slots ~0.5 s, ...).
+GPU window: **union busy 11.37 s, idle 4.16 s** (summed encoder time 12.28 s: 0.91 s is overlap, mostly moe_gather_rows_list
+running concurrently with moe_expert_load: the gather's "536 ms" is ~90% overlapped, real cost 30-110 us per dispatch).
+Idle gaps by the op after them: moe_expert_load 4.07 s in 497 gaps (= host step waiting for the subset's SSD reads), everything
+else 0.1 s. Per layer: MoE phase span 170 ms of which 99 ms GPU busy (71 ms stall), non-MoE phase 153 ms fully busy.
+Per subset (40 experts, 83 MB): SSD ~15 ms (5.5 GB/s) vs GPU ~8 ms (load 1.1 + 3 chunks x (gather, gate_up, down)) -> the MoE phase is
+SSD-bound subset by subset, and the SSD idles during the non-MoE phase except for one subset (40 experts) of cross-layer read-ahead.
+Read counters (status delta): read 41.78 GB, of which **speculative (cross-layer) read-ahead 5.44 GB, 100% counted unused**: a trailing
+(empty) subset's stage() drops the next block's completed read-ahead groups ("a completed prediction for another block may have been
+overwritten") and its subsetFinish re-plans and re-reads them; and resident-subset accounting counts kept groups unused.
+
+Ranked recoverable time (floor per op: FLOPs at 7.7 TFLOPS or bytes at ~220 GB/s):
+
+| item | now (s) | floor (s) | recoverable (s) | note |
+|---|---|---|---|---|
+| GPU idle in MoE phases (SSD-bound subsets) | 4.16 | ~0 | up to ~4 | needs reads during the non-MoE phase = buffer (~0.4-0.8 GB) -> lend from the arena |
+| MoE expert gate_up + down (m32) | 4.40 | 2.9 (22.2 TFLOP live) | 1.2-1.5 | spec 50: M64/KS64 negative |
+| pre-GPU host time (lend ~0.5 s, ...) | ~1.3 | ? | ~0.5 | measure with SPLASH_EXPERT_GROW_LOG |
+| dense prefill all formats | 4.66 | ~4.3 | ~0.3 | 90-94% of peak; hc-down q80 N=320 K=10240 (grid 13x5 = 65 TGs) 0.56 s at 5.2 TFLOPS -> 0.15 s |
+| layer 47 post-mixer for non-final rows (T4) | ~0.2 GPU + its 170 ms SSD-bound MoE phase | - | ~0.3 | |
+| attention 0.59, GDN scan 0.40, indexer 0.34 | 1.33 | ? | ? | T3 |
+| moe_expert_load | 0.48 | ~0.4 | <0.1 | spec 50 T2 already |
+| hyper_connection_* | 0.37 | bandwidth | <0.1 | |
+| router gguf_float_bf16_f32 | 0.17 | 0.06 | ~0.1 | 4.5 TFLOPS |
