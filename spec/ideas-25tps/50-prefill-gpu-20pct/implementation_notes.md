@@ -92,3 +92,67 @@ for both variants (dump compare); timing rows below.
   24-row MoE matmul step for tails (~3% of MoE). Together <= ~0.5 s (4%), well short of 2.6 s.
 - Unexplained: profile's q80 1.98 s vs microbench bottom-up ~1.16 s. A per-dispatch (rows) in-situ profile would resolve it; not done (T5
   needs the model; serve-native was running the whole session).
+
+## Coordinator follow-up 2026-11-16: T6, T2, T3, T7
+
+### T6 in-situ vs microbench gap — RESOLVED: it was a bottom-up bookkeeping gap, not an in-situ penalty
+Method: spec 49 harness `bench/run.py ... --scen paste5k` (BIN = fresh build of 565dced in `~/.kaplumba/dev/wt-prefill-gpu-t6`, with one local
+diagnostic: SPLASH_GPU_OP_TRACE=<file> appends `name n grid us` per encoder run; not committed), env SPLASH_PREFILL_EXPERT_MAJOR=1,
+ARENA_ROWS=2048, GROUP_CHUNKS=3, under caffeinate. Arms PROF (SPLASH_GPU_OP_TIMES) and PLAIN. evidence/t6/{run.log,trace.txt}. PROF rep 2
+failed to load ("server died during load rc=0", the op-times dump printed by the dying process; busy engine), so n=1 per arm.
+- Chunk rows are 2048, 2048 and 603 (grid x = 16, 16, 5 row tiles), not 3 x 1597.
+- (a) clock/thermal: REFUTED. q80 2560x6144 R2048 back to back, 300 rounds (68 s, 7,500 projections): 7.11 TFLOPS in every 30-round block.
+- (b) chunk row counts: R1597 would cost 6.88 TFLOPS (7.31 ms vs 6.83 at 1536, 9.06 at 2048) but the real chunks are 2048/603; per-dispatch in-situ vs
+  microbench at the same grid: q80 16x40 9066 vs 9062 us; q6k 16x160 15361 vs 15207 (+1.0%); q5k 15309 vs 15297; q4k 16x96 9012 vs 9007; iq4xs 8799 vs
+  8800; expert kernels per 2048-row layer-chunk 40 ms (in-situ, 4401 ms / (4699/2048 x 48)) vs 38.3 ms (microbench incl. gather/route). No penalty.
+- (c) OP_TIMES overhead: TTFT PROF 16.2 s vs PLAIN 15.96 s (+0.24 s, +1.5%, n=1 each); attributed GPU 13.0 s vs 16 s wall: the other ~3 s is idle GPU
+  (SSD waits), not slower kernels.
+- (d) SSD traffic: REFUTED. q80 kernel loop while 8 threads read experts.bin F_NOCACHE at 4.81 GB/s for 45 s: 7.10 TFLOPS first/mid, 6.95 last
+  window (min 6.92) vs 7.11 alone.
+- (e) other host load: not separately measurable; the in-situ == microbench result makes it moot.
+- Where the 1.6 s went: my bottom-up only counted ssm_out/attn_output and shexp-down q80. The trace shows the q80 kernel also runs the hyper-connection
+  projections (16x160: N=10240, 194 runs x 1.9 ms = 372 ms; 16x5: 97 runs = 119 ms; 5x160 etc.) and q6k/q5k/q4k/iq4xs run at other N/K than assumed
+  (16x256, 16x208, 16x192 grids). Every dense dispatch is at 90-94% of peak; there is no software-fixable in-situ loss.
+- NEW FINDING (spec 49's code, not mine): in 565dced `moe_gather_rows` costs 713 ms (2256 runs, 316 us each, grid 1216x10) vs 82 ms in the earlier
+  ec06375 profile (240 runs): the per-(subset, chunk) tag-filtered gather launches the full-capacity grid ~15 times per layer-chunk and most threadgroups
+  exit. Total attributed 13.01 s vs 12.15 s: this +0.63 s is the whole regression. Proposal T8 below.
+
+### T2 moe_expert_load — DONE, commit e157ed3, bit-identical
+Change (gguf_repack.metal only): (1) moe_expert_load thread mapping: consecutive threads take consecutive rows of a 64-row plane tile for one group
+(`n = t / (64 G) * 64 + t % 64`, `g = t % (64 G) / 64`), so a simdgroup's plane stores are adjacent instead of 512 B apart; (2) 16-bit source loads and
+vector stores for IQ3_XXS, IQ3_S and IQ4_NL (byte loops before). Harness: dev/benchmarks/moe_load_benchmark.mm (80 experts a dispatch, real shapes
+2560x640 / 640x2560, real row bytes; `MOE_LOAD_DUMP`).
+Identity: arena bytes cmp-identical to base for iq3xxs/iq4nl, iq3s/iq4nl, iq2s/iq4nl, iq4xs/iq4nl, iq2xxs/q80, iq2xs/iq4nl, q4k|q5k|q6k/q80 (all valid
+shapes; shapes with K=640 in 256-blocks are invalid and nondeterministic in both). Sabotage: swapping the IQ4_NL nibble halves -> DIFF on iq3xxs/iq4nl,
+iq3s/iq4nl, iq2s/iq4nl (restored, metallib cmp-identical to the candidate). An earlier mapping-only candidate made IQ3_S 27% slower (byte-wise
+gathers across 64 rows); fixed by the 16-bit loads: see numbers.
+Before/after, ms per dispatch of 80 experts, quiet ABAB x3 (evidence/moe-load-abab.txt), spread < 1.5%:
+
+| gate/up / down | base | candidate | change |
+|---|---|---|---|
+| iq3xxs / iq4nl (17.4k of 73.7k idx entries are iq3xxs gate/up) | 2.65 | 1.76 | -33% |
+| iq3s / iq4nl | 3.36 | 1.98 | -41% |
+| iq2s / iq4nl | 2.36 | 1.76 | -25% |
+| iq4xs / iq4nl | 3.435 | 3.061 | -11% |
+
+Byte-weighted over experts.bin (iq2s 20.5k, iq3xxs 17.4k, iq3s 10.2k, iq4xs 1k gate/up entries + iq4nl 20k down) the in-situ 570 ms should drop to
+roughly 0.36 s (about -0.2 s); iq3xxs now moves 174 MB read + 174 MB written in 1.76 ms = ~198 GB/s, at the bandwidth floor. In-situ confirmation needs
+a model run (not done; decode not affected, the function is load-only; moe_expert_load also serves decode streaming, where it can only get faster).
+
+### T3 fusions — analysed, not implemented
+Hyper-connection kernels are bandwidth-bound already: norm_loaded 608 us for 84 MB read + 21 MB written = 173 GB/s; combine 676 us for 84 MB read +
+84 MB written = ~250 GB/s; mix 355 us. Total of the three families is 0.37 s; only removing passes helps, i.e. fusing combine(layer L) into the next
+norm (saves one 84 MB stream read, ~55 ms) which needs HyperConnection.cpp / Runtime call-site changes (spec 49's files) for <= 0.1 s. gguf_float_bf16_f32
+(router, 190 ms) runs at 1.34 ms for 2048 x 2560 x 512 = 5.4 GFLOP = 4 TFLOPS: a tile-shape question for the float path, not a fusion; unexplored.
+
+### T7 dead last-layer compute — PROPOSAL ONLY (files owned by spec 49)
+Not edited. Touchpoints to inspect: model/ModelDescriptor.mm:712 (target_layer_ids parse), model/QwenTarget.hpp:106-169 (captureLayers /
+QwenTargetGeometry), model/Runtime.cpp:3570 (`passLayers(plan, items, prefillPasses())`) and :4060 (prefillPasses). Idea: for prompt rows other than the
+last, skip the post-mixer work of layer 47 (ssm_out/attn_output, hc combine, shexp, routed MoE and its expert reads), keeping the KV/GDN state writes. A
+caution found in this session: the routed experts of layer 47 are 1/48 of the 42 GB of streamed bytes and ~1/48 of the expert GPU time (0.09 s) plus 1/48
+of dense q80/q6k etc. (~0.05 s), so the gain is ~0.15-0.2 s of GPU and ~0.9 s of SSD time at 4.7 GB/s if the paste really is SSD-bound.
+
+### T8 (new, proposal for spec 49's owner): moe_gather_rows launch shape
+565dced: `moe_gather_rows` 2256 runs, 713 ms (316 us each), grid (1216 tiles, 10 parts) per subset per chunk. Previously 240 runs, 82 ms. Options that keep
+bytes identical: launch the gather once per (layer, chunk) over all tiles (its output is just a gathered copy; the tag filter only decides which tile
+rows are consumed), or size the grid by the subset's tile count with an indirect grid like moe_expert_load. Expected saving ~0.6 s of GPU time.

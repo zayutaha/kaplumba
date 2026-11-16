@@ -1,0 +1,4 @@
+another serve-native running; waiting 20s
+RUN PROF 1 [('paste5k', 4699, 16.2)] fp_peak_GB 18.23 idle 14.29
+RUN PLAIN 1 [('paste5k', 4699, 15.96)] fp_peak_GB 18.21 idle 14.28
+RUN FAILED PROF 2 RuntimeError('server died during load rc=0: P_TIMES cycles=0 (verify_input_tokens dispatches) commands=550 attributed_ms=174.637 span_ms=174.637 attributed_ms_per_cycle=174.637\n# op, total_ms, ms_per_cycle, dispatches_per_cycle, runs_per_cycle, us_per_dispatch, weight_MB_per_cycle, GB/s, floor_ms_per_cycle@273GB/s, x_over_floor (0 = bytes not annotated)\nop gguf_repack 174.6366 174.6366 550.0000 550.0000 317.5210 0.0000 0.0000 0.0000 0.0000\n')
