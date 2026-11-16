@@ -1,0 +1,6 @@
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+another serve-native running; waiting 20s
+RUN FAILED A 1 RuntimeError("server died during load rc=1: macOS, system pressure warning): close other applications for the best performance, or pass --max-memory to limit Splash's memory\n14:48:39 Error · not enough free memory to start (116 MiB reclaimable, 256 MiB protected for macOS, system pressure warning): close other applications for the best performance, or pass --max-memory to limit Splash's memory\n14:48:39 Stopping · releasing engine resources\n")
+RUN L2 1 [('paste5k', 4699, 16.48)] fp_peak_GB 15.23 idle 14.49
+RUN L2D 1 [('paste5k', 4699, 19.07)] fp_peak_GB 15.23 idle 14.49

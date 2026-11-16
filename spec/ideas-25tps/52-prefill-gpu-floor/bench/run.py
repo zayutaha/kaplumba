@@ -24,6 +24,7 @@ def waitfree(limit=2700):
     while busy():
         if time.time() - t0 > limit: raise RuntimeError("busy: another serve-native for > %d s" % limit)
         print("another serve-native running; waiting 20s", flush=True); time.sleep(20)
+        if not busy(): time.sleep(15)  # the previous process may still be returning its memory
 def start(d, binp, extra):
     env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV); env.update(extra)
     args = [sc.PY, "-m", "server.server", sc.MODEL_DIR, "--model", sc.MODEL_ID, "--port", str(PORT), "--binary", binp,
