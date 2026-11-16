@@ -1,0 +1,8 @@
+# Tasks — spec/ideas-25tps/54
+
+- [ ] T1 (GPU Blit Cache Resize): Port `MetalBackend::copyBuffers` and `ExpertStore::resizePools` GPU copy from `wt-combo` into `wt-gpufloor`; verify build.
+- [ ] T2 (Identity Verification of GPU Blit): Run `ident.py` on the GPU blit build with greedy check (4/4 exact md5 match) and sabotage validation.
+- [ ] T3 (MoE Paired Work-Item Integration): Build and test `moe_expert_gguf_m32l_*` with `SPLASH_PREFILL_MOE_LIST=2` in `wt-gpufloor`.
+- [ ] T4 (Identity Verification of Paired MoE): Run `ident.py` across all standard validation prompts to confirm zero quality loss.
+- [ ] T5 (End-to-End Speed & Memory Sweep): Run 3-round interleaved ABAB benchmark on 4.7k and 7.2k prompt pastes; report TTFT, tokens/sec, and peak resident memory.
+- [ ] T6 (Decode Regression Check): Run multi-turn chat benchmark to verify post-restore decode tokens/sec is preserved.
