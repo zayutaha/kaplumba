@@ -1,0 +1,63 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+15:47:46 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:47:47 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:47:49 Weights loaded in 2.40 s.
+15:47:49 SSD cache off: the memory budget has no room for its 113 MiB of state staging beside the model; no state staging is set aside.
+15:47:49 Shared SSD read pool: 8 readers.
+15:47:49 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:47:49 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:47:49 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+15:47:49 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+15:47:49 Kernel policy for GPU family 9 with 20 cores.
+15:47:49 Long requests keep their KV in memory, the SSD cache is off: 204793 tokens of context.
+[lend] pools resized: arena=7037960192 dropped=0 ms=525.9
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=15.8
+[lend] scratch 1352876032 planned 503480320: lent 1067155456
+[cpu-split] jobs 100  host 754.8 ms (convert 56.7, gemm 651.1, store 47.0)  2.11 TFLOPS host, 2.45 gemm
+[cpu-split] jobs 200  host 1464.2 ms (convert 110.8, gemm 1269.8, store 83.5)  2.13 TFLOPS host, 2.46 gemm
+[lend] pools resized: arena=8765718528 dropped=0 ms=431.0
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+[cpu-split] releasing scratch 89.4 MB, weights 21.0 MB
+[cpu-split] scratch released
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+15:48:00 Thermal state: fair
+15:48:01 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19052
+15:48:01 Started · input 4,699 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=6478495744 dropped=1051 ms=417.1
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.2
+[lend] scratch 1907376128 planned 503480320: lent 1626619904
+[cpu-split] jobs 300  host 2064.6 ms (convert 164.1, gemm 1776.6, store 123.8)  2.10 TFLOPS host, 2.43 gemm
+[cpu-split] jobs 400  host 2649.9 ms (convert 213.2, gemm 2279.2, store 157.5)  2.08 TFLOPS host, 2.42 gemm
+[cpu-split] jobs 500  host 3239.3 ms (convert 262.0, gemm 2787.4, store 190.0)  2.08 TFLOPS host, 2.42 gemm
+[cpu-split] jobs 600  host 3837.1 ms (convert 314.0, gemm 3297.0, store 226.2)  2.07 TFLOPS host, 2.41 gemm
+[cpu-split] jobs 700  host 4425.6 ms (convert 364.8, gemm 3800.1, store 260.7)  2.07 TFLOPS host, 2.41 gemm
+[lend] pools resized: arena=8765718528 dropped=0 ms=428.4
+15:48:15 Done · input 4,699 · cached 0 · output 2 · TTFT 13.2s · 1.2 tok/s · 1.0 tok/cycle
+15:48:15 Kept lane: released (mismatch)
+15:48:15 Started · input 7,179 · cached 0 · effort none · enable_thinking false · thinking off
+[cpu-split] releasing scratch 89.4 MB, weights 21.0 MB
+[cpu-split] scratch released
+[lend] pools resized: arena=6553010176 dropped=656 ms=388.0
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=15.3
+[lend] scratch 1841070080 planned 503480320: lent 1552105472
+[cpu-split] jobs 800  host 4988.2 ms (convert 421.3, gemm 4268.1, store 298.8)  2.06 TFLOPS host, 2.41 gemm
+[cpu-split] jobs 900  host 5719.7 ms (convert 479.0, gemm 4897.2, store 343.5)  2.07 TFLOPS host, 2.42 gemm
+[cpu-split] jobs 1000  host 6441.9 ms (convert 532.3, gemm 5525.0, store 384.7)  2.08 TFLOPS host, 2.43 gemm
+[cpu-split] jobs 1100  host 7156.7 ms (convert 584.8, gemm 6146.1, store 425.8)  2.10 TFLOPS host, 2.44 gemm
+[cpu-split] jobs 1200  host 7832.1 ms (convert 639.7, gemm 6728.8, store 463.5)  2.11 TFLOPS host, 2.45 gemm
+[cpu-split] jobs 1300  host 8407.8 ms (convert 690.8, gemm 7219.6, store 497.4)  2.10 TFLOPS host, 2.45 gemm
+[cpu-split] jobs 1400  host 8983.7 ms (convert 740.9, gemm 7711.3, store 531.6)  2.10 TFLOPS host, 2.45 gemm
+[cpu-split] jobs 1500  host 9553.7 ms (convert 788.7, gemm 8201.8, store 563.2)  2.10 TFLOPS host, 2.45 gemm
+[lend] pools resized: arena=8765718528 dropped=0 ms=433.3
+15:48:39 Done · input 7,179 · cached 0 · output 2 · TTFT 23.5s · 1.3 tok/s · 1.0 tok/cycle
+[cpu-split] releasing scratch 89.4 MB, weights 21.0 MB
+[cpu-split] scratch released
+15:48:40 Stopping · releasing engine resources
+[lookahead] used=194 late=3 wait=194.8 us/use depth=1 rows=8 MB/token=1032.1 unused=209.1 MB
+[lookahead] depth 1 used=194 late=3

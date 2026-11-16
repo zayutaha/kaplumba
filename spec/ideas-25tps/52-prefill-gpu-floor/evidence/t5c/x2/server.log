@@ -1,0 +1,28 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+15:48:50 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:48:51 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-split] prefill CPU share 0.250 (min rows 512, min columns 1024)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+15:48:54 Weights loaded in 2.39 s.
+15:48:54 SSD cache off: the memory budget has no room for its 113 MiB of state staging beside the model; no state staging is set aside.
+15:48:54 Shared SSD read pool: 8 readers.
+15:48:54 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:48:54 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+15:48:54 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+15:48:54 Decode cycles verify every row of the draft's block (--verify-rows all).
+15:48:54 Kernel policy for GPU family 9 with 20 cores.
+15:48:54 Long requests keep their KV in memory, the SSD cache is off: 204793 tokens of context.
+[cpu-split] jobs 100  host 735.3 ms (convert 55.8, gemm 632.6, store 46.9)  2.17 TFLOPS host, 2.52 gemm
+[cpu-split] jobs 200  host 1429.9 ms (convert 111.6, gemm 1232.9, store 85.4)  2.18 TFLOPS host, 2.53 gemm
+[cpu-split] releasing scratch 89.4 MB, weights 21.0 MB
+15:49:05 Thermal state: fair
+15:49:06 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19052
+15:49:06 Started · input 22 · cached 0 · effort none · enable_thinking false · thinking off
+15:49:11 Done · input 22 · cached 0 · output 48 · TTFT 1.5s · 15.0 tok/s · 5.3 tok/cycle
+15:49:11 Kept lane: released (mismatch)
+15:49:11 Started · input 28 · cached 0 · effort none · enable_thinking false · thinking off
+15:49:17 Done · input 28 · cached 0 · output 48 · TTFT 1.8s · 10.2 tok/s · 2.5 tok/cycle
+15:49:17 Kept lane: resuming request 3 at 74 of 100 tokens (76 committed)
+15:49:17 Started · input 100 · cached 74 · effort none · enable_thinking false · thinking off

@@ -1,0 +1,6 @@
+RUN N320 1 [('paste5k', 4699, 13.55), ('paste8k', 7179, 21.29)] fp_peak_GB 15.34 idle 14.29
+RUN N480 1 [('paste5k', 4699, 13.74), ('paste8k', 7179, 21.8)] fp_peak_GB 15.41 idle 14.19
+RUN XL 1 [('paste5k', 4699, 12.85), ('paste8k', 7179, 20.7)] fp_peak_GB 15.5 idle 14.17
+RUN N320 1 [('paste5k', 4699, 15.37), ('paste8k', 7179, 23.77)] fp_peak_GB 15.34 idle 14.15
+RUN N480 1 [('paste5k', 4699, 13.68), ('paste8k', 7179, 23.75)] fp_peak_GB 15.46 idle 14.19
+RUN XL 1 [('paste5k', 4699, 13.16), ('paste8k', 7179, 23.5)] fp_peak_GB 15.5 idle 14.21

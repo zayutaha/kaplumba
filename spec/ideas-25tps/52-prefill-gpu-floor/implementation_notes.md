@@ -72,3 +72,19 @@ Ranked recoverable time (floor per op: FLOPs at 7.7 TFLOPS or bytes at ~220 GB/s
 - paste5k ttft (greedy): base 18.38 s, new 14.09 s.
 - Combined worktree ~/.kaplumba/dev/wt-combo (branch agent/combo = 1d92fa3 + agent's WIP diff + 82d2daa CPU split), frozen build-x.
   T5a ABAB x3 (A base / N build-c5 / X build-x + CPU 0.25): bench/chain_t5a.sh -> evidence/t5a.
+
+## T5a / T5b (coordinator, 2026-11-16 15:3x-15:5x, evidence/t5a, t5b; spec 52 run.py port 19052 under modellock)
+- T5a ABAB x3 (followup, paste5k, paste8k): A base EM (build-base 1d92fa3) paste5k 17.64/18.03/17.65, paste8k 29.27/30.17/29.72,
+  peak 15.35-15.36; N (build-c5, CARRY + STAGING 480 + LIVE_LAST) 13.04/14.89/13.47, 20.99/22.40/21.34, peak 15.50-15.59;
+  X (wt-combo build-x = N + spec 51 CPU 0.25, timer-released scratch) 12.89/14.12/12.26, 20.83/21.91/FAIL, peak 15.60-15.74.
+  Follow-up unchanged (~1.8-2.0 s turn 2/3) in all arms.
+- X r3 paste8k: "fatal: model process footprint guard tripped: sample stale" (footprint flat 15.11 GB for >6 s before it: process
+  stalled, not memory pressure; no jetsam/pressure log). Not reproduced in t5b XL x2. Cause unknown; candidate: the 1 s timer release
+  (munmap + Metal buffer free on a utility queue) racing a command. build-x2 removes the timer (below).
+- Peak footprint is reached at the END of paste8k (transient, first seen at t = TTFT), in every arm incl. base: it grows with context
+  (KV/state of 7.2k tokens), so compare peaks within the same scenario only. Base-engine 15.26 was measured on paste5k only.
+- T5b x2: N320 13.55/15.37, 21.29/23.77, peak 15.34 (= A); N480 13.74/13.68, 21.80/23.75, peak 15.41-15.46 (+0.08 vs A) -> 320.
+  XL (build-x, staging 320, CPU 0.25) 12.85/13.16, 20.70/23.50, peak 15.50 (unlent CPU scratch +0.15).
+- build-x2 (wt-combo, uncommitted): CPU split armed only in a command whose lend covers CpuPrefillSplit::kReserveBytes (160 MB,
+  added to Runtime::sizePrefill's need); release() at Runtime::restoreLentSlots (next command start, before the slots return); no timer;
+  conversion threads QOS_USER_INITIATED (was USER_INTERACTIVE). T5c: identity + ABAB x3 vs N320.

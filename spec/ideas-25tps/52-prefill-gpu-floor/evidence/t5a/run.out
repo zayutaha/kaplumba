@@ -1,0 +1,9 @@
+RUN A 1 [('fu_turn1', 465, 7.24), ('fu_turn2', 549, 2.04), ('fu_turn3', 609, 1.82), ('paste5k', 4699, 17.64), ('paste8k', 7179, 29.27)] fp_peak_GB 15.36 idle 14.15
+RUN N 1 [('fu_turn1', 465, 6.85), ('fu_turn2', 549, 1.98), ('fu_turn3', 609, 1.77), ('paste5k', 4699, 13.04), ('paste8k', 7179, 20.99)] fp_peak_GB 15.59 idle 14.19
+RUN X 1 [('fu_turn1', 465, 6.86), ('fu_turn2', 549, 2.01), ('fu_turn3', 609, 1.82), ('paste5k', 4699, 12.89), ('paste8k', 7179, 20.83)] fp_peak_GB 15.74 idle 14.3
+RUN A 1 [('fu_turn1', 465, 7.22), ('fu_turn2', 549, 2.0), ('fu_turn3', 609, 1.84), ('paste5k', 4699, 18.03), ('paste8k', 7179, 30.17)] fp_peak_GB 15.35 idle 14.15
+RUN N 1 [('fu_turn1', 465, 6.9), ('fu_turn2', 549, 2.0), ('fu_turn3', 609, 1.83), ('paste5k', 4699, 14.89), ('paste8k', 7179, 22.4)] fp_peak_GB 15.5 idle 14.29
+RUN X 1 [('fu_turn1', 465, 6.87), ('fu_turn2', 549, 1.98), ('fu_turn3', 609, 1.8), ('paste5k', 4699, 14.12), ('paste8k', 7179, 21.91)] fp_peak_GB 15.6 idle 14.2
+RUN A 1 [('fu_turn1', 465, 7.32), ('fu_turn2', 549, 2.04), ('fu_turn3', 609, 1.93), ('paste5k', 4699, 17.65), ('paste8k', 7179, 29.72)] fp_peak_GB 15.36 idle 14.15
+RUN N 1 [('fu_turn1', 465, 6.95), ('fu_turn2', 549, 2.03), ('fu_turn3', 609, 1.86), ('paste5k', 4699, 13.47), ('paste8k', 7179, 21.34)] fp_peak_GB 15.54 idle 14.29
+RUN X 1 [('fu_turn1', 465, 6.88), ('fu_turn2', 549, 1.98), ('fu_turn3', 609, 1.77), ('paste5k', 4699, 12.26), ('paste8k', None, -1)] fp_peak_GB 15.2 idle 14.21
