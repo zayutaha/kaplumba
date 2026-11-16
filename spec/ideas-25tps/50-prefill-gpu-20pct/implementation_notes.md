@@ -9,3 +9,54 @@
 - Pre-repacked expert file on SSD → killed (21 GB free disk; plane layout +18% bytes; decode reads same file).
 - Existing tools: dev/benchmarks/gguf_projection_benchmark.mm, gguf_moe_benchmark.mm, dev/tools/kernel_identity.py.
 - Prefill tile constants: runtime/metal/abi/Gguf.h:13-30 (64 cols, 32 rows/simdgroup, 4 simdgroups, step 64).
+
+## Implementer session 2026-11-16 (agent prefill-gpu)
+
+### Setup
+- Worktree `~/.kaplumba/dev/wt-prefill-gpu` (branch agent/prefill-gpu from ec06375), own `build/`. Scratch worktree for MoE
+  prototypes (NOT part of the branch, files owned by spec 49): `~/.kaplumba/dev/wt-prefill-gpu-moe` (agent/prefill-gpu-moe-proto).
+- Build: `make -j8 build/engine-tests/gguf-projection-benchmark build/engine-tests/gguf-moe-benchmark build/splash.metallib`
+  (~30 s warm). Filter make output with `grep "error:"` (it prints every -Werror command line otherwise).
+- Frozen base for A/B: base metallib + base benchmark binary copied to /tmp/claude-501/base/{base.metallib,bench-base,moebench-base}
+  (ephemeral; rebuild from ec06375 + engine commit T0a if /tmp is cleared).
+- Timing guard: scratchpad `quiet.sh` waits until `pgrep -f '[s]plash serve-native'` is empty, runs, and re-checks afterwards
+  (discarding the run if one appeared). Spec 49's agent holds serve-native for long stretches (base paste run = 10+ min), so quiet
+  windows are rare; correctness (bitwise) checks ran regardless, in bursts < 30 s except MoE M64 shader compile (~60 s CPU, GPU idle).
+- zsh gotcha: `set -- $spec` does not word-split in zsh; scripts use #!/bin/bash.
+
+### T0 results (quiet windows only)
+- Practical matrix peak (dev/benchmarks/sg_peak_benchmark.mm, build/engine-tests/sg-peak-benchmark, median of 5, quiet):
+  simdgroup_matrix half x half -> float register loop **7.78 TFLOPS**; MPP matmul2d 32x64x64 from threadgroup memory **7.69 TFLOPS**
+  (spread < 1%). Under serve-native contention the same kernels read 6.8-7.3.
+- Dense prefill kernel (`gguf_prefill_*_a/_r`, 128x64 tile) DRAM-cold weights, rows 2048 / 696, ms and TFLOPS at the real shapes:
+
+| shape (N x K) | fmt | R2048 ms | TFLOPS | R696 ms | TFLOPS |
+|---|---|---|---|---|---|
+| 2560 x 6144 (ssm_out/attn_output) | q80 | 9.062 | 7.11 | 3.477 | 6.30 |
+| 2560 x 640 residual (shexp down) | q80 | 0.995 | 6.74 | 0.385 | 5.9 |
+| 10240 x 2560 | q6k | 15.21 | 7.06 | 5.468 | 6.5 |
+| 6144 x 2560 | q6k | 9.172 | 7.03 | 3.377 | 6.5 |
+| 10240 x 2560 | q5k | 15.30 | 7.02 | 5.515 | 6.5 |
+| 6144 x 2560 | q4k | 9.011 | 7.15 | 3.306 | 6.6 |
+| 6144 x 2560 | iq4xs | 8.800 | 7.32 | 3.233 | 6.7 |
+| 640 x 2560 | q6k | 1.009 | 6.65 | 0.519 | 4.9 |
+
+  **Finding 1:** the dense kernels are already at 90-94% of the measured practical peak at 2048 rows. The profile's "q80 ~4.0
+  TFLOPS" (baseline in spec.md) is not reproduced by the microbenchmark: bottom-up q80 for the paste (48 x (2 x 9.06 + 3.48) + shexp
+  down) is ~1.16 s vs 1.98 s attributed. Either the in-situ dispatch mix differs (the profile's 726 q80 dispatches exceed the 3 chunks x 96
+  expected, so it contains other row counts / cycles) or in-situ effects (cache state, tails). Recoverable dense time in the
+  microbenchmark is <= ~8%. Needs an in-situ profile with per-dispatch rows (T5) to resolve.
+- moe_expert_load: 42.4 GB staged -> arena in 532 ms; read+write traffic ~ 85 GB / 0.53 s = 160 GB/s of ~220-240 practical, so the
+  recoverable upper bound is ~0.15-0.2 s (writes are 8-byte stores 512 B apart, a layout cost).
+- MoE expert kernels (4.4 s, 5.1 TFLOPS vs 7.7 peak) are the largest recoverable block (up to ~1.4 s). Expert formats in the packed file:
+  gate/up IQ3_XXS (98 B / 256), down IQ4_NL (360 B per 640-elem row); expert tile = 32 rows (m32) => with ~40 routed rows per expert per
+  2048-row chunk, every expert's weights are dequantized twice.
+
+### Identity harness
+- `SPLASH_BENCH_DUMP=<prefix>` in gguf-projection-benchmark (commit 2d956ca + live-rows fix) writes each case's live output bytes;
+  `ident.sh` runs base metallib+base host vs candidate and `cmp`s. Dense candidate SIMDGROUPS=8 (256-row tile) is bitwise identical to
+  base on q80 2560x6144 (R100, R2048) and q6k 640x2560 residual. Sabotage check of the harness: PENDING.
+- MoE: `GGUF_MOE_DUMP=<prefix>` (+ `GGUF_MOE_PREFILL_ONLY`, `GGUF_MOE_ROWS`) in the scratch worktree's gguf_moe_benchmark.mm.
+  Prototype M64 expert tile (Rows=64 instance of moe_expert_gguf / gate_up, moe_live_rows gains a 32 step) final output is bitwise
+  identical to M32 at 512 rows (iq3xxs/iq4nl/q4k, flash-next shape). Timing: PENDING a quiet window.
+  Risk: M64 pipelines took ~60 s each to compile on first use.
