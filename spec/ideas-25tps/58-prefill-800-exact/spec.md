@@ -102,3 +102,12 @@ query tiles (ExecutionGeometry.h:23). agy's savings are estimates (GUESS) — me
 - R14 moe_expert_load IQ3_S sign repack: closed-form bit permutation instead of the 32-step loop; bitwise identical arena; GUESS −0.14 s.
 - R6 (T7) extended: layer 47 indexer query projection / score / select / block lists only for last rows (keys + pooling for all).
 - T8 (R8 24-row step) superseded by T11 (8-row tails).
+
+## Amendment 5 (2026-11-17, coordinator): gate for bitwise-identical kernel changes
+A kernel change whose outputs are proven bitwise identical at real shapes (in-process compare, sabotage shown to be detected)
+cannot change answers; for it the speed criterion is: kernel microbenchmark ABAB ≥5 pairs faster in ≥4/5 with median gain
+≥3%, AND the model gate (identity 4/4 + ABAB ×5) not slower: median paired difference ≤ 0 on paste5k and on paste8k, fp_peak
+not above. Changes without a bitwise proof keep the Amendment 2 gate.
+Applied retroactively: T14 (GDN bf16 staging + staged stores; scan 4.92→3.60 ms at 2048 rows, bitwise identical; model gate
+with T15: paste5k median −0.03 s, paste8k −0.16 s 5/5, fp_peak 14.94 vs 15.00) → ACCEPTED. T15 (−0.8% kernel) → rejected (gain
+below 3%).
