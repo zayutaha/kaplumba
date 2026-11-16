@@ -24,3 +24,5 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   last row; K/V and indexer keys keep all rows. Gate as T1-T4.
 - [ ] T8 (R8) 24-row MoE step. Gate as T1-T4.
 - [ ] T9 (R7) MoE kernel limiter: microbenchmark → root cause → fix. Gate as T1-T4. Do before T7/T8.
+- [ ] T10 (R9, fallback R9b) One chunk per command (or merged expert tiling). Worktree wt-58-chunk. Gate per Amendment 2.
+- [ ] T11 (R10) 8-row MoE tail step (port T9 v5 kernels from agent/prefill-58-moe 2226469). Gate per Amendment 2.

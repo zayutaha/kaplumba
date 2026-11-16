@@ -73,3 +73,18 @@ exact route past the GPU floor on this box.
 - R2 extended: pre-GPU time is mostly the streamed PLE table read (~830 ms SSD, T2 notes), not the lend copy. Overlap PLE row
   reads with GPU work: read the first chunk's PLE rows, submit, and stream the later chunks' rows behind GPU execution (GPU waits
   on a shared event only if a row is late). Memory: row staging must stay fixed-size.
+
+## Amendment 3 (2026-11-17, coordinator; from T9 research 0654c574)
+- MoE time ∝ executed (padded) rows; kernels already run ~7.8 TFLOPS on executed rows. Today paste5k runs 2048/2048/692-row
+  chunks (Runtime::preparePrefill greedy fill; kPrefillRows = ExecutionLimits::prefillTokenBudget = 2048, Model.hpp:594;
+  kPrefillGroupChunks = 4, RuntimeArenas.hpp:73). Each chunk pays its own expert tails; the 692-row chunk also runs the dense
+  kernels at their worst efficiency (spec 50 R696 table).
+- R9 One chunk per command: allow a command's rows (up to kPrefillGroupChunks × 2048 = 8192) to run as ONE chunk instead of
+  up to 4 chunks of 2048, so every expert gets one tiling over all rows and the dense kernels see one large M. Scratch is
+  sized for the same total rows, so the arena should not grow; fp_peak is measured and may not rise. Prediction (T9 CPU
+  model): MoE −0.47 s, plus dense tail-chunk gain (unmeasured). Fallback if R9 is too invasive: R9b cross-chunk merged expert
+  tiling (per-subset row lists spanning the command's chunks, chunk buffers unchanged).
+- R10 8-row MoE tail step (T9 v5 kernels, bitwise identical at 2048 rows in-process): integrate; predicted −0.1 s (more with R9
+  because tails remain once per expert).
+- Exactness note for R9: chunk boundaries may change math (e.g. later chunks read earlier chunks' K/V from the int8 KV cache
+  while rows inside one chunk may not). The gate is token identity vs build-ref; if md5 differs, R9 is rejected (report why).
