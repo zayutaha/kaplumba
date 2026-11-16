@@ -42,3 +42,17 @@ Final numbers: evidence/t5f (arms A B C D, 3 interleaved reps, same fixed binary
 
 ## Real root cause of the "sample stale" kills: whole-machine sleep (2026-11-16)
 The guard fix (de2a4f3) did not stop B_1 dying in t5f (04:17:12). `pmset -g log` shows the Mac in 15-minute "Maintenance Sleep" cycles (sleep 04:02:12 -> DarkWake 04:17:12 -> sleep 04:17:33 ...); the death timestamps (00:51:04 A_3, 01:07:00 B_3, 04:17:12 B_1) coincide with DarkWake, and the 15-min stalls inside runs are the sleep. Machine sleep stalls both guard threads and the clock jump makes the watchdog see a >5 s gap; no gap constant can tell sleep from a stuck sampler. The 5 s fix still stands (separate false positive from scheduling under pressure), but benchmarks must prevent sleep: runs now wrapped in `caffeinate -ims` (evidence/t5g). t5f aborted (evidence/t5f-sleep-aborted*). Possible follow-up for the guard: measure gaps with CLOCK_UPTIME_RAW (excludes sleep); not done, not in scope.
+
+## T5 final (evidence/t5g, fixed binary 39b4c0e build, caffeinate, ABAB x3 fresh server per rep; no guard kills)
+Metric sources: server "Done" lines (tg/s, tok/cycle) and SSE t65; kept/ready from /status decode counters; fp = footprint -f bytes (steady median of last 6 samples, peak).
+| arm | slots / arena | kept % med [range] | ready % | server tg/s med [range] | tau tok/cycle | TTFT t1 / t4 s | fp steady / peak GB |
+| A optimal | 4187 / 8359 MiB | 74.49 [73.64-75.10] | 81.43 [80.78-81.91] | 15.25 [15.22-15.38] | 2.35 | 4.02 / 4.90 | 14.36 / 15.26 |
+| B byte-aware floor58 | 4238 / 8336 | 74.60 [74.54-75.69] | 81.44 [81.39-82.42] | 15.50 [15.50-15.55] | 2.45 | 4.17 / 5.34 | 14.34 / 15.24 |
+| C B + --max-cache-disk 0 + 58 extra slots | 4296 / 8451 | 74.99 [74.92-75.10] | 81.85 [81.83-81.89] | 16.02 [15.68-16.07] | 2.40 | 4.15 / 5.19 | 14.32 / 15.22 |
+| D fixed2 verify rows (A tables) | 4187 | 76.15 (3 runs, identical kept) | 83.16 | 14.22 [14.00-14.35] | 1.80 | 4.13 / 5.09 | 14.36 / 15.26 |
+C vs A: +5.1% tg/s median, ranges do not overlap; kept +0.5 pt, ready +0.4 pt; footprint steady -40 MB, peak -40 MB (14.36->14.32 GB steady). B vs A: +1.6% tg/s (inside spread), kept +0.1 pt. D (fixed2): -6.8% tg/s, tau 1.80 vs 2.35, kept/ready higher only because fewer rows route fewer experts per token; not a win. Spec-48 acceptance (kept +1 pt) NOT met by B or C; coordinator's gate (tg/s >= +2%, footprint not higher, identity) is met by C pending identity.
+
+## T5g partial result (coordinator, 2026-11-16 05:16; agent stopped by user redirect before D_3 + identity)
+Server tg/s median [range], 3 reps (D 2 reps): A optimal 15.25 [15.22-15.38]; B floor-58 byte-aware 15.50 [15.50-15.55] (+1.6%, within noise);
+C = B + --max-cache-disk 0 + extra slots 16.02 [15.68-16.07] (+5.0%); D fixed2 verify 14.29 [14.22-14.35] (-6%, ready 83.1% but tau 1.8).
+Kept/ready: A .745/.814, B .746/.814, C .750/.819, D .762/.831. C needs user OK (disables SSD chat-state cache). Not deployed; parked by user ("leave that").
