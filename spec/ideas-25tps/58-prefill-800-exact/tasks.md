@@ -7,11 +7,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [x] T0 (done 2026-11-16, see implementation_notes 'T0 update') Worktree wt-58 from e67ec88, build, freeze `build-ref/`; op-trace profile of paste5k (build-prof, not
   committed); refreshed time table in implementation_notes.md. Also record whether spec 57 T4 2-layer lookahead is
   actually active (server.log printed `depth=1`).
-- [ ] T1 hc-down split-K / full-core tiling (R1). STATUS 2026-11-17: code in wt-58 (uncommitted): narrow 2-simdgroup prefill tile
-  `gguf_prefill_narrow_<f>_a` for projections with < 4 threadgroups/core (hc-down only), same per-row arithmetic; build-t1 and
-  build-sab1 (sabotage: drops last row) built. Identity NOT yet run: model load blocked by T9 moe-m32-probe holding GPU/memory
-  (2026-11-17 00:00-00:35+); two identity attempts aborted to avoid memory collision (evidence/t1/ident/run.log). Files: dense prefill kernel + dispatch. Test: per-shape bitwise
-  or ulp check vs old kernel in engine-tests, then gate.
+- [x] T1 REJECTED 2026-11-17 (narrow 2-simdgroup hc-down tile): identity PASS, sabotage v2 fails loud, ABAB x5 paste5k median +0.18 s, 0/5 faster, paste8k slower. Reverted; numbers in implementation_notes 'T1 hc-down narrow tile'.
 - [ ] T2 Pre-GPU host time off the TTFT path (R2). Files: Runtime.cpp, ExpertStore.cpp. Test: timestamps of
   - STATUS 2026-11-17: ACCEPTED as plain e16ec1c (T2b not built). ABAB x5 paired paste5k median -0.297 s, 5/5 faster; paste8k median +0.21%; fp_peak not above; identity PASS; sabotage fails loud. See implementation_notes 'T2 re-gate'.
   pre-GPU span before/after, then gate.

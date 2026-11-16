@@ -1,0 +1,2 @@
+RUN REF 1 [('fu_turn1', 465, 6.74), ('fu_turn2', 549, 2.15), ('fu_turn3', 609, 2.06), ('paste5k', 4699, 12.48), ('paste8k', 7179, 18.87)] fp_peak_GB 15.0 idle 14.17
+RUN NEW 1 [('fu_turn1', 465, 6.66), ('fu_turn2', 549, 2.26), ('fu_turn3', 609, 2.0), ('paste5k', 4699, 12.66), ('paste8k', 7179, 19.08)] fp_peak_GB 14.94 idle 14.17

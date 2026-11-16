@@ -1,0 +1,74 @@
+diff --git a/runtime/metal/abi/Gguf.h b/runtime/metal/abi/Gguf.h
+index d891f5e..8e7eb3b 100644
+--- a/runtime/metal/abi/Gguf.h
++++ b/runtime/metal/abi/Gguf.h
+@@ -29,6 +29,11 @@
+ #define GGUF_PREFILL_STEP 64u
+ #define GGUF_PREFILL_ROWS (GGUF_PREFILL_SIMDGROUP_ROWS * GGUF_PREFILL_SIMDGROUPS)
+ #define GGUF_PREFILL_THREADS (GGUF_PREFILL_SIMDGROUPS * 32u)
++// Narrow prefill tile (gguf_prefill_narrow_<format>_a): two simdgroups of GGUF_PREFILL_SIMDGROUP_ROWS rows, so a
++// 64-row threadgroup. Projections with few column tiles (hc-down: 320 columns) run twice the threadgroups.
++#define GGUF_PREFILL_NARROW_SIMDGROUPS 2u
++#define GGUF_PREFILL_NARROW_ROWS (GGUF_PREFILL_SIMDGROUP_ROWS * GGUF_PREFILL_NARROW_SIMDGROUPS)
++#define GGUF_PREFILL_NARROW_THREADS (GGUF_PREFILL_NARROW_SIMDGROUPS * 32u)
+ // Apple9 register tile: four simdgroups of GGUF_REGISTER_COLUMNS columns.
+ #define GGUF_REGISTER_COLUMNS 16u
+ #define GGUF_REGISTER_THREADS (GGUF_TILE_COLUMNS / GGUF_REGISTER_COLUMNS * 32u)
+diff --git a/runtime/metal/kernels/shared/gguf_linear.metal b/runtime/metal/kernels/shared/gguf_linear.metal
+index a38ab92..62a58a6 100644
+--- a/runtime/metal/kernels/shared/gguf_linear.metal
++++ b/runtime/metal/kernels/shared/gguf_linear.metal
+@@ -271,6 +271,30 @@ GGUF_DECODE_FUSED(8) GGUF_DECODE_FUSED(16) GGUF_DECODE_FUSED(32)
+ QUANT_FORMATS(GGUF_PREFILL_FORMAT)
+ #undef GGUF_PREFILL_FORMAT
+ 
++// The narrow prefill kernels (plain epilogue only): the same staged 64-column tile with two simdgroups of 32 rows, so
++// a projection with few column tiles runs twice the threadgroups. Each row is its simdgroup's matmul over the same K
++// steps, so the bits are the 128-row tile's.
++#define GGUF_PREFILL_NARROW(F, f)                                                                                  \
++  kernel void gguf_prefill_narrow_##f##_a(device bfloat *input [[buffer(0)]], GGUF_SEGMENTS,                       \
++                                          device bfloat *output [[buffer(10)]],                                    \
++                                          constant GgufPrefillSegmentsParams &p [[buffer(11)]],                    \
++                                          uint2 group [[threadgroup_position_in_grid]],                            \
++                                          uint simd_lane [[thread_index_in_simdgroup]],                            \
++                                          uint simd_group [[simdgroup_index_in_threadgroup]]) {                    \
++    threadgroup half2 tl[F::Kind == QuantCodebook ? kQuantPairTableEntries : 1];                                   \
++    quant_pair_table<F>(tl, simd_group * 32 + simd_lane, GGUF_PREFILL_NARROW_THREADS);                            \
++    threadgroup half stage[kPrefillStages];                                                                        \
++    GGUF_SEGMENT_OF(group.y, p.cols);                                                                              \
++    const uint first = group.x * GGUF_PREFILL_NARROW_ROWS, rows = p.rows > first ? p.rows - first : 0;            \
++    gguf_prefill_tile<F, GGUF_PREFILL_SIMDGROUP_ROWS, GGUF_PREFILL_NARROW_SIMDGROUPS, GGUF_TILE_COLUMNS,           \
++                      GGUF_PREFILL_STEP>(input + ulong(first) * p.input_size, w0, w1, meta,                        \
++                                         output + ulong(first) * p.out_stride, p.input_size,                       \
++                                         local * GGUF_TILE_COLUMNS, rows, stage, tl, simd_lane, simd_group,        \
++                                         p.out_stride, p.offset[s]);                                               \
++  }
++QUANT_FORMATS(GGUF_PREFILL_NARROW)
++#undef GGUF_PREFILL_NARROW
++
+ // The residual kernels over a view of the leading inputs of wider weight rows, for the Neural Engine FFN split's down
+ // projection, one per format. Each runs the tile of its residual kernel on the planes advanced past the groups and
+ // meta units the view leaves unread in the rows of the plane tiles before its column tile, which the tile then
+diff --git a/runtime/ops/LinearGguf.cpp b/runtime/ops/LinearGguf.cpp
+index f77d37e..6f34f32 100644
+--- a/runtime/ops/LinearGguf.cpp
++++ b/runtime/ops/LinearGguf.cpp
+@@ -585,8 +585,16 @@ void Linear::addGgufPrefill(metal::CommandGraph &graph, const LinearBuffers &b,
+         bindings.insert(bindings.end(), {s.plane0, s.plane1Slot(), s.meta});
+       }
+       bindings.push_back(b.output);
+-      graph.add(prefillKernel(group.front()->name(), epilogue), std::move(bindings), params,
+-                {rowTiles, columns / GGUF_TILE_COLUMNS, 1}, {GGUF_PREFILL_THREADS, 1, 1});
++      // Few column tiles (hc-down, 320 columns: 65 threadgroups on 20 cores): the narrow tile's 64-row threadgroups
++      // double the grid, with the same per-row bits.
++      const uint64_t grid = uint64_t{rowTiles} * (columns / GGUF_TILE_COLUMNS);
++      if (grid < uint64_t{4} * gpuCores_)
++        graph.add(std::string("gguf_prefill_narrow_") + group.front()->name() + "_" + epilogue, std::move(bindings), params,
++                  {plan.storageRows() / GGUF_PREFILL_NARROW_ROWS, columns / GGUF_TILE_COLUMNS, 1},
++                  {GGUF_PREFILL_NARROW_THREADS, 1, 1});
++      else
++        graph.add(prefillKernel(group.front()->name(), epilogue), std::move(bindings), params,
++                  {rowTiles, columns / GGUF_TILE_COLUMNS, 1}, {GGUF_PREFILL_THREADS, 1, 1});
+     }
+     return;
+   }

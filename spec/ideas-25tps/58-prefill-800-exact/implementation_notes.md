@@ -341,3 +341,21 @@ scratch is sized for 4788 rows once instead of 2048 x 3 chunk slots. Both must b
 - Coordinator to decide when GPU runs resume: (i) v5 at 603 rows, (ii) the chunked-vs-merged per-route bitwise study,
   (iii) timing of v5 and merged tiling in the listed path.
 - The 2048-row per-expert histogram of the real paste5k router is unknown (no dump). Skewed routing changes tail counts.
+
+## T1 hc-down narrow tile (2026-11-17): REJECTED, reverted; numbers kept
+- Design: `gguf_prefill_narrow_<f>_a` (2 simdgroups, 64 rows per threadgroup) used when a plain prefill projection's grid is
+  under 4 threadgroups per core (only hc-down: 13x5=65 -> 26x5=130). Same per-row arithmetic (rows are independent).
+  Patch kept: `evidence/t1/rejected-t1.patch` (wt-58 reverted to c58cec1, nothing committed in the engine repo).
+- Identity (`evidence/t1/ident/t1.json`, build-t1 vs build-ref md5): short, chat4, mid, paste5k all match. PASS.
+- Sabotage: v1 (drop last row of the narrow chunk) was INEFFECTIVE: owns_rows is per simdgroup, so the identity still passed.
+  Recorded as a harness-validity lesson. v2 (narrow tile computes only 32 of its 64 rows) `evidence/t1/sabotage/sab2.json`:
+  mid and paste5k md5 change, short and chat4 unchanged. Identity fails loudly. PASS.
+- ABAB x5 (`evidence/t1/abab5/`, REF build-t2, NEW build-t1, followup/paste5k/paste8k):
+  - paste5k paired NEW-REF (s): +0.13, +0.26, +0.18, +0.15, +0.29; median +0.18; faster 0/5. REJECT.
+  - paste8k paired %: +1.06, +0.42, +1.11, +0.63, +0.85 (slower in all 5).
+  - followup turn-3 paired (s): +0.04, +0.01, -0.06, +0.23, -0.03 (noise).
+  - fp_peak GB REF 14.96/14.94/15.00/14.97/14.94, NEW 14.96/14.96/14.94/15.04/14.99 (not above in the median).
+- Reading: 130 narrow threadgroups of 64 threads read the weights twice as often and lose more than the extra occupancy gains.
+  Dead end at this shape. Do not retry the 2-simdgroup variant for hc-down.
+- Harness notes: the T9 `moe-m32-probe` ran on the GPU for ~40 min across two windows; loads stalled under memory pressure
+  (23 GB used, 0.1 GB free) until it exited. Use `bench_common/gpujob.py` for builds (shared model lock).
