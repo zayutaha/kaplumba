@@ -24,6 +24,6 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T11 (R10) 8-row MoE tail step (port T9 v5 kernels from agent/prefill-58-moe 2226469). Gate per Amendment 2.
 - [ ] T12 (R11) sparse prefill attention. Worktree wt-58-attn. Gate per Amendment 2.
 - [ ] T13 (R12) hyper-connection fusions. Gate per Amendment 2.
-- [ ] T14 (R13) GDN scan staging/stores. Gate per Amendment 2.
-- [ ] T15 (R14) expert_load IQ3_S sign permutation. Gate per Amendment 2.
+- [ ] T14 (R13) GDN scan staging/stores. STATUS 2026-11-17: REJECTED under Amendment 2 (see implementation_notes 'T15 / T14'); commits 677ef7b, 762cf27 reverted in agent/prefill-58-attn. Gate per Amendment 2.
+- [ ] T15 (R14) expert_load IQ3_S sign permutation. STATUS 2026-11-17: REJECTED with T14 (combined gate, see implementation_notes); commit 578ac76 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 (T8 superseded by T11. T7 now includes the layer-47 indexer rows, Amendment 4.)

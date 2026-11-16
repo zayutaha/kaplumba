@@ -359,3 +359,47 @@ scratch is sized for 4788 rows once instead of 2048 x 3 chunk slots. Both must b
   Dead end at this shape. Do not retry the 2-simdgroup variant for hc-down.
 - Harness notes: the T9 `moe-m32-probe` ran on the GPU for ~40 min across two windows; loads stalled under memory pressure
   (23 GB used, 0.1 GB free) until it exited. Use `bench_common/gpujob.py` for builds (shared model lock).
+
+## T15 / T14 (2026-11-17, Haiku agent, worktree ~/.kaplumba/dev/wt-58-attn, branch agent/prefill-58-attn) — REJECTED, reverted
+Reference for the gate: build-t2 (e16ec1c). Candidate: build-t14 (T15 578ac76 + T14a 677ef7b + T14b 762cf27).
+
+### T15 IQ3_S sign permutation (gguf_repack.metal, gguf_repack_group IQ3S case)
+- quant_slot(e) is a bit permutation of the 5-bit index (slot bit0=e0, bit1=e1, bit2=e4, bit3=e2, bit4=e3). Two delta swaps
+  (index bits 2<->4 mask 0xF0F0 shift 12; then 3<->4 mask 0xFF00 shift 8) reproduce it. Verified in Python on all 32 single bits
+  and 10000 random words before the Metal edit.
+- Bitwise: moe-load-benchmark arena dumps (gate/up iq3s, down iq4nl, 80 experts) base vs new: IDENTICAL (206,848,000 bytes).
+- Sabotage (second delta mask 0xFF00 -> 0xFF0F): 15,341,116 differing bytes. Identity check fails. Restored.
+- Microbench ABAB 5 pairs (30 rounds each, median ms): base 1.9785/1.9799/1.9782/1.9836/1.9823, new 1.9637/1.9630/1.9687/1.9629/1.9598
+  (-0.8%). The kernel is memory bound (~94 GB/s); the 32-step loop is a small share. The agy GUESS of -0.14 s is not supported.
+- Invalid config found: iq3s on the DOWN projection (cols I=640, not a multiple of the 256 block) makes the baseline itself
+  non-deterministic (~160k bytes differ between two base runs, concentrated where the meta unit index overflows G/meta_groups).
+  Not a gate; only gate/up IQ3_S is a valid test.
+- Evidence: spec/ideas-25tps/58-prefill-800-exact/evidence/t15/summary.txt, abab_micro.log. Harness source: scratch
+  ~/.kaplumba/scratch/t15 (not committed); the benchmark is dev/benchmarks/moe_load_benchmark.mm compiled by hand (not in native.mk).
+
+### T14 GDN scan (runtime/metal/kernels/prefill/gdn.metal, prefill_gdn_scan fp32 state)
+- Scratch harness ~/.kaplumba/scratch/t14/gdn_bench.mm (not committed): full-size scan (16 key / 48 value heads, dim 128), dumps
+  output + state for bitwise checks. Base is deterministic (cmp of two base runs identical).
+- T14a: q/k/v staged as bfloat in threadgroup memory (values were bf16 in device memory; conversion exact). Threadgroup memory
+  17.5 KB -> ~9 KB. 2048 tokens median 4.92 -> 3.88 ms; 692 tokens 1.65 -> 1.32 ms. Bitwise identical at both sizes.
+- T14b: block rows staged in a 512-byte tile, flushed as 16-byte stores by 2 threads per token. 2048 tokens 3.60 ms; 692 tokens
+  1.22 ms. Bitwise identical at both sizes. Sabotage (staged row index ^1): 22,542,314 differing bytes. Restored.
+- Per-scan microbench gain (-27% at 2048) did NOT transfer to the model gate (see below).
+
+### Combined model gate (T15 + T14, build-t14 = 762cf27 + 578ac76 + 677ef7b)
+- Identity (bench/ident.py, evidence/t14/ident/t14.json): short 6da908628e8e94c681eeb7d13b395863, chat4 c351f25aec70024bfccf3b8a4b4fe762,
+  mid f9ffc9b414f9eae148f9dff3ea6fa8a1, paste5k 47452f3071195907d4b76af5ab70ec7e. All four match. PASS.
+- ABAB x5 (run.py, evidence/t14/abab5/r1..r5.log, driver log). Paired NEW-REF seconds:
+  - paste5k TTFT: +0.04, -0.22, -0.03, -0.18, +0.01. Median -0.03. Faster in 3/5 (rule needs median < 0 AND >= 4/5 faster): FAIL.
+  - paste8k TTFT: -0.20, -0.15, -0.16, -0.15, -0.17. Median -0.16 s (about -0.9%). Faster in 5/5, not slower: PASS.
+  - followup turn 3: +/-0.1 s, inside its spread. PASS.
+  - fp_peak GB REF 15.04/14.95/15.00/15.00/15.03, NEW 14.96/14.93/15.02/14.94/14.94. Not above. PASS.
+- Verdict: REJECTED under the Amendment 2 criterion on paste5k. The paste8k gain is consistent and may be real; the paste5k gain is
+  not. Expected paste5k gain from the GDN microbench was about -0.11 s (36 layers x ~1.3 ms x ~2.3 chunk-equivalents), not seen.
+  Next step if the coordinator wants T14 kept: separate gate of T14 alone (it carries the real gain) and a longer ABAB.
+- Both commits reverted in agent/prefill-58-attn (9f7b761, 35431a9, e46377a). Reference remains build-t2.
+
+### Not done in this session
+- T7 (last-layer row restriction, incl. Amendment 4 indexer rows), T13 (hyper-connection fusions) and T12 (sparse attention)
+  were not started. Start point for T7: Qwen4ExpTarget.cpp addPrefillLayer / addPrefillQsa / addPrefillEnd (liveRows already
+  restricts only MoE routing at lines ~136-150, ~249-254).

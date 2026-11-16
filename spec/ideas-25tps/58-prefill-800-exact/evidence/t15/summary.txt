@@ -1,0 +1,15 @@
+T15 microbenchmark: dev/benchmarks/moe_load_benchmark.mm, iq3s gate/up 640x2560, iq4nl down 2560x640, 80 experts, 30 rounds
+bitwise: arena dump base vs t15 (gate/up iq3s, down iq4nl): IDENTICAL (cmp, 206848000 bytes)
+invalid config note: iq3s on the down projection (cols 640, not a multiple of the 256 block) makes the baseline itself non-deterministic (160k bytes differ base vs base, meta writes overlap); not used as a gate
+sabotage (0xFF00 mask -> 0xFF0F): 15341116 differing bytes, cmp reports first diff at byte 3 (identity check fails)
+ABAB (5 pairs, median ms, GB/s):
+base 1.9785 ms [1.9647-2.2620] = 94.2 GB/s read
+t15 1.9637 ms [1.9493-2.0219] = 94.9 GB/s read
+base 1.9799 ms [1.9691-2.0426] = 94.1 GB/s read
+t15 1.9630 ms [1.9486-2.0056] = 94.9 GB/s read
+base 1.9782 ms [1.9636-2.0388] = 94.2 GB/s read
+t15 1.9687 ms [1.9591-2.0205] = 94.7 GB/s read
+base 1.9836 ms [1.9683-2.0857] = 94.0 GB/s read
+t15 1.9629 ms [1.9550-2.0280] = 94.9 GB/s read
+base 1.9823 ms [1.9698-2.0421] = 94.0 GB/s read
+t15 1.9598 ms [1.9517-2.0153] = 95.1 GB/s read

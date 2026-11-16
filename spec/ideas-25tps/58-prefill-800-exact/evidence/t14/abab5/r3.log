@@ -1,0 +1,3 @@
+model lock held by: pid 93848 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t4a/sabotage/sab 01:17:07; waiting
+RUN REF 1 [('fu_turn1', 465, 6.69), ('fu_turn2', 549, 2.23), ('fu_turn3', 609, 1.99), ('paste5k', 4699, 12.37), ('paste8k', 7179, 18.89)] fp_peak_GB 15.0 idle 14.17
+RUN NEW 1 [('fu_turn1', 465, 6.67), ('fu_turn2', 549, 2.19), ('fu_turn3', 609, 2.1), ('paste5k', 4699, 12.34), ('paste8k', 7179, 18.73)] fp_peak_GB 15.02 idle 14.17
