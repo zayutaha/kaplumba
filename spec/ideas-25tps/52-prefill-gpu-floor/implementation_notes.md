@@ -47,3 +47,20 @@ Ranked recoverable time (floor per op: FLOPs at 7.7 TFLOPS or bytes at ~220 GB/s
 | moe_expert_load | 0.48 | ~0.4 | <0.1 | spec 50 T2 already |
 | hyper_connection_* | 0.37 | bandwidth | <0.1 | |
 | router gguf_float_bf16_f32 | 0.17 | 0.06 | ~0.1 | 4.5 TFLOPS |
+
+## Coordinator handover after the 15:16 system hang (agent session ended with the reboot; 2026-11-16 15:30)
+- Cause of the hang: this harness and spec 51's s4.sh launched serve-native in the same second (pgrep race), two models in 24 GB.
+  Both harnesses now take spec/ideas-25tps/bench_common/modellock.py (flock ~/.kaplumba/model-run.lock) in start()/stop().
+- Agent's UNCOMMITTED work in wt-gpufloor (git diff: ExpertStore.cpp +241, ExpertStore.hpp, PrefillExpertMajor.hpp,
+  Qwen4ExpTarget.cpp, QwenTarget.hpp, Runtime.cpp, ops/MoE.*), frozen builds build-c4, build-c5 (newest), build-sab1/sab2, build-t4:
+  - SPLASH_PREFILL_CARRY_AHEAD=1: read-ahead keeps carried groups across plans (fixes the 5.44 GB dropped read-ahead), reads the
+    block's later subsets then the next block's missing experts; one extra empty subset per command.
+  - SPLASH_PREFILL_STAGING_PLACES=<n>: lendSlots also grows the expert staging to n places out of lent slots; staging shrinks back
+    first on restore. Plane copies on SPLASH_RESIZE_COPY_THREADS (default 8) threads (lend copy ~0.43 s on one thread).
+  - SPLASH_PREFILL_LIVE_LAST=1 (T4): last layer routes only each sequence's last row (MoeBuffers::liveRows); no blind read-ahead of
+    the last block.
+- Results so far (1 rep each, NOT identity-checked): t2a A (base EM) 16.73 s; t2a2 C (carry) 16.24 s; **t2a2 P320 (carry + 320
+  staging places) 12.89 s = 365 tok/s, fp peak 15.09 GB** (base engine 15.26). t2b P160/P480 and t2c S320 never ran cleanly
+  (load failures from low free memory, then the hang).
+- Next (not started): chain_ident_t2.sh (greedy identity base vs build-c5 with CARRY+STAGING 480+LIVE_LAST, plus 2 sabotage builds),
+  then ABAB >=3 vs base EM, P320/P480, with spec 51's CPU split (share 0.25) combined after merge.
