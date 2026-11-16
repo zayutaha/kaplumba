@@ -122,3 +122,8 @@ Test has teeth: the pre-fix engine (t2b) FAILED this exact comparison on paste5k
   non-MoE part of a layer runs, the MoE scratch (groupedInput 160 MB + expertIntermediate + 3 x expertOutput 160 MB = ~700 MB) is idle; reading the next layer's experts into it (as a bigger staging, repacked from there)
   would let the SSD work during the non-MoE phase at zero extra memory. GPU floor of the 4.7k paste is ~12.1 s (388 tok/s); spec 50 (bit-exact GPU kernel speedups) owns lowering it.
 - Identity: see 'T2 identity gate result'. Logit gap to base is documented; commands of >=256 rows are bit-identical to each other (rows/chunks do not matter), so changing the row/chunk budget later cannot change outputs.
+
+### Identity verdict (coordinator-accepted 2026-11-16)
+Identity is a TOKEN-LEVEL PASS: greedy output of the base engine and of expert-major (2048x3) has equal md5 on short, chat4, mid and the 48-token paste5k. The first-token logit shift against base
+(top logit 17.676 vs 18.373, same top-5 ranking; 64-row commands 17.874) is a ROUNDING-LEVEL difference caused by the command's row count (kernels reduce differently below ~256 rows); commands of >=256 rows
+are bit-identical to each other whatever their rows or chunks. It is not bitwise identity with base and is not claimed to be.
