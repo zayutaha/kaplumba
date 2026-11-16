@@ -449,4 +449,4 @@ Reference for the gate: build-t2 (e16ec1c). Candidate: build-t14 (T15 578ac76 + 
   GPU submit, chunk 1 needed ~83 ms into the GPU) is not measured. Next step if anyone retries: find which pre-existing
   host step gets an empty `work` in a multi-chunk prefill (step ids in MetalBackend "host steps: n of m"), and why it
   depends on the staging thread. The layer-0 PLE gather is in Qwen4ExpTarget::addPrefillLayer (line ~228).
-- Engine side note: `Qwen4Steps.hpp` declares `addPleGather`-related state only; no change to the accepted T4a build.
+- Engine state after revert: wt-58 HEAD 5a40b27 (T4a), working tree clean; build-t2b kept frozen for reference.
