@@ -30,3 +30,12 @@ packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash
 06:12:01 Done · input 174 · cached 144 · output 14 · TTFT 2.7s · 8.4 tok/s · 2.2 tok/cycle
 06:12:01 Kept lane: resuming request 5 at 186 of 208 tokens (187 committed)
 06:12:01 Started · input 208 · cached 186 · effort none · enable_thinking false · thinking off
+06:12:05 Memory: growth available; resource wait cleared
+06:12:07 Done · input 208 · cached 186 · output 35 · TTFT 2.2s · 9.0 tok/s · 2.1 tok/cycle
+06:12:07 Kept lane: released (mismatch)
+06:12:07 Started · input 516 · cached 0 · effort none · enable_thinking false · thinking off
+06:12:07 Memory: growth paused; waiting=0; suspended=0
+06:13:01 Done · input 516 · cached 0 · output 2 · TTFT 53.6s · 3.0 tok/s · 1.0 tok/cycle
+06:13:01 Stopping · releasing engine resources
+[lookahead] used=3393 late=8 wait=363.3 us/use depth=1 rows=8 MB/token=1099.9 unused=6294.2 MB
+[lookahead] depth 1 used=3393 late=8

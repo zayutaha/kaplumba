@@ -1,0 +1,4 @@
+RUN base 1 [('paste5k', 4699, 16.14)] fp_peak_GB 16.73 idle 14.28
+RUN ahead8 1 [('paste5k', 4699, 15.76)] fp_peak_GB 16.88 idle 14.28
+RUN ahead16 1 [('paste5k', 4699, 15.75)] fp_peak_GB 17.4 idle 14.28
+RUN ahead8n 1 [('paste5k', 4699, 15.94)] fp_peak_GB 17.42 idle 14.28

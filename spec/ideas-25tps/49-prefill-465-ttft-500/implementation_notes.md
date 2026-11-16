@@ -70,3 +70,17 @@ Floors:
   smaller than the sum (no re-reads), but 38 rows x 10 routes spread over ~150-250 experts a layer, of which only ~87 slots are resident:
   even 100 missing experts a layer = 100 x 48 x 2.08 MB = 10 GB = 1.5 s at 6.5 GB/s. 500 ms needs <= 3.2 GB = <= 32 missing experts a layer.
   The measured union (T2 run, em64) decides; expected verdict: A2 (500 ms) physically unreachable by the SSD floor, best case ~1.5-2.5 s (from 3.7-4.0 s).
+
+### T2 smoke results (engine ec06375; evidence/t2, t3, t4)
+- Identity (short, chat4, mid-516-token; greedy, --verify-rows all): base vs EM (SPLASH_PREFILL_EXPERT_MAJOR=1, ARENA_ROWS=64, CHUNKS=1) md5 equal on all three.
+  CAVEAT: the 'mid' prompt answered in 2 tokens (weak); ident.py prompts were changed afterwards to elicit 48 tokens; base must be re-run for the 4-prompt + 5k identity at T2 close.
+- Unit test: expert_store --subset-loads PASS (4 shapes); the full default expert_store run passes up to --stream-execution-modes, where
+  'missing Metal function: moe_expert_gguf_sg' fails identically with the BASE metallib (pre-existing, not a regression).
+- Speed (1 rep each, production env): 465-token cold turn 47.0 s -> 6.5 s (512-row cmds); follow-ups 3.99/3.75 s -> 2.0/1.93 s;
+  4,699-token paste 556.9 s -> 15.8-16.1 s (297-315 pp tok/s) with ARENA_ROWS=2048, GROUP_CHUNKS=3 (one 4.7k-row command).
+- Memory at 3x2048 rows: qwen-shared-prefill 1148.7 MB + qwen4-prefill-scratch 582.2 MB (base 389.7+101.9) => peak 16.6 GB vs base 15.26 (+1.34 GB). FAILS A4 until R4.
+  512 rows x 1 chunk: 380.9+152.1 MB, peak 15.45 (+0.19).
+- GPU floor (SPLASH_GPU_OP_TIMES, evidence/t3/optimes.txt): ~12.1 s attributed GPU time for the 4.7k paste (expert gate/up 2.96 s, down 1.44 s,
+  dense q80 1.98, q6k 1.33, q5k .57, attention .55, repack .53, GDN .41 ...). => at current kernels the GPU alone caps pp at ~388 tok/s; 465 needs <=10.1 s.
+- Per-layer picture: ~150 ms non-MoE GPU (SSD idle) + ~160 ms MoE phase (SSD-bound: 885 MB per layer vs 92 ms of expert GPU time) = 14.9 s.
+  AHEAD_READERS 8/16, SSD_READERS 16, DEFER_AHEAD_WAIT 0: 16.14 -> 15.75-15.94 s (noise-level). Fix needs read-ahead buffer across the non-MoE phase (staging is only 220 MB).

@@ -52,9 +52,9 @@ def main():
                 m.append({"role": "user", "content": u}); r = ask(m, ntok); m.append({"role": "assistant", "content": r["text"]}); txt.append(r["text"])
             res["chat4"] = txt
         if "mid" in scen:
-            r = ask([{"role": "user", "content": R.paste(600, 31) + "\n\nWhat is the first function name you see?"}], ntok); res["mid"] = r["text"]
+            r = ask([{"role": "user", "content": R.paste(600, 31) + "\n\nDescribe in detail, as a numbered list, what each of these excerpts does."}], ntok); res["mid"] = r["text"]
         if "paste5k" in scen:
-            r = ask([{"role": "user", "content": R.paste(5000, 41) + "\n\nWhat is the first function name you see?"}], ntok); res["paste5k"] = r["text"]
+            r = ask([{"role": "user", "content": R.paste(5000, 41) + "\n\nDescribe in detail, as a numbered list, what each of these excerpts does."}], ntok); res["paste5k"] = r["text"]
             res["paste5k_usage"] = r["usage"]; res["paste5k_ttft"] = r["ttft"]
     finally:
         R.stop(srv)
