@@ -1,0 +1,29 @@
+{
+ "short": "The planets of the Solar System, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **Venus**\n3. **Earth**\n4. **Mars**\n5",
+ "chat4": [
+  "A Log-Structured Merge Tree (LSM-Tree) optimizes write-heavy workloads by buffering incoming data in an in-memory structure called a memtable and appending it to a sequential write-ahead log, thereby converting random disk writes into efficient",
+  "Unlike B-trees, which perform in-place updates that cause random I/O and fragmentation, LSM-trees defer writes to sequential logs and background compactions, significantly improving write throughput at the cost of higher read latency.",
+  "```rust\nstruct KvStore {\n    memtable: std::collections::BTreeMap<String, String>,\n    sstables: Vec<std::path::PathBuf>,\n}\n```",
+  "1. **Crash during compaction**: Verify that the system can recover consistently if the process terminates while merging SSTables, ensuring no data loss or duplication occurs.\n2. **Memtable flush failure**: Test behavior when the disk is"
+ ],
+ "mid": "No\n\n1. The `Interrupted` class is defined as a final class inheriting from `std::runtime_error`. It uses the inherited constructor via `using std::runtime_error::runtime_error;`. This class represents an exception thrown",
+ "paste5k": "Yes\n\nThese excerpts define C++ classes and functions for managing KV cache reads, expert routing oracles, and SSD read task scheduling within a machine learning inference runtime. They also include Metal shader code for draft context processing and utility functions for logging",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "total_tokens": 4836,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 12.692126499999993,
+ "md5": {
+  "short": "9e26ba6b88d1e86577575111d1377dcd",
+  "chat4": "9887efdf0459ce683a5ce108755d81d1",
+  "mid": "0cab765be5735eb1e8d399254f5ebce8",
+  "paste5k": "d983da6d002ae52f61123be1c14920a5"
+ }
+}
