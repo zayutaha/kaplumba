@@ -1,0 +1,43 @@
+== A1 GPU alone
+[22:29:57] GPU start A1
+sg_fma: median 7.40 TFLOPS (min 7.16 max 7.63) over 120 rounds
+mpp_fma: median 7.37 TFLOPS (min 6.96 max 7.62) over 120 rounds
+[22:30:26] GPU end A1
+== B1 ANE alone
+[22:30:26] ANE start B1
+model fp16_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=3000 median=5.899 ms min=5.782 max=8.143  TFLOPS(median)=10.921  TFLOPS(best)=11.143
+[22:30:45] ANE end B1
+== A2 GPU alone
+[22:30:45] GPU start A2
+sg_fma: median 7.48 TFLOPS (min 7.22 max 7.64) over 120 rounds
+mpp_fma: median 7.37 TFLOPS (min 6.97 max 7.63) over 120 rounds
+[22:31:14] GPU end A2
+== C1 concurrent
+[22:31:14] GPU start C1
+[22:31:18] ANE start C1
+model fp16_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=3000 median=6.829 ms min=5.791 max=10.029  TFLOPS(median)=9.434  TFLOPS(best)=11.125
+[22:31:38] ANE end C1
+sg_fma: median 7.48 TFLOPS (min 7.26 max 7.66) over 120 rounds
+mpp_fma: median 7.37 TFLOPS (min 7.13 max 7.63) over 120 rounds
+[22:31:43] GPU end C1
+== B2 ANE alone
+[22:31:43] ANE start B2
+model fp16_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=3000 median=5.899 ms min=5.773 max=8.190  TFLOPS(median)=10.921  TFLOPS(best)=11.159
+[22:32:01] ANE end B2
+== C2 concurrent
+[22:32:01] GPU start C2
+[22:32:05] ANE start C2
+model fp16_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=3000 median=6.652 ms min=5.783 max=9.080  TFLOPS(median)=9.684  TFLOPS(best)=11.141
+[22:32:25] ANE end C2
+sg_fma: median 7.46 TFLOPS (min 7.23 max 7.62) over 120 rounds
+mpp_fma: median 7.37 TFLOPS (min 6.94 max 7.62) over 120 rounds
+[22:32:30] GPU end C2
+done

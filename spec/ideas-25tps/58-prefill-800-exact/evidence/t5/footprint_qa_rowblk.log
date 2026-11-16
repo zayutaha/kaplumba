@@ -1,0 +1,7 @@
+model qa_rowblk.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.linear": 1]
+load-only: model resident, holding 8.0s
+ane_bench [66640]: 64-bit    Footprint: 9809 KB (16384 bytes per page)
+9809 KB      16 MB        15 MB       3036    TOTAL
+    phys_footprint: 9809 KB
+    phys_footprint_peak: 9841 KB

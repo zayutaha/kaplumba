@@ -1,0 +1,80 @@
+== t5data/fp16_K2560_N6144
+model fp16_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=15 median=5.863 ms min=5.823 max=5.977  TFLOPS(median)=10.988  TFLOPS(best)=11.064
+== t5data/fp16_K6144_N2560
+model fp16_K6144_N2560.mlpackage in=x[2048, 6144] out=y[2048, 2560]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=15 median=16.606 ms min=16.483 max=16.663  TFLOPS(median)=3.880  TFLOPS(best)=3.909
+== t5data/fp16_K10240_N320
+model fp16_K10240_N320.mlpackage in=x[2048, 10240] out=y[2048, 320]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+timing: iters=15 median=7.983 ms min=7.933 max=8.112  TFLOPS(median)=1.681  TFLOPS(best)=1.692
+== t5data/q8blk_K2560_N6144
+model q8blk_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.linear": 1, "ios18.constexpr_blockwise_shift_scale": 1]
+timing: iters=15 median=9.373 ms min=9.339 max=9.518  TFLOPS(median)=6.873  TFLOPS(best)=6.898
+== t5data/q8blk_K6144_N2560
+model q8blk_K6144_N2560.mlpackage in=x[2048, 6144] out=y[2048, 2560]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.linear": 1, "ios18.constexpr_blockwise_shift_scale": 1]
+timing: iters=15 median=9.274 ms min=9.193 max=9.548  TFLOPS(median)=6.947  TFLOPS(best)=7.008
+== t5data/q8blk_K10240_N320
+model q8blk_K10240_N320.mlpackage in=x[2048, 10240] out=y[2048, 320]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.linear": 1]
+timing: iters=15 median=2.943 ms min=2.837 max=3.119  TFLOPS(median)=4.561  TFLOPS(best)=4.731
+== t5var/conv_fp16_K2560_N6144
+model conv_fp16_K2560_N6144.mlpackage in=x[1, 2560, 1, 2048] out=y[1, 6144, 1, 2048]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.conv": 1]
+timing: iters=15 median=5.696 ms min=5.610 max=5.773  TFLOPS(median)=11.311  TFLOPS(best)=11.483
+== t5var/conv_fp16_K6144_N2560
+model conv_fp16_K6144_N2560.mlpackage in=x[1, 6144, 1, 2048] out=y[1, 2560, 1, 2048]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.conv": 1]
+timing: iters=15 median=16.208 ms min=16.062 max=16.329  TFLOPS(median)=3.975  TFLOPS(best)=4.011
+== t5var/conv_fp16_K10240_N320
+model conv_fp16_K10240_N320.mlpackage in=x[1, 10240, 1, 2048] out=y[1, 320, 1, 2048]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.conv": 1]
+timing: iters=15 median=7.326 ms min=7.236 max=7.405  TFLOPS(median)=1.832  TFLOPS(best)=1.855
+== t5var/conv_q8blk_K2560_N6144
+model conv_q8blk_K2560_N6144.mlpackage in=x[1, 2560, 1, 2048] out=y[1, 6144, 1, 2048]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.conv": 1]
+timing: iters=15 median=21.803 ms min=21.483 max=22.765  TFLOPS(median)=2.955  TFLOPS(best)=2.999
+== t5var/conv_q8blk_K6144_N2560
+model conv_q8blk_K6144_N2560.mlpackage in=x[1, 6144, 1, 2048] out=y[1, 2560, 1, 2048]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.conv": 1]
+timing: iters=15 median=30.903 ms min=30.633 max=31.054  TFLOPS(median)=2.085  TFLOPS(best)=2.103
+== t5var/conv_q8blk_K10240_N320
+model conv_q8blk_K10240_N320.mlpackage in=x[1, 10240, 1, 2048] out=y[1, 320, 1, 2048]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.conv": 1]
+timing: iters=15 median=6.672 ms min=6.591 max=6.803  TFLOPS(median)=2.012  TFLOPS(best)=2.036
+== t5qa/qa_rowblk
+model qa_rowblk.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=1 ops=["ios18.linear": 1, "ios18.constexpr_blockwise_shift_scale": 1]
+timing: iters=15 median=4.475 ms min=4.430 max=4.547  TFLOPS(median)=14.396  TFLOPS(best)=14.541
+== t5qa/qa_affine
+model qa_affine.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=1 ops=["ios18.linear": 1, "ios16.constexpr_affine_dequantize": 1]
+timing: iters=15 median=4.516 ms min=4.423 max=4.596  TFLOPS(median)=14.266  TFLOPS(best)=14.564
+== t5qa/blk32
+model blk32.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.linear": 1, "ios18.constexpr_blockwise_shift_scale": 1]
+timing: iters=15 median=9.378 ms min=9.301 max=9.542  TFLOPS(median)=6.870  TFLOPS(best)=6.926
+== t5qa/blk64
+model blk64.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.linear": 1]
+timing: iters=15 median=9.391 ms min=9.309 max=9.465  TFLOPS(median)=6.860  TFLOPS(best)=6.921
+== t5qa/blk128
+model blk128.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.linear": 1]
+timing: iters=15 median=9.325 ms min=9.257 max=9.500  TFLOPS(median)=6.909  TFLOPS(best)=6.960
+== t5qa/blk256
+model blk256.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.linear": 1]
+timing: iters=15 median=9.329 ms min=9.295 max=9.508  TFLOPS(median)=6.906  TFLOPS(best)=6.931
+== t5qa/blk512
+model blk512.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=0 CPU=1 GPU=0 other=1 ops=["ios18.constexpr_blockwise_shift_scale": 1, "ios18.linear": 1]
+timing: iters=15 median=9.335 ms min=9.259 max=9.592  TFLOPS(median)=6.901  TFLOPS(best)=6.958
+== t5qa/blk2560
+model blk2560.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=1 ops=["ios18.linear": 1, "ios18.constexpr_blockwise_shift_scale": 1]
+timing: iters=15 median=4.471 ms min=4.416 max=4.522  TFLOPS(median)=14.408  TFLOPS(best)=14.588

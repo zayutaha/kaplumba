@@ -1,0 +1,63 @@
+{
+  "K2560_N6144": {
+    "elements": 12582912,
+    "bit_identical_to_fp16_ref": 0.5578317642211914,
+    "ulp_diff_0": 0.5578317642211914,
+    "ulp_diff_le_1": 0.8578785260518392,
+    "ulp_diff_ge_2": 0.14208491643269858,
+    "max_abs_err_vs_fp32_ref": 0.0023288726806640625,
+    "mean_abs_err_vs_fp32_ref": 0.00023940704704727978,
+    "max_rel_err_vs_fp32_ref_where_abs_gt_1e-2": 0.0801549032330513,
+    "max_abs_ref": 5.108808517456055
+  },
+  "K6144_N2560": {
+    "elements": 5242880,
+    "bit_identical_to_fp16_ref": 0.55794677734375,
+    "ulp_diff_0": 0.55794677734375,
+    "ulp_diff_le_1": 0.8580680847167969,
+    "ulp_diff_ge_2": 0.14189414978027343,
+    "max_abs_err_vs_fp32_ref": 0.0031380653381347656,
+    "mean_abs_err_vs_fp32_ref": 0.0003704964474309236,
+    "max_rel_err_vs_fp32_ref_where_abs_gt_1e-2": 0.11991941183805466,
+    "max_abs_ref": 7.9802446365356445
+  },
+  "K10240_N320": {
+    "elements": 655360,
+    "bit_identical_to_fp16_ref": 0.5595855712890625,
+    "ulp_diff_0": 0.5595855712890625,
+    "ulp_diff_le_1": 0.8590301513671875,
+    "ulp_diff_ge_2": 0.14093170166015626,
+    "max_abs_err_vs_fp32_ref": 0.0045337677001953125,
+    "mean_abs_err_vs_fp32_ref": 0.00047861156053841114,
+    "max_rel_err_vs_fp32_ref_where_abs_gt_1e-2": 0.1489538550376892,
+    "max_abs_ref": 10.73893928527832
+  },
+  "accumulation_probes_K10240": {
+    "P_ones": {
+      "exact_col_mean": 10240.0,
+      "ane_mean": 10240.0,
+      "ane_rel_err": 0.0
+    },
+    "P_1e4": {
+      "exact_col_mean": 1.024169921875,
+      "ane_mean": 1.09375,
+      "ane_rel_err": 0.06793802145411204
+    },
+    "P_1e4x": {
+      "exact_col_mean": 0.5120849609375,
+      "ane_mean": 0.46875,
+      "ane_rel_err": -0.08462455303933254
+    },
+    "P_rand": {
+      "exact_col_mean": 1.0241670774295926,
+      "ane_mean": 1.0634765625,
+      "ane_rel_err": 0.03838190656261337
+    }
+  },
+  "kquant_scale_fp16_exact_fraction": {
+    "q4k_q5k_d_times_6bit_sc": 0.1818,
+    "q6k_d_times_int8_scale": 0.118415,
+    "q8_0_d_times_q_product_is_fp16_exact": null,
+    "q8_0_fp16_expand_single_rounding_check": 1.0
+  }
+}

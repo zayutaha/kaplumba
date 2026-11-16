@@ -1,0 +1,7 @@
+model fp16_K2560_N6144.mlpackage in=x[2048, 2560] out=y[2048, 6144]
+placement: ANE=1 CPU=0 GPU=0 other=0 ops=["ios18.linear": 1]
+load-only: model resident, holding 8.0s
+ane_bench [66598]: 64-bit    Footprint: 9713 KB (16384 bytes per page)
+9713 KB      31 MB        30 MB       3036    TOTAL
+    phys_footprint: 9713 KB
+    phys_footprint_peak: 9745 KB

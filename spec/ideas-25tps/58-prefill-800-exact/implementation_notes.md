@@ -71,3 +71,124 @@
   be re-checked).
 - Status of the rest: T1-T4 not started in this session. T1 risk: split-K changes fp32 reduction order, which
   can flip bf16 outputs, so the md5 gate may reject it even when correct. Its partials need scratch, and fp_peak may not rise.
+
+## T5 — ANE feasibility (R5), research only, no product change (2026-11-16)
+
+Verdict: **NO-GO** for exact prefill. ANE runs fp16 dense matmuls at 1.7-11 TFLOPS depending on shape, but
+(a) GGUF Q8_0/Q4_K/Q5_K/Q6_K have no exact ANE weight format, (b) ANE results differ from the GPU's fp16-in/fp32-acc
+result on ~44% of elements (1 ulp or more), and (c) the ANE error is an absolute floor (~5e-4 rms) that dominates
+small-magnitude layers. Even if all dense work could be shared optimally, the projected paste5k TTFT is ~10 s, not 6 s.
+
+### Environment and method
+- M4 Pro, macOS 27.0 (26A5425a), Swift 6.4.2, coremltools 9.0, numpy 2.0.2, torch 2.8.0 (throwaway venv in the
+  session scratchpad; generators are `t5/tools/*.py`). Core ML `computeUnits = .cpuAndNeuralEngine`.
+- Timing harness: `t5/ane_bench/main.swift` (Swift; compiled with `swiftc -O`). Prints the MLComputePlan device of
+  every op (`deviceUsage(for:).preferred`), median/min/max over N predictions, TFLOPS = 2*M*K*N / t.
+- Shapes: M=2048 rows; dense K x N = 2560x6144, 6144x2560, 10240x320 (spec 58 R5 list).
+- `pgrep -f '[s]plash serve-native'` was empty before every run. No LLM was loaded. The GPU load is the spec 50
+  matrix-FMA peak loop (`t5/gpu_load/sg_peak_benchmark.mm`, copy of `dev/benchmarks/sg_peak_benchmark.mm`), NOT the
+  q80 kernel; it is compute-only (no device-memory traffic inside the loop), so it does not model bandwidth contention.
+- Burst lengths: GPU bursts ~29 s (rounds=120), ANE loops ~20 s; all under 60 s.
+
+### Placement and speed (M=2048, fp16 activations)
+```text
+weight form                          device    K x N        TFLOPS (median, ANE alone)
+fp16 linear                          ANE       2560x6144    10.99   (5.86 ms)
+fp16 linear                          ANE       6144x2560     3.88   (16.6 ms)
+fp16 linear                          ANE       10240x320     1.68   (7.98 ms)
+fp16 conv1x1 NCHW [1,K,1,M]          ANE       2560x6144    11.31
+int8 per-ROW blockwise (block=K)     ANE       2560x6144    14.40   (ops: const-folded + linear on ANE)
+int8 per-row affine (iOS16 op)       ANE       2560x6144    14.27
+int8 blockwise block 32/64/128/256/512  CPU    2560x6144     6.9 (CPU, not ANE)
+int8 blockwise block 32 (Q8_0 layout), conv NCHW  CPU  2560x6144  2.96
+```
+Placement check is honest: the CPU-placed rows are a live negative control (the same reporter prints CPU=1 for them).
+Full sweep: `evidence/t5/ane_placement_timing.log`.
+
+### GPU + ANE concurrency (ABAB, `t5/run_gpu_concurrency.sh`, log `evidence/t5/gpu_ane_concurrency.log`)
+```text
+                       GPU matrix-FMA peak (sg_fma / mpp_fma)   ANE fp16 2560x6144 median
+GPU alone   A1 / A2     7.40 / 7.37 ,  7.48 / 7.37  TFLOPS        (ANE alone B1/B2: 10.92 , 10.92)
+concurrent  C1 / C2     7.48 / 7.37 ,  7.46 / 7.37  TFLOPS        ANE 9.43 (C1), 9.68 (C2)
+```
+- GPU throughput change with the ANE busy: none measurable (within 1%, inside the 7.16-7.66 per-round spread).
+- ANE throughput change with the GPU busy: -12% to -14% (10.9 -> 9.4-9.7 TFLOPS).
+- Caveat: the GPU load has no device-memory traffic; a real q80 GEMM reads weights and may contend harder.
+
+### Exactness (`evidence/t5/exactness.json`, `acc_emulate.json`)
+Reference = GPU semantics: weights fp16(fp32(d)*q) (what `gguf_linear` stages as `threadgroup half`), x fp16,
+fp32 accumulate, output rounded to fp16. The ANE output is fp16.
+```text
+layer              bit-identical   <=1 ulp   >=2 ulp   max |err| (abs)   mean |err|
+2560x6144           55.8%           85.8%     14.2%    2.3e-3  (|ref|<=5.1)  2.4e-4
+6144x2560           55.8%           85.8%     14.2%    3.1e-3  (|ref|<=8.0)  3.7e-4
+10240x320           56.0%           85.9%     14.1%    4.5e-3  (|ref|<=10.7) 4.8e-4
+```
+- Accumulation type: NOT fp16. On a 16x512 subset of the 2560x6144 layer, sequential fp32 accumulation matches
+  the ANE best (54.4% bit-equal; max diff 1 fp16 ulp). Sequential fp16 products+sums: 3.2%. fp32-chunk then fp16
+  sums: 12-34%. So the ANE keeps wider accumulation, but it does not reproduce the GPU's order, so the 44% of
+  elements that differ are order/rounding effects, not fixable by any fp16 weight choice.
+- Constant-weight probe (K=10240, x=1, exact = 10240*fp16(w)): relative bias w=1: 0%, w=0.1: +0.024%,
+  w=0.01: +0.076%, w=1e-3: +0.67%, w=1e-4: +6.8% (exact 1.02417, ANE 1.09375). Same-sign x=0.5 with w=1e-4: -8.5%.
+  Mechanism NOT identified. Fit (hypothesis, not verified): ANE effective weights sit on an absolute grid of about
+  2^-17 (1e-4 -> 14 * 2^-17 = 1.068e-4; 1e-3 -> 132 * 2^-17).
+- Random-sign weights, K=10240, output rms vs fp32 reference:
+  ```text
+  weight scale s   output rms   ANE abs err rms   relative    bit-equal to fp16(ref)
+  1                 101         2.1e-2            2.1e-4      97.4%
+  1e-2              1.01        5.0e-4            5.0e-4      38.0%
+  1e-3              0.101       5.1e-4            5.1e-3       4.4%
+  1e-4              0.0101      5.7e-4            5.6e-2       0.4%
+  ```
+  The absolute error is roughly constant (~5e-4) whatever the weight scale, so small-magnitude layers and small
+  logits get large relative errors. This is the blocking quality issue.
+- Sabotage of the metric (AGENTS 3.3): scaling the reference by (1+2^-9) drops bit-identity from 55.8% to 1.5%;
+  shifting one of 6144 columns by 0.001 changes it only to 55.77% (metric is column-sensitive as expected).
+- Token identity: NOT tested. The model is not loaded (task rule). Because bit-identity is ~56% per element and the
+  error is an absolute floor, token-identity cannot be established by construction; it would need a model run in a
+  later spec, and the project bar is "no quality loss".
+
+### GGUF block format -> ANE weight format (exact mapping?)
+- Q8_0: GPU value stage = fp16(float(d)*q) (`quant_formats.h:223-231`, `QuantInt8`, coef float). An fp16 expansion of
+  Q8_0 reproduces that stage exactly (single-rounding check 100% on random pairs). But the ANE does NOT accept
+  per-32 blocks: block 32, 64, 128, 256, 512 all fall to CPU. Only per-ROW int8 (block = whole K) is ANE-placed, and
+  per-row is not Q8_0 (it drops the per-32 scales), so it is lossy.
+- Q4_K / Q5_K: GPU value = fp32(d)*fp32(sc) * q - fp32(dmin)*fp32(mn) (`quant_formats.h:102-118`). An fp16 scale
+  cannot hold d*sc: only 18% of random d*sc products are fp16-exact. Not exact.
+- Q6_K: scale d*int8 scale; only 12% fp16-exact. Not exact.
+- So no GGUF format maps exactly to an ANE int8 format. The only exact ANE route is an fp16 expansion of the
+  GPU-staged weights (identical weights, 2 bytes/param), which leaves the accumulation/output error above.
+
+### Memory cost
+- Bytes per weight: fp16 2.0; GGUF Q8_0 1.0625; Q6_K ~0.82; Q5_K ~0.69; Q4_K 0.5625; per-row int8 ~1.0.
+- An ANE fp16 copy of a 2560x6144 layer = 31.5 MB (Q8_0 = 16.7 MB). If the GPU copy is also kept, the cost is
+  +0.94 B/param per ANE layer; if the ANE layer replaces the GPU copy, it is still +0.94 B/param vs Q8_0.
+  The product rule is "memory not above today", so this alone blocks adoption without offsetting cuts.
+- Measured: the harness process footprint with the fp16 model loaded is 9.7 MB (phys_footprint, `footprint`) and
+  9.8 MB with the int8 model, so the weights do not sit in the harness. They live in root daemons (`aned`,
+  `ANECompilerService`), which `footprint` cannot read without root. ANE-side memory is therefore NOT measured here.
+  Logs: `evidence/t5/footprint_*.log`.
+
+### Projection (estimate, not measured)
+- Dense prefill is 4.83 s of GPU work at ~7.4 TFLOPS, about 36 TFLOP. If the ANE could take the share that balances
+  its best-case speed (10.9 TFLOPS, reduced to ~9.5 under GPU load), dense time falls to ~2.1 s and paste5k TTFT
+  ~10 s (from ~12.5 s). Mixed shapes (3.9 and 1.7 TFLOPS) are slower, so the realistic figure is ~11 s. 800 tok/s
+  needs 6.0 s, so ANE alone does not reach it, and exactness and memory fail independently.
+
+### Go / no-go
+NO-GO for R5 product integration. Reasons: (1) no exact GGUF->ANE int8 mapping for Q8_0 or K-quants; (2) ANE
+output is not bit-identical to the GPU (44% of elements differ) and has a ~5e-4 absolute error floor, violating
+"no quality loss"; (3) fp16 expansion costs +0.94 B/param per ANE layer, against "memory not above today";
+(4) even optimistically, paste5k TTFT reaches ~10-11 s, not 6 s. Open (not run): a token-identity test of the ANE
+path would need a model load, which this task forbade.
+
+### Reproduce
+- Generate: `T5DATA=<scratch>/t5data t5venv/bin/python t5/tools/gen_models.py <scratch>/t5data` (then
+  `gen_variants.py`, `gen_probe.py`, `gen_mag_probe.py`, `gen_scale_probe.py`, `gen_quant_probe.py`,
+  `gen_block_sweep.py`, and `acc_emulate.py` / `analyze.py` for the evidence JSON).
+- Build: `swiftc -O t5/ane_bench/main.swift -o <scratch>/ane_bench`; `clang++ -isysroot <sdk> -std=c++20 -O2 -fobjc-arc t5/gpu_load/sg_peak_benchmark.mm -framework Foundation -framework Metal -o <scratch>/sg-peak-benchmark`.
+  (The default `xcrun` SDK path was broken on this box; `/Applications/Xcode.app/.../MacOSX27.2.sdk` worked.)
+- Run: `t5/run_ane_sweep.sh <scratch>` (ANE alone); `t5/run_gpu_concurrency.sh <scratch> <evidence/t5>` (ABAB + concurrent).
+- Raw outputs (~45 MB) kept in `<scratch>/t5raw/`, not committed.
+- Dead ends: the first block-size sweep crashed on a Python closure bug (fixed in `gen_block_sweep.py`); the first
+  coremltools conversion with `numpy` strided `.T` emitted spurious NaN warnings, fixed by contiguous transposes.

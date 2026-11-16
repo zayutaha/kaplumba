@@ -1,0 +1,33 @@
+{
+  "subset": "16 rows x 512 cols, K=2560, GPU-semantics weights (fp16(d*q))",
+  "models": {
+    "fp32_sequential": {
+      "bit_equal_to_ane": 0.54443359375,
+      "max_abs_diff_to_ane": 0.001953125
+    },
+    "fp16_sequential_products_and_sum": {
+      "bit_equal_to_ane": 0.0316162109375,
+      "max_abs_diff_to_ane": 0.044921875
+    },
+    "fp32_chunk16_then_fp16_sum": {
+      "bit_equal_to_ane": 0.1240234375,
+      "max_abs_diff_to_ane": 0.01171875
+    },
+    "fp32_chunk32_then_fp16_sum": {
+      "bit_equal_to_ane": 0.1627197265625,
+      "max_abs_diff_to_ane": 0.009765625
+    },
+    "fp32_chunk64_then_fp16_sum": {
+      "bit_equal_to_ane": 0.2174072265625,
+      "max_abs_diff_to_ane": 0.005859375
+    },
+    "fp32_chunk128_then_fp16_sum": {
+      "bit_equal_to_ane": 0.27197265625,
+      "max_abs_diff_to_ane": 0.005859375
+    },
+    "fp32_chunk256_then_fp16_sum": {
+      "bit_equal_to_ane": 0.3427734375,
+      "max_abs_diff_to_ane": 0.00390625
+    }
+  }
+}
