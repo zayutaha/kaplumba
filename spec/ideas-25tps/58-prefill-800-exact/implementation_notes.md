@@ -562,3 +562,11 @@ fp_peak GB     14.965 (14.93-15.07)        14.97 (14.93-15.04)         +0.005   
 - Identity: `python3 -u bench/ident.py evidence/t16/ident t16p2 --bin ~/.kaplumba/dev/wt-58/build-t16p2/splash`
 - ABAB: `python3 -u bench/run.py evidence/t16/abab5 5 --scen followup,paste5k,paste8k "REF:BIN=.../build-t4a/splash" "NEW:BIN=.../build-t16p1/splash"`
 - Reader-count arms: `run.py <ev> 2 --scen paste5k "R16:BIN=...;SPLASH_PLE_DIAG=1;SPLASH_SSD_READERS=16"` (diagnostic binary only).
+
+## Coordinator: agy r48 round 3 (work reduction), 2026-11-17 03:40
+- Output: ~/.kaplumba/scratch/research/agy/r48/c/out.md (agy wrote it into wt-58 despite the sandbox; moved out, wt-58 clean).
+- New exact candidates beyond the in-flight tasks (agy estimates, unverified): layer-0 per-distinct-token dedup of mixerHyper +
+  GDN input projection (paste5k has 1,025 distinct tokens of 4,788; −0.05 s), layer-1 PLE 3-gram dedup (−0.01 s). Backlog only:
+  below the noise floor of a model gate; not worth a task unless bundled.
+- agy floor after every exact work reduction: 54.24 TFLOP live matrix work / 7.78 TFLOPS = 6.97 s + ~2.55 s non-matrix =
+  ~9.5 s (~503 tok/s). Consistent with spec 50 (~9.9 s). 800 tok/s would need ~15.7 TFLOPS (2.0x the measured peak).
