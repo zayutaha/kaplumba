@@ -29,3 +29,9 @@
   spec amendment because it changes the measured configuration. The agent has not chosen (b).
 - Model lock and harness were used exactly as written (ident.py via modellock). Only one model process was started
   and it exited at load.
+
+## Coordinator: T0 blocker root cause (2026-11-16 22:25)
+- NOT the VM. `recommendedMaxWorkingSetSize` = 24117248000 B in old evidence = exactly `iogpu.wired_limit_mb=23000`
+  (23000 MiB; see spec/4bpw-hardware-decode-feasibility notes:360,416). `sysctl iogpu.wired_limit_mb` is now 0 (reset;
+  box up since 15:19), so Metal falls back to the default 19.07 GB. Fix: `sudo sysctl iogpu.wired_limit_mb=23000`
+  (needs the user's password; not persistent across reboot). Docker VM (pid 9409, 2 GB guest, 780 MB RSS) left alone.
