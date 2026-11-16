@@ -228,3 +228,17 @@ path would need a model load, which this task forbade.
 - Reference for T1 and T4 stays build-ref (e67ec88): T2 was not accepted.
 - Also: `git checkout` on a file with uncommitted work deleted the new prefetch body once; restored from the
   scratch copy and re-verified byte-identical build (`cmp` vs build-t2). Lesson: commit or stash before any checkout.
+
+## T2 re-gate under Amendment 2 (2026-11-17): ACCEPTED (plain e16ec1c, no T2b)
+- T2b (first-chunk PLE, GPU starts, remaining chunks streamed behind GPU) was NOT built: it needs GPU-side event waits
+  inside the prefill graph, which is not designed. Per the coordinator's fallback, the plain e16ec1c build was re-gated.
+- ABAB ×5, build-ref (REF) vs build-t2 (NEW = e16ec1c), run.py, `evidence/t2/abab5/`, log `abab5-t2.log`:
+  - paste5k paired diff NEW-REF (s): -0.306, -0.297, -0.329, -0.245, -0.155; median -0.297; faster 5/5.
+  - paste5k TTFT pairs (REF/NEW): 12.72/12.42, 12.91/12.61, 12.27/11.94, 13.00/12.75, 12.13/11.97.
+  - paste8k paired % (NEW vs REF): +0.21, -0.91, +1.50, +0.35, -0.58; median +0.21% (≤ +1%: pass).
+  - followup turn-3 TTFT: mixed sign, within its own spread (pass).
+  - fp_peak GB REF 15.05/15.01/14.97/15.01/15.00, NEW 14.95/15.00/14.96/15.00/14.96: not above (pass).
+  - Identity (earlier run, `evidence/t2/ident/t2-prefetch.json`): all 4 md5 match build-ref.
+  - Sabotage (`evidence/t2/sabotage-ident.log`): prefetch rows at position+4096 → engine throws, identity fails loudly.
+- Reference for T1/T4 is now build-t2 (e16ec1c). Frozen binary: ~/.kaplumba/dev/wt-58/build-t2.
+- Engine branch: e16ec1c restored by revert of the revert (75d7418 undone).
