@@ -137,3 +137,12 @@
   compare the engine's attention output to the corrected reference. If the real engine is off by more than the
   reference's bf16 noise on real data, STOP and report it as a correctness bug, with numbers. If it agrees, the
   synthetic fixture was mis-specified: fix it and re-run gate 1. STOP.
+- [ ] T4h9 Validate the T4h8 fp32 reference before escalating anything (e0eb08d8: normalised error 3-6 means the engine
+  and the reference disagree completely; production text is coherent, so the reference is the main suspect).
+  (1) A hand case: 1 KV head, 2 query heads, 4-8 tokens, values small enough to check by hand. Engine prefill attention
+  vs reference vs hand result.
+  (2) Engine decode attention (a separate kernel) for the same real layer-3 query row vs reference.
+  (3) Check the reference's GQA head mapping (query head -> KV head), its row/position indexing (local vs absolute),
+  scale, sinks and gate.
+  If the reference agrees with decode and the hand case while the prefill output disagrees, report it as a confirmed
+  production bug with numbers and STOP. Otherwise fix the reference, re-run T4h7/T4h8 and gate 1, and report. STOP.
