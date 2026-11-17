@@ -11,3 +11,6 @@
   read; idle 123.1 us/boundary (DERIVED proxy). CAVEATS in feasibility.md "Coordinator note": the timing gain is not
   established (B case shows none), the proxy disagrees with T1's proxy, and payloads are tiny. Source commit on
   agent/decode-61 (worktree), evidence/t1b/.
+- PARKED by coordinator 2026-11-17: T1b shows zero stale reads (small payloads) but the timing gain is ~1.5 ms/cycle
+  DERIVED (~1%), and T1's 5.7 ms estimate was withdrawn (proxy inconsistency). T2 is a large, risky rewrite of the decode
+  graph for ~1%; not worth it now. Reopen only with a per-boundary timing method showing ≥4 ms/cycle.
