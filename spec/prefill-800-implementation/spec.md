@@ -40,3 +40,15 @@ User authorization, 2026-11-17: implement the reviewed `spec/prefill-800-review/
 ## Open questions
 
 - None about user intent. P0 must resolve the existing source-control/evidence facts (including exact prompt delivery and direct server protocol) before any model run; uncertainty is not permission to use the historical queue wrapper.
+
+## Amendment 1 (user, 2026-11-17): model runs go through the single GPU runner
+
+Overrides the "do not use gpujob.py" and "start directly" text in the restrictions, R1, R2 and T0.3.
+- Every build, test binary that touches the GPU, and model/server run goes through
+  `python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py <who> --timeout <s> -- <cmd>`.
+  Spec 59 (freebuff) uses the same runner at the same time; the runner serializes them. Never start `splash` /
+  `serve-native` outside it.
+- T0's in-process nonblocking lock is still implemented as extra safety (busy = exit 75). It must not deadlock with the
+  runner: the runner holds `~/.kaplumba/model-run.lock` in its own process; Splash takes the separate canonical
+  `gpu.lock` in its own process. Verify a job launched through gpujob acquires it and releases it at exit.
+- The runner's memory-pressure kill stays on. The 18 GiB in-process guard stays on.

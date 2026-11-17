@@ -46,3 +46,8 @@
 - Exactness and sabotage passed for panel1024 at both measured GDN qkv M sizes. Static scratch estimate is 44,875,776 B (~42.8 MiB) at M1664, leaving ~53.1 MiB of the current 96 MiB reserve. This is only a calculation, not a model footprint measurement.
 - Five A-B kernel pairs panel256→1024 at c=8576: M1664 combined median unchanged (10.552 ms both; 2/5 faster); M1460 9.503→9.446 ms (5/5 faster; ~0.75%). It fails the ≥3% microbench gate; keep panel256 and do not integrate. CPU-only subcall time improved but is not the combined gate. Source evidence commits: exactness `ccb7b3fe969c64f896f8870c76d1cf59feb606fe`, ABAB `49e18eb13805f151955a15ad7894b19d05e5317b`.
 - No P1 model run or source-engine integration was done.
+
+## Amendment 1 (2026-11-17)
+User chose the single GPU runner (gpujob.py) for all model runs; direct launch is withdrawn. Codex is done with this
+spec; Claude agents take over from T0. Worktree for implementers: `~/.kaplumba/dev/wt-800-impl`, branch
+`agent/prefill-800-impl` from 681fb7b, build dir `build-800`.
