@@ -1,0 +1,771 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+22:38:03 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+22:38:04 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+22:38:09 Weights loaded in 3.12 s.
+22:38:09 Shared SSD read pool: 8 readers.
+22:38:09 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+22:38:09 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+22:38:09 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+22:38:09 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+22:38:09 SSD cache: up to 6.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 24.1 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+22:38:09 Kernel policy for GPU family 9 with 20 cores.
+22:38:09 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 24.1 GiB.
+[p3.2-time] prefill start 51523367.446 ms
+[p3.2-time] shrink end 51523367.484 ms
+[p3.2-resize] allocate pool=0 bytes=189333504 ms=4.984
+[p3.2-copy] blit encode_ms=1.323 wait_ms=2.409 total_ms=3.732
+[p3.2-resize] allocate pool=1 bytes=174096384 ms=8.929
+[p3.2-copy] blit encode_ms=0.060 wait_ms=2.170 total_ms=2.231
+[p3.2-resize] allocate pool=2 bytes=154533888 ms=4.901
+[p3.2-copy] blit encode_ms=0.029 wait_ms=1.973 total_ms=2.002
+[p3.2-resize] allocate pool=3 bytes=121864192 ms=2.789
+[p3.2-copy] blit encode_ms=0.020 wait_ms=1.626 total_ms=1.647
+[p3.2-resize] allocate pool=4 bytes=200196096 ms=4.241
+[p3.2-copy] blit encode_ms=0.034 wait_ms=2.497 total_ms=2.531
+[p3.2-resize] allocate pool=5 bytes=211107840 ms=4.329
+[p3.2-copy] blit encode_ms=0.027 wait_ms=3.237 total_ms=3.264
+[p3.2-resize] allocate pool=6 bytes=102301696 ms=2.551
+[p3.2-copy] blit encode_ms=0.016 wait_ms=2.189 total_ms=2.205
+[p3.2-resize] allocate pool=7 bytes=147996672 ms=3.039
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.657 total_ms=2.669
+[p3.2-resize] allocate pool=8 bytes=174096384 ms=4.015
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.950 total_ms=2.962
+[p3.2-resize] allocate pool=9 bytes=250265600 ms=4.735
+[p3.2-copy] blit encode_ms=0.012 wait_ms=3.385 total_ms=3.397
+[p3.2-resize] allocate pool=10 bytes=139264000 ms=3.671
+[p3.2-copy] blit encode_ms=0.016 wait_ms=2.453 total_ms=2.470
+[p3.2-resize] allocate pool=11 bytes=182796288 ms=4.217
+[p3.2-copy] blit encode_ms=0.024 wait_ms=2.120 total_ms=2.144
+[p3.2-resize] allocate pool=12 bytes=119701504 ms=2.804
+[p3.2-copy] blit encode_ms=0.028 wait_ms=1.563 total_ms=1.592
+[p3.2-resize] allocate pool=13 bytes=134938624 ms=2.819
+[p3.2-copy] blit encode_ms=0.022 wait_ms=2.321 total_ms=2.343
+[p3.2-resize] allocate pool=14 bytes=138969088 ms=2.926
+[p3.2-copy] blit encode_ms=0.014 wait_ms=1.908 total_ms=1.923
+[p3.2-resize] allocate pool=15 bytes=96665600 ms=2.247
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.774 total_ms=1.786
+[p3.2-resize] allocate pool=16 bytes=93683712 ms=1.803
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.721 total_ms=1.732
+[p3.2-resize] allocate pool=17 bytes=108773376 ms=2.109
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.295 total_ms=1.306
+[p3.2-resize] allocate pool=18 bytes=105758720 ms=2.133
+[p3.2-copy] blit encode_ms=0.017 wait_ms=1.480 total_ms=1.497
+[p3.2-resize] allocate pool=19 bytes=165593088 ms=2.842
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.331 total_ms=2.343
+[p3.2-resize] allocate pool=20 bytes=112410624 ms=2.081
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.150 total_ms=1.161
+[p3.2-resize] allocate pool=21 bytes=141950976 ms=3.452
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.120 total_ms=2.129
+[p3.2-resize] allocate pool=22 bytes=157712384 ms=2.976
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.322 total_ms=2.335
+[p3.2-resize] allocate pool=23 bytes=171507712 ms=3.349
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.362 total_ms=2.374
+[p3.2-resize] allocate pool=24 bytes=116342784 ms=2.321
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.908 total_ms=1.918
+[p3.2-resize] allocate pool=25 bytes=132104192 ms=2.866
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.716 total_ms=1.728
+[p3.2-resize] allocate pool=26 bytes=102514688 ms=1.995
+[p3.2-copy] blit encode_ms=0.014 wait_ms=1.687 total_ms=1.701
+[p3.2-resize] allocate pool=27 bytes=139984896 ms=2.340
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.987 total_ms=1.997
+[p3.2-resize] allocate pool=28 bytes=114376704 ms=2.388
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.942 total_ms=1.953
+[p3.2-resize] allocate pool=29 bytes=134070272 ms=2.458
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.957 total_ms=1.967
+[p3.2-resize] allocate pool=30 bytes=120291328 ms=2.183
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.947 total_ms=1.957
+[p3.2-resize] allocate pool=31 bytes=102514688 ms=2.104
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.825 total_ms=1.835
+[p3.2-resize] allocate pool=32 bytes=159727616 ms=2.486
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.288 total_ms=2.298
+[p3.2-resize] allocate pool=33 bytes=92667904 ms=2.421
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.670 total_ms=1.679
+[p3.2-resize] allocate pool=34 bytes=150945792 ms=2.450
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.327 total_ms=2.336
+[p3.2-resize] allocate pool=35 bytes=133791744 ms=2.178
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.427 total_ms=1.438
+[p3.2-resize] allocate pool=36 bytes=109772800 ms=2.403
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.793 total_ms=1.803
+[p3.2-resize] allocate pool=37 bytes=183599104 ms=2.898
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.645 total_ms=2.653
+[p3.2-resize] allocate pool=38 bytes=144801792 ms=3.165
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.109 total_ms=2.119
+[p3.2-resize] allocate pool=39 bytes=165478400 ms=3.013
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.241 total_ms=2.252
+[p3.2-resize] allocate pool=40 bytes=193937408 ms=3.618
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.453 total_ms=2.462
+[p3.2-resize] allocate pool=41 bytes=181010432 ms=3.155
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.368 total_ms=2.376
+[p3.2-resize] allocate pool=42 bytes=178421760 ms=3.062
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.563 total_ms=2.573
+[p3.2-resize] allocate pool=43 bytes=124125184 ms=2.466
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.846 total_ms=1.855
+[p3.2-resize] allocate pool=44 bytes=173260800 ms=3.124
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.423 total_ms=2.432
+[p3.2-resize] allocate pool=45 bytes=178421760 ms=3.225
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.411 total_ms=2.422
+[p3.2-resize] allocate pool=46 bytes=153010176 ms=2.741
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.252 total_ms=2.262
+[p3.2-resize] allocate pool=47 bytes=178405376 ms=3.811
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.578 total_ms=2.590
+[lend] pools resized: arena=7059095552 dropped=0 ms=255.6
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=13.6
+[lend] scratch 1352876032 planned 515522560: lent 1046020096
+[p3.2-time] prefill end 51529730.145 ms
+[p3.2-time] first token emitted 51529730.190 ms
+[p3.2-time] prefill start 51529730.798 ms
+[p3.2-time] shrink end 51529730.804 ms
+[p3.2-time] restore start 51529730.844 ms
+[p3.2-resize] allocate pool=0 bytes=235028480 ms=11.888
+[p3.2-copy] blit encode_ms=0.094 wait_ms=2.589 total_ms=2.684
+[p3.2-resize] allocate pool=1 bytes=215465984 ms=7.299
+[p3.2-copy] blit encode_ms=0.041 wait_ms=2.172 total_ms=2.213
+[p3.2-resize] allocate pool=2 bytes=191496192 ms=4.172
+[p3.2-copy] blit encode_ms=0.017 wait_ms=1.913 total_ms=1.930
+[p3.2-resize] allocate pool=3 bytes=150175744 ms=2.776
+[p3.2-copy] blit encode_ms=0.021 wait_ms=1.629 total_ms=1.650
+[p3.2-resize] allocate pool=4 bytes=250265600 ms=4.290
+[p3.2-copy] blit encode_ms=0.023 wait_ms=2.574 total_ms=2.597
+[p3.2-resize] allocate pool=5 bytes=263340032 ms=4.779
+[p3.2-copy] blit encode_ms=0.015 wait_ms=2.223 total_ms=2.238
+[p3.2-resize] allocate pool=6 bytes=126238720 ms=2.625
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.650 total_ms=1.662
+[p3.2-resize] allocate pool=7 bytes=182796288 ms=3.370
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.981 total_ms=1.993
+[p3.2-resize] allocate pool=8 bytes=215465984 ms=4.138
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.337 total_ms=2.349
+[p3.2-resize] allocate pool=9 bytes=311197696 ms=5.180
+[p3.2-copy] blit encode_ms=0.015 wait_ms=3.137 total_ms=3.152
+[p3.2-resize] allocate pool=10 bytes=171933696 ms=4.082
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.119 total_ms=2.131
+[p3.2-resize] allocate pool=11 bytes=228540416 ms=3.856
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.699 total_ms=2.711
+[p3.2-resize] allocate pool=12 bytes=147996672 ms=2.895
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.891 total_ms=1.901
+[p3.2-resize] allocate pool=13 bytes=167608320 ms=2.913
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.152 total_ms=2.169
+[p3.2-resize] allocate pool=14 bytes=172244992 ms=3.405
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.060 total_ms=2.070
+[p3.2-resize] allocate pool=15 bytes=119341056 ms=2.404
+[p3.2-copy] blit encode_ms=0.016 wait_ms=1.750 total_ms=1.766
+[p3.2-resize] allocate pool=16 bytes=116359168 ms=2.056
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.674 total_ms=1.686
+[p3.2-resize] allocate pool=17 bytes=134479872 ms=2.559
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.814 total_ms=1.825
+[p3.2-resize] allocate pool=18 bytes=131416064 ms=2.077
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.070 total_ms=1.081
+[p3.2-resize] allocate pool=19 bytes=207044608 ms=3.563
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.479 total_ms=2.492
+[p3.2-resize] allocate pool=20 bytes=139984896 ms=2.608
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.824 total_ms=1.835
+[p3.2-resize] allocate pool=21 bytes=175489024 ms=2.860
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.167 total_ms=2.184
+[p3.2-resize] allocate pool=22 bytes=195182592 ms=3.493
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.315 total_ms=2.328
+[p3.2-resize] allocate pool=23 bytes=212910080 ms=4.674
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.446 total_ms=2.458
+[p3.2-resize] allocate pool=24 bytes=143966208 ms=2.774
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.914 total_ms=1.925
+[p3.2-resize] allocate pool=25 bytes=163627008 ms=3.105
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.007 total_ms=2.017
+[p3.2-resize] allocate pool=26 bytes=126156800 ms=2.107
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.780 total_ms=1.789
+[p3.2-resize] allocate pool=27 bytes=173473792 ms=3.690
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.144 total_ms=2.155
+[p3.2-resize] allocate pool=28 bytes=141950976 ms=2.631
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.907 total_ms=1.917
+[p3.2-resize] allocate pool=29 bytes=165593088 ms=2.766
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.080 total_ms=2.091
+[p3.2-resize] allocate pool=30 bytes=149831680 ms=2.800
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.669 total_ms=1.679
+[p3.2-resize] allocate pool=31 bytes=128172032 ms=2.461
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.774 total_ms=1.786
+[p3.2-resize] allocate pool=32 bytes=199131136 ms=3.180
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.266 total_ms=2.277
+[p3.2-resize] allocate pool=33 bytes=114376704 ms=2.349
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.820 total_ms=1.830
+[p3.2-resize] allocate pool=34 bytes=188678144 ms=2.891
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.152 total_ms=2.162
+[p3.2-resize] allocate pool=35 bytes=166412288 ms=3.356
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.146 total_ms=2.156
+[p3.2-resize] allocate pool=36 bytes=137232384 ms=2.300
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.704 total_ms=1.716
+[p3.2-resize] allocate pool=37 bytes=227540992 ms=3.559
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.473 total_ms=2.481
+[p3.2-resize] allocate pool=38 bytes=181010432 ms=3.345
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.166 total_ms=2.179
+[p3.2-resize] allocate pool=39 bytes=206864384 ms=3.312
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.279 total_ms=2.289
+[p3.2-resize] allocate pool=40 bytes=240484352 ms=4.963
+[p3.2-copy] blit encode_ms=0.096 wait_ms=2.611 total_ms=2.707
+[p3.2-resize] allocate pool=41 bytes=224952320 ms=4.073
+[p3.2-copy] blit encode_ms=0.020 wait_ms=2.555 total_ms=2.574
+[p3.2-resize] allocate pool=42 bytes=222396416 ms=4.045
+[p3.2-copy] blit encode_ms=0.015 wait_ms=2.454 total_ms=2.469
+[p3.2-resize] allocate pool=43 bytes=152584192 ms=2.583
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.979 total_ms=1.991
+[p3.2-resize] allocate pool=44 bytes=214614016 ms=3.401
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.363 total_ms=2.373
+[p3.2-resize] allocate pool=45 bytes=222396416 ms=3.929
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.406 total_ms=2.418
+[p3.2-resize] allocate pool=46 bytes=191266816 ms=3.543
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.133 total_ms=2.144
+[p3.2-resize] allocate pool=47 bytes=221003776 ms=3.843
+[p3.2-copy] blit encode_ms=0.014 wait_ms=2.493 total_ms=2.506
+[lend] pools resized: arena=8765718528 dropped=0 ms=276.1
+[p3.2-time] restore end 51530039.546 ms
+[p3.2-time] prefill end 51530226.042 ms
+[p3.2-time] first token emitted 51530226.064 ms
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+[p3.2-time] first decode batch start 51530226.138 ms
+[p3.2-time] prefill start 51530456.838 ms
+[p3.2-time] shrink end 51530456.854 ms
+[p3.2-time] prefill end 51531795.114 ms
+[p3.2-time] prefill start 51531815.784 ms
+[p3.2-time] shrink end 51531815.815 ms
+[p3.2-time] prefill end 51531970.066 ms
+[p3.2-time] first token emitted 51531970.083 ms
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+[p3.2-time] first decode batch start 51531970.173 ms
+22:38:18 Memory: growth paused; waiting=0; suspended=0
+22:38:18 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19058
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=549027840 spare=2696511488 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=549011456 spare=2696495104 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:19 Started · input 465 · cached 0 · effort none · enable_thinking false · thinking off
+[p3.2-time] prefill start 51533128.870 ms
+[p3.2-time] shrink end 51533128.877 ms
+[p3.2-resize] allocate pool=0 bytes=211107840 ms=17.485
+[p3.2-copy] blit encode_ms=0.074 wait_ms=14.537 total_ms=14.611
+[p3.2-resize] allocate pool=1 bytes=193708032 ms=29.365
+[p3.2-copy] blit encode_ms=0.044 wait_ms=2.319 total_ms=2.364
+[p3.2-resize] allocate pool=2 bytes=171933696 ms=4.912
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.149 total_ms=2.165
+[p3.2-resize] allocate pool=3 bytes=134938624 ms=3.393
+[p3.2-copy] blit encode_ms=0.018 wait_ms=1.677 total_ms=1.695
+[p3.2-resize] allocate pool=4 bytes=224165888 ms=4.406
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.560 total_ms=2.577
+[p3.2-resize] allocate pool=5 bytes=235028480 ms=4.864
+[p3.2-copy] blit encode_ms=0.015 wait_ms=2.568 total_ms=2.583
+[p3.2-resize] allocate pool=6 bytes=113164288 ms=2.726
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.574 total_ms=1.582
+[p3.2-resize] allocate pool=7 bytes=163233792 ms=3.228
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.966 total_ms=1.973
+[p3.2-resize] allocate pool=8 bytes=193708032 ms=4.152
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.251 total_ms=2.262
+[p3.2-resize] allocate pool=9 bytes=278528000 ms=5.169
+[p3.2-copy] blit encode_ms=0.018 wait_ms=2.700 total_ms=2.718
+[p3.2-resize] allocate pool=10 bytes=154533888 ms=3.620
+[p3.2-copy] blit encode_ms=0.014 wait_ms=3.006 total_ms=3.020
+[p3.2-resize] allocate pool=11 bytes=204570624 ms=3.872
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.871 total_ms=2.878
+[p3.2-resize] allocate pool=12 bytes=132775936 ms=3.635
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.581 total_ms=2.588
+[p3.2-resize] allocate pool=13 bytes=150175744 ms=2.856
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.788 total_ms=1.795
+[p3.2-resize] allocate pool=14 bytes=154091520 ms=3.185
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.941 total_ms=1.952
+[p3.2-resize] allocate pool=15 bytes=107266048 ms=2.362
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.558 total_ms=1.565
+[p3.2-resize] allocate pool=16 bytes=104251392 ms=2.219
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.423 total_ms=1.430
+[p3.2-resize] allocate pool=17 bytes=120848384 ms=2.795
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.588 total_ms=1.596
+[p3.2-resize] allocate pool=18 bytes=117833728 ms=2.446
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.605 total_ms=1.612
+[p3.2-resize] allocate pool=19 bytes=185335808 ms=4.604
+[p3.2-copy] blit encode_ms=0.016 wait_ms=2.517 total_ms=2.532
+[p3.2-resize] allocate pool=20 bytes=126156800 ms=2.469
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.535 total_ms=2.542
+[p3.2-resize] allocate pool=21 bytes=157712384 ms=3.178
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.859 total_ms=1.866
+[p3.2-resize] allocate pool=22 bytes=175489024 ms=3.888
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.002 total_ms=2.014
+[p3.2-resize] allocate pool=23 bytes=191250432 ms=3.522
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.277 total_ms=2.287
+[p3.2-resize] allocate pool=24 bytes=128172032 ms=2.410
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.380 total_ms=1.389
+[p3.2-resize] allocate pool=25 bytes=145899520 ms=4.090
+[p3.2-copy] blit encode_ms=0.013 wait_ms=1.832 total_ms=1.845
+[p3.2-resize] allocate pool=26 bytes=112410624 ms=3.462
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.257 total_ms=1.265
+[p3.2-resize] allocate pool=27 bytes=155746304 ms=2.915
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.905 total_ms=1.912
+[p3.2-resize] allocate pool=28 bytes=128172032 ms=2.517
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.673 total_ms=1.678
+[p3.2-resize] allocate pool=29 bytes=147865600 ms=3.227
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.799 total_ms=1.804
+[p3.2-resize] allocate pool=30 bytes=134070272 ms=2.900
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.720 total_ms=1.726
+[p3.2-resize] allocate pool=31 bytes=114376704 ms=2.353
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.596 total_ms=1.603
+[p3.2-resize] allocate pool=32 bytes=177455104 ms=3.176
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.081 total_ms=2.090
+[p3.2-resize] allocate pool=33 bytes=102514688 ms=2.679
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.169 total_ms=2.176
+[p3.2-resize] allocate pool=34 bytes=168116224 ms=3.294
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.917 total_ms=2.928
+[p3.2-resize] allocate pool=35 bytes=149241856 ms=3.173
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.543 total_ms=2.548
+[p3.2-resize] allocate pool=36 bytes=123518976 ms=2.621
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.357 total_ms=2.362
+[p3.2-resize] allocate pool=37 bytes=204275712 ms=3.814
+[p3.2-copy] blit encode_ms=0.005 wait_ms=3.087 total_ms=3.092
+[p3.2-resize] allocate pool=38 bytes=162922496 ms=2.961
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.698 total_ms=2.703
+[p3.2-resize] allocate pool=39 bytes=186187776 ms=3.113
+[p3.2-copy] blit encode_ms=0.004 wait_ms=2.786 total_ms=2.791
+[p3.2-resize] allocate pool=40 bytes=214614016 ms=4.089
+[p3.2-copy] blit encode_ms=0.004 wait_ms=3.239 total_ms=3.244
+[p3.2-resize] allocate pool=41 bytes=201687040 ms=3.325
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.638 total_ms=2.646
+[p3.2-resize] allocate pool=42 bytes=199131136 ms=3.482
+[p3.2-copy] blit encode_ms=0.008 wait_ms=3.083 total_ms=3.091
+[p3.2-resize] allocate pool=43 bytes=137068544 ms=3.069
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.742 total_ms=1.754
+[p3.2-resize] allocate pool=44 bytes=191348736 ms=3.684
+[p3.2-copy] blit encode_ms=0.012 wait_ms=2.160 total_ms=2.171
+[p3.2-resize] allocate pool=45 bytes=199131136 ms=4.762
+[p3.2-copy] blit encode_ms=0.019 wait_ms=2.294 total_ms=2.313
+[p3.2-resize] allocate pool=46 bytes=172146688 ms=3.284
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.017 total_ms=2.028
+[p3.2-resize] allocate pool=47 bytes=197050368 ms=3.863
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.260 total_ms=2.270
+[lend] pools resized: arena=7854931968 dropped=432 ms=322.3
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=15.4
+[lend] scratch 558874624 planned 515522560: lent 250183680
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=159809536 spare=2307293184 observed=15237545108 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=151142400 spare=2298626048 observed=15237545108 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=188530688 spare=2336014336 observed=15237545108 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=148062208 spare=2295545856 observed=15237545108 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=107806720 spare=2255290368 observed=15237545108 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[p3.2-time] prefill end 51539765.280 ms
+[p3.2-time] first token emitted 51539765.304 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=87736320 spare=2235219968 observed=14678670484 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[p3.2-time] restore start 51539765.449 ms
+[p3.2-resize] allocate pool=0 bytes=235028480 ms=7.572
+[p3.2-copy] blit encode_ms=0.046 wait_ms=3.133 total_ms=3.180
+[p3.2-resize] allocate pool=1 bytes=215465984 ms=5.599
+[p3.2-copy] blit encode_ms=0.016 wait_ms=2.353 total_ms=2.369
+[p3.2-resize] allocate pool=2 bytes=191496192 ms=5.366
+[p3.2-copy] blit encode_ms=0.027 wait_ms=2.041 total_ms=2.068
+[p3.2-resize] allocate pool=3 bytes=150175744 ms=3.708
+[p3.2-copy] blit encode_ms=0.015 wait_ms=1.760 total_ms=1.775
+[p3.2-resize] allocate pool=4 bytes=250265600 ms=5.782
+[p3.2-copy] blit encode_ms=0.027 wait_ms=2.796 total_ms=2.823
+[p3.2-resize] allocate pool=5 bytes=263340032 ms=5.147
+[p3.2-copy] blit encode_ms=0.014 wait_ms=2.948 total_ms=2.962
+[p3.2-resize] allocate pool=6 bytes=126238720 ms=2.684
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.817 total_ms=1.825
+[p3.2-resize] allocate pool=7 bytes=182796288 ms=3.552
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.597 total_ms=2.605
+[p3.2-resize] allocate pool=8 bytes=215465984 ms=4.118
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.829 total_ms=2.836
+[p3.2-resize] allocate pool=9 bytes=311197696 ms=5.967
+[p3.2-copy] blit encode_ms=0.022 wait_ms=3.137 total_ms=3.158
+[p3.2-resize] allocate pool=10 bytes=171933696 ms=4.321
+[p3.2-copy] blit encode_ms=0.017 wait_ms=1.901 total_ms=1.918
+[p3.2-resize] allocate pool=11 bytes=228540416 ms=4.718
+[p3.2-copy] blit encode_ms=0.015 wait_ms=1.935 total_ms=1.950
+[p3.2-resize] allocate pool=12 bytes=147996672 ms=3.336
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.683 total_ms=1.695
+[p3.2-resize] allocate pool=13 bytes=167608320 ms=3.018
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.857 total_ms=1.867
+[p3.2-resize] allocate pool=14 bytes=172244992 ms=4.120
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.842 total_ms=1.850
+[p3.2-resize] allocate pool=15 bytes=119341056 ms=2.379
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.443 total_ms=1.449
+[p3.2-resize] allocate pool=16 bytes=116359168 ms=2.263
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.390 total_ms=1.397
+[p3.2-resize] allocate pool=17 bytes=134479872 ms=2.426
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.548 total_ms=1.554
+[p3.2-resize] allocate pool=18 bytes=131416064 ms=2.383
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.539 total_ms=1.546
+[p3.2-resize] allocate pool=19 bytes=207044608 ms=3.901
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.202 total_ms=2.210
+[p3.2-resize] allocate pool=20 bytes=139984896 ms=2.832
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.191 total_ms=2.200
+[p3.2-resize] allocate pool=21 bytes=175489024 ms=3.423
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.786 total_ms=2.791
+[p3.2-resize] allocate pool=22 bytes=195182592 ms=4.212
+[p3.2-copy] blit encode_ms=0.006 wait_ms=2.420 total_ms=2.426
+[p3.2-resize] allocate pool=23 bytes=212910080 ms=4.249
+[p3.2-copy] blit encode_ms=0.005 wait_ms=3.045 total_ms=3.050
+[p3.2-resize] allocate pool=24 bytes=143966208 ms=2.745
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.800 total_ms=1.805
+[p3.2-resize] allocate pool=25 bytes=163627008 ms=3.162
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.619 total_ms=2.629
+[p3.2-resize] allocate pool=26 bytes=126156800 ms=2.466
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.145 total_ms=2.153
+[p3.2-resize] allocate pool=27 bytes=173473792 ms=3.354
+[p3.2-copy] blit encode_ms=0.006 wait_ms=2.706 total_ms=2.712
+[p3.2-resize] allocate pool=28 bytes=141950976 ms=2.581
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.704 total_ms=2.709
+[p3.2-resize] allocate pool=29 bytes=165593088 ms=3.213
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.304 total_ms=2.310
+[p3.2-resize] allocate pool=30 bytes=149831680 ms=3.219
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.686 total_ms=1.697
+[p3.2-resize] allocate pool=31 bytes=128172032 ms=2.532
+[p3.2-copy] blit encode_ms=0.014 wait_ms=1.506 total_ms=1.520
+[p3.2-resize] allocate pool=32 bytes=199131136 ms=3.582
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.030 total_ms=2.039
+[p3.2-resize] allocate pool=33 bytes=114376704 ms=3.281
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.485 total_ms=1.497
+[p3.2-resize] allocate pool=34 bytes=188678144 ms=3.774
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.949 total_ms=1.961
+[p3.2-resize] allocate pool=35 bytes=166412288 ms=4.227
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.826 total_ms=1.836
+[p3.2-resize] allocate pool=36 bytes=137232384 ms=2.730
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.575 total_ms=1.588
+[p3.2-resize] allocate pool=37 bytes=227540992 ms=4.543
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.264 total_ms=2.272
+[p3.2-resize] allocate pool=38 bytes=181010432 ms=3.482
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.988 total_ms=1.995
+[p3.2-resize] allocate pool=39 bytes=206864384 ms=4.731
+[p3.2-copy] blit encode_ms=0.011 wait_ms=2.143 total_ms=2.154
+[p3.2-resize] allocate pool=40 bytes=240484352 ms=4.917
+[p3.2-copy] blit encode_ms=0.014 wait_ms=2.525 total_ms=2.539
+[p3.2-resize] allocate pool=41 bytes=224952320 ms=4.292
+[p3.2-copy] blit encode_ms=0.009 wait_ms=3.189 total_ms=3.198
+[p3.2-resize] allocate pool=42 bytes=222396416 ms=4.122
+[p3.2-copy] blit encode_ms=0.006 wait_ms=3.131 total_ms=3.136
+[p3.2-resize] allocate pool=43 bytes=152584192 ms=3.243
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.704 total_ms=2.709
+[p3.2-resize] allocate pool=44 bytes=214614016 ms=3.865
+[p3.2-copy] blit encode_ms=0.005 wait_ms=3.170 total_ms=3.175
+[p3.2-resize] allocate pool=45 bytes=222396416 ms=3.986
+[p3.2-copy] blit encode_ms=0.007 wait_ms=3.108 total_ms=3.115
+[p3.2-resize] allocate pool=46 bytes=191266816 ms=3.504
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.956 total_ms=2.961
+[p3.2-resize] allocate pool=47 bytes=221003776 ms=4.219
+[p3.2-copy] blit encode_ms=0.006 wait_ms=3.194 total_ms=3.200
+[lend] pools resized: arena=8765718528 dropped=0 ms=297.1
+[p3.2-time] restore end 51540091.448 ms
+[p3.2-time] first decode batch start 51540091.453 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=374325248 spare=2521808896 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=332988416 spare=2480472064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=298647552 spare=2446131200 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=299204608 spare=2446688256 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=290275328 spare=2437758976 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=294764544 spare=2442248192 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=294764544 spare=2442248192 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=294764544 spare=2442248192 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=292143104 spare=2439626752 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=291749888 spare=2439233536 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=290750464 spare=2438234112 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312475648 spare=2459959296 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312475648 spare=2459959296 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312475648 spare=2459959296 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312475648 spare=2459959296 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312475648 spare=2459959296 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:29 Done · input 465 · cached 0 · output 48 · TTFT 6.6s · 11.1 tok/s · 2.1 tok/cycle
+22:38:30 Kept lane: resuming request 2 at 510 of 549 tokens (512 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312475648 spare=2459959296 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:30 Started · input 549 · cached 510 · effort none · enable_thinking false · thinking off
+[p3.2-time] prefill start 51543990.726 ms
+[p3.2-time] shrink end 51543990.739 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2096414720 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2099036160 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2093105152 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2086420480 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2086420480 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[p3.2-time] prefill end 51546286.706 ms
+[p3.2-time] first token emitted 51546286.737 ms
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2086420480 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[p3.2-time] first decode batch start 51546286.895 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2086420480 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=282492928 spare=2429976576 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=238944256 spare=2386427904 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=245022720 spare=2392506368 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=238796800 spare=2386280448 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=238796800 spare=2386280448 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:34 Done · input 549 · cached 510 · output 24 · TTFT 2.3s · 13.4 tok/s · 1.9 tok/cycle
+22:38:34 Kept lane: resuming request 3 at 571 of 609 tokens (572 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=238796800 spare=2386280448 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:34 Started · input 609 · cached 571 · effort none · enable_thinking false · thinking off
+[p3.2-time] prefill start 51548006.219 ms
+[p3.2-time] shrink end 51548006.224 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=238796800 spare=2386280448 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2066857984 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2063302656 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2061910016 observed=15292447892 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[p3.2-time] prefill end 51550017.732 ms
+[p3.2-time] first token emitted 51550017.763 ms
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2036678656 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[p3.2-time] first decode batch start 51550017.931 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=240680960 spare=2388164608 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=240680960 spare=2388164608 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=240680960 spare=2388164608 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=240680960 spare=2388164608 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=240680960 spare=2388164608 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=202702848 spare=2350186496 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=202440704 spare=2349924352 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=204488704 spare=2351972352 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=204488704 spare=2351972352 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:38 Done · input 609 · cached 571 · output 24 · TTFT 2.0s · 11.6 tok/s · 2.4 tok/cycle
+22:38:38 Kept lane: released (mismatch)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=204488704 spare=2351972352 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=204488704 spare=2351972352 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+22:38:38 Started · input 4,699 · cached 0 · effort none · enable_thinking false · thinking off
+[p3.2-time] prefill start 51552029.807 ms
+[p3.2-time] shrink end 51552029.833 ms
+[p3.2-resize] allocate pool=0 bytes=174096384 ms=4.025
+[p3.2-copy] blit encode_ms=0.042 wait_ms=2.261 total_ms=2.303
+[p3.2-resize] allocate pool=1 bytes=158908416 ms=6.780
+[p3.2-copy] blit encode_ms=0.031 wait_ms=2.030 total_ms=2.061
+[p3.2-resize] allocate pool=2 bytes=141475840 ms=5.687
+[p3.2-copy] blit encode_ms=0.023 wait_ms=1.843 total_ms=1.866
+[p3.2-resize] allocate pool=3 bytes=111001600 ms=2.948
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.910 total_ms=1.922
+[p3.2-resize] allocate pool=4 bytes=185008128 ms=4.630
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.367 total_ms=2.380
+[p3.2-resize] allocate pool=5 bytes=193708032 ms=4.467
+[p3.2-copy] blit encode_ms=0.010 wait_ms=2.231 total_ms=2.242
+[p3.2-resize] allocate pool=6 bytes=93601792 ms=2.978
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.373 total_ms=1.384
+[p3.2-resize] allocate pool=7 bytes=134938624 ms=4.098
+[p3.2-copy] blit encode_ms=0.013 wait_ms=1.752 total_ms=1.765
+[p3.2-resize] allocate pool=8 bytes=158908416 ms=3.848
+[p3.2-copy] blit encode_ms=0.041 wait_ms=2.018 total_ms=2.059
+[p3.2-resize] allocate pool=9 bytes=230670336 ms=5.823
+[p3.2-copy] blit encode_ms=0.022 wait_ms=2.650 total_ms=2.672
+[p3.2-resize] allocate pool=10 bytes=128434176 ms=4.028
+[p3.2-copy] blit encode_ms=0.020 wait_ms=1.754 total_ms=1.774
+[p3.2-resize] allocate pool=11 bytes=169738240 ms=4.690
+[p3.2-copy] blit encode_ms=0.016 wait_ms=1.648 total_ms=1.664
+[p3.2-resize] allocate pool=12 bytes=108838912 ms=3.022
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.524 total_ms=1.535
+[p3.2-resize] allocate pool=13 bytes=124076032 ms=3.075
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.281 total_ms=1.292
+[p3.2-resize] allocate pool=14 bytes=126894080 ms=3.515
+[p3.2-copy] blit encode_ms=0.014 wait_ms=1.682 total_ms=1.696
+[p3.2-resize] allocate pool=15 bytes=89161728 ms=2.320
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.342 total_ms=1.353
+[p3.2-resize] allocate pool=16 bytes=86147072 ms=2.124
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.310 total_ms=1.319
+[p3.2-resize] allocate pool=17 bytes=99729408 ms=3.345
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.443 total_ms=1.454
+[p3.2-resize] allocate pool=18 bytes=96665600 ms=2.536
+[p3.2-copy] blit encode_ms=0.025 wait_ms=1.402 total_ms=1.427
+[p3.2-resize] allocate pool=19 bytes=153780224 ms=3.757
+[p3.2-copy] blit encode_ms=0.014 wait_ms=1.938 total_ms=1.952
+[p3.2-resize] allocate pool=20 bytes=104529920 ms=2.338
+[p3.2-copy] blit encode_ms=0.023 wait_ms=1.500 total_ms=1.523
+[p3.2-resize] allocate pool=21 bytes=130138112 ms=3.123
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.835 total_ms=1.846
+[p3.2-resize] allocate pool=22 bytes=143966208 ms=3.134
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.796 total_ms=1.805
+[p3.2-resize] allocate pool=23 bytes=157712384 ms=3.293
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.193 total_ms=2.201
+[p3.2-resize] allocate pool=24 bytes=106496000 ms=3.088
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.874 total_ms=1.880
+[p3.2-resize] allocate pool=25 bytes=122257408 ms=2.589
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.716 total_ms=1.725
+[p3.2-resize] allocate pool=26 bytes=94633984 ms=2.935
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.508 total_ms=1.514
+[p3.2-resize] allocate pool=27 bytes=128172032 ms=3.054
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.734 total_ms=1.745
+[p3.2-resize] allocate pool=28 bytes=104529920 ms=2.243
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.235 total_ms=1.246
+[p3.2-resize] allocate pool=29 bytes=122257408 ms=3.135
+[p3.2-copy] blit encode_ms=0.060 wait_ms=1.656 total_ms=1.715
+[p3.2-resize] allocate pool=30 bytes=110395392 ms=3.088
+[p3.2-copy] blit encode_ms=0.016 wait_ms=1.664 total_ms=1.680
+[p3.2-resize] allocate pool=31 bytes=94633984 ms=1.995
+[p3.2-copy] blit encode_ms=0.021 wait_ms=0.976 total_ms=0.997
+[p3.2-resize] allocate pool=32 bytes=147865600 ms=3.033
+[p3.2-copy] blit encode_ms=0.015 wait_ms=1.863 total_ms=1.878
+[p3.2-resize] allocate pool=33 bytes=84787200 ms=2.119
+[p3.2-copy] blit encode_ms=0.014 wait_ms=1.343 total_ms=1.357
+[p3.2-resize] allocate pool=34 bytes=138985472 ms=3.578
+[p3.2-copy] blit encode_ms=0.016 wait_ms=1.798 total_ms=1.814
+[p3.2-resize] allocate pool=35 bytes=123518976 ms=2.794
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.628 total_ms=1.639
+[p3.2-resize] allocate pool=36 bytes=101253120 ms=2.525
+[p3.2-copy] blit encode_ms=0.025 wait_ms=1.529 total_ms=1.554
+[p3.2-resize] allocate pool=37 bytes=168083456 ms=3.604
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.009 total_ms=2.027
+[p3.2-resize] allocate pool=38 bytes=134463488 ms=3.251
+[p3.2-copy] blit encode_ms=0.013 wait_ms=1.735 total_ms=1.748
+[p3.2-resize] allocate pool=39 bytes=152584192 ms=3.639
+[p3.2-copy] blit encode_ms=0.018 wait_ms=1.978 total_ms=1.996
+[p3.2-resize] allocate pool=40 bytes=178421760 ms=4.090
+[p3.2-copy] blit encode_ms=0.018 wait_ms=2.196 total_ms=2.215
+[p3.2-resize] allocate pool=41 bytes=165478400 ms=4.134
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.081 total_ms=2.094
+[p3.2-resize] allocate pool=42 bytes=165478400 ms=4.156
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.005 total_ms=2.014
+[p3.2-resize] allocate pool=43 bytes=113786880 ms=2.833
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.637 total_ms=1.646
+[p3.2-resize] allocate pool=44 bytes=160333824 ms=3.715
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.990 total_ms=1.998
+[p3.2-resize] allocate pool=45 bytes=165478400 ms=3.911
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.119 total_ms=2.128
+[p3.2-resize] allocate pool=46 bytes=142393344 ms=3.276
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.836 total_ms=1.848
+[p3.2-resize] allocate pool=47 bytes=165085184 ms=4.064
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.003 total_ms=2.013
+[lend] pools resized: arena=6493503488 dropped=1085 ms=254.6
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=21.2
+[lend] scratch 1907376128 planned 515522560: lent 1611612160
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2060959744 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2111029248 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100084736 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100084736 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100084736 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2109489152 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2113830912 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2113830912 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2113830912 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2119024640 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2120450048 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2120450048 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2108637184 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2109046784 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2110767104 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2110767104 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2119630848 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2120990720 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2121891840 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2121891840 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2125234176 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2086060032 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2097364992 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100117504 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100117504 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100117504 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2100117504 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2093826048 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2097709056 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2122825728 observed=15224634756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[p3.2-time] prefill end 51564042.339 ms
+[p3.2-time] first token emitted 51564042.365 ms
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=0 spare=2119958528 observed=13317258628 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[p3.2-time] restore start 51564042.579 ms
+[p3.2-resize] allocate pool=0 bytes=235028480 ms=6.722
+[p3.2-copy] blit encode_ms=0.064 wait_ms=2.261 total_ms=2.325
+[p3.2-resize] allocate pool=1 bytes=215465984 ms=5.208
+[p3.2-copy] blit encode_ms=0.020 wait_ms=1.989 total_ms=2.009
+[p3.2-resize] allocate pool=2 bytes=191496192 ms=5.038
+[p3.2-copy] blit encode_ms=0.016 wait_ms=1.859 total_ms=1.875
+[p3.2-resize] allocate pool=3 bytes=150175744 ms=3.125
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.511 total_ms=1.521
+[p3.2-resize] allocate pool=4 bytes=250265600 ms=5.891
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.298 total_ms=2.311
+[p3.2-resize] allocate pool=5 bytes=263340032 ms=5.162
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.251 total_ms=2.268
+[p3.2-resize] allocate pool=6 bytes=126238720 ms=2.728
+[p3.2-copy] blit encode_ms=0.020 wait_ms=1.536 total_ms=1.555
+[p3.2-resize] allocate pool=7 bytes=182796288 ms=3.508
+[p3.2-copy] blit encode_ms=0.012 wait_ms=1.361 total_ms=1.373
+[p3.2-resize] allocate pool=8 bytes=215465984 ms=4.273
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.220 total_ms=2.227
+[p3.2-resize] allocate pool=9 bytes=311197696 ms=6.318
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.648 total_ms=2.655
+[p3.2-resize] allocate pool=10 bytes=171933696 ms=3.907
+[p3.2-copy] blit encode_ms=0.008 wait_ms=2.042 total_ms=2.050
+[p3.2-resize] allocate pool=11 bytes=228540416 ms=4.535
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.277 total_ms=2.284
+[p3.2-resize] allocate pool=12 bytes=147996672 ms=3.022
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.681 total_ms=1.687
+[p3.2-resize] allocate pool=13 bytes=167608320 ms=3.584
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.691 total_ms=1.699
+[p3.2-resize] allocate pool=14 bytes=172244992 ms=3.271
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.872 total_ms=1.881
+[p3.2-resize] allocate pool=15 bytes=119341056 ms=2.718
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.680 total_ms=1.687
+[p3.2-resize] allocate pool=16 bytes=116359168 ms=2.550
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.686 total_ms=1.692
+[p3.2-resize] allocate pool=17 bytes=134479872 ms=2.762
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.443 total_ms=1.451
+[p3.2-resize] allocate pool=18 bytes=131416064 ms=2.708
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.463 total_ms=1.473
+[p3.2-resize] allocate pool=19 bytes=207044608 ms=5.126
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.537 total_ms=1.548
+[p3.2-resize] allocate pool=20 bytes=139984896 ms=3.424
+[p3.2-copy] blit encode_ms=0.013 wait_ms=1.505 total_ms=1.518
+[p3.2-resize] allocate pool=21 bytes=175489024 ms=3.518
+[p3.2-copy] blit encode_ms=0.009 wait_ms=1.324 total_ms=1.334
+[p3.2-resize] allocate pool=22 bytes=195182592 ms=3.770
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.805 total_ms=1.813
+[p3.2-resize] allocate pool=23 bytes=212910080 ms=4.524
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.020 total_ms=2.027
+[p3.2-resize] allocate pool=24 bytes=143966208 ms=2.967
+[p3.2-copy] blit encode_ms=0.006 wait_ms=1.479 total_ms=1.485
+[p3.2-resize] allocate pool=25 bytes=163627008 ms=3.334
+[p3.2-copy] blit encode_ms=0.011 wait_ms=1.759 total_ms=1.770
+[p3.2-resize] allocate pool=26 bytes=126156800 ms=2.528
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.409 total_ms=1.419
+[p3.2-resize] allocate pool=27 bytes=173473792 ms=3.415
+[p3.2-copy] blit encode_ms=0.013 wait_ms=1.678 total_ms=1.691
+[p3.2-resize] allocate pool=28 bytes=141950976 ms=3.741
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.543 total_ms=1.553
+[p3.2-resize] allocate pool=29 bytes=165593088 ms=3.448
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.985 total_ms=1.993
+[p3.2-resize] allocate pool=30 bytes=149831680 ms=3.069
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.808 total_ms=1.814
+[p3.2-resize] allocate pool=31 bytes=128172032 ms=2.729
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.821 total_ms=1.827
+[p3.2-resize] allocate pool=32 bytes=199131136 ms=3.981
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.148 total_ms=2.153
+[p3.2-resize] allocate pool=33 bytes=114376704 ms=3.353
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.440 total_ms=1.446
+[p3.2-resize] allocate pool=34 bytes=188678144 ms=3.691
+[p3.2-copy] blit encode_ms=0.006 wait_ms=2.078 total_ms=2.084
+[p3.2-resize] allocate pool=35 bytes=166412288 ms=3.252
+[p3.2-copy] blit encode_ms=0.005 wait_ms=1.993 total_ms=1.998
+[p3.2-resize] allocate pool=36 bytes=137232384 ms=2.720
+[p3.2-copy] blit encode_ms=0.008 wait_ms=1.822 total_ms=1.830
+[p3.2-resize] allocate pool=37 bytes=227540992 ms=4.530
+[p3.2-copy] blit encode_ms=0.006 wait_ms=2.360 total_ms=2.366
+[p3.2-resize] allocate pool=38 bytes=181010432 ms=3.444
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.139 total_ms=2.144
+[p3.2-resize] allocate pool=39 bytes=206864384 ms=4.052
+[p3.2-copy] blit encode_ms=0.005 wait_ms=2.195 total_ms=2.201
+[p3.2-resize] allocate pool=40 bytes=240484352 ms=5.232
+[p3.2-copy] blit encode_ms=0.020 wait_ms=2.205 total_ms=2.225
+[p3.2-resize] allocate pool=41 bytes=224952320 ms=4.725
+[p3.2-copy] blit encode_ms=0.017 wait_ms=2.057 total_ms=2.074
+[p3.2-resize] allocate pool=42 bytes=222396416 ms=4.640
+[p3.2-copy] blit encode_ms=0.013 wait_ms=2.068 total_ms=2.081
+[p3.2-resize] allocate pool=43 bytes=152584192 ms=3.226
+[p3.2-copy] blit encode_ms=0.010 wait_ms=1.557 total_ms=1.567
+[p3.2-resize] allocate pool=44 bytes=214614016 ms=4.637
+[p3.2-copy] blit encode_ms=0.007 wait_ms=2.093 total_ms=2.100
+[p3.2-resize] allocate pool=45 bytes=222396416 ms=4.654
+[p3.2-copy] blit encode_ms=0.009 wait_ms=2.002 total_ms=2.011
+[p3.2-resize] allocate pool=46 bytes=191266816 ms=4.403
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.812 total_ms=1.819
+[p3.2-resize] allocate pool=47 bytes=221003776 ms=4.213
+[p3.2-copy] blit encode_ms=0.007 wait_ms=1.689 total_ms=1.696
+[lend] pools resized: arena=8765718528 dropped=0 ms=280.8
+[p3.2-time] restore end 51564359.980 ms
+[p3.2-time] first decode batch start 51564359.983 ms
+22:38:50 Done · input 4,699 · cached 0 · output 2 · TTFT 12.0s · 1.6 tok/s · 1.0 tok/cycle
+22:38:51 Stopping · releasing engine resources
+[lookahead] used=2541 late=2 wait=158.6 us/use depth=1 rows=8 MB/token=634.7 unused=3299.2 MB
+[lookahead] depth 1 used=2541 late=2

@@ -1,0 +1,43 @@
+Read WORKER-RULES.md first.
+
+Task P3.2 v3 (spec: /Users/zayaantaha/coding/kaplumba/spec/prefill-800-implementation/p3-agy-r60/implementation_notes.md — read sections "P3.2 finding", "P3.2 feasibility check", "P3.2 IMPLEMENTATION (BLOCKED)" first). The in-place lend is DROPPED. Do not reintroduce it.
+Worktree: ~/.kaplumba/dev/wt-800-p3b, branch agent/prefill-800-p3b, HEAD ab80317 (base deaa890 + gated step-0 timestamps). Build dir build-p3b.
+
+GOAL: take the ~308 ms restore (grow-back copy, Runtime::decodeAsync -> restoreLentSlots -> ExpertStore::restoreLentSlots -> resizePools) OFF the TTFT path, and cut the ~260 ms shrink copy at prefill start if step 1 shows it can be cut, with memory delta <= +300 MB and decode not lower.
+
+RULE: all of this applies ONLY to commands with MORE than 1000 NEW prompt tokens (input minus cached). Other commands take the old path exactly. Gate the whole change behind SPLASH_RESTORE_ASYNC=1, default OFF; unset = old path byte-for-byte.
+
+STEP 1 (measure first, write the result into implementation_notes.md before changing code): where do the ~260/308 ms go? The copy uses the GPU blit (SPLASH_RESIZE_GPU_COPY, ExpertStore.cpp near line 4680, or CPU parallelCopy when a command is in flight). Time these separately, with the gated timestamp style used in ab80317:
+  a. allocation of the new MTLBuffer (allocateBuffer),
+  b. blit encode (copyBuffers call),
+  c. blit wait (until GPU completion),
+  d. any CPU parallelCopy path, and first-touch of the new buffer if it is zero-filled on allocation.
+Use a cold paste5k and a follow-up. The expected blit time is ~50-60 ms for ~7 GB at 273 GB/s read+write; say whether the rest is allocation/zero-fill or the copy itself.
+
+STEP 2 (async restore, behind SPLASH_RESTORE_ASYNC=1, >1000 new tokens only):
+ - Right after prefill ends, start the grow-back blit asynchronously (on the GPU blit queue, not waiting on it in the request path). Keep the lent/shrunk arena in use for the first decode steps.
+ - Swap to the regrown arena at a SAFE step boundary: only once the copy's completion (fence or event) is observed, and never between a read of a slot and its copy. No slot may be read while it is being copied.
+ - Answers must stay bitwise identical: the slot contents are the same bytes either way. Verify this.
+ - Decode during the lent window runs with the shrunk slot count: measure its cost (tok/s over the first 32 tokens, and overall). It must not regress the overall decode tok/s versus the old path; if it does, report it and do not claim acceptance.
+ - Keep the diff minimal. Do not change the slot layout, the MoE kernel ABI, or the CPU split files (CpuColumnSplit*, CpuMatmul*, projection hooks). Do not edit RuntimeArenas.* unless step 3 needs it. Another branch (P2) also touches RuntimeArenas.cpp; keep changes there minimal.
+
+STEP 3 (only if step 1 shows the cost is mostly allocation/zero-fill): allocate the grow-back buffer early, during prefill (overlapped), instead of after it. Measure this as its own variant; report whether it helped.
+
+BUILD (through gpujob, one job at a time, never outside it):
+  make -j8 BUILD=build-p3b build-p3b/splash build-p3b/splash.metallib
+  python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py p3b --timeout 3600 -- <cmd>
+
+TESTS (all through gpujob):
+  a. Exactness: a real-shape check that the output with SPLASH_RESTORE_ASYNC=1 is bitwise identical to flag-off on a big prompt.
+  b. Sabotage: swap to the regrown arena BEFORE the copy completes (remove the fence wait). Show identity breaks or the hang/timeout detector fires, with the observed message. Record it, then revert the sabotage.
+  c. Identity x3, flag ON, on the six prompts short / chat4 / mid / paste5k / paste8k / followup. md5 of output must equal the reference md5 (reference build ~/.kaplumba/dev/wt-800-impl/build-800, commit deaa890). Find the reference md5s in spec 58 evidence, or regenerate from that binary through gpujob. Use spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/run.py (copy of spec 58 bench/run.py; do NOT edit bench/run.py), with --bin pointing to your build.
+  d. ABAB x5 paste5k, paste8k AND followup, flag ON vs OFF, same binary. Report paired median TTFT difference (ON minus OFF) per scenario and n/5 ON-faster wins. Compute the medians from the RUN lines of the logs.
+  e. Decode tok/s over the first 32 tokens AND overall, measured right after a cold paste5k and on a follow-up. Paired median, ON vs OFF. ON must not be lower overall.
+  f. OS phys_footprint PEAK (during prefill) and idle, flag ON vs OFF. Delta must be <= +300 MB. Method: the footprint -p sampler in spec 58 run.py (fp_peak_GB), and /usr/bin/time -l if it yields a report. Name the method.
+  g. Step-0 timestamps (SPLASH_EXPERT_GROW_LOG=1): show that with the flag ON, restore is no longer between prefill end and the first decode batch.
+
+OUTPUT:
+  - Evidence under spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/v3/ (append-only). gpujob logs at ~/.kaplumba/gpujobs/logs/ are fine.
+  - Append a "P3.2 v3" section to spec/prefill-800-implementation/p3-agy-r60/implementation_notes.md in the MAIN repo (/Users/zayaantaha/coding/kaplumba): step-1 breakdown, design taken, every number, the sabotage message, the verdict, the diff stat. Do NOT edit tasks.md.
+  - Do NOT git commit or git add. The coordinator commits with explicit paths.
+  - Final message: short report: verdict (ACCEPT / REJECT / BLOCKED), step-1 breakdown (alloc / encode / wait / CPU), TTFT with flag ON, ABAB paired medians n/5, decode first-32 and overall, footprint peak delta and method, files changed.
