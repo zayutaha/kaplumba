@@ -1047,3 +1047,35 @@ Decision needed (memory): the dedicated buffers are ~23 MB. "Memory must not ris
     - Excluded from the CPU path: float segments (`isFloat()`) and projections with `rotated == true` (Linear.cpp:234 path). All other GGUF formats are covered by CpuDequant (44 format ids), including the q80/q6k/q5k/q4k/iq4xs/bf16 mix in the trace.
     - Fallback: any projection not on the CPU path runs on the GPU as before.
 (3) NOT done: the hoist code, handoff/packed buffers, event wiring, CPU listener, feature flag, build, identity x3, sabotage, ABAB x5. Nothing was built in this round, and no GPU job ran.
+
+### T19d build plan (round 6, coordinator "build now"): code facts verified, implementation NOT yet written
+Verified (wt-58-cpu HEAD 38d36371 = fb5cdf6 code):
+- Chunk partition is GREEDY: `Runtime::preparePrefill` (Runtime.cpp:2196-2225) fills chunks of `prefillArena->chunkRows()` in
+  order. Last-chunk rows = rows - (chunks-1)*chunkRows, known at encode time from the chunks vector.
+- All chunks of a command go into ONE graph (`prefillSteps(graph, ...)`, QwenTarget.hpp:620-630). So gpuSignal/gpuWait for the
+  last chunk and its consumer sit in the same command buffer.
+- Qwen4Steps tensor table (Qwen4Steps.cpp:95-135): `normalized`, `low`, `gate`, `branch`, `zeros` are NOT carried (shared by all
+  chunks; `carried` = streams, weights, pleIndices). So the hoisted chunk-2 hc chain must not write them past the GPU read of the
+  hoisted output. Use dedicated buffers for the handoff.
+- The QSA indexer (Qwen4ExpTarget.cpp:294-304) reads `b.normalized` via addIndexerProjections. Under the look-ahead, the chunk-2
+  attention indexer must read the handoff input instead (GPU-ordered, no CPU), or attention layers with an indexer stay on the GPU.
+- GDN/attention mixer projection for chunk 2: `addPrefill(b.normalized -> b.gdnPacked | b.fullPacked)` (QwenTarget.cpp:278-340).
+  The CPU output must go to a dedicated packed buffer; the chunk-2 GDN/attention readers switch to it after gpuWait.
+- Prefill scratch is one arena (`prefill_`, Shared, Qwen4Steps.cpp:199-265). Dedicated handoff buffers belong in its layout
+  (Qwen4Steps::layout / tensors), so `prefillScratchBytesFor` and the lend (Runtime.cpp:652-690) account them with no new path.
+- Weights: Shared; segment planes via `QuantizedSegment::plane0/plane1Slot()/meta` (Weights.hpp:59-90), `contents()` on CPU.
+  Projection segments tile output columns (`columnOffset`).
+
+Planned change list (NOT done):
+1. Qwen4Steps: `lookahead` section in layout (rows = chunk-2 rows max kPrefillRows=2048 when enabled; normalized bf16 hidden,
+   packed bf16 max(packedGdnWidth, packedFullWidth)). Only when SPLASH_PREFILL_CPU != 0 and the command has >=2 chunks.
+2. New runtime/model/PrefillLookahead.{hpp,cpp}: owns the SharedEvent (backend.newSharedEvent per command), the notify/signal
+   schedule (value 2L+1 hoist done, 2L+2 CPU done), and the CPU job (cpuMatmulBf16 per non-float, non-rotated segment; strided
+   copy into `packed` at columnOffset; sabotage variant shifts chunk-2 columns by one).
+3. Qwen4ExpTarget::addPrefillLayers (QwenTarget.hpp ~644): at the end of layer L-1's step loop for the last step, encode the
+   hoisted mixer input chain (addPrefillMix(mixerHyper, handoff.normalized)), gpuSignal(2L+1), register notify.
+4. Qwen4ExpTarget::addPrefillLayer for the last step at layer L: skip addPrefillMix(mixer) and the projection; gpuWait(2L+2);
+   readers use handoff.packed. Skip layers with PLE (layer.ple) and layers where any segment is float or rotated.
+5. Gates: identity x3 (`bench/ident.py`), sabotage (CPU chunk-2 columns shifted by one, must change the output), ABAB x5
+   (`bench/run.py`, arms `SPLASH_PREFILL_CPU=0` vs default), op trace (GPU idle at waits) via gpujob.
+Status: plan verified against code; no code written this round; no GPU job run this round.
