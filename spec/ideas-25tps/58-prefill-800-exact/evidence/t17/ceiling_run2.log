@@ -1,0 +1,15 @@
+# 06:51:24 binary=/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/5d05312c-4be4-4c27-90ac-8fd52c550599/scratchpad/ceiling rounds=5 iters=4000
+mode=f32 median_s=0.004407 min_s=0.002949 max_s=0.009286 rounds=5 iters=4000 groups=640 rate=2.3795e+12 units/s gflops_lane=4758.954 checksum=2.83142e+06
+mode=f32x4 median_s=0.011030 min_s=0.010912 max_s=0.011086 rounds=5 iters=4000 groups=640 rate=3.8028e+12 units/s gflops_lane=7605.524 checksum=1.13257e+07
+mode=f16 median_s=0.002803 min_s=0.002803 max_s=0.002804 rounds=5 iters=4000 groups=640 rate=3.7406e+12 units/s gflops_lane=7481.145 checksum=2.02752e+06
+mode=f16x4 median_s=0.010730 min_s=0.010611 max_s=0.010852 rounds=5 iters=4000 groups=640 rate=3.9089e+12 units/s gflops_lane=7817.719 checksum=8.11008e+06
+mode=i32 median_s=0.010413 min_s=0.010408 max_s=0.010482 rounds=5 iters=4000 groups=640 rate=1.0070e+12 units/s checksum=3.20607e+14
+mode=i16 median_s=0.010536 min_s=0.010412 max_s=0.010712 rounds=5 iters=4000 groups=640 rate=9.9524e+11 units/s checksum=1.54173e+09
+mode=sg median_s=0.021775 min_s=0.021632 max_s=0.021861 rounds=5 iters=4000 groups=640 rate=7.5243e+09 units/s tflops=7.705 checksum=256129
+mode=sgh median_s=0.021415 min_s=0.021182 max_s=0.021472 rounds=5 iters=4000 groups=640 rate=7.6506e+09 units/s tflops=7.834 checksum=169120
+mode=mix_f32_f16x4 median_s=0.012668 min_s=0.012545 max_s=0.012756 rounds=5 iters=4000 groups=640 rate=4.1386e+12 units/s gflops_lane=8277.197 checksum=1.09415e+07
+mode=mix_f32_i32 median_s=0.010453 min_s=0.010452 max_s=0.010750 rounds=5 iters=4000 groups=640 rate=2.0062e+12 units/s gflops_lane=4012.440 checksum=3.20607e+14
+mode=mix_f16x4_i32 median_s=0.013673 min_s=0.013598 max_s=0.013802 rounds=5 iters=4000 groups=640 rate=3.8343e+12 units/s gflops_lane=7668.673 checksum=3.20607e+14
+mode=mix_sg_f32 median_s=0.024400 min_s=0.024104 max_s=0.024664 rounds=5 iters=4000 groups=640 rate=6.7146e+09 units/s tflops=6.876 checksum=3.08755e+06
+mode=mix_sg_f16x4 median_s=0.023463 min_s=0.023327 max_s=0.023559 rounds=5 iters=4000 groups=640 rate=6.9830e+09 units/s tflops=7.151 checksum=8.36621e+06
+mode=mix_sg_i32 median_s=0.022855 min_s=0.022677 max_s=0.022976 rounds=5 iters=4000 groups=640 rate=7.1687e+09 units/s tflops=7.341 checksum=3.20607e+14

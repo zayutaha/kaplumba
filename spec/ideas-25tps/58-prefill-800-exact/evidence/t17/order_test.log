@@ -1,0 +1,25 @@
+model lock held by: pid 14462 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t7m/abab5/REF_3 06:43:42; waiting
+order-test tiles=4096 elements=262144 nonzero_first=262144 seed=1234
+  MAC1 (K=8 from 0) seq_fwd        bitwise match 262144 / 262144 (100.00%)
+  MAC1 (K=8 from 0) seq_rev        bitwise match 164551 / 262144 (62.77%)
+  MAC1 (K=8 from 0) tree_pairs     bitwise match 194228 / 262144 (74.09%)
+  MAC1 (K=8 from 0) tree_strided   bitwise match 179063 / 262144 (68.31%)
+  MAC1 (K=8 from 0) exact_round    bitwise match 182811 / 262144 (69.74%)
+  (seq_fwd != exact_round on 79333 elements: the order is observable)
+  MAC2 (+K=8 into c1) c1+seq_fwd(fma-chain from c1)      bitwise match 151943 / 262144 (57.96%)
+  MAC2 (+K=8 into c1) c1+(seq_fwd(prod))                 bitwise match 151943 / 262144 (57.96%)
+  MAC2 (+K=8 into c1) c1+exact_round                     bitwise match 154120 / 262144 (58.79%)
+  MAC2 (+K=8 into c1) fma-chain from c1 (same as first)  bitwise match 262144 / 262144 (100.00%)
+  checksum -488.24
+order-test tiles=4096 elements=262144 nonzero_first=262144 seed=99
+  MAC1 (K=8 from 0) seq_fwd        bitwise match 262144 / 262144 (100.00%)
+  MAC1 (K=8 from 0) seq_rev        bitwise match 165020 / 262144 (62.95%)
+  MAC1 (K=8 from 0) tree_pairs     bitwise match 194453 / 262144 (74.18%)
+  MAC1 (K=8 from 0) tree_strided   bitwise match 179019 / 262144 (68.29%)
+  MAC1 (K=8 from 0) exact_round    bitwise match 183092 / 262144 (69.84%)
+  (seq_fwd != exact_round on 79052 elements: the order is observable)
+  MAC2 (+K=8 into c1) c1+seq_fwd(fma-chain from c1)      bitwise match 152280 / 262144 (58.09%)
+  MAC2 (+K=8 into c1) c1+(seq_fwd(prod))                 bitwise match 152280 / 262144 (58.09%)
+  MAC2 (+K=8 into c1) c1+exact_round                     bitwise match 154336 / 262144 (58.87%)
+  MAC2 (+K=8 into c1) fma-chain from c1 (same as first)  bitwise match 262144 / 262144 (100.00%)
+  checksum -201.977

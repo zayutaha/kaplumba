@@ -1,0 +1,9 @@
+cpu-sequential-fma vs pure-matrix GPU: sampled 3416 outputs, mismatches 0
+pct_matrix=100 median_ms=  16.796 min_ms=  16.649 max_ms=  16.978 TFLOPS= 3.836 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix= 90 median_ms=  16.347 min_ms=  16.301 max_ms=  16.657 TFLOPS= 3.941 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix= 80 median_ms=  15.950 min_ms=  15.870 max_ms=  16.032 TFLOPS= 4.039 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix= 70 median_ms=  15.762 min_ms=  15.728 max_ms=  15.888 TFLOPS= 4.087 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix= 60 median_ms=  15.642 min_ms=  15.484 max_ms=  15.813 TFLOPS= 4.119 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix= 50 median_ms=  15.651 min_ms=  15.635 max_ms=  15.718 TFLOPS= 4.116 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix=  0 median_ms=  17.821 min_ms=  17.717 max_ms=  17.960 TFLOPS= 3.615 bitwise_mismatches_vs_pure_matrix=0
+rc=0

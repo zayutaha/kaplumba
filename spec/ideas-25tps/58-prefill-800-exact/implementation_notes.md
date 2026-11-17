@@ -570,3 +570,75 @@ fp_peak GB     14.965 (14.93-15.07)        14.97 (14.93-15.04)         +0.005   
   below the noise floor of a model gate; not worth a task unless bundled.
 - agy floor after every exact work reduction: 54.24 TFLOP live matrix work / 7.78 TFLOPS = 6.97 s + ~2.55 s non-matrix =
   ~9.5 s (~503 tok/s). Consistent with spec 50 (~9.9 s). 800 tok/s would need ~15.7 TFLOPS (2.0x the measured peak).
+
+## T17 - R16 hardware ceiling re-examined (research, no product change, 2026-11-17)
+
+Scope: standalone Metal microbenchmarks only (`t17/`); model never loaded; every GPU run via `bench_common/gpujob.py t17`.
+Evidence: `evidence/t17/` (ceiling_run1-3.log, order_test.log, proto_split.log, proto_split_sabotage.log).
+
+### Verdict
+- Dual issue: YES for integer and (partly) FP16 alongside the simdgroup matrix unit and alongside FP32 ALUs.
+  Not exact-capable for float reference bits: integer and FP16 accumulation do not reproduce fp32 rounding.
+- Exact-capable spare throughput: FP32 vector pipe, real but partial (see split prototype, +7% in a naive kernel).
+- Ceiling for exact float work on this box: simdgroup matrix ~7.8 TFLOPS (unchanged); FP32 vector FMA 7.6 TFLOPS; the two
+  share silicon partly (sg+f32 overlap 0.37). No measured exact pipe beyond ~8.4 TFLOPS combined.
+
+### Measured peaks (ceiling.mm, 3 locked runs, median of 5 each, spread <2%)
+| mode | rate | TFLOPS (2 flop/FMA) |
+|---|---|---|
+| sg: simdgroup half x half -> fp32 | 7.56e9 MAC-groups/s | 7.74 (run1 7.742, run2 ~7.74, run3 ~7.74) |
+| sgh: simdgroup half accumulate | 7.68e9 | 7.87 (not bit-compatible with fp32 ref; 1.7% faster) |
+| f32x4 fma (4 lanes x 16 chains) | 3.80e12 lane-fma/s | 7.59 |
+| f16x4 fma (half4 x 16 chains) | 3.91e12 lane-fma/s | 7.82 (half accumulate: not exact) |
+| f16 scalar fma | 3.74e12 | 7.48 |
+| f32 scalar fma (16 chains) | 2.38e12 | 4.76 (latency-bound, not a pipe limit: f32x4 is 1.6x faster) |
+| i32 imad | 1.00e12 | 2 TOPS-equivalent |
+| i16 mad | 0.99e12 | no faster than i32 |
+- Matrix MAC rate 3.87e12 MAC/s equals FP32 vector FMA rate 3.80-3.9e12 lane/s: the matrix unit runs at the FP32 ALU rate.
+- Clock: NOT measured. powermetrics needs sudo (`sudo -n` refused). ALU count per core not published, so clock cannot be inferred.
+
+### Dual-issue (mixed kernels, same thread/simdgroup stream; overlap = (Ta+Tb-Tm)/min(Ta,Tb), 1 = fully concurrent)
+| pair | Ta ms | Tb ms | Tmix ms | overlap |
+|---|---|---|---|---|
+| f32 scalar + i32 | 4.41 | 10.50 | 10.56 | 0.99 |
+| sg + i32 | 21.7 | 10.50 | 22.9 | 0.89 |
+| sg + f16x4 | 21.7 | 10.73 | 23.4 | 0.84 |
+| f16x4 + i32 | 10.73 | 10.50 | 13.7 | 0.72 |
+| f32 scalar + f16x4 | 4.41 | 10.73 | 12.7 | 0.55 |
+| sg + f32 scalar | 21.7 | 4.41 | 24.5 | 0.37 (f32 scalar kernel latency-bound: treat as lower bound) |
+Caveat: the mixed kernels add one workload's ops to the other's; their individual times are the reference, not ideal peaks.
+
+### Exact-scheme finding (order_test.mm, evidence/t17/order_test.log, seeds 1234 and 99, 262144 elements each)
+- simdgroup half x half MAC (K=8 from zero) == sequential fp32 fma over k=0..7 of exact products: 100% bitwise (both seeds).
+- Chained second MAC == sequential fp32 fma continuing from the accumulator, over k: 100% bitwise.
+- Tree / reverse / exact-then-round orders match only 58-74%.
+- Consequence: the reference order of the whole K loop is sequential in k. An FP32 pipe running the same k order gives the
+  same bits, so exact splitting of an output across matrix and FP32 units is possible. Any K reordering (split-K,
+  tree reduction) breaks it.
+
+### Split prototype (t17/proto_split.mm, 2048 x 2560 x 6144, half A and B, fp32 C, 32x32 tiles, 128 threads)
+- Matrix tiles: simdgroup MACs on threadgroup-staged tiles. FP32 tiles: thread holds 8 outputs, fma chain over k.
+  Tile type interleaved over the grid by `pct`. Naive kernel: pure matrix only 3.84 TFLOPS (not the 7.7 production path).
+- Median GPU ms (5 reps, configs interleaved): pct 100: 16.80 | 90: 16.35 | 80: 15.95 | 70: 15.76 | 60: 15.64 |
+  50: 15.65 | 0 (all FP32): 17.82.
+- Bitwise: 0 mismatches vs pure-matrix output in every config; CPU sequential-fma reference matches GPU matrix on 3416 sampled
+  outputs (0 mismatches).
+- Gain: best split (50-60%) is 7% faster than pure matrix in this naive kernel. Not the production kernel.
+- Sabotage (AGENTS §3.4): reversed the FP32 k-order -> mismatches 1.20M/2.42M/.../12.13M of 12.58M elements at pct 90..0;
+  pct 100 unaffected (0). The check fails loud, so the 0-mismatch result is a real test.
+
+### Projection (GUESS, not measured in the engine)
+- Dense GPU work in paste5k ~4.8 s (T5/spec 52). A 7% overlap gain on dense matmuls is ~0.3 s upper bound. Dequant
+  for the FP32-tile share uses the same ALUs, so the real gain is likely smaller. Projected paste5k TTFT effect: 0 to -0.3 s.
+  Needs a production-kernel prototype (dequant in the FP32 tiles, 8-row staging as in gguf_prefill_*) before any claim.
+
+### Reproduce
+- `xcrun -sdk macosx clang++ -std=c++20 -O2 -fobjc-arc t17/ceiling.mm -framework Foundation -framework Metal -o <bin>`
+- `python3 spec/ideas-25tps/bench_common/gpujob.py t17 -- t17/run_ceiling.sh <bin> <log> 5 4000` (14 modes, ~20 s)
+- `python3 spec/ideas-25tps/bench_common/gpujob.py t17 -- <bin of t17/proto_split.mm> 5`
+
+### Dead ends / gotchas
+- Stack-array accumulators (`float c[16]`) spill to memory in AIR: the first FP32/integer numbers (0.86 TFLOPS) were invalid.
+  Use named scalars via macros; check `metal-objdump -d` for `alloca`/`lifetime.start`.
+- `pgrep` patterns: the gpujob process shows as `Python`, not `python3`; match `[g]pujob.py t17`.
+- Model lock starvation: flock re-acquired by a loop of `t7m` runs blocked the T17 jobs for ~1 h (coordinator fixed in 925c6b64).

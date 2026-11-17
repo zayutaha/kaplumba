@@ -1,0 +1,10 @@
+model lock held by: pid 42951 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t11/ident/t11 06:52:54; waiting
+cpu-sequential-fma vs pure-matrix GPU: sampled 3416 outputs, mismatches 0
+pct_matrix=100 median_ms=  16.640 min_ms=  16.497 max_ms=  16.849 TFLOPS= 3.872 bitwise_mismatches_vs_pure_matrix=0
+pct_matrix= 90 median_ms=  16.556 min_ms=  16.109 max_ms=  16.678 TFLOPS= 3.891 bitwise_mismatches_vs_pure_matrix=1204190
+pct_matrix= 80 median_ms=  15.998 min_ms=  15.852 max_ms=  16.332 TFLOPS= 4.027 bitwise_mismatches_vs_pure_matrix=2416130
+pct_matrix= 70 median_ms=  15.700 min_ms=  15.549 max_ms=  16.019 TFLOPS= 4.103 bitwise_mismatches_vs_pure_matrix=3630482
+pct_matrix= 60 median_ms=  15.767 min_ms=  15.756 max_ms=  15.895 TFLOPS= 4.086 bitwise_mismatches_vs_pure_matrix=4844862
+pct_matrix= 50 median_ms=  15.965 min_ms=  15.828 max_ms=  15.989 TFLOPS= 4.035 bitwise_mismatches_vs_pure_matrix=6058753
+pct_matrix=  0 median_ms=  18.444 min_ms=  18.386 max_ms=  18.526 TFLOPS= 3.493 bitwise_mismatches_vs_pure_matrix=12128823
+rc=0
