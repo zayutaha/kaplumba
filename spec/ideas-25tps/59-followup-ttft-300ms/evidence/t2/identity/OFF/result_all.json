@@ -1,0 +1,27 @@
+[
+ [
+  {
+   "ttft": 8.014027625,
+   "ttft_ms": 8014.027625000001,
+   "wall": 16.878380875,
+   "text": "Here is a summary of the provided code excerpts:\n\n*   **Image Memory and Streaming Metrics**: The code defines utility functions to calculate memory usage and streaming behavior for model images, including determining which experts are streamed per layer, calculating the byte size of streamed table rows, and computing the total loaded bytes (excluding streamed rows).\n*   **Data Conversion Size Calculation**: A function `convertedBytes` estimates the destination memory size for tensor rows after applying specific conversions, accounting for size",
+   "usage": {
+    "prompt_tokens": 391,
+    "completion_tokens": 96,
+    "total_tokens": 487,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "name": "turn1",
+   "prompt_tokens": 391,
+   "cached_tokens": 0,
+   "new_tokens": 391,
+   "server_log_ttft_ms": 8000.0,
+   "delta_ms": 14.027625000000626
+  }
+ ]
+]

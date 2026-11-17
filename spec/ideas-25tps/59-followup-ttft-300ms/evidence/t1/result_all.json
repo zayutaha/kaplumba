@@ -1,0 +1,114 @@
+[
+ [
+  {
+   "ttft": 6.336460209000002,
+   "ttft_ms": 6336.460209000002,
+   "wall": 13.421346584000002,
+   "usage": {
+    "prompt_tokens": 391,
+    "completion_tokens": 96,
+    "total_tokens": 487,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "name": "turn1",
+   "prompt_tokens": 391,
+   "cached_tokens": 0,
+   "new_tokens": 391,
+   "server_log_ttft_ms": 6300.0,
+   "delta_ms": 36.46020900000167
+  },
+  {
+   "ttft": 2.8670469999999995,
+   "ttft_ms": 2867.0469999999996,
+   "wall": 6.6083085839999995,
+   "usage": {
+    "prompt_tokens": 536,
+    "completion_tokens": 48,
+    "total_tokens": 584,
+    "prompt_tokens_details": {
+     "cached_tokens": 485
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "name": "warm40",
+   "prompt_tokens": 536,
+   "cached_tokens": 485,
+   "new_tokens": 51,
+   "server_log_ttft_ms": 2900.0,
+   "delta_ms": -32.95300000000043
+  },
+  {
+   "ttft": 4.290367707999998,
+   "ttft_ms": 4290.367707999998,
+   "wall": 7.674181875000002,
+   "usage": {
+    "prompt_tokens": 701,
+    "completion_tokens": 48,
+    "total_tokens": 749,
+    "prompt_tokens_details": {
+     "cached_tokens": 581
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "name": "warm100",
+   "prompt_tokens": 701,
+   "cached_tokens": 581,
+   "new_tokens": 120,
+   "server_log_ttft_ms": 4300.0,
+   "delta_ms": -9.632292000002053
+  },
+  {
+   "ttft": 5.047982916000002,
+   "ttft_ms": 5047.982916000003,
+   "wall": 7.988666166000002,
+   "usage": {
+    "prompt_tokens": 954,
+    "completion_tokens": 48,
+    "total_tokens": 1002,
+    "prompt_tokens_details": {
+     "cached_tokens": 746
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "name": "warm200",
+   "prompt_tokens": 954,
+   "cached_tokens": 746,
+   "new_tokens": 208,
+   "server_log_ttft_ms": 5000.0,
+   "delta_ms": 47.98291600000266
+  },
+  {
+   "ttft": 4.982548999999949,
+   "ttft_ms": 4982.548999999949,
+   "wall": 7.194567249999977,
+   "usage": {
+    "prompt_tokens": 1204,
+    "completion_tokens": 32,
+    "total_tokens": 1236,
+    "prompt_tokens_details": {
+     "cached_tokens": 997
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "name": "pause200",
+   "prompt_tokens": 1204,
+   "cached_tokens": 997,
+   "new_tokens": 207,
+   "server_log_ttft_ms": 4900.0,
+   "delta_ms": 82.54899999994905
+  }
+ ]
+]

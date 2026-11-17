@@ -1,0 +1,47 @@
+{
+ "REF": {
+  "steps": [
+   [
+    "turn1",
+    391,
+    96,
+    550
+   ]
+  ],
+  "md5": "8e507bd1acde327c3bb1b3d3007f1c91",
+  "trace_lines": 0,
+  "prefill_lines": 0,
+  "server_lines": 0
+ },
+ "OFF": {
+  "steps": [
+   [
+    "turn1",
+    391,
+    96,
+    550
+   ]
+  ],
+  "md5": "8e507bd1acde327c3bb1b3d3007f1c91",
+  "trace_lines": 0,
+  "prefill_lines": 0,
+  "server_lines": 0
+ },
+ "ON": {
+  "steps": [
+   [
+    "turn1",
+    391,
+    96,
+    550
+   ]
+  ],
+  "md5": "8e507bd1acde327c3bb1b3d3007f1c91",
+  "trace_lines": 8,
+  "prefill_lines": 7,
+  "server_lines": 1
+ },
+ "identical_output": true,
+ "flag_off_silent": true,
+ "flag_on_traced": true
+}

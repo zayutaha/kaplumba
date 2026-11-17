@@ -1,0 +1,32 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+bin      : /Users/zayaantaha/.kaplumba/dev/wt-58-int/build-t6/splash
+server   : /Users/zayaantaha/.kaplumba/dev/wt-stack
+reps     : 1  pause P: 10.0 min  scenarios: ['warm40', 'warm100', 'warm200', 'pause200']
+
+== rep 1/1
+loading model (log /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/evidence/t1/rep1/server.log)
+ready in 16s
+  turn1      prompt   391 cached     0 new  391  TTFT  6336.5 ms  wall  13.42 s
+  warm40     prompt   536 cached   485 new   51  TTFT  2867.0 ms  wall   6.61 s
+  warm100    prompt   701 cached   581 new  120  TTFT  4290.4 ms  wall   7.67 s
+  warm200    prompt   954 cached   746 new  208  TTFT  5048.0 ms  wall   7.99 s
+  pause200   prompt  1204 cached   997 new  207  TTFT  4982.5 ms  wall   7.19 s
+
+=== spec 59 T1 baseline: follow-up TTFT (splash-chat env, splash) ===
+scenario     new tok    median ms   max/rep ms ratio vs turn1
+warm40            51       2867.0         2867      0.45x
+warm100          120       4290.4         4290      0.68x
+warm200          208       5048.0         5048      0.80x
+pause200         207       4982.5         4983      0.79x
+
+raw per-rep:
+ rep1: turn1=6336.5ms(new 391)  warm40=2867.0ms(new 51)  warm100=4290.4ms(new 120)  warm200=5048.0ms(new 208)  pause200=4982.5ms(new 207)
+
+=== sanity: client TTFT vs server log TTFT (log prints 0.1 s = +/-50 ms resolution) ===
+ turn1          client   6336.5 ms  log   6300.0 ms  delta   +36.5 ms  -> PASS
+ warm40         client   2867.0 ms  log   2900.0 ms  delta   -33.0 ms  -> PASS
+ warm100        client   4290.4 ms  log   4300.0 ms  delta    -9.6 ms  -> PASS
+ warm200        client   5048.0 ms  log   5000.0 ms  delta   +48.0 ms  -> PASS
+ pause200       client   4982.5 ms  log   4900.0 ms  delta   +82.5 ms  -> PASS
+sanity: PASS (turn-1 deltas are the ones spec T1 asks for; follow-up rows are extra)
+results: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/evidence/t1/result_all.json

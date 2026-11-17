@@ -1,0 +1,90 @@
+[
+ {
+  "ttft": 6.2000678329999985,
+  "ttft_ms": 6200.067832999998,
+  "wall": 13.067679332999997,
+  "usage": {
+   "prompt_tokens": 391,
+   "completion_tokens": 96,
+   "total_tokens": 487,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "name": "turn1",
+  "prompt_tokens": 391,
+  "cached_tokens": 0,
+  "new_tokens": 391,
+  "server_log_ttft_ms": 6200.0,
+  "delta_ms": 0.06783299999824521
+ },
+ {
+  "ttft": 2.994115416000003,
+  "ttft_ms": 2994.1154160000033,
+  "wall": 6.612287333000001,
+  "usage": {
+   "prompt_tokens": 536,
+   "completion_tokens": 48,
+   "total_tokens": 584,
+   "prompt_tokens_details": {
+    "cached_tokens": 484
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "name": "warm40",
+  "prompt_tokens": 536,
+  "cached_tokens": 484,
+  "new_tokens": 52,
+  "server_log_ttft_ms": 3000.0,
+  "delta_ms": -5.884583999996721
+ },
+ {
+  "ttft": 5.052223292000001,
+  "ttft_ms": 5052.223292000001,
+  "wall": 8.426414457999996,
+  "usage": {
+   "prompt_tokens": 789,
+   "completion_tokens": 48,
+   "total_tokens": 837,
+   "prompt_tokens_details": {
+    "cached_tokens": 580
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "name": "warm200",
+  "prompt_tokens": 789,
+  "cached_tokens": 580,
+  "new_tokens": 209,
+  "server_log_ttft_ms": 5000.0,
+  "delta_ms": 52.22329200000058
+ },
+ {
+  "ttft": 5.10543270900007,
+  "ttft_ms": 5105.43270900007,
+  "wall": 7.405870417000074,
+  "usage": {
+   "prompt_tokens": 1039,
+   "completion_tokens": 32,
+   "total_tokens": 1071,
+   "prompt_tokens_details": {
+    "cached_tokens": 832
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "name": "pause200",
+  "prompt_tokens": 1039,
+  "cached_tokens": 832,
+  "new_tokens": 207,
+  "server_log_ttft_ms": 5100.0,
+  "delta_ms": 5.432709000069735
+ }
+]

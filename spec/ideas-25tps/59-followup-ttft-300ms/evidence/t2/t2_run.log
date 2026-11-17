@@ -1,0 +1,30 @@
+
+== identity arm REF ==
+$ /Applications/Xcode.app/Contents/Developer/usr/bin/python3 -u /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/ttft.py --bin /Users/zayaantaha/.kaplumba/dev/wt-58-int/build-t6/splash --scen turn1 --reps 1 --pause-min 1 --out /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/evidence/t2/identity/REF --preset greedy --keep-text
+bin      : /Users/zayaantaha/.kaplumba/dev/wt-58-int/build-t6/splash
+server   : /Users/zayaantaha/.kaplumba/dev/wt-stack
+reps     : 1  pause P: 1.0 min  scenarios: ['turn1']
+
+== rep 1/1
+loading model (log /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/evidence/t2/identity/REF/rep1/server.log)
+ready in 16s
+  turn1      prompt   391 cached     0 new  391  TTFT  6310.8 ms  wall  13.12 s
+
+=== spec 59 T1 baseline: follow-up TTFT (splash-chat env, splash) ===
+scenario     new tok    median ms   max/rep ms ratio vs turn1
+
+raw per-rep:
+ rep1: turn1=6310.8ms(new 391)
+
+=== sanity: client TTFT vs server log TTFT (log prints 0.1 s = +/-50 ms resolution) ===
+ turn1          client   6310.8 ms  log   6300.0 ms  delta   +10.8 ms  -> PASS
+sanity: PASS (turn-1 deltas are the ones spec T1 asks for; follow-up rows are extra)
+results: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/evidence/t2/identity/REF/result_all.json
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t2_check.py", line 93, in <module>
+    {"identity": identity, "traced": traced}[step]()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t2_check.py", line 53, in identity
+    joined = "\x00".join(r["text"] for r in reps)
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t2_check.py", line 53, in <genexpr>
+    joined = "\x00".join(r["text"] for r in reps)
+TypeError: list indices must be integers or slices, not str
