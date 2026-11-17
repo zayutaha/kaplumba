@@ -89,3 +89,11 @@
   timing of small pieces (5/32/64 rows at KV 400-800) flag on vs off; warm40 follow-up TTFT flag on vs off; memory not higher.
   Files: runtime/ops/PagedAttention.cpp (prefillSplits / prefillPlan), dev/tests/engine/prefill_split_invariance_test.mm,
   evidence/t4h2/. STOP and report.
+- [ ] T4h3 Find what still makes attention differ per call with splits=1 (T4h2, 8a82f422: every row, first at row 0
+  col 8). Bisect inside the kernel (paged_attention_tile.h ~298-302, 414-450) with per-stage dumps for row 0 in a
+  5-row call vs a 2048-row call: Q*K scores, the per-page running max/scale, the P*V accumulation, the final normalise.
+  Suspects: the KV loop bound or page list taken from the tile's or call's last row (row 0 then scans extra masked pages,
+  and a finite mask value or rescale changes it); the sparse/dense block list built per call; padding rows in a partial
+  tile; the per-call scale/offset constants. Report the first differing stage with path:line and the per-call input.
+  Then implement the smallest fix that makes row reductions call-independent under SPLASH_SPLIT_INVARIANT=1 and pass
+  gate 1. Run gates 2-6 only if gate 1 passes. STOP.
