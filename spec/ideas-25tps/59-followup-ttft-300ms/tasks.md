@@ -67,3 +67,17 @@
   Fix the test if it is wrong. (2) Run layer 3 through the real model code with production masks (indexer-selected),
   two calls (split 64) vs one, and dump the per-op outputs to find the first op that differs. Name the op, the path:line
   and the plan choice that depends on M. No fix yet; STOP and report.
+- Causes found (T4d-T4g, 098d5c18): (1) GGUF GEMM staged small-row tile, ≤32 rows (LinearGguf.cpp:344-357);
+  (2) PagedAttention KV split count is set from the call's row count (PagedAttention.cpp:236-255), so the merge order
+  changes with the call; (3) sparse indexer score grid depends on the row count (BlockIndexer.cpp:117-127), only for
+  prefixes over 2048 tokens. Note: the T4b1 GEMM fix (stash) was gated on a model run that also contained cause (2), so its
+  "fail" may be the attention difference; re-check it with the op matrix.
+- [ ] T4h Attention fix (cause 2): make the KV split/merge order depend only on absolute KV positions (e.g. fixed-size
+  KV blocks aligned to absolute position, merged in a fixed order), never on the call's row count, while keeping
+  parallelism for small calls. Flag SPLASH_SPLIT_INVARIANT=1 (default off). Gates: T4f attention op matrix 0 mismatches
+  at all splits (plus sabotage); layer-3 d=64 model dump no longer differs at attention; flag-off md5s unchanged
+  (6 prompts, incl. a dump-hooks-off check); paste5k TTFT and decode tok/s not slower (ABAB x3); new reference md5s
+  recorded (one-time reference shift approved). STOP.
+- [ ] T4i GEMM fix (cause 1): re-test the stashed T4b1 change with the T4d op matrix; if it doesn't pass, make the staged
+  path's K accumulation order equal to the regular tile's. Same gates. STOP.
+- [ ] T4j Indexer score fix (cause 3), only if long follow-ups (>2048-token prefix) are in scope. STOP.
