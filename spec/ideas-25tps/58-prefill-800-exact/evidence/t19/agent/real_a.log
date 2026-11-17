@@ -1,0 +1,10 @@
+model lock held by: pid 96273 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t20a/abab/r1/NEW_1 08:14:34; waiting
+blk.3.attn_output.weight q80     N2560   K6144   dequant elements 15728640 mismatch 0 | matmul M300 elements 768000 mismatch 0  cpu 12.3 ms (0.77 TFLOPS)  ok
+blk.13.attn_qkv.weight q4k     N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 11.8 ms (1.33 TFLOPS)  ok
+blk.11.attn_q.weight   q4k     N12288  K2560   dequant elements 31457280 mismatch 0 | matmul M300 elements 3686400 mismatch 0  cpu 12.9 ms (1.47 TFLOPS)  ok
+blk.1.attn_qkv.weight  q5k     N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 12.7 ms (1.24 TFLOPS)  ok
+blk.0.attn_qkv.weight  q6k     N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 14.3 ms (1.10 TFLOPS)  ok
+blk.33.attn_qkv.weight iq4xs   N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 11.7 ms (1.34 TFLOPS)  ok
+blk.0.hc_attn_down.weight bf16    N320    K10240  dequant elements 3276800 mismatch 0 | matmul M300 elements 96000 mismatch 0  cpu 2.6 ms (0.75 TFLOPS)  ok
+blk.3.indexer.q_proj.weight bf16    N512    K2560   dequant elements 1310720 mismatch 0 | matmul M300 elements 153600 mismatch 0  cpu 1.1 ms (0.70 TFLOPS)  ok
+RESULT tensors 8 failed 0

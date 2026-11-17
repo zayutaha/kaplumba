@@ -979,3 +979,14 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
 - Recommendation: do not start the integration on this estimate; first (1) op-trace the chunk-0/1 mixer+routing time per
   layer, (2) check the _a kernel's bitwise equality with cpuMatmulBf16 (+0 issue), (3) if slack >= 60 ms per layer, expect
   ~0.3 s at most.
+
+### Look-ahead round: items 1 and 3 done, 2 and 4 NOT done (agent)
+- (1) Ceiling recomputed: qkv+gate = 42% of dense MACs (coordinator), non-q80 dense trace 2.65 s, qkv+gate GPU time 1.11 s,
+  last chunk 1460/4788 = 0.305 -> ceiling 0.34 s for qkv+gate, 0.21 s for qkv only (2.7% / 1.7% of ~12.5 s TTFT). The 0.6 s
+  figure omitted the 42% share. Arithmetic in the agent's shell session; no trace yet.
+- (3) `_a` kernel (gguf_prefill_<f>_a, bf16 out, no aux) bitwise vs cpuMatmulBf16 (no residual, which adds +0 like the GPU
+  does for the zero aux): 8/8 real tensors, 0 mismatches incl. sign of zero (q8_0, q4_K x2, q5_K, q6_K, iq4_xs, bf16 x2),
+  M=300. Log: evidence/t19/agent/real_a.log (`REAL_A=1 cpu_real_tensor_test`). Prerequisite (3) CLOSED.
+- (2) Op-trace slack per layer: NOT measured (needs scratch build with bench/op_trace.diff and a model run under the lock).
+- (4) Hoist + gpuSignal/gpuWait + CPU listener + gate: NOT built. Decision rule from the coordinator: build only if slack
+  >= 60 ms per layer on most layers; slack is unmeasured, so the rule cannot be applied yet.
