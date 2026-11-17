@@ -34,3 +34,8 @@
 - [ ] T4b1 GEMM fix (d=382 cause, LinearGguf.cpp:344-357): make the tile / K-reduction order independent of the call's
   row count for prefill (small calls use the same reduction order as large ones). Gate: S0 vs d=382 layer-0 projection
   bytes equal, then answer md5 for d=382; prefill timing for 5-row and 4.7k-row calls reported.
+- [ ] T3c (agy) splash-chat type-ahead client behind SPLASH_CHAT_TYPEAHEAD=1 (default off): raw-mode line input that, while
+  the user types, sends the server's prefill-only request (server flag SPLASH_TYPEAHEAD=1, T3b0 bfed887) with the
+  history + typed text cut before the last word, at word boundaries / typing pauses; never blocks typing; cancels on
+  edits; Enter sends the normal request. Tested with a fake local HTTP server (no model). Delivered as a copy, not
+  installed.

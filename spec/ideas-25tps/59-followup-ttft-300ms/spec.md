@@ -68,3 +68,9 @@ where a prompt is split into prefill calls (rounding). The user chose to make th
   split variant must equal it bitwise.
 - No quality loss beyond that one rounding-level shift; memory not higher; decode and cold prefill not slower (prefill-800
   work must be re-gated against the new reference when merged).
+
+## Amendment 3 (user, 2026-11-17): zero answer differences; wire into splash-chat
+- "answer should abs not differ, we need 100% quality": every type-ahead split must give the bitwise-identical answer
+  to no type-ahead; nothing ships to splash-chat until that holds (x3 + sabotage).
+- Implementers: Codex and agy. splash-chat wiring (T3c, client side) is done by agy, not Codex; agy edits a copy and
+  the coordinator installs it after review (backup of ~/.kaplumba/bin/splash-chat first).
