@@ -72,7 +72,7 @@
   changes with the call; (3) sparse indexer score grid depends on the row count (BlockIndexer.cpp:117-127), only for
   prefixes over 2048 tokens. Note: the T4b1 GEMM fix (stash) was gated on a model run that also contained cause (2), so its
   "fail" may be the attention difference; re-check it with the op matrix.
-- [ ] T4h Attention fix (cause 2): make the KV split/merge order depend only on absolute KV positions (e.g. fixed-size
+- [~] T4h STOPPED at workspace gate (evidence/t4h/t4h_table.md, 2026-11-18): no code change. Fixed 32-way absolute split = 8192 slots for 2048 rows vs planner bound 256; workspace 50,724,864 -> 1,623,195,648 bytes (+1.46 GiB, formula-derived, verified: 49152 rows x 1032 B/row today; 1,572,864 rows x 1032 B fixed). Gates 1-5 not run. Needs a decision: a no-workspace design (one split per row, serial over absolute KV blocks) or a different memory budget. Original text: Attention fix (cause 2): make the KV split/merge order depend only on absolute KV positions (e.g. fixed-size
   KV blocks aligned to absolute position, merged in a fixed order), never on the call's row count, while keeping
   parallelism for small calls. Flag SPLASH_SPLIT_INVARIANT=1 (default off). Gates: T4f attention op matrix 0 mismatches
   at all splits (plus sabotage); layer-3 d=64 model dump no longer differs at attention; flag-off md5s unchanged
