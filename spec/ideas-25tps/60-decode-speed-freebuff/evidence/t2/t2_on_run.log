@@ -1,0 +1,32 @@
+bin: /Users/zayaantaha/.kaplumba/dev/wt-60-fb/build-60/splash
+server root: /Users/zayaantaha/.kaplumba/dev/wt-stack
+
+== arm on (SPLASH_DECODE_SSD_TRACE=1)
+  loading model (log /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/60-decode-speed-freebuff/evidence/t2/on/server.log)
+  ready in 16s
+  ttft 5395.2 ms  deltas 320  usage {'prompt_tokens': 210, 'completion_tokens': 320, 'total_tokens': 530, 'completion_tokens_details': {'reasoning_tokens': 0}}  client 15.13 tok/s  server 14.9 tok/s  trace cycles 146
+
+== on ==
+  cycles             146
+  steady_cycles      135
+  completion_tokens  320
+  tau_derived        2.36
+  ttft_ms            5395.17
+  server_tgs         14.90
+  server_tau         2.40
+  client_tgs         15.13
+  median_cycle_ms    127.72
+  median_cycle_tgs   18.50
+  window_ms          80.49
+  busy_ms            74.95
+  busy_frac          0.92
+  gbs_busy           2.96
+  gbs_window         2.72
+  queue_mean_ms      0.68
+  queue_max_ms       4.00
+  qdepth_max         4.00
+  queued_max         80.00
+  steps              45.38
+  bytes              239012720.00
+
+summary: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/60-decode-speed-freebuff/evidence/t2/t2_summary.json

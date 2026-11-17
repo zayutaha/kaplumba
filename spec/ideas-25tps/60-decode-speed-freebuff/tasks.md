@@ -1,3 +1,3 @@
 # Tasks
 - [x] T1 Decode ledger + ranked ideas (read-only, no builds). Output ideas.md. Done by freebuff (Slow model, session 2); keeper verified 6 path:line citations, ledger sums to 123.38 ms vs 123.41 wall, Idea 1 numbers match spec 48 t5g table. Commit: see git log for `spec/ideas-25tps/60: T1`.
-- [ ] T2 One microbenchmark/trace for the top idea via gpujob; add result to ideas.md. STOP.
+- [x] T2 One microbenchmark/trace for the top idea via gpujob; add result to ideas.md. STOP. Done: trace (SPLASH_DECODE_SSD_TRACE, default off, in wt-60-fb uncommitted) on 135 steady cycles; disk busy 92% of the read window, so Idea 2 shrinks to ~5.5 ms/cycle. Two runs needed (first build traced 0 cycles, fixed in rebuild). gpujob logs 1794921639241-99536-fb60 (failed trace) and 1794923533525-27435-fb60 (result). Commit: see git log for `spec/ideas-25tps/60: T2`.

@@ -1,0 +1,29 @@
+{
+ "runs": {
+  "on": {
+   "cycles": 146,
+   "steady_cycles": 135,
+   "completion_tokens": 320,
+   "tau_derived": 2.362962962962963,
+   "ttft_ms": 5395.169416999998,
+   "server_tgs": 14.9,
+   "server_tau": 2.4,
+   "client_tgs": 15.129316375163182,
+   "median_cycle_ms": 127.725,
+   "median_cycle_tgs": 18.50039509072588,
+   "window_ms": 80.49288222222222,
+   "busy_ms": 74.94585555555555,
+   "busy_frac": 0.9172396814814815,
+   "gbs_busy": 2.955583037037037,
+   "gbs_window": 2.7210397037037035,
+   "queue_mean_ms": 0.6801091037037037,
+   "queue_max_ms": 3.99854,
+   "qdepth_max": 4.0,
+   "queued_max": 80.0,
+   "steps": 45.37777777777778,
+   "bytes": 239012720.0
+  }
+ },
+ "bin": "/Users/zayaantaha/.kaplumba/dev/wt-60-fb/build-60/splash",
+ "max_tokens": 320
+}

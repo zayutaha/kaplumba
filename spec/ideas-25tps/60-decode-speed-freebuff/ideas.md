@@ -154,7 +154,7 @@ hand-off costs. Taking 1 (−5.9 ms) + 3 (−4 ms) + 2's conservative half (−8
 | 2-layer-ahead expert prefetch | prefill path only; identity fine, speed effect unknown | spec 57 T4 |
 | more slots via prefill scratch / idle buffers | those are peak-only or already needed | spec 48 T0 |
 
-## R3 pointer (T2, not done here)
+## R3 pointer (T2 done, see "T2 result" below)
 The top idea to instrument is **Idea 1** (the only MEASURED win, +5.0%, blocked on the user's OK and with identity
 outstanding) or, if the user will not drop the state cache, **Idea 2** (largest DERIVED number, 26.4 ms ceiling). For Idea 2 the measurement is one traced
 decode run via gpujob with per-host-step `SsdReaders` timing split into queue vs service nanoseconds plus disk-idle
@@ -166,3 +166,40 @@ gaps, which decides whether the 2.72 → 4.53 GB/s gap is real.
 - `rd_read_ms` is per-piece elapsed time; if it includes queue time, the derived 2.72 GB/s understates the disk's
   service rate. That is the one assumption Idea 2 rests on, and the reason it is ranked below a measured win.
 - Row 3 is an inference (span − host window), flagged in reconcile.md §4; the spin anomaly was never resolved.
+
+## T2 result (keeper-verified; one traced ON run, build-60 with SPLASH_DECODE_SSD_TRACE=1, default OFF)
+
+Question: is the disk idle inside the demand read window (Idea 2's premise)?
+
+```text
+per decode cycle (median 127.7 ms):
+  read window  [##########################################-----------]  80.5 ms
+               disk busy  74.9 ms  = 92% of the window (MEASURED union of read intervals)
+  host/GPU     ~47 ms outside the window (not traced)
+```
+
+| quantity | value | label |
+|---|---|---:|
+| steady cycles traced | 135 of 146 (320 new tokens, prompt 210) | MEASURED (`evidence/t2/t2_summary.json`) |
+| median cycle | 127.7 ms (18.5 tok/s per-cycle, server 14.9 tok/s, client 15.1) | MEASURED |
+| read window per cycle | 80.5 ms | MEASURED (`window_ms`) |
+| disk busy inside window | 74.9 ms = 92% | MEASURED (`busy_ms`, `busy_frac`) |
+| idle inside window | 80.5 − 74.9 = 5.5 ms per cycle (~0.12 ms per host step, 45 steps) | DERIVED |
+| bytes per cycle | 239 MB | MEASURED (`bytes`) |
+| service rate while busy | 2.96 GB/s | MEASURED (`gbs_busy`) |
+| window rate (bytes ÷ window) | 2.72 GB/s | MEASURED (`gbs_window`) |
+| queue delay per piece | mean 0.68 ms, max 4.0 ms; max in flight 4 | MEASURED (`queue_mean_ms`, `queue_max_ms`, `qdepth_max`) |
+| queued pieces, max | 80 | MEASURED (`queued_max`) |
+| OFF arm (earlier build, same prompt) | server 14.7 / 15.2 tok/s; client 14.96 / 15.39 | MEASURED (`evidence/t2/t2_run.log` run; gpujob `1794921639241-99536-fb60`) |
+
+Reading:
+- **Idea 2 is much smaller than ranked.** The disk is busy 92% of the window, so the per-step barrier leaves only
+  ~5.5 ms per cycle idle (DERIVED), not the 26.4 ms ceiling in Idea 2. Realistic recovery drops from 6-10 ms to
+  ~2-4 ms/cycle (GUESS). Re-rank it below Idea 4 and Idea 5.
+- **The real question is the service rate.** While busy, the disk delivers 2.96 GB/s with at most 4 reads in flight
+  (`qdepth_max` 4), against 4.53 GB/s for 704 KB at QD4 in `spec/splash-ssd-stall-rootcause/evidence/ssdsweep-20261115.txt:4`.
+  That 35% gap is a candidate lever (fewer, larger, or better-aligned reads; deeper in-flight queue), not yet tested.
+  Spec 48 notes that AHEAD_READERS=8 was −4.6% (noise), so the deeper queue must be tried as demand-side only.
+- Caveats: one run, 320 tokens, different prompt from spec 29 run B (bytes/cycle 239 MB vs 179 MB), so the cycle
+  numbers do not transfer to the ledger above. `busy_ms` is the union of task intervals, so it is a lower bound on
+  time the drive was reading. The trace adds host work (not measured); OFF vs ON tok/s is within noise (one run each).

@@ -1,0 +1,52 @@
+{
+ "runs": {
+  "off": {
+   "cycles": 0,
+   "steady_cycles": 0,
+   "completion_tokens": 320,
+   "tau_derived": 0.0,
+   "ttft_ms": 5363.747749999998,
+   "server_tgs": 14.7,
+   "server_tau": 2.5,
+   "client_tgs": 14.958981314619871,
+   "median_cycle_ms": null,
+   "median_cycle_tgs": null,
+   "window_ms": null,
+   "busy_ms": null,
+   "busy_frac": null,
+   "gbs_busy": null,
+   "gbs_window": null,
+   "queue_mean_ms": null,
+   "queue_max_ms": null,
+   "qdepth_max": null,
+   "queued_max": null,
+   "steps": null,
+   "bytes": null
+  },
+  "on": {
+   "cycles": 0,
+   "steady_cycles": 0,
+   "completion_tokens": 320,
+   "tau_derived": 0.0,
+   "ttft_ms": 5379.665374999995,
+   "server_tgs": 15.2,
+   "server_tau": 2.5,
+   "client_tgs": 15.391245552993643,
+   "median_cycle_ms": null,
+   "median_cycle_tgs": null,
+   "window_ms": null,
+   "busy_ms": null,
+   "busy_frac": null,
+   "gbs_busy": null,
+   "gbs_window": null,
+   "queue_mean_ms": null,
+   "queue_max_ms": null,
+   "qdepth_max": null,
+   "queued_max": null,
+   "steps": null,
+   "bytes": null
+  }
+ },
+ "bin": "/Users/zayaantaha/.kaplumba/dev/wt-60-fb/build-60/splash",
+ "max_tokens": 320
+}
