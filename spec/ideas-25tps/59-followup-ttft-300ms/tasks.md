@@ -53,3 +53,10 @@
   (e.g. float GEMM or RMS norm) to depend on row count, show it appears, revert. Finding so far: GGUF GEMM differs only
   when a piece has ≤32 rows (splits 5, 32), never at 64/323 — the staged small-row path (LinearGguf.cpp:344-357).
   The d=64 model difference (T4a2, after layer 3) is therefore NOT the GEMM; look for it in attention/MoE. STOP and report.
+- [ ] T4f Cover the three ops T4e did not run, at splits {5,32,64,323}, M in {4699,387,64,5} (skip offset >= M):
+  (a) PagedAttention incl. sparse indexer score/select, with the KV cache holding the earlier rows exactly as a follow-up
+  sees it; (b) MoE route select, gather, expert tiles, combine, using the production staged tile setting
+  SPLASH_MOE_TILE=staged; (c) embeddings. Production dispatch; if standalone driving is hard, drive through the real
+  layer code (e.g. QwenTarget layer 3 only, two calls vs one) rather than skipping. Same sabotage rule (float GEMM
+  mutation must show up and revert to zero). Files: dev/tests/engine/prefill_split_invariance_test.mm, evidence/t4f/.
+  Goal: find the op whose split changes the d=64 model result (T4a2: divergence after layer 3). STOP and report.
