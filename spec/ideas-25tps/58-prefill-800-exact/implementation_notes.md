@@ -1032,3 +1032,18 @@ Verified in wt-58-cpu (HEAD fb5cdf6), before any edit:
 6. Consumers: GDN uses addPrefill(b.normalized -> b.gdnPacked) then GDN::addPrefill reading gdnPacked (QwenTarget.cpp:278-310); attention uses addPrefillProjection reading fullPacked (QwenTarget.cpp:312+) with windowed plans. The gpuWait must sit before those readers for chunk 2 only.
 7. Sequencing: the hoist goes at the end of layer L-1's step 2 (after addPrefillExperts for step 2), signal after it, CPU listener runs cpuMatmulBf16 on the handoff rows (no residual, matches the `_a` kernel bitwise, real-tensor test), then signal. One SharedEvent per prefill session, value per layer.
 Decision needed (memory): the dedicated buffers are ~23 MB. "Memory must not rise" forbids that unless an aliasing slot is found. Also decide whether the CPU is allowed to read the weights directly (needs Shared weight storage confirmed).
+
+### T19d coordinator decision (round 5): lend + storage verified; build NOT started
+(1) Memory via lend. Pattern from spec 52 build-x2 (wt-combo, uncommitted; read only):
+    - `Runtime::sizePrefill` (wt-combo runtime/model/Runtime.cpp:652-690): `need` += `CpuPrefillSplit::kReserveBytes` (160 MB);
+      `store->lendSlots(need - plannedPrefillBaseline + kLendMargin, ...)`; `cpu->arm(lent > 0)`.
+    - `Runtime::restoreLentSlots` (Runtime.cpp:699): `cpu->release()` before `store->restoreLentSlots`.
+    - `CpuPrefillSplit` (runtime/ops/CpuPrefillSplit.hpp:51-54) lives only in wt-combo. wt-58-cpu has `sizePrefill` (Runtime.cpp:652) with the same lend, but no CpuPrefillSplit.
+    - For T19d: add the handoff bytes (last chunk rows x (hidden bf16 + packed bf16)) to `need` and arm/release the same way. NOT verified: how wt-58-cpu partitions prefill chunks. `sizePrefill` uses an even split (`prefillScratchRows(min(cap, ceil(rows/chunks)))`), but the trace used 2048,2048,603 (greedy). The last-chunk size must come from the real partition before the buffers are sized. Open.
+(2) Storage, verified:
+    - Weight images: `WeightImages.cpp:21` allocates with `BufferStorage::Shared` -> CPU can read planes via `contents()`.
+    - `QuantizedSegment` (ops/Weights.hpp:59-84) has `plane0`, `plane1`, `meta` as MetalBuffers plus `formatId`, `outputSize`, `inputSize`, `columnOffset`.
+    - A projection's segments tile its columns (Weights.hpp:94-110; `columnOffset` used at LinearGguf.cpp:506,596). CPU: one `cpuMatmulBf16` per segment into a temp [M][N_seg], then strided copy into the output at `columnOffset`.
+    - Excluded from the CPU path: float segments (`isFloat()`) and projections with `rotated == true` (Linear.cpp:234 path). All other GGUF formats are covered by CpuDequant (44 format ids), including the q80/q6k/q5k/q4k/iq4xs/bf16 mix in the trace.
+    - Fallback: any projection not on the CPU path runs on the GPU as before.
+(3) NOT done: the hoist code, handoff/packed buffers, event wiring, CPU listener, feature flag, build, identity x3, sabotage, ABAB x5. Nothing was built in this round, and no GPU job ran.
