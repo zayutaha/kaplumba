@@ -1,0 +1,187 @@
+SPLASH_LOAD_TRACE phase=python_server_entry ts_ms=0.172 ms=0.000
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+SPLASH_LOAD_TRACE phase=python_server_imports ts_ms=901.022 ms=901.021
+00:03:19 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+00:03:19 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+SPLASH_LOAD_TRACE phase=server_setup ts_ms=1481.868 ms=580.814
+SPLASH_LOAD_TRACE phase=metallib_and_initial_pipeline ts_ms=76.922 ms=75.124
+SPLASH_LOAD_TRACE phase=native_load_planning ts_ms=88.090 ms=11.151
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+SPLASH_LOAD_TRACE phase=expert_slot_fill ts_ms=259.249 ms=0.001
+SPLASH_LOAD_TRACE phase=model_weights ts_ms=3200.863 ms=3112.757
+00:03:23 Weights loaded in 3.11 s.
+00:03:23 Shared SSD read pool: 8 readers.
+00:03:23 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+00:03:23 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+00:03:23 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+00:03:23 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+00:03:23 SSD cache: up to 5.4 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 21.6 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+00:03:23 Kernel policy for GPU family 9 with 20 cores.
+00:03:23 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 21.6 GiB.
+SPLASH_LOAD_TRACE phase=policy_pipeline_prepare ts_ms=3233.047 ms=2.796
+SPLASH_LOAD_TRACE phase=arena_allocation ts_ms=3233.080 ms=7.720
+SPLASH_LOAD_TRACE phase=warmup_prefill_weight_page_in ts_ms=3243.065 ms=0.239
+SPLASH_LOAD_TRACE phase=warmup_prefill_buffer_growth ts_ms=3546.671 ms=303.580
+SPLASH_LOAD_TRACE phase=warmup_prefill_pipeline_compile ts_ms=9788.459 ms=38.291
+SPLASH_LOAD_TRACE phase=warmup_prefill_gpu_compute ts_ms=9789.145 ms=6186.794
+SPLASH_LOAD_TRACE phase=warmup_prefill_expert_wait ts_ms=9789.168 ms=1909.789
+SPLASH_LOAD_TRACE sample=warmup_prefill_minor_page_faults ts_ms=9789.183 value=75461
+SPLASH_LOAD_TRACE sample=warmup_prefill_major_page_faults ts_ms=9789.188 value=579
+SPLASH_LOAD_TRACE phase=warmup_maximum_prefill ts_ms=9789.197 ms=6556.054
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=9789.258 ms=0.033
+SPLASH_LOAD_TRACE phase=warmup_decode_b1 ts_ms=10550.262 ms=761.042
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=10550.327 ms=0.035
+SPLASH_LOAD_TRACE phase=warmup_composite_prefix_prefill ts_ms=11931.690 ms=1381.403
+SPLASH_LOAD_TRACE phase=warmup_composite_snapshot_restore ts_ms=11953.762 ms=21.891
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=11953.818 ms=0.020
+SPLASH_LOAD_TRACE phase=warmup_composite_suffix_prefill ts_ms=12139.615 ms=185.819
+SPLASH_LOAD_TRACE phase=warmup_composite_decode ts_ms=12244.534 ms=104.906
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=12244.556 ms=1694.270
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=12244.838 ms=58.455
+SPLASH_LOAD_TRACE phase=warmups ts_ms=12244.845 ms=8953.271
+00:03:32 Memory: growth paused; waiting=0; suspended=0
+error: native transport stopped after an I/O failure (read(native input): Bad file descriptor)
+[lookahead] used=103 late=0 wait=318.7 us/use depth=1 rows=8 MB/token=566.6 unused=147.8 MB
+[lookahead] depth 1 used=103 late=0
+       12.33 real         3.63 user         4.91 sys
+          1490239488  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              223278  page reclaims
+                 936  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               61682  voluntary context switches
+              333065  involuntary context switches
+        102661986938  instructions retired
+         32478635986  cycles elapsed
+         15009763936  peak memory footprint
+00:03:33 Engine failed · native protocol reached EOF
+00:03:33 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:18870
+SPLASH_LOAD_TRACE phase=server_setup ts_ms=14615.524 ms=13714.470
+SPLASH_LOAD_TRACE phase=metallib_and_initial_pipeline ts_ms=61.696 ms=60.701
+SPLASH_LOAD_TRACE phase=native_load_planning ts_ms=71.485 ms=9.776
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+SPLASH_LOAD_TRACE phase=expert_slot_fill ts_ms=233.743 ms=0.001
+SPLASH_LOAD_TRACE phase=model_weights ts_ms=3100.782 ms=3029.285
+00:03:36 Weights loaded in 3.03 s.
+00:03:36 Shared SSD read pool: 8 readers.
+00:03:36 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+00:03:36 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+00:03:36 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+00:03:36 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+00:03:36 SSD cache: up to 5.4 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 21.6 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+00:03:36 Kernel policy for GPU family 9 with 20 cores.
+00:03:36 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 21.6 GiB.
+SPLASH_LOAD_TRACE phase=policy_pipeline_prepare ts_ms=3126.902 ms=5.494
+SPLASH_LOAD_TRACE phase=arena_allocation ts_ms=3126.933 ms=9.268
+SPLASH_LOAD_TRACE phase=warmup_prefill_weight_page_in ts_ms=3138.590 ms=0.213
+SPLASH_LOAD_TRACE phase=warmup_prefill_buffer_growth ts_ms=3427.090 ms=288.411
+SPLASH_LOAD_TRACE phase=warmup_prefill_pipeline_compile ts_ms=9565.981 ms=26.714
+SPLASH_LOAD_TRACE phase=warmup_prefill_gpu_compute ts_ms=9566.452 ms=6096.745
+SPLASH_LOAD_TRACE phase=warmup_prefill_expert_wait ts_ms=9566.459 ms=1819.609
+SPLASH_LOAD_TRACE sample=warmup_prefill_minor_page_faults ts_ms=9566.469 value=73586
+SPLASH_LOAD_TRACE sample=warmup_prefill_major_page_faults ts_ms=9566.473 value=617
+SPLASH_LOAD_TRACE phase=warmup_maximum_prefill ts_ms=9566.478 ms=6439.510
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=9566.500 ms=0.013
+SPLASH_LOAD_TRACE phase=warmup_decode_b1 ts_ms=10291.399 ms=724.917
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=10291.508 ms=0.042
+SPLASH_LOAD_TRACE phase=warmup_composite_prefix_prefill ts_ms=11642.828 ms=1351.370
+SPLASH_LOAD_TRACE phase=warmup_composite_snapshot_restore ts_ms=11669.681 ms=26.832
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=11669.741 ms=0.017
+SPLASH_LOAD_TRACE phase=warmup_composite_suffix_prefill ts_ms=11888.874 ms=219.151
+SPLASH_LOAD_TRACE phase=warmup_composite_decode ts_ms=11990.916 ms=102.018
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=11990.944 ms=1699.487
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=11991.332 ms=43.833
+SPLASH_LOAD_TRACE phase=warmups ts_ms=11991.339 ms=8820.560
+00:03:45 Memory: growth paused; waiting=0; suspended=0
+error: native transport stopped after an I/O failure (read(native input): Bad file descriptor)
+[lookahead] used=102 late=1 wait=346.3 us/use depth=1 rows=8 MB/token=570.4 unused=155.4 MB
+[lookahead] depth 1 used=102 late=1
+       12.08 real         3.61 user         4.79 sys
+          1528053760  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              220015  page reclaims
+                 954  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               61586  voluntary context switches
+              332479  involuntary context switches
+        101318646234  instructions retired
+         31959317191  cycles elapsed
+         15031029912  peak memory footprint
+00:03:45 Engine failed · native protocol reached EOF
+SPLASH_LOAD_TRACE phase=server_setup ts_ms=31725.513 ms=30824.458
+SPLASH_LOAD_TRACE phase=metallib_and_initial_pipeline ts_ms=65.410 ms=64.365
+SPLASH_LOAD_TRACE phase=native_load_planning ts_ms=75.503 ms=10.079
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+SPLASH_LOAD_TRACE phase=expert_slot_fill ts_ms=238.034 ms=0.002
+SPLASH_LOAD_TRACE phase=model_weights ts_ms=3117.885 ms=3042.368
+00:03:53 Weights loaded in 3.04 s.
+00:03:53 Shared SSD read pool: 8 readers.
+00:03:53 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+00:03:53 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+00:03:53 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+00:03:53 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+00:03:53 SSD cache: up to 5.4 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 21.6 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+00:03:53 Kernel policy for GPU family 9 with 20 cores.
+00:03:53 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 21.6 GiB.
+SPLASH_LOAD_TRACE phase=policy_pipeline_prepare ts_ms=3137.052 ms=4.596
+SPLASH_LOAD_TRACE phase=arena_allocation ts_ms=3137.071 ms=6.837
+SPLASH_LOAD_TRACE phase=warmup_prefill_weight_page_in ts_ms=3147.860 ms=0.186
+SPLASH_LOAD_TRACE phase=warmup_prefill_buffer_growth ts_ms=3431.791 ms=283.908
+SPLASH_LOAD_TRACE phase=warmup_prefill_pipeline_compile ts_ms=9503.014 ms=27.252
+SPLASH_LOAD_TRACE phase=warmup_prefill_gpu_compute ts_ms=9503.479 ms=6020.556
+SPLASH_LOAD_TRACE phase=warmup_prefill_expert_wait ts_ms=9503.491 ms=1746.706
+SPLASH_LOAD_TRACE sample=warmup_prefill_minor_page_faults ts_ms=9503.498 value=74448
+SPLASH_LOAD_TRACE sample=warmup_prefill_major_page_faults ts_ms=9503.502 value=606
+SPLASH_LOAD_TRACE phase=warmup_maximum_prefill ts_ms=9503.508 ms=6366.410
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=9503.552 ms=0.027
+SPLASH_LOAD_TRACE phase=warmup_decode_b1 ts_ms=10216.710 ms=713.195
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=10216.780 ms=0.038
+SPLASH_LOAD_TRACE phase=warmup_composite_prefix_prefill ts_ms=11586.124 ms=1369.389
+SPLASH_LOAD_TRACE phase=warmup_composite_snapshot_restore ts_ms=11607.908 ms=21.701
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=11607.972 ms=0.022
+SPLASH_LOAD_TRACE phase=warmup_composite_suffix_prefill ts_ms=11814.647 ms=206.698
+SPLASH_LOAD_TRACE phase=warmup_composite_decode ts_ms=11926.022 ms=111.355
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=11926.053 ms=1709.318
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=11926.138 ms=43.192
+SPLASH_LOAD_TRACE phase=warmups ts_ms=11926.145 ms=8745.870
+00:04:02 Memory: growth paused; waiting=0; suspended=0
+error: native transport stopped after an I/O failure (read(native input): Bad file descriptor)
+[lookahead] used=102 late=1 wait=364.6 us/use depth=1 rows=8 MB/token=568.3 unused=151.3 MB
+[lookahead] depth 1 used=102 late=1
+       12.05 real         3.58 user         4.75 sys
+          1481375744  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              221617  page reclaims
+                1175  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               61774  voluntary context switches
+              332509  involuntary context switches
+        100055983234  instructions retired
+         31491572473  cycles elapsed
+         15133659336  peak memory footprint
+00:04:02 Engine failed · native protocol reached EOF
+00:04:02 Engine stopped · the inference engine failed 3 times in a row, each within 60 s of starting (native protocol reached EOF); Splash stopped restarting it. Set SPLASH_CRASH_TRACE=1 to record a crash trace. Restart the Splash server after fixing the cause.
+00:04:47 Stopping · releasing engine resources

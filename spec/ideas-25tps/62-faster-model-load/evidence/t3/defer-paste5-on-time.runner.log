@@ -1,0 +1,4 @@
+T3_ENGINE_BINARY /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/time-splash.sh
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/defer-paste5-on-time.server.log) .. ready in 9s[0m
+T3_RESULT {"answer_chars": 2, "first_answer_md5": "bafd7322c6e97d25b6299b5d6fe8920b", "launch_to_first_token_ms": 20983.567334, "ready_to_first_token_ms": 11925.791667, "scenario": "paste5k", "tag": "defer-paste5-on-time"}
+T3_TIME_STOP 66638 ['66639']

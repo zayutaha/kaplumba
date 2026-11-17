@@ -7,7 +7,7 @@
   and first-answer md5 with it changed (ABAB x3 warm, existing env flag or a new default-off one). Time the exec
   remainder directly (splash-chat start, server spawn, venv/interpreter start, port wait/poll interval). No
   optimisation kept yet; STOP and report a ranked list with MEASURED savings.
-- [ ] T3 "Maximum prefill" warmup (6.5 s, T2): break it down. Time its sub-parts: buffer/arena allocation and growth,
+- [x] T3 (worktree commit 464bbee; both variants default-off; see t3-max-prefill.md for caveats) "Maximum prefill" warmup (6.5 s, T2): break it down. Time its sub-parts: buffer/arena allocation and growth,
   Metal pipeline creation, page-in of weights/experts, and the GPU compute itself. Say what the first answer actually
   needs from it. Try at most 2 variants behind default-off flags:
   (a) allocate the same buffers directly without running the dummy prefill;

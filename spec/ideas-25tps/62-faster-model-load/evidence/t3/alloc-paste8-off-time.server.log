@@ -1,0 +1,72 @@
+SPLASH_LOAD_TRACE phase=python_server_entry ts_ms=0.132 ms=0.000
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+SPLASH_LOAD_TRACE phase=python_server_imports ts_ms=1027.463 ms=1027.461
+00:22:47 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+00:22:48 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+SPLASH_LOAD_TRACE phase=server_setup ts_ms=1633.310 ms=605.822
+SPLASH_LOAD_TRACE phase=metallib_and_initial_pipeline ts_ms=61.339 ms=59.124
+SPLASH_LOAD_TRACE phase=native_load_planning ts_ms=72.872 ms=11.520
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+SPLASH_LOAD_TRACE phase=expert_slot_fill ts_ms=246.096 ms=0.011
+SPLASH_LOAD_TRACE phase=model_weights ts_ms=3134.294 ms=3061.412
+00:22:51 Weights loaded in 3.06 s.
+00:22:51 Shared SSD read pool: 8 readers.
+00:22:51 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+00:22:51 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+00:22:51 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+00:22:51 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+00:22:51 SSD cache: up to 5.8 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 23.1 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+00:22:51 Kernel policy for GPU family 9 with 20 cores.
+00:22:51 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 23.1 GiB.
+SPLASH_LOAD_TRACE phase=policy_pipeline_prepare ts_ms=3158.157 ms=3.695
+SPLASH_LOAD_TRACE phase=arena_allocation ts_ms=3158.182 ms=7.523
+SPLASH_LOAD_TRACE phase=warmup_prefill_weight_page_in ts_ms=3176.638 ms=0.234
+SPLASH_LOAD_TRACE phase=warmup_prefill_buffer_growth ts_ms=3480.517 ms=303.725
+SPLASH_LOAD_TRACE phase=warmup_prefill_pipeline_compile ts_ms=9565.414 ms=26.572
+SPLASH_LOAD_TRACE phase=warmup_prefill_gpu_compute ts_ms=9566.182 ms=6031.058
+SPLASH_LOAD_TRACE phase=warmup_prefill_expert_wait ts_ms=9566.192 ms=1754.054
+SPLASH_LOAD_TRACE sample=warmup_prefill_minor_page_faults ts_ms=9566.199 value=74646
+SPLASH_LOAD_TRACE sample=warmup_prefill_major_page_faults ts_ms=9566.202 value=618
+SPLASH_LOAD_TRACE phase=warmup_maximum_prefill ts_ms=9566.206 ms=6407.742
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=9566.248 ms=0.026
+SPLASH_LOAD_TRACE phase=warmup_decode_b1 ts_ms=10284.826 ms=718.615
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=10284.882 ms=0.031
+SPLASH_LOAD_TRACE phase=warmup_composite_prefix_prefill ts_ms=11618.726 ms=1333.881
+SPLASH_LOAD_TRACE phase=warmup_composite_snapshot_restore ts_ms=11634.255 ms=15.505
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=11634.286 ms=0.003
+SPLASH_LOAD_TRACE phase=warmup_composite_suffix_prefill ts_ms=11828.044 ms=193.762
+SPLASH_LOAD_TRACE phase=warmup_composite_decode ts_ms=11929.804 ms=101.730
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=11929.846 ms=1645.001
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=11930.263 ms=41.638
+SPLASH_LOAD_TRACE phase=warmups ts_ms=11930.272 ms=8730.186
+00:23:00 Memory: growth paused; waiting=0; suspended=0
+00:23:01 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:18870
+00:23:02 Started · input 7,179 · cached 0 · effort none · enable_thinking false · thinking off
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=14401.359 ms=13.637
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=25010.169 ms=0.812
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=34093.459 ms=0.013
+SPLASH_LOAD_TRACE phase=first_token_streamed ts_ms=37112.896 ms=0.000
+00:23:24 Done · input 7,179 · cached 0 · output 2 · TTFT 21.1s · 2.0 tok/s · 1.0 tok/cycle
+00:23:24 Stopping · releasing engine resources
+[lookahead] used=150 late=0 wait=246.2 us/use depth=1 rows=8 MB/token=629.8 unused=237.8 MB
+[lookahead] depth 1 used=150 late=0
+       36.07 real        10.91 user        13.66 sys
+          1743355904  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              283931  page reclaims
+                1112  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+              268833  voluntary context switches
+             1321393  involuntary context switches
+        272324960631  instructions retired
+         87893943024  cycles elapsed
+         15090159768  peak memory footprint

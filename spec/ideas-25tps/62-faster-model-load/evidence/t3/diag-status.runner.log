@@ -1,0 +1,11 @@
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/diag-status.server.log) .......................[0m
+server exited (-15). If another model run holds the lock, wait and retry. Tail of log:
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=12167.647 ms=1700.044
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=12167.750 ms=50.644
+SPLASH_LOAD_TRACE phase=warmups ts_ms=12167.758 ms=8925.844
+23:49:23 Memory: growth paused; waiting=0; suspended=0
+23:49:24 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:18870
+23:50:05 Stopping · releasing engine resources
+[lookahead] used=103 late=0 wait=313.9 us/use depth=1 rows=8 MB/token=570.7 unused=156.0 MB
+[lookahead] depth 1 used=103 late=0
+

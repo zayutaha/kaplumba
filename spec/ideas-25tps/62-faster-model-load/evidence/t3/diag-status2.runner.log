@@ -1,0 +1,11 @@
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/diag-status2.server.log) .................................[0m
+server exited (-15). If another model run holds the lock, wait and retry. Tail of log:
+T3_STATUS_JSON_DIAG b'e_b1":true,"decode_b2":false,"decode_b3":false,"decode_b4":false,"composite_state_restore":true,"memory_limited_steps":[,"detail":"real 2048-row KV target+draft prefill [M32]"},"metal":{"healthy":true,"failure_reason":""}}'
+T3_STATUS_JSON_DIAG b'e_b1":true,"decode_b2":false,"decode_b3":false,"decode_b4":false,"composite_state_restore":true,"memory_limited_steps":[,"detail":"real 2048-row KV target+draft prefill [M32]"},"metal":{"healthy":true,"failure_reason":""}}'
+T3_STATUS_JSON_DIAG b'e_b1":true,"decode_b2":false,"decode_b3":false,"decode_b4":false,"composite_state_restore":true,"memory_limited_steps":[,"detail":"real 2048-row KV target+draft prefill [M32]"},"metal":{"healthy":true,"failure_reason":""}}'
+T3_STATUS_JSON_DIAG b'e_b1":true,"decode_b2":false,"decode_b3":false,"decode_b4":false,"composite_state_restore":true,"memory_limited_steps":[,"detail":"real 2048-row KV target+draft prefill [M32]"},"metal":{"healthy":true,"failure_reason":""}}'
+T3_STATUS_JSON_DIAG b'e_b1":true,"decode_b2":false,"decode_b3":false,"decode_b4":false,"composite_state_restore":true,"memory_limited_steps":[,"detail":"real 2048-row KV target+draft prefill [M32]"},"metal":{"healthy":true,"failure_reason":""}}'
+23:51:39 Stopping · releasing engine resources
+[lookahead] used=103 late=0 wait=336.9 us/use depth=1 rows=8 MB/token=570.2 unused=155.0 MB
+[lookahead] depth 1 used=103 late=0
+

@@ -1,0 +1,48 @@
+SPLASH_LOAD_TRACE phase=python_server_entry ts_ms=0.234 ms=0.000
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+SPLASH_LOAD_TRACE phase=python_server_imports ts_ms=1004.129 ms=1004.128
+23:49:10 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+23:49:11 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+SPLASH_LOAD_TRACE phase=server_setup ts_ms=1614.088 ms=609.936
+SPLASH_LOAD_TRACE phase=metallib_and_initial_pipeline ts_ms=78.356 ms=76.685
+SPLASH_LOAD_TRACE phase=native_load_planning ts_ms=89.038 ms=10.672
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+SPLASH_LOAD_TRACE phase=expert_slot_fill ts_ms=256.412 ms=0.010
+SPLASH_LOAD_TRACE phase=model_weights ts_ms=3154.257 ms=3065.210
+23:49:14 Weights loaded in 3.07 s.
+23:49:14 Shared SSD read pool: 8 readers.
+23:49:14 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+23:49:14 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+23:49:14 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+23:49:14 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+23:49:14 SSD cache: up to 4.6 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 18.5 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+23:49:14 Kernel policy for GPU family 9 with 20 cores.
+23:49:14 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 18.5 GiB.
+SPLASH_LOAD_TRACE phase=policy_pipeline_prepare ts_ms=3191.190 ms=10.560
+SPLASH_LOAD_TRACE phase=arena_allocation ts_ms=3191.220 ms=16.827
+SPLASH_LOAD_TRACE phase=warmup_prefill_weight_page_in ts_ms=3197.098 ms=0.157
+SPLASH_LOAD_TRACE phase=warmup_prefill_buffer_growth ts_ms=3502.145 ms=305.029
+SPLASH_LOAD_TRACE phase=warmup_prefill_pipeline_compile ts_ms=9739.697 ms=30.067
+SPLASH_LOAD_TRACE phase=warmup_prefill_gpu_compute ts_ms=9740.247 ms=6168.577
+SPLASH_LOAD_TRACE phase=warmup_prefill_expert_wait ts_ms=9740.260 ms=1878.711
+SPLASH_LOAD_TRACE sample=warmup_prefill_minor_page_faults ts_ms=9740.267 value=73286
+SPLASH_LOAD_TRACE sample=warmup_prefill_major_page_faults ts_ms=9740.273 value=609
+SPLASH_LOAD_TRACE phase=warmup_maximum_prefill ts_ms=9740.281 ms=6548.988
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=9740.327 ms=0.028
+SPLASH_LOAD_TRACE phase=warmup_decode_b1 ts_ms=10467.575 ms=727.287
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=10467.650 ms=0.041
+SPLASH_LOAD_TRACE phase=warmup_composite_prefix_prefill ts_ms=11855.350 ms=1387.747
+SPLASH_LOAD_TRACE phase=warmup_composite_snapshot_restore ts_ms=11874.239 ms=18.866
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=11874.289 ms=0.008
+SPLASH_LOAD_TRACE phase=warmup_composite_suffix_prefill ts_ms=12063.096 ms=188.818
+SPLASH_LOAD_TRACE phase=warmup_composite_decode ts_ms=12167.623 ms=104.504
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=12167.647 ms=1700.044
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=12167.750 ms=50.644
+SPLASH_LOAD_TRACE phase=warmups ts_ms=12167.758 ms=8925.844
+23:49:23 Memory: growth paused; waiting=0; suspended=0
+23:49:24 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:18870
+23:50:05 Stopping · releasing engine resources
+[lookahead] used=103 late=0 wait=313.9 us/use depth=1 rows=8 MB/token=570.7 unused=156.0 MB
+[lookahead] depth 1 used=103 late=0

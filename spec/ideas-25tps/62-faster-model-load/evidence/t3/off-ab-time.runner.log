@@ -1,0 +1,4 @@
+T3_ENGINE_BINARY /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/time-splash.sh
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/off-ab-time.server.log) ... ready in 16s[0m
+T3_RESULT {"answer_chars": 243, "first_answer_md5": "3d132a817bfaa48eb0e58087ca070120", "launch_to_first_token_ms": 18987.200416, "ready_to_first_token_ms": 2927.933583, "scenario": "first", "tag": "off-ab-time"}
+T3_TIME_STOP 45987 ['45988']

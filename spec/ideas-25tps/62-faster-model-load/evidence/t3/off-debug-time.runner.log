@@ -1,0 +1,12 @@
+T3_ENGINE_BINARY /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/time-splash.sh
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t3/off-debug-time.server.log) ........................................[0m
+server exited (-15). If another model run holds the lock, wait and retry. Tail of log:
+               61774  voluntary context switches
+              332509  involuntary context switches
+        100055983234  instructions retired
+         31491572473  cycles elapsed
+         15133659336  peak memory footprint
+00:04:02 Engine failed · native protocol reached EOF
+00:04:02 Engine stopped · the inference engine failed 3 times in a row, each within 60 s of starting (native protocol reached EOF); Splash stopped restarting it. Set SPLASH_CRASH_TRACE=1 to record a crash trace. Restart the Splash server after fixing the cause.
+00:04:47 Stopping · releasing engine resources
+
