@@ -81,7 +81,7 @@
 - [ ] T4i GEMM fix (cause 1): re-test the stashed T4b1 change with the T4d op matrix; if it doesn't pass, make the staged
   path's K accumulation order equal to the regular tile's. Same gates. STOP.
 - [ ] T4j Indexer score fix (cause 3), only if long follow-ups (>2048-token prefix) are in scope. STOP.
-- [ ] T4h2 Attention no-extra-workspace design (replaces T4h's fixed 32-way split; user approved 2026-11-18, memory must not
+- [~] T4h2 FAILED GATE 1 (evidence/t4h2/t4h2_table.md, 2026-11-18): splits=1 under the flag does NOT make rows invariant: M=4699 4699/4699 rows mismatch at splits 5/32/64/323, M=387 387/387, M=64 64/64 at 5/32; row 0 still differs from the 2048-row reference. Tile count or another per-call input still matters. Gates 2-5 not run. Product change (runtime/ops/PagedAttention.cpp prefillSplits flag) left UNCOMMITTED in wt-59-fb. Original text: Attention no-extra-workspace design (replaces T4h's fixed 32-way split; user approved 2026-11-18, memory must not
   increase): under SPLASH_SPLIT_INVARIANT=1 (default off), prefillSplits = 1 for every call. Large (2048-row) calls already use
   1 split, so they are unchanged and use no more scratch. Check the op matrix (T4f attention section) shows every row
   invariant across calls; if the tile count still changes a row's KV order, make the tile grouping not change the per-row
