@@ -728,3 +728,90 @@ Ideal DRAM bytes per row at 273 GB/s (AGENTS.md peak):
 - mix: read normalized 20 KB + gate 20 KB + write 5 KB = 45 KB/row -> 76 ms ideal vs 87 ms (87%).
 So the kernels are near the memory roofline; the remaining gain from vectorizing them is at most ~50 ms, and it is bitwise-safe only if the per-element
 arithmetic is unchanged. Not implemented. The large savings would come from fewer bytes (fewer fp32 stream passes), which is what R12 tried.
+
+## T19 (agent) — CPU co-compute, R18a/R18b (T19b, T19c DONE for the bitwise part; T19c throughput OPEN; T19d NOT STARTED)
+Worktree `~/.kaplumba/dev/wt-58-cpu`, branch `agent/prefill-58-cpu`. Commits: e129f40 (T19b), 4921e61 (T19c).
+Evidence: `evidence/t19/agent/` (logs listed below). Built with `xcrun -sdk macosx clang++ ... -mmacosx-version-min=26.4`.
+
+### T19b R18a CPU dequant, bitwise == GPU dequant32: PASS (all 44 format ids)
+- How: `runtime/cpu/shim/metal_stdlib` is a host subset of <metal_stdlib> (vectors with .x/.y/.z/.w, .xy/.zw as
+  members via macros, as_type, select, fma, bfloat). `runtime/ops/CpuDequant.cpp` compiles the PRODUCTION
+  `kernels/common/quant_formats.h` + `gguf_staged.h` on the host, runs `dequant32` per (row, group) with the GPU's
+  plane addressing (`plane0[(n/64*G+g)*64 + n%64]*P0`, meta `[(n/64*units + g/MetaGroups)*64 + n%64]*MetaBytes`).
+  Same source = same values by construction; the GPU dump test checks it.
+- Proof: `dev/benchmarks/cpu_dequant_test.mm` vs `dev/benchmarks/cpu_dequant_ref.metal` (GPU dump kernel running the
+  production dequant32). Random plane and meta bytes, N=128 rows, K=512, two row ranges. Seeds 1,2,3:
+  mismatch 0 of 4,325,376 elements in each seed (`evidence/t19/agent/clean_seed{1,2,3}.log`).
+- Sabotage: `dequant32<F>(payload, header, 0, ...)` (scale unit forced to 0) in a scratch copy: 520,765 mismatches in 8
+  formats, exit 1 (`sab_seed1.log`). Product file untouched.
+- CAVEATS: (a) random bytes, not real tensors (spec asked for real tensors, >=3 layers per format): not done, needs an
+  engine dump of resident planes. (b) 94,839 (seed 1) to 101,341 elements per seed are NaN in both outputs with different
+  NaN payloads; they are excluded from the count (random scale bytes make NaN scales). Real weights have none. Report these
+  as "NaN payloads not compared".
+- GPU arithmetic facts measured on this box (`$TMPDIR` probes, reproduced in the test): half(float) is IEEE RNE with sign,
+  subnormals included (7e-8 -> 0001), vector and scalar agree. Metal FLUSHES SUBNORMAL OPERANDS to a signed zero:
+  fma(-1e-40, 1, +0) is +0, x*1 of x=-1e-40 is -0. This is the only source of mismatch found, and it is modelled by
+  setting arm64 FPCR.FZ (bit 24) on the dequantizing thread only (`CpuFlushToZero` in `runtime/ops/CpuDequant.hpp`).
+  A first attempt that flushed fma OUTPUTS was wrong (it moved the mismatches to -0 vs +0); do not repeat it.
+
+### T19c R18b CPU bf16 matmul, bitwise == production GPU prefill tile: PASS; throughput: FAIL at current blocking
+- `runtime/ops/CpuMatmul.cpp`: dequant panel (CpuDequant) -> half->float -> Accelerate sgemm (NoTrans, Trans) -> +residual
+  (0 when null) -> bf16 RNE. Activations converted once (M x K fp32). Column panel 256, row block 512 (kColumnPanel,
+  kRowBlock). FZ guard on the whole call.
+- Reference: `gguf_prefill_<fmt>_r` from the production `kernels/shared/gguf_linear.metal` (zeros aux when no residual).
+  `dev/benchmarks/cpu_matmul_test.mm`: 8 formats (q8_0, q6_K, q5_K, q4_K, iq4_xs, bf16, q4_0, af8g32), shapes
+  300x256x2560, 130x192x6144 (and 2048x2560x6144 with --time), with and without residual. Seeds 1,2,3: 0 mismatches
+  (1,628,160 elements per seed; 85,514,240 with --time, seed 1). Random planes/meta (same caveat as T19b, NaN count 0 here).
+- Sabotage (swap sgemm's k=5 and k=6 terms of B in a scratch copy): 1,774 mismatches in 4 cases, exit 1 (`mm_sab2.log`).
+- Throughput (single call sequence, one thread for the dequant and conversions, Accelerate sgemm default threads):
+  | case | ms | TFLOPS incl dequant | note |
+  |---|---|---|---|
+  | M2048 N2560 K6144, first version (rows outer, panel 256) | 37-43 | 1.4-1.6 (q40..q6k runs 1.2-1.7) | B reconverted per row block |
+  | same, panel-outer (current) | 40-43 | 1.4-1.6 | |
+  | same, panel 1280 | 34-49 | 1.3-1.9 (noisy) | fp32 scratch ~31 MB |
+  | sgemm alone M2048 N2560 K6144 | 19.8 | 3.25 | `sgemm_time.log` |
+  | sgemm alone M512 N256 K6144 | 1.41 | 1.15 | the 256-wide call is inefficient |
+  | dequant alone, one 2560x6144 matrix, one thread | 1.7-4.2 | - | `dequant_time.log` (q4_K 2.2, q6_K 4.0 ms) |
+  GATE NOT MET (need >= 2.8 incl dequant). Next steps measured-first: parallel dequant on NEON threads (dequant is ~10-15%
+  of the matrix time when done once per panel), 2 SME threads (spec 51 T0: 2 threads = 3.2 TFLOPS), scalar bf16 store loop
+  to a vector loop, and a panel width that keeps sgemm near 3.2 TFLOPS without a fp32 scratch above the reference's peak.
+- Memory of the current code: fp32 A is M x K x 4 (50 MB at M=2048, K=6144), B is 256 x K x 4 (6 MB), W16 3 MB.
+  The A term is NOT acceptable for the product (spec: scratch bounded, fp_peak not above). Product version must convert
+  row blocks inside a panel loop from lent slots or accept a bounded A ring. Decide before T19d.
+
+### T19d R18c dense integration: NOT STARTED (needs backend APIs; see below)
+The coordinator said MetalBackend.* and CommandGraph* are owned by another agent. T19d needs these. Exact API required:
+1. `encodeSignal(MTLSharedEvent *e, uint64_t value)` on the prefill command buffer, after the GPU dispatch that produces the
+   CPU's input rows (the layer's pre-norm output). Semantics: GPU-side `encodeSignalEvent:value:`, no host wait.
+2. `encodeWait(MTLSharedEvent *e, uint64_t value)` before the consumer dispatch of the CPU's output (the projection
+   result). Semantics: GPU-side `encodeWaitForEvent:value:`; the command buffer is NOT split (split was the 1.13 s stall of
+   spec 52 T6).
+3. CPU side: `MTLSharedEvent.notifyListener(queue, value, block)` to start the CPU matmul when input value `v` is reached
+   (no polling), and `[e setSignaledValue:]` from the CPU when the CPU's output is written (the GPU wait releases then).
+4. One MTLSharedEvent per prefill session, values monotonically increasing per (layer, chunk); allocation counted in the
+   memory budget (tiny).
+5. A host-side job queue (serial, QoS user-interactive) owned by the CPU matmul worker; it must not run during decode.
+Until 1-4 exist, T19d cannot be built; the prototype's hostDeferred/resume is the version that stalled and must not be used.
+
+### Dead ends / gotchas (T19b, T19c)
+- Forgot `-ffp-contract=off`: not an issue in the dequant (no mul+add pairs), but keep it.
+- A sed/perl edit deleted `dequantRowsOf` once (regex spanned to the next `}`); rewritten whole. Check with `git diff`.
+- BSD sed needs `sed -i ''`; plain `sed -i` fails silently in a pipeline.
+- Do not add `<vector>`/`<thread>` after the shim's macros (`thread` macro breaks libc++ `<thread>`).
+
+### Commands (exact)
+```text
+# dequant
+xcrun -sdk macosx metal -std=metal4.0 -O2 -Iruntime -mmacosx-version-min=26.4 -c dev/benchmarks/cpu_dequant_ref.metal -o D/ref.air
+xcrun -sdk macosx metallib D/ref.air -o D/ref.metallib
+xcrun -sdk macosx clang++ -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Werror -Iruntime -Iruntime/cpu/shim -mmacosx-version-min=26.4 -fobjc-arc dev/benchmarks/cpu_dequant_test.mm runtime/ops/CpuDequant.cpp -framework Metal -framework Foundation -o D/test
+D/test D/ref.metallib 1
+# matmul (needs the production gl.metallib)
+xcrun -sdk macosx metal -std=metal4.0 -O2 -Iruntime -mmacosx-version-min=26.4 -c runtime/metal/kernels/shared/gguf_linear.metal -o D/gl.air
+xcrun -sdk macosx metallib D/gl.air -o D/gl.metallib
+xcrun -sdk macosx clang++ -std=c++20 -O2 -ffp-contract=off -Iruntime -Iruntime/cpu/shim -mmacosx-version-min=26.4 -fobjc-arc dev/benchmarks/cpu_matmul_test.mm runtime/ops/CpuMatmul.cpp runtime/ops/CpuDequant.cpp -framework Metal -framework Foundation -framework Accelerate -o D/test_matmul
+D/test_matmul D/gl.metallib 1 --time
+```
+No model process ran for T19b/T19c (GPU use = the two small reference kernels only, under no lock; the reference
+kernels are microseconds of GPU time). The gpujob wrapper was not used for them because no model is loaded; this is a
+deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
