@@ -890,3 +890,36 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
   larger than the remaining time in this session.
 - Note from T14/T15: the IQ3_S sign repack is part of this pass (gguf_repack.metal:201-202); a closed-form form was already
   rejected under Amendment 2 (combined gate), so T18 may be the only path to remove it.
+
+### T19 (agent), round 2: real tensors, pipelined matmul (engine f8d0291)
+- REAL TENSORS (replaces the random-byte caveat for the bitwise claims): `dev/benchmarks/cpu_real_tensor_test.mm` reads the
+  raw GGUF rows of the served model (`~/.kaplumba/models/splash-iq3`, Qwen3.8 IQ3_S, two shards), repacks them with the
+  PRODUCTION `gguf_repack` kernel (parameters as model/GgufPreparation.cpp for a whole tensor), then compares the CPU
+  dequant to the GPU dump (every element, bits, NaN included) and the CPU matmul to `gguf_prefill_<f>_r` (M=300, random bf16
+  activations and residual). Result: 17/17 tensors ok, 0 mismatches, all six dense formats (q8_0 x3, q4_K x3, q5_K x3,
+  q6_K x3, iq4_xs x3, bf16 x3 including hc_attn_down/hc_ffn_down (N320 K10240) and indexer.q_proj). Log: evidence/t19/agent/real_all2.log.
+  The GGUF in this model has hc_attn_down/hc_ffn_down as BF16 (type 30), not q8_0 as assumed in the T19d hint.
+- Run under gpujob (lock). Bug fixed on the way: GGUF reader null string deref in array skipping (exit 245 = SIGSEGV).
+- PIPELINE (`runtime/ops/CpuMatmul.cpp`): fp32 activation block (rowBlock x K) converted once with NEON; column panels
+  double-buffered: 8 dequant workers prepare panel p+1 while 2 sgemm workers (row split) run panel p; NEON bf16->fp32
+  (vshll) and half->fp32 (vcvt); NEON bf16 store with RNE and scalar fallback for NaN lanes. FZ guard on every worker thread.
+- Exactness of the pipeline: identical to the committed scalar version (4921e61) in 24 configs (blocks 512/256/300/64,
+  panels 256/128/64/576, residual and not, partial last panel): 0 mismatches (`$TMPDIR/cpudq/cmp_old`, log cmp not kept).
+- THROUGHPUT (sweep, `evidence/t19/agent/sweep_final.log`, incl. dequant, CPU only, no GPU):
+  | shape | rowBlock | panel | ms | TFLOPS |
+  |---|---|---|---|---|
+  | M2048 N2560 K6144 | 512 | 256 | 41-42 | 1.5-1.6 |
+  | M2048 N2560 K6144 | 1024 | 512 | 31-33 | 1.9-2.1 |
+  | M2048 N2560 K6144 | 2048 | 512 | 27 | 2.38 |
+  | M2048 N2560 K6144 | 2048 | 1024 | 27 | 2.40 (best) |
+  | M2048 N320 K10240 (hc-down) | 2048 | 512 | 7.0 | 1.92 |
+  | M2048 N320 K10240 (hc-down) | 2048 | 1024 | 6.8 | 1.97 |
+  Sgemm alone at these shapes (2 workers): 3.1-3.4 TFLOPS aggregate (`sgemm_time.log`, bench_shapes). So the pipeline
+  loses ~25% vs sgemm alone. GATE 2.8 NOT MET (best 2.40 at paste5k-like shape). Panel width does not matter once rowBlock is
+  2048; the NEON store made no difference (store was not the limit).
+- Scratch per the coordinator's rule (fp_peak, not 32 MB): rowBlock 2048 x K=6144 fp32 = 50 MB + 2 x 1024 x 6144 fp32 = 50 MB
+  = ~100 MB at the best point; hc-down with 2048 x 10240 = 84 MB + 2 x 512 x 10240 = 42 MB = ~126 MB. Must come out of the
+  lend and be released (not yet done; the test allocates with std::vector).
+- Next (measure before building): remove the un-overlapped first panel per row block; check dequant/sgemm core contention
+  (8 dequant workers + 2 sgemm on the P-cores: sample with `top -l 1 -stats pid,command,cpu` during the sweep); a 3-stage
+  pipeline with sgemm split over 2 threads each on its own column half.
