@@ -1,3 +1,6 @@
 # agy manager log (spec 58, Amendment 10)
 
 - 09:20 Took over. h (T19d, started 09:07) and g (T18, started 09:15) agy processes already running from the coordinator's loop; not duplicated. i.prompt written (T10b). f waits for a free slot.
+- 09:23 h round 1: agy stopped at a plan (plan mode, asked approval). Round 2 follow-up "approved, write files" -> patch.diff + notes.md written.
+- 09:45 h VERIFIED: patch.diff applies (git apply --check) on wt-58-cpu fb5cdf6; compiled via gpujob (agy-h) build/splash + both metallibs, exit 0, -Werror clean. Scratch worktree removed. Code review: handoff buffers sized for chunk rows, shared hyper scratch hazards avoided (weights is carried per chunk; normalized/low/gate rewritten before next use). Flag: layout() adds handoff buffers (~35 MB GUESS: hidden*2048*2 + packedWidth*2048*2) to the prefill arena whenever chunks>=2, so memory is NOT strictly unchanged; implementer must measure fp_peak. agy said it ran a build itself in wt-58-cpu path (notes claim worktree unmodified; not checked beyond git status of my scratch tree).
+- g round 1: agy asked 3 questions (plan mode); answered (keep slot sizes, native for formats it can do bitwise + legacy fallback, test location OK); round 2 sent 09:37. i started 09:38.
