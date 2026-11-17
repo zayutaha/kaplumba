@@ -47,3 +47,9 @@
   {5, 32, 64, 323} with the correct carried state, and reports per-row byte mismatches per op. Uses production
   dispatch code (no hand copies of kernels). Sabotage: a deliberately row-count-dependent tweak in one op must show up.
   Output: a table op x split -> mismatches. STOP and report.
+- [ ] T4e Extend the T4d matrix (fa9f3b5) to the uncovered ops: GDN prep/conv/scan/gate with carried state, PagedAttention
+  + sparse indexer score/select, MoE route/gather/expert tiles/combine, hyper-connection combine/mix, embeddings —
+  production dispatch, real shapes, splits {5,32,64,323}. Fix the sabotage: mutate an op that is otherwise invariant
+  (e.g. float GEMM or RMS norm) to depend on row count, show it appears, revert. Finding so far: GGUF GEMM differs only
+  when a piece has ≤32 rows (splits 5, 32), never at 64/323 — the staged small-row path (LinearGguf.cpp:344-357).
+  The d=64 model difference (T4a2, after layer 3) is therefore NOT the GEMM; look for it in attention/MoE. STOP and report.
