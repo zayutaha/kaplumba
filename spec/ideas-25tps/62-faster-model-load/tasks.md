@@ -41,7 +41,7 @@
 - T7 note (coordinator): measured by the user's metric (launch -> first answer), alloc-only + composite-skip is faster in
   every case, even when the first message is a big paste: paste8k-first session OFF ≈ 16.1 + 21.0 = 37.1 s, ON ≈ 9.0 +
   21.9 = 30.9 s. The remaining penalty is +0.2-0.9 s on the first paste only.
-- [ ] T8 One variant to recover the first-paste penalty: replace the max-size warmup with a single 2048-row (one chunk)
+- [~] T8 BLOCKED at verification: OFF already warms up with 2048 rows (Model.hpp:595 prefillTokenBudget=2048; Bootstrap.mm:221), so ONECHUNK is not distinct. Trade table not measured. See t8-one-chunk.md. One variant to recover the first-paste penalty: replace the max-size warmup with a single 2048-row (one chunk)
   warmup prefill (SPLASH_WARMUP_ONE_CHUNK=1), so every prefill kernel and its GPU mappings/expert slots are touched at
   full chunk size for ~1/4 of the cost. Gates as in T7 plus launch->first token. Report the trade table: launch->first
   token, first paste5k/8k TTFT, and paste-first session totals for OFF / alloc-only / one-chunk. STOP.

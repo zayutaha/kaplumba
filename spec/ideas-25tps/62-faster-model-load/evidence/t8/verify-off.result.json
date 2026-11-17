@@ -1,0 +1,35 @@
+{
+  "tag": "verify-off",
+  "mode": "short",
+  "launch_to_ready_ms": 17142.677583,
+  "launch_to_first_token_ms": 18726.406708,
+  "launch_to_answer_done_ms": 21540.310375,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1577.808916,
+      "first_token_ns": 18763954916,
+      "answer_done_ns": 21577858583,
+      "md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "chars": 146,
+      "completion_tokens": 48
+    }
+  ],
+  "warmup_status": {
+    "prefill_2048": true,
+    "decode_b1": true,
+    "decode_b2": false,
+    "decode_b3": false,
+    "decode_b4": false,
+    "composite_state_restore": true,
+    "memory_limited_steps": [],
+    "detail": "real 2048-row KV target+draft prefill [M32]"
+  },
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": null,
+    "SPLASH_WARMUP_ONE_CHUNK": null,
+    "SPLASH_SKIP_COMPOSITE_WARMUP": null,
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": "1"
+  }
+}
