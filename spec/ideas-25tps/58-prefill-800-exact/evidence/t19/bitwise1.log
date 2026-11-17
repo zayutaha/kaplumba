@@ -1,0 +1,10 @@
+model lock held by: pid 53293 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t11/abab5/NEW_3 07:38:03; waiting
+bitwise-cpu M=256 N=1024 K=2560 seed=1 sabotage=0 nonzero=262144
+  GPU MPP vs CPU sequential fma : 262144 / 262144 bitwise (100.0000%)
+  GPU MPP vs Accelerate sgemm   : 262144 / 262144 bitwise (100.0000%), max rel diff of the rest 0, sgemm 4.22 ms
+bitwise-cpu M=256 N=1024 K=6144 seed=2 sabotage=0 nonzero=262144
+  GPU MPP vs CPU sequential fma : 262144 / 262144 bitwise (100.0000%)
+  GPU MPP vs Accelerate sgemm   : 262144 / 262144 bitwise (100.0000%), max rel diff of the rest 0, sgemm 2.66 ms
+bitwise-cpu M=256 N=1024 K=2560 seed=3 sabotage=1 nonzero=262144
+  GPU MPP vs CPU sequential fma : 261877 / 262144 bitwise (99.8981%)
+  GPU MPP vs Accelerate sgemm   : 19201 / 262144 bitwise (7.3246%), max rel diff of the rest 4.42e+04, sgemm 1.18 ms

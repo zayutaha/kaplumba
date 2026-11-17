@@ -653,3 +653,18 @@ Caveat: the mixed kernels add one workload's ops to the other's; their individua
   ≈ 54 TFLOP (agy r3) → ≥ 7.0 s matrix + ≥ ~2.5 s non-matrix ≈ 9.5 s floor (~500 tok/s). 800 tok/s needs ~15.7 TFLOPS = 2x
   this chip. No exact route exists; remaining work (T10b, T11, T18, T7, T13, T12) pushes toward the floor.
 - No T19 (hybrid matrix+FP32 kernel): same ALUs, no headroom.
+
+## Coordinator: T19 research — CPU co-compute re-examined (2026-11-17 07:40)
+- Correction to spec.md "known dead ends": the CPU/SME split was NOT measured as a hardware wash. Spec 52 T6 profile
+  (52/implementation_notes.md "T6 profiles") shows the built split lost because (a) `cpu_split_dequant_*` ran on the GPU:
+  1.61 s of GPU time, and (b) the GPU idled 1.13 s at resume() waiting for the CPU host step. Spec 51 T0 measured CPU sgemm
+  3.24 TFLOPS sustained 40 s concurrent with GPU sg-peak 7.54 (alone 7.51): no power/thermal interaction. "shares package
+  power" in spec 52 was an untested explanation. Spec 56 never ran its speed task.
+- t19/bitwise_cpu.mm (evidence/t19/bitwise1.log): production-shaped MPP matmul2d (bf16 device A x threadgroup half B ->
+  float, 32x64 tile, KS=64 steps over K, as gguf_staged_steps) vs CPU: **262144/262144 bitwise == sequential fp32 fma over
+  k, and == Accelerate cblas_sgemm on exact fp32 conversions**, at K=2560 (seed 1) and K=6144 (seed 2). Sabotage (seed 3):
+  swapping two k terms in the CPU sequential walk -> 267 mismatches (order is observable); perturbed weights -> Accelerate
+  7.3% match. => a CPU column slice can be bitwise identical to the GPU kernel, given a bitwise-identical dequant (to the
+  same half values) and the same bf16 epilogue rounding.
+- Thread scaling (spec 51 T0): one SME unit per P-cluster (2), 2 threads saturate (3.23), more threads add nothing.
+  t19/cpu_mix.c measures SME + NEON fp32 fma on the 8 other P-cores concurrently (evidence/t19/cpumix1.log).
