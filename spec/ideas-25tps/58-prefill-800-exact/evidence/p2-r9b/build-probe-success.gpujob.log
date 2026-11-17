@@ -1,0 +1,2 @@
+make: `build-p2/splash.metallib' is up to date.
+python3 dev/tools/build_config.py record --output 'build-p2/engine-tests/moe-m32-probe' --config f370b4f46f759657 -- xcrun -sdk macosx clang++ -std=c++20 -O3 -Wall -Wextra -Werror -Iruntime -mmacosx-version-min=26.4 -fobjc-arc -Idev dev/benchmarks/moe_m32_probe.mm build-p2/engine/libsplash.a -framework Foundation -framework Metal -framework IOKit -framework IOSurface -o build-p2/engine-tests/moe-m32-probe

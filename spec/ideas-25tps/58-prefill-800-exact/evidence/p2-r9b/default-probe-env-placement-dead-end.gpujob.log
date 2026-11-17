@@ -1,0 +1,17 @@
+dispatch gguf_float_f32_f32
+dispatch moe_route_select_f32_e512
+dispatch moe_group_routes_e512
+dispatch moe_gather_rows
+dispatch moe_expert_gguf_m32_gate_up
+dispatch moe_expert_gguf_m32_a
+dispatch moe_combine
+routing: 20480 routed rows over 512 experts used; experts <=8: 0, 9-16: 0, 17-32: 64, 33-64: 448, >64: 0; tiles 960, two-tile experts 448
+graph GPU ms (median of 3): 38.582
+gguf_float_f32_f32                                   1.211 ms
+moe_combine                                          0.714 ms
+moe_expert_gguf_m32_a                               12.060 ms    5.56 TFLOPS(live routes)
+moe_expert_gguf_m32_gate_up                         23.849 ms    5.63 TFLOPS(live routes)
+moe_gather_rows                                      0.589 ms
+moe_group_routes_e512                                0.030 ms
+moe_route_select_f32_e512                            0.051 ms
+replay total ms: 38.504
