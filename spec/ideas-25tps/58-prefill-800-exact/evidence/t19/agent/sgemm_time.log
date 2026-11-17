@@ -1,0 +1,4 @@
+sgemm M512 N256 K6144: 0.79 ms  2.04 TFLOPS (1 call, default threads)
+sgemm M2048 N256 K6144: 2.15 ms  3.00 TFLOPS (1 call, default threads)
+sgemm M2048 N2560 K6144: 19.96 ms  3.23 TFLOPS (1 call, default threads)
+sgemm M512 N2560 K6144: 6.23 ms  2.59 TFLOPS (1 call, default threads)

@@ -1,0 +1,6 @@
+q80      dequant 2560x6144: 3.3 ms  (0.21 ns/weight, 4.79 GW/s, 1 thread)
+q6k      dequant 2560x6144: 4.0 ms  (0.25 ns/weight, 3.96 GW/s, 1 thread)
+q4k      dequant 2560x6144: 2.2 ms  (0.14 ns/weight, 7.08 GW/s, 1 thread)
+iq4xs    dequant 2560x6144: 1.8 ms  (0.11 ns/weight, 8.73 GW/s, 1 thread)
+q5k      dequant 2560x6144: 3.1 ms  (0.20 ns/weight, 5.10 GW/s, 1 thread)
+bf16     dequant 2560x6144: 2.6 ms  (0.16 ns/weight, 6.13 GW/s, 1 thread)

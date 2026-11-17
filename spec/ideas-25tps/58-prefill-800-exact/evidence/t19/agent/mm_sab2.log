@@ -1,0 +1,45 @@
+q80      M300   N256   K2560  residual 0  elements 76800  mismatch 0  nan-both 0  cpu 1.6 ms (0.24 TFLOPS incl dequant)  ok
+q80      M300   N256   K2560  residual 1  elements 76800  mismatch 0  nan-both 0  cpu 0.7 ms (0.58 TFLOPS incl dequant)  ok
+q80      M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 1.6 ms (0.19 TFLOPS incl dequant)  ok
+q80      M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.8 ms (0.39 TFLOPS incl dequant)  ok
+q6k      M300   N256   K2560  residual 0  elements 76800  mismatch 0  nan-both 0  cpu 0.7 ms (0.60 TFLOPS incl dequant)  ok
+q6k      M300   N256   K2560  residual 1  elements 76800  mismatch 0  nan-both 0  cpu 0.8 ms (0.51 TFLOPS incl dequant)  ok
+q6k      M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 1.1 ms (0.29 TFLOPS incl dequant)  ok
+q6k      M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.9 ms (0.35 TFLOPS incl dequant)  ok
+q5k      M300   N256   K2560  residual 0  elements 76800  mismatch 0  nan-both 0  cpu 0.6 ms (0.67 TFLOPS incl dequant)  ok
+q5k      M300   N256   K2560  residual 1  elements 76800  mismatch 0  nan-both 0  cpu 0.6 ms (0.69 TFLOPS incl dequant)  ok
+q5k      M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 0.7 ms (0.44 TFLOPS incl dequant)  ok
+q5k      M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.7 ms (0.45 TFLOPS incl dequant)  ok
+  q4k M300 N256 K2560 res0 elem 4: cpu 47b7 gpu 47a6
+  q4k M300 N256 K2560 res0 elem 260: cpu 4a8e gpu 4a92
+  q4k M300 N256 K2560 res0 elem 516: cpu 4950 gpu 488b
+q4k      M300   N256   K2560  residual 0  elements 76800  mismatch 265  nan-both 0  cpu 0.6 ms (0.61 TFLOPS incl dequant)  FAIL
+  q4k M300 N256 K2560 res1 elem 4: cpu 47b7 gpu 47a6
+  q4k M300 N256 K2560 res1 elem 260: cpu 4a8e gpu 4a92
+  q4k M300 N256 K2560 res1 elem 516: cpu 4950 gpu 488b
+q4k      M300   N256   K2560  residual 1  elements 76800  mismatch 265  nan-both 0  cpu 0.5 ms (0.82 TFLOPS incl dequant)  FAIL
+q4k      M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 0.7 ms (0.41 TFLOPS incl dequant)  ok
+q4k      M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.6 ms (0.48 TFLOPS incl dequant)  ok
+  iq4xs M300 N256 K2560 res0 elem 400: cpu 481e gpu 47f5
+  iq4xs M300 N256 K2560 res0 elem 423: cpu 4914 gpu 4902
+  iq4xs M300 N256 K2560 res0 elem 479: cpu 4a0a gpu 49bc
+iq4xs    M300   N256   K2560  residual 0  elements 76800  mismatch 622  nan-both 0  cpu 0.5 ms (0.72 TFLOPS incl dequant)  FAIL
+  iq4xs M300 N256 K2560 res1 elem 400: cpu 481e gpu 47f5
+  iq4xs M300 N256 K2560 res1 elem 423: cpu 4914 gpu 4902
+  iq4xs M300 N256 K2560 res1 elem 479: cpu 4a0a gpu 49bc
+iq4xs    M300   N256   K2560  residual 1  elements 76800  mismatch 622  nan-both 0  cpu 0.5 ms (0.84 TFLOPS incl dequant)  FAIL
+iq4xs    M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 0.7 ms (0.47 TFLOPS incl dequant)  ok
+iq4xs    M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.6 ms (0.51 TFLOPS incl dequant)  ok
+bf16     M300   N256   K2560  residual 0  elements 76800  mismatch 0  nan-both 0  cpu 0.6 ms (0.71 TFLOPS incl dequant)  ok
+bf16     M300   N256   K2560  residual 1  elements 76800  mismatch 0  nan-both 0  cpu 0.5 ms (0.85 TFLOPS incl dequant)  ok
+bf16     M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 0.7 ms (0.41 TFLOPS incl dequant)  ok
+bf16     M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.7 ms (0.46 TFLOPS incl dequant)  ok
+q40      M300   N256   K2560  residual 0  elements 76800  mismatch 0  nan-both 0  cpu 0.5 ms (0.76 TFLOPS incl dequant)  ok
+q40      M300   N256   K2560  residual 1  elements 76800  mismatch 0  nan-both 0  cpu 0.4 ms (0.90 TFLOPS incl dequant)  ok
+q40      M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 0.6 ms (0.52 TFLOPS incl dequant)  ok
+q40      M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.6 ms (0.53 TFLOPS incl dequant)  ok
+af8g32   M300   N256   K2560  residual 0  elements 76800  mismatch 0  nan-both 0  cpu 0.6 ms (0.69 TFLOPS incl dequant)  ok
+af8g32   M300   N256   K2560  residual 1  elements 76800  mismatch 0  nan-both 0  cpu 0.6 ms (0.71 TFLOPS incl dequant)  ok
+af8g32   M130   N192   K6144  residual 0  elements 24960  mismatch 0  nan-both 0  cpu 0.8 ms (0.39 TFLOPS incl dequant)  ok
+af8g32   M130   N192   K6144  residual 1  elements 24960  mismatch 0  nan-both 0  cpu 0.8 ms (0.40 TFLOPS incl dequant)  ok
+TOTAL elements 1628160 mismatch 1774 nan-both 0 failed-cases 4 (seed 1)

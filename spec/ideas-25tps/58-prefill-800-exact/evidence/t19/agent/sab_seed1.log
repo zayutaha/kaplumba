@@ -1,0 +1,69 @@
+  format  0 row0 0 element 45: cpu 532d gpu 54e9
+  format  0 row0 0 element 46: cpu 532d gpu 54e9
+  format  0 row0 0 element 61: cpu 532d gpu 54e9
+format  0 q4k      P0 16 P1  0 MB 16 MG 8  elements 98304  mismatch 59135  nan-both 4096  FAIL
+  format  1 row0 0 element 32: cpu 7c00 gpu fc00
+  format  1 row0 0 element 33: cpu 7c00 gpu fc00
+  format  1 row0 0 element 34: cpu fc00 gpu 7c00
+format  1 iq4xs    P0 16 P1  0 MB  8 MG 8  elements 98304  mismatch 70890  nan-both 5120  FAIL
+format  2 iq4nl    P0 16 P1  0 MB  2 MG 1  elements 98304  mismatch 0  nan-both 3072  ok
+  format  3 row0 0 element 32: cpu 559a gpu 5e3d
+  format  3 row0 0 element 33: cpu 56fa gpu 6027
+  format  3 row0 0 element 34: cpu 50c8 gpu 55b5
+format  3 q5k      P0 16 P1  4 MB 16 MG 8  elements 98304  mismatch 56501  nan-both 3584  FAIL
+  format  4 row0 0 element 32: cpu fc00 gpu 7c00
+  format  4 row0 0 element 33: cpu 8000 gpu 0000
+  format  4 row0 0 element 34: cpu fc00 gpu 7c00
+format  4 q6k      P0 16 P1  8 MB 20 MG 8  elements 98304  mismatch 73297  nan-both 1792  FAIL
+  format  5 row0 0 element 33: cpu 49d0 gpu 58e8
+  format  5 row0 0 element 34: cpu 4c5c gpu 5b5b
+  format  5 row0 0 element 35: cpu c5d0 gpu d4e8
+format  5 q3k      P0  8 P1  4 MB 16 MG 8  elements 98304  mismatch 73151  nan-both 2816  FAIL
+format  6 q80      P0 32 P1  0 MB  2 MG 1  elements 98304  mismatch 0  nan-both 2848  ok
+format  7 iq3s     P0 16 P1  0 MB  2 MG 8  elements 98304  mismatch 0  nan-both 3584  ok
+  format  8 row0 0 element 288: cpu 383e gpu 39c9
+  format  8 row0 0 element 289: cpu 3827 gpu 39bb
+  format  8 row0 0 element 290: cpu 383e gpu 39c9
+format  8 q2k      P0  8 P1  0 MB 20 MG 8  elements 98304  mismatch 67909  nan-both 6144  FAIL
+format  9 iq3xxs   P0  8 P1  4 MB  2 MG 8  elements 98304  mismatch 0  nan-both 4096  ok
+format 10 iq2xxs   P0  8 P1  0 MB  2 MG 8  elements 98304  mismatch 0  nan-both 2560  ok
+format 11 iq2xs    P0  8 P1  1 MB  2 MG 8  elements 98304  mismatch 0  nan-both 3840  ok
+format 12 iq2s     P0  8 P1  2 MB  2 MG 8  elements 98304  mismatch 0  nan-both 3584  ok
+format 13 iq1s     P0  4 P1  2 MB  2 MG 8  elements 98304  mismatch 0  nan-both 3584  ok
+  format 14 row0 0 element 32: cpu a07c gpu 9824
+  format 14 row0 0 element 33: cpu 2bd9 gpu 233f
+  format 14 row0 0 element 34: cpu a07c gpu 9824
+format 14 iq1m     P0  4 P1  2 MB  8 MG 8  elements 98304  mismatch 69858  nan-both 3072  FAIL
+format 15 q40      P0 16 P1  0 MB  2 MG 1  elements 98304  mismatch 0  nan-both 2336  ok
+format 16 q41      P0 16 P1  0 MB  4 MG 1  elements 98304  mismatch 0  nan-both 5920  ok
+format 17 mxfp4    P0 16 P1  0 MB  1 MG 1  elements 98304  mismatch 0  nan-both 0  ok
+format 18 pq20     P0  8 P1  0 MB  2 MG 4  elements 98304  mismatch 0  nan-both 2560  ok
+format 19 af2g32   P0  8 P1  0 MB  4 MG 1  elements 98304  mismatch 0  nan-both 768  ok
+format 20 af2g64   P0  8 P1  0 MB  4 MG 2  elements 98304  mismatch 0  nan-both 1408  ok
+format 21 af2g128  P0  8 P1  0 MB  4 MG 4  elements 98304  mismatch 0  nan-both 128  ok
+format 22 af3g32   P0  8 P1  4 MB  4 MG 1  elements 98304  mismatch 0  nan-both 736  ok
+format 23 af3g64   P0  8 P1  4 MB  4 MG 2  elements 98304  mismatch 0  nan-both 704  ok
+format 24 af3g128  P0  8 P1  4 MB  4 MG 4  elements 98304  mismatch 0  nan-both 512  ok
+format 25 af4g32   P0 16 P1  0 MB  4 MG 1  elements 98304  mismatch 0  nan-both 576  ok
+format 26 af4g64   P0 16 P1  0 MB  4 MG 2  elements 98304  mismatch 0  nan-both 640  ok
+format 27 af4g128  P0 16 P1  0 MB  4 MG 4  elements 98304  mismatch 0  nan-both 896  ok
+format 28 af5g32   P0 16 P1  4 MB  4 MG 1  elements 98304  mismatch 0  nan-both 512  ok
+format 29 af5g64   P0 16 P1  4 MB  4 MG 2  elements 98304  mismatch 0  nan-both 640  ok
+format 30 af5g128  P0 16 P1  4 MB  4 MG 4  elements 98304  mismatch 0  nan-both 512  ok
+format 31 af6g32   P0 16 P1  8 MB  4 MG 1  elements 98304  mismatch 0  nan-both 832  ok
+format 32 af6g64   P0 16 P1  8 MB  4 MG 2  elements 98304  mismatch 0  nan-both 576  ok
+format 33 af6g128  P0 16 P1  8 MB  4 MG 4  elements 98304  mismatch 0  nan-both 1280  ok
+format 34 af8g32   P0 32 P1  0 MB  4 MG 1  elements 98304  mismatch 0  nan-both 768  ok
+format 35 af8g64   P0 32 P1  0 MB  4 MG 2  elements 98304  mismatch 0  nan-both 896  ok
+format 36 af8g128  P0 32 P1  0 MB  4 MG 4  elements 98304  mismatch 0  nan-both 640  ok
+  format 37 row0 0 element 80: cpu 7c00 gpu fc00
+  format 37 row0 0 element 81: cpu 7c00 gpu fc00
+  format 37 row0 0 element 82: cpu 0000 gpu 8000
+format 37 nvfp4    P0 16 P1  0 MB 20 MG 8  elements 98304  mismatch 50024  nan-both 256  FAIL
+format 38 fp8      P0 32 P1  0 MB  4 MG 8  elements 98304  mismatch 0  nan-both 512  ok
+format 39 q50      P0 16 P1  4 MB  2 MG 1  elements 98304  mismatch 0  nan-both 3392  ok
+format 40 q51      P0 16 P1  4 MB  4 MG 1  elements 98304  mismatch 0  nan-both 6080  ok
+format 41 bf16     P0 64 P1  0 MB  4 MG 8  elements 98304  mismatch 0  nan-both 1393  ok
+format 42 f16      P0 64 P1  0 MB  4 MG 8  elements 98304  mismatch 0  nan-both 3014  ok
+format 43 q20      P0  8 P1  0 MB  2 MG 2  elements 98304  mismatch 0  nan-both 2560  ok
+TOTAL elements 4325376 mismatch 520765 nan-both 94839 failed-formats 8 (seed 1)
