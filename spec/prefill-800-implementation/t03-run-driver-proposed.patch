@@ -1,0 +1,41 @@
+--- /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/run.py
++++ /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/run.py
+@@ -156,22 +156,28 @@
+     res["done_lines"] = re.findall(r"Done · .*", log)
+     stop(srv)
+     return res
+-if __name__ == "__main__":
+-    a = sys.argv[1:]; out = os.path.abspath(a.pop(0)); reps = int(a.pop(0)); binp = BASEBIN; greedy = False; scens = ["followup", "paste5k", "paste8k"]; arms = []
+-    while a:
+-        x = a.pop(0)
+-        if x == "--bin": binp = a.pop(0)
+-        elif x == "--greedy": greedy = True
+-        elif x == "--scen": scens = a.pop(0).split(",")
+-        else:
+-            n, _, kv = x.partition(":"); arms.append((n, dict(y.split("=", 1) for y in kv.split(";") if y)))
++def benchmark_loop(out, reps, binp, greedy, scens, arms, run_fn=run):
+     if not arms: arms = [("A", {})]
+     for rep in range(1, reps + 1):
+         for name, extra in arms:
+             extra = dict(extra); b = extra.pop("BIN", binp)
+             d = os.path.join(out, f"{name}_{rep}"); os.makedirs(d, exist_ok=True)
+-            try: r = run(d, b, extra, scens, greedy, rep)
++            try: r = run_fn(d, b, extra, scens, greedy, rep)
+             except Exception as e:
++                if "server died during load rc=75:" in str(e):
++                    print("GPU lock busy (exit 75): not retrying", flush=True)
++                    sys.exit(75)
+                 print("RUN FAILED", name, rep, repr(e), flush=True); open(d + "/FAILED", "w").write(repr(e)); subprocess.run("pkill -f 'server.server .*--port %d '" % PORT, shell=True); time.sleep(5); continue
+             json.dump(r, open(d + "/result.json", "w"), indent=1)
+             print("RUN", name, rep, [(s["name"], (s["usage"] or {}).get("prompt_tokens"), round(s["ttft"] or -1, 2)) for s in r["steps"]], "fp_peak_GB", round(r["fp_peak"] / 1e9, 2), "idle", round(r["fp_idle"] / 1e9, 2), flush=True)
++
++if __name__ == "__main__":
++    a = sys.argv[1:]; out = os.path.abspath(a.pop(0)); reps = int(a.pop(0)); binp = BASEBIN; greedy = False; scens = ["followup", "paste5k", "paste8k"]; arms = []
++    while a:
++        x = a.pop(0)
++        if x == "--bin": binp = a.pop(0)
++        elif x == "--greedy": greedy = True
++        elif x == "--scen": scens = a.pop(0).split(",")
++        else:
++            n, _, kv = x.partition(":"); arms.append((n, dict(y.split("=", 1) for y in kv.split(";") if y)))
++    benchmark_loop(out, reps, binp, greedy, scens, arms)
