@@ -1,0 +1,1010 @@
+[
+ {
+  "rep": 1,
+  "size_words": 40,
+  "mode": "base",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": null,
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 3543.617666999996,
+   "wall_s": 6.95063575,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the comment's intent and the implementation**.\n\n### What to Change First:\n**Replace `std::chrono::steady_clock` with a",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 415,
+   "new_tokens": 82,
+   "answer_md5": "90d63fed5803513f991bedeb9362b775"
+  },
+  "hidden": null,
+  "hidden_had_content": null,
+  "server_log": "rep1_40_base/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:17:15 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.8 tok/s \u00b7 2.6 tok/cycle",
+   "17:17:23 Done \u00b7 input 497 \u00b7 cached 415 \u00b7 output 48 \u00b7 TTFT 3.5s \u00b7 13.8 tok/s \u00b7 2.3 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 1,
+  "size_words": 40,
+  "mode": "typeahead",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 4493.449833,
+   "wall_s": 7.708946167000008,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 288,
+   "new_tokens": 209,
+   "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+  },
+  "hidden": {
+   "ttft_ms": 3543.058084000009,
+   "wall_s": 3.5446170000000023,
+   "usage": {
+    "prompt_tokens": 495,
+    "completion_tokens": 1,
+    "total_tokens": 496,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 495,
+   "cached_tokens": 415,
+   "new_tokens": 80
+  },
+  "hidden_had_content": true,
+  "server_log": "rep1_40_typeahead/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:17:53 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.5s \u00b7 14.3 tok/s \u00b7 2.6 tok/cycle",
+   "17:17:57 Done \u00b7 input 495 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.5s",
+   "17:18:06 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.5s \u00b7 14.6 tok/s \u00b7 2.6 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 1,
+  "size_words": 40,
+  "mode": "sabotage",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // xxx time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting What would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 4589.53824999999,
+   "wall_s": 7.7855483749999905,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 288,
+   "new_tokens": 209,
+   "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+  },
+  "hidden": {
+   "ttft_ms": 3421.889374999992,
+   "wall_s": 3.422141083999989,
+   "usage": {
+    "prompt_tokens": 494,
+    "completion_tokens": 1,
+    "total_tokens": 495,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 494,
+   "cached_tokens": 415,
+   "new_tokens": 79
+  },
+  "hidden_had_content": true,
+  "server_log": "rep1_40_sabotage/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:18:35 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.8 tok/s \u00b7 2.6 tok/cycle",
+   "17:18:40 Done \u00b7 input 494 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.4s",
+   "17:18:48 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.6s \u00b7 14.7 tok/s \u00b7 2.6 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 1,
+  "size_words": 200,
+  "mode": "base",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": null,
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 5796.436208000017,
+   "wall_s": 9.296051250000005,
+   "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 415,
+   "new_tokens": 387,
+   "answer_md5": "082f22fad7840a996ef7e9937759e765"
+  },
+  "hidden": null,
+  "hidden_had_content": null,
+  "server_log": "rep1_200_base/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:19:18 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.7s \u00b7 14.7 tok/s \u00b7 2.6 tok/cycle",
+   "17:19:28 Done \u00b7 input 802 \u00b7 cached 415 \u00b7 output 48 \u00b7 TTFT 5.8s \u00b7 13.4 tok/s \u00b7 2.7 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 1,
+  "size_words": 200,
+  "mode": "typeahead",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 6629.170792000024,
+   "wall_s": 10.209679292000004,
+   "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 288,
+   "new_tokens": 514,
+   "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+  },
+  "hidden": {
+   "ttft_ms": 5675.776500000012,
+   "wall_s": 5.675962709000004,
+   "usage": {
+    "prompt_tokens": 800,
+    "completion_tokens": 1,
+    "total_tokens": 801,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 800,
+   "cached_tokens": 415,
+   "new_tokens": 385
+  },
+  "hidden_had_content": true,
+  "server_log": "rep1_200_typeahead/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:19:58 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 13.6 tok/s \u00b7 2.7 tok/cycle",
+   "17:20:04 Done \u00b7 input 800 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 5.7s",
+   "17:20:16 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.6s \u00b7 13.1 tok/s \u00b7 2.8 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 1,
+  "size_words": 200,
+  "mode": "sabotage",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's xxxx // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller What would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 6253.847292000018,
+   "wall_s": 9.806628958999994,
+   "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 288,
+   "new_tokens": 514,
+   "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+  },
+  "hidden": {
+   "ttft_ms": 6018.524291999995,
+   "wall_s": 6.019047374999985,
+   "usage": {
+    "prompt_tokens": 798,
+    "completion_tokens": 1,
+    "total_tokens": 799,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 798,
+   "cached_tokens": 415,
+   "new_tokens": 383
+  },
+  "hidden_had_content": true,
+  "server_log": "rep1_200_sabotage/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:20:47 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 6.5s \u00b7 13.2 tok/s \u00b7 2.6 tok/cycle",
+   "17:20:54 Done \u00b7 input 798 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 6.0s",
+   "17:21:04 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.2s \u00b7 13.2 tok/s \u00b7 2.4 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 2,
+  "size_words": 40,
+  "mode": "base",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": null,
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 3574.4009579999556,
+   "wall_s": 6.95997429099998,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the comment's intent and the implementation**.\n\n### What to Change First:\n**Replace `std::chrono::steady_clock` with a",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 415,
+   "new_tokens": 82,
+   "answer_md5": "90d63fed5803513f991bedeb9362b775"
+  },
+  "hidden": null,
+  "hidden_had_content": null,
+  "server_log": "rep2_40_base/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:21:34 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.7s \u00b7 13.8 tok/s \u00b7 2.6 tok/cycle",
+   "17:21:42 Done \u00b7 input 497 \u00b7 cached 415 \u00b7 output 48 \u00b7 TTFT 3.6s \u00b7 13.9 tok/s \u00b7 2.3 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 2,
+  "size_words": 40,
+  "mode": "typeahead",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 4469.686500000023,
+   "wall_s": 7.845810667000023,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 288,
+   "new_tokens": 209,
+   "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+  },
+  "hidden": {
+   "ttft_ms": 3359.1124999999806,
+   "wall_s": 3.35921295899999,
+   "usage": {
+    "prompt_tokens": 495,
+    "completion_tokens": 1,
+    "total_tokens": 496,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 495,
+   "cached_tokens": 415,
+   "new_tokens": 80
+  },
+  "hidden_had_content": true,
+  "server_log": "rep2_40_typeahead/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:22:11 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.7s \u00b7 14.6 tok/s \u00b7 2.7 tok/cycle",
+   "17:22:16 Done \u00b7 input 495 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.4s",
+   "17:22:25 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.5s \u00b7 13.9 tok/s \u00b7 2.5 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 2,
+  "size_words": 40,
+  "mode": "sabotage",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // xxx time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting What would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 4479.013916999975,
+   "wall_s": 7.840856125000016,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 288,
+   "new_tokens": 209,
+   "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+  },
+  "hidden": {
+   "ttft_ms": 3322.246084000028,
+   "wall_s": 3.3225346670000135,
+   "usage": {
+    "prompt_tokens": 494,
+    "completion_tokens": 1,
+    "total_tokens": 495,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 494,
+   "cached_tokens": 415,
+   "new_tokens": 79
+  },
+  "hidden_had_content": true,
+  "server_log": "rep2_40_sabotage/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:22:54 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.9 tok/s \u00b7 2.6 tok/cycle",
+   "17:22:58 Done \u00b7 input 494 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.3s",
+   "17:23:07 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.5s \u00b7 14.0 tok/s \u00b7 2.4 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 2,
+  "size_words": 200,
+  "mode": "base",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": null,
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 5936.350624999988,
+   "wall_s": 9.513188541999966,
+   "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 415,
+   "new_tokens": 387,
+   "answer_md5": "082f22fad7840a996ef7e9937759e765"
+  },
+  "hidden": null,
+  "hidden_had_content": null,
+  "server_log": "rep2_200_base/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:23:37 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.5s \u00b7 13.7 tok/s \u00b7 2.6 tok/cycle",
+   "17:23:47 Done \u00b7 input 802 \u00b7 cached 415 \u00b7 output 48 \u00b7 TTFT 5.9s \u00b7 13.1 tok/s \u00b7 2.7 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 2,
+  "size_words": 200,
+  "mode": "typeahead",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 6413.008915999967,
+   "wall_s": 10.087217457999998,
+   "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 288,
+   "new_tokens": 514,
+   "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+  },
+  "hidden": {
+   "ttft_ms": 5641.593916999966,
+   "wall_s": 5.641818999999998,
+   "usage": {
+    "prompt_tokens": 800,
+    "completion_tokens": 1,
+    "total_tokens": 801,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 800,
+   "cached_tokens": 415,
+   "new_tokens": 385
+  },
+  "hidden_had_content": true,
+  "server_log": "rep2_200_typeahead/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:24:17 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.7s \u00b7 13.6 tok/s \u00b7 2.6 tok/cycle",
+   "17:24:24 Done \u00b7 input 800 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 5.6s",
+   "17:24:35 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.4s \u00b7 12.8 tok/s \u00b7 2.3 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 2,
+  "size_words": 200,
+  "mode": "sabotage",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's xxxx // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller What would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 6064.366374999963,
+   "wall_s": 9.606914957999948,
+   "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 288,
+   "new_tokens": 514,
+   "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+  },
+  "hidden": {
+   "ttft_ms": 5592.359792000025,
+   "wall_s": 5.592541750000009,
+   "usage": {
+    "prompt_tokens": 798,
+    "completion_tokens": 1,
+    "total_tokens": 799,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 798,
+   "cached_tokens": 415,
+   "new_tokens": 383
+  },
+  "hidden_had_content": true,
+  "server_log": "rep2_200_sabotage/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:25:04 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.5s \u00b7 14.9 tok/s \u00b7 2.6 tok/cycle",
+   "17:25:10 Done \u00b7 input 798 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 5.6s",
+   "17:25:21 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.1s \u00b7 13.3 tok/s \u00b7 2.4 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 3,
+  "size_words": 40,
+  "mode": "base",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": null,
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 3343.993167000008,
+   "wall_s": 6.611662707999926,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the comment's intent and the implementation**.\n\n### What to Change First:\n**Replace `std::chrono::steady_clock` with a",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 415,
+   "new_tokens": 82,
+   "answer_md5": "90d63fed5803513f991bedeb9362b775"
+  },
+  "hidden": null,
+  "hidden_had_content": null,
+  "server_log": "rep3_40_base/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:25:50 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.5 tok/s \u00b7 2.6 tok/cycle",
+   "17:25:58 Done \u00b7 input 497 \u00b7 cached 415 \u00b7 output 48 \u00b7 TTFT 3.3s \u00b7 14.4 tok/s \u00b7 2.3 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 3,
+  "size_words": 40,
+  "mode": "typeahead",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 4507.12420800005,
+   "wall_s": 8.042612292000058,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 288,
+   "new_tokens": 209,
+   "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+  },
+  "hidden": {
+   "ttft_ms": 3343.790375000026,
+   "wall_s": 3.3438791250000577,
+   "usage": {
+    "prompt_tokens": 495,
+    "completion_tokens": 1,
+    "total_tokens": 496,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 495,
+   "cached_tokens": 415,
+   "new_tokens": 80
+  },
+  "hidden_had_content": true,
+  "server_log": "rep3_40_typeahead/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:26:28 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.1 tok/s \u00b7 2.6 tok/cycle",
+   "17:26:32 Done \u00b7 input 495 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.3s",
+   "17:26:41 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.5s \u00b7 13.3 tok/s \u00b7 2.3 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 3,
+  "size_words": 40,
+  "mode": "sabotage",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // xxx time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting What would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 4501.826208000011,
+   "wall_s": 7.671053791999952,
+   "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+   "usage": {
+    "prompt_tokens": 497,
+    "completion_tokens": 48,
+    "total_tokens": 545,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 497,
+   "cached_tokens": 288,
+   "new_tokens": 209,
+   "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+  },
+  "hidden": {
+   "ttft_ms": 3428.7863749999588,
+   "wall_s": 3.428995041999997,
+   "usage": {
+    "prompt_tokens": 494,
+    "completion_tokens": 1,
+    "total_tokens": 495,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 494,
+   "cached_tokens": 415,
+   "new_tokens": 79
+  },
+  "hidden_had_content": true,
+  "server_log": "rep3_40_sabotage/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:27:11 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.5s \u00b7 14.0 tok/s \u00b7 2.6 tok/cycle",
+   "17:27:15 Done \u00b7 input 494 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.4s",
+   "17:27:24 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.5s \u00b7 14.8 tok/s \u00b7 2.6 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 3,
+  "size_words": 200,
+  "mode": "base",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": null,
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 5694.814791999988,
+   "wall_s": 9.22185320899996,
+   "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 415,
+   "new_tokens": 387,
+   "answer_md5": "082f22fad7840a996ef7e9937759e765"
+  },
+  "hidden": null,
+  "hidden_had_content": null,
+  "server_log": "rep3_200_base/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:27:53 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.5s \u00b7 14.6 tok/s \u00b7 2.6 tok/cycle",
+   "17:28:03 Done \u00b7 input 802 \u00b7 cached 415 \u00b7 output 48 \u00b7 TTFT 5.7s \u00b7 13.3 tok/s \u00b7 2.7 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 3,
+  "size_words": 200,
+  "mode": "typeahead",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 6443.061875000012,
+   "wall_s": 9.889177000000018,
+   "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 288,
+   "new_tokens": 514,
+   "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+  },
+  "hidden": {
+   "ttft_ms": 5653.576041999941,
+   "wall_s": 5.65366195799993,
+   "usage": {
+    "prompt_tokens": 800,
+    "completion_tokens": 1,
+    "total_tokens": 801,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 800,
+   "cached_tokens": 415,
+   "new_tokens": 385
+  },
+  "hidden_had_content": true,
+  "server_log": "rep3_200_typeahead/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:28:32 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.8 tok/s \u00b7 2.6 tok/cycle",
+   "17:28:39 Done \u00b7 input 800 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 5.7s",
+   "17:28:50 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.4s \u00b7 13.6 tok/s \u00b7 2.4 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ },
+ {
+  "rep": 3,
+  "size_words": 200,
+  "mode": "sabotage",
+  "preset": "greedy",
+  "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+  "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's xxxx // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller What would you change",
+  "turn1_prompt_tokens": 321,
+  "real": {
+   "ttft_ms": 6130.018041999961,
+   "wall_s": 9.656116750000024,
+   "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+   "usage": {
+    "prompt_tokens": 802,
+    "completion_tokens": 48,
+    "total_tokens": 850,
+    "prompt_tokens_details": {
+     "cached_tokens": 288
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "prompt_tokens": 802,
+   "cached_tokens": 288,
+   "new_tokens": 514,
+   "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+  },
+  "hidden": {
+   "ttft_ms": 5519.089250000093,
+   "wall_s": 5.519178125000053,
+   "usage": {
+    "prompt_tokens": 798,
+    "completion_tokens": 1,
+    "total_tokens": 799,
+    "prompt_tokens_details": {
+     "cached_tokens": 415
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0
+    }
+   },
+   "returned_any_content": true,
+   "max_tokens_used": 1,
+   "zero_rejection": "HTTP 400",
+   "prompt_tokens": 798,
+   "cached_tokens": 415,
+   "new_tokens": 383
+  },
+  "hidden_had_content": true,
+  "server_log": "rep3_200_sabotage/server.log",
+  "engine_prefill_rows_by_request": {},
+  "engine_prefill_rows_turn1": null,
+  "engine_prefill_rows_hidden": null,
+  "engine_prefill_rows_real": null,
+  "done_lines": [
+   "17:29:19 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 15.0 tok/s \u00b7 2.6 tok/cycle",
+   "17:29:26 Done \u00b7 input 798 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 5.5s",
+   "17:29:36 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.1s \u00b7 13.3 tok/s \u00b7 2.4 tok/cycle"
+  ],
+  "trace_prefill_records_present": false
+ }
+]

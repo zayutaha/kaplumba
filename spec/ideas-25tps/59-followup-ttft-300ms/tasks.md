@@ -9,7 +9,7 @@
   output and no log lines. Deliver a breakdown table for warm 40/200 and pause 200. STOP and report.
 - [ ] T3+ Fixes, one per task, added by the coordinator after T2.
 - [ ] Tfinal Identity x3 + sabotage, ABAB x5, acceptance table; switch splash-chat to the accepted build.
-- [ ] T3a (Amendment 1) Feasibility with NO engine change: in the harness, after turn 1, send a prefill-only request
+- [x] T3a (Amendment 1) Feasibility. DONE 2026-11-17 (evidence/t3a/t3a_table.md): type-ahead made follow-ups SLOWER (TTFT 40w 3544 -> 4493 ms, 200w 5796 -> 6443 ms); max_tokens=0 rejected, max_tokens=1 emits and corrupts the kept lane (cached 415 -> 288); identity FAILS base vs type-ahead x3; sabotage gave the same 288 as type-ahead, so it did not isolate a fallback. Original spec text: with NO engine change: in the harness, after turn 1, send a prefill-only request
   (max_tokens 0 or 1, not shown) whose prompt is the final rendered template cut before the last word + suffix, then
   the real follow-up; measure real TTFT and check greedy identity vs no type-ahead (x3, + sabotage: corrupt the
   partial so the prefix mismatches and show identity still holds / TTFT rises). Report how much of the prefix the kept

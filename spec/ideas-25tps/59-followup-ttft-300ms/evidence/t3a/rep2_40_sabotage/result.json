@@ -1,0 +1,63 @@
+{
+ "rep": 2,
+ "size_words": 40,
+ "mode": "sabotage",
+ "preset": "greedy",
+ "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting\n\nWhat would you change first?",
+ "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // xxx time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting What would you change",
+ "turn1_prompt_tokens": 321,
+ "real": {
+  "ttft_ms": 4479.013916999975,
+  "wall_s": 7.840856125000016,
+  "text": "Based on the code snippet and the comment provided, the most critical issue is the **mismatch between the intended behavior and the standard library implementation**.\n\nHere is what I would change first, ranked by priority:\n\n### 1. **",
+  "usage": {
+   "prompt_tokens": 497,
+   "completion_tokens": 48,
+   "total_tokens": 545,
+   "prompt_tokens_details": {
+    "cached_tokens": 288
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "returned_any_content": true,
+  "prompt_tokens": 497,
+  "cached_tokens": 288,
+  "new_tokens": 209,
+  "answer_md5": "7285bd29ad1adf54044884dd45eabfe0"
+ },
+ "hidden": {
+  "ttft_ms": 3322.246084000028,
+  "wall_s": 3.3225346670000135,
+  "usage": {
+   "prompt_tokens": 494,
+   "completion_tokens": 1,
+   "total_tokens": 495,
+   "prompt_tokens_details": {
+    "cached_tokens": 415
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "returned_any_content": true,
+  "max_tokens_used": 1,
+  "zero_rejection": "HTTP 400",
+  "prompt_tokens": 494,
+  "cached_tokens": 415,
+  "new_tokens": 79
+ },
+ "hidden_had_content": true,
+ "server_log": "rep2_40_sabotage/server.log",
+ "engine_prefill_rows_by_request": {},
+ "engine_prefill_rows_turn1": null,
+ "engine_prefill_rows_hidden": null,
+ "engine_prefill_rows_real": null,
+ "done_lines": [
+  "17:22:54 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 14.9 tok/s \u00b7 2.6 tok/cycle",
+  "17:22:58 Done \u00b7 input 494 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 3.3s",
+  "17:23:07 Done \u00b7 input 497 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 4.5s \u00b7 14.0 tok/s \u00b7 2.4 tok/cycle"
+ ],
+ "trace_prefill_records_present": false
+}

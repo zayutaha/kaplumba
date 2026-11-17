@@ -1,0 +1,63 @@
+{
+ "rep": 1,
+ "size_words": 200,
+ "mode": "typeahead",
+ "preset": "greedy",
+ "real_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change first?",
+ "partial_user_text": "#pragma once #include <time.h> #include <chrono> namespace splash { // The clock the runtime measures every duration, timeout and keep-alive on: // the time the Mac has been awake. The standard library's steady clock reads // CLOCK_MONOTONIC_RAW, which keeps counting while the Mac sleeps, so a limit // measured on it runs out the moment the Mac wakes from a longer sleep, and a // command in flight across the sleep reads as long as the sleep. The server's // time.monotonic() reads this same clock, so both sides count alike. // Wall-clock instants, such as the wire's Unix deadline and a file's age, // stay on system_clock. struct AwakeClock final { using duration = std::chrono::nanoseconds; using rep = duration::rep; using period = duration::period; using time_point = std::chrono::time_point<AwakeClock>; static constexpr bool is_steady = true; [[nodiscard]] static time_point now() noexcept { return time_point( duration(static_cast<rep>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)))); } }; [[nodiscard]] inline double millisecondsSince(AwakeClock::time_point start) noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now() - start).count(); } // The awake clock in milliseconds: the native loop's clock // (NativeLoopConfig::monotonicMilliseconds) and the SSD cache's write // budget's (model::DiskBudget). [[nodiscard]] inline double awakeMilliseconds() noexcept { return std::chrono::duration<double, std::milli>(AwakeClock::now().time_since_epoch()) .count(); } } // namespace splash #pragma once // Opt-in diagnostics only. Each caller\n\nWhat would you change",
+ "turn1_prompt_tokens": 321,
+ "real": {
+  "ttft_ms": 6629.170792000024,
+  "wall_s": 10.209679292000004,
+  "text": "Based on the code provided, the most critical issue to address first is the **incorrect usage of `clock_gettime_nsec_np`**.\n\n### The Problem\nThe function `clock_gettime_nsec_np` is **not** a standard POSIX function.",
+  "usage": {
+   "prompt_tokens": 802,
+   "completion_tokens": 48,
+   "total_tokens": 850,
+   "prompt_tokens_details": {
+    "cached_tokens": 288
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "returned_any_content": true,
+  "prompt_tokens": 802,
+  "cached_tokens": 288,
+  "new_tokens": 514,
+  "answer_md5": "1a378b9490812515cae0c2e2c9cd5a12"
+ },
+ "hidden": {
+  "ttft_ms": 5675.776500000012,
+  "wall_s": 5.675962709000004,
+  "usage": {
+   "prompt_tokens": 800,
+   "completion_tokens": 1,
+   "total_tokens": 801,
+   "prompt_tokens_details": {
+    "cached_tokens": 415
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "returned_any_content": true,
+  "max_tokens_used": 1,
+  "zero_rejection": "HTTP 400",
+  "prompt_tokens": 800,
+  "cached_tokens": 415,
+  "new_tokens": 385
+ },
+ "hidden_had_content": true,
+ "server_log": "rep1_200_typeahead/server.log",
+ "engine_prefill_rows_by_request": {},
+ "engine_prefill_rows_turn1": null,
+ "engine_prefill_rows_hidden": null,
+ "engine_prefill_rows_real": null,
+ "done_lines": [
+  "17:19:58 Done \u00b7 input 321 \u00b7 cached 0 \u00b7 output 96 \u00b7 TTFT 5.6s \u00b7 13.6 tok/s \u00b7 2.7 tok/cycle",
+  "17:20:04 Done \u00b7 input 800 \u00b7 cached 415 \u00b7 output 1 \u00b7 TTFT 5.7s",
+  "17:20:16 Done \u00b7 input 802 \u00b7 cached 288 \u00b7 output 48 \u00b7 TTFT 6.6s \u00b7 13.1 tok/s \u00b7 2.8 tok/cycle"
+ ],
+ "trace_prefill_records_present": false
+}
