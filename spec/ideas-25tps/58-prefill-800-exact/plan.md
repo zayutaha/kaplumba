@@ -80,3 +80,14 @@ R0→T0, R1→T1, R2→T2, R3→T3, R4→T4, R5→T5, acceptance 2→T6.
 - Risks: CPU threads compete with the PLE reader pool / SSD readers (measure SSD read rate during prefill); event-wait
   granularity (each wait splits a command buffer — batch per layer); E-cores unsuitable for SME (cpumix2 pending).
 - R18 → T19a-e.
+
+## Amendment 9 plan (R19 GPU overlap)
+- Worktree `~/.kaplumba/dev/wt-58-conc`, branch `agent/prefill-58-conc` from 5b98b36. Owner of
+  `runtime/metal/MetalBackend.{hpp,mm}` and the command-graph files (`runtime/metal/CommandGraph*`); the R18 agent must not
+  edit these (it requests any event/signal API it needs through the coordinator, who serializes the two agents on them).
+- Steps: T20a concurrent encoder + barrier after every dispatch (parity), T20b hazard DAG + levels (read-only registration
+  for weight allocations: find where model weights are allocated — runtime/model/*Weights*, ExpertStore), T20c gate.
+- Risk: a hidden hazard (data reached through gpuAddress / page tables / indirect args not bound as a buffer). Mitigation:
+  audit every kernel that dereferences device pointers it did not get as a bound buffer (grep `device` pointer casts from
+  ulong / `as_type<device`), and treat their bound tables as written.
+- R19 → T20a-c.

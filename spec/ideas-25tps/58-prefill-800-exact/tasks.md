@@ -42,3 +42,6 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T19c (R18b) CPU matmul worker (NEON dequant panels + Accelerate sgemm), bitwise vs production GPU kernel on real weights, >= 2.8 TFLOPS incl. dequant.
 - [ ] T19d (R18c) dense integration with MTLSharedEvent (no host-step stall), column split then chunk look-ahead. Gate Amendment 5.
 - [ ] T19e (R18d) routed experts on the CPU (after T10b/T11/T18).
+- [ ] T20a (R19) concurrent encoder with a barrier after every dispatch: parity (not slower). wt-58-conc.
+- [ ] T20b (R19) hazard DAG + level scheduling for prefill commands; identity x3 + sabotage (dropped hazard edge fails).
+- [ ] T20c (R19) gate (Amendment 5) and level-timing numbers.

@@ -174,3 +174,24 @@ pre-GPU ≈ 0 s. That is the edge of feasibility; everything below is required, 
   - Decode untouched (prefill-only); follow-up turns (rows < 512) unchanged.
 Gate: Amendment 5 when R18a/b are proven bitwise (identity 4/4 + sabotage + ABAB ×5 paired, paste5k median faster ≥ 4/5,
 paste8k not slower, fp_peak not above).
+
+## Amendment 9 (2026-11-17 08:05, coordinator): R19 GPU overlap of independent chunk work
+E-core SME measured 0.13-0.16 TFLOPS (evidence/t19/cpumix2.log): not worth using; R18 uses the two P-cluster SME units + NEON.
+MetalBackend.mm encodes every prefill dispatch into ONE serial compute encoder (MetalBackend.mm ~1645-1790), so each dispatch
+waits for the previous one even when they belong to different chunks of the group and share no data. Thin kernels leave the
+GPU underfilled (t0 op trace: sparse attention 558 ms at ~265 threadgroups, gdn scan 416 ms at 384, indexer score 342 ms,
+hc norm/combine/mix ~390 ms at ~4x below DRAM speed). Within a layer the chunks of a group are independent except through the
+GDN state chain, KV pages and expert slots (QwenTarget.hpp addPrefillLayers).
+- R19 Overlap independent dispatches (prefill commands only, rows ≥ 512): a concurrent compute encoder
+  (MTLDispatchTypeConcurrent) with barriers only where a hazard exists. Hazards are derived conservatively from the bound
+  buffers: two dispatches conflict when any bound ranges of the same MTLBuffer allocation overlap and at least one is not
+  read-only; only allocations explicitly registered read-only (model weights) count as read-only; indirect-grid buffers and
+  page-table / gpuAddress-carrying buffers count as written by every dispatch that binds them. Dispatches are then emitted in
+  levels (topological order of the hazard DAG; each level separated by a barrier), so a thin kernel of chunk c runs beside
+  chunk c+1's independent work. Same kernels, same per-output arithmetic order → bitwise identical outputs.
+- Proof: identity 4/4 run 3 times (nondeterminism = a missed hazard), sabotage = drop one real hazard edge (e.g. the GDN state
+  chain) and show identity fails; op-trace (labels mode keeps serial encoding: add a level-timing diagnostic instead) shows the
+  GPU span shrink. Env `SPLASH_PREFILL_CONCURRENT=0` turns it off. Gate: Amendment 5.
+- Decode / verify commands unchanged (serial encoder) unless a later amendment says otherwise.
+- First step is a measurement: the same prefill with a concurrent encoder and a barrier after EVERY dispatch (serial
+  semantics) must be no slower than today; then levelized.

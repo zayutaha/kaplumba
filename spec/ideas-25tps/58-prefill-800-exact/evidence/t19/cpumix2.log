@@ -1,0 +1,6 @@
+model lock held by: pid 70400 gpujob t19concur 07:43:51; waiting
+cpu-mix sgemm_threads=0 neon_threads=0 8.1s: SME 0.00 TFLOPS, NEON 0.00 TFLOPS (0 GFLOPS/thread), E-SME 0.13, total 0.13
+cpu-mix sgemm_threads=0 neon_threads=0 8.1s: SME 0.00 TFLOPS, NEON 0.00 TFLOPS (0 GFLOPS/thread), E-SME 0.14, total 0.14
+cpu-mix sgemm_threads=1 neon_threads=0 10.0s: SME 2.92 TFLOPS, NEON 0.00 TFLOPS (0 GFLOPS/thread), E-SME 0.16, total 3.08
+cpu-mix sgemm_threads=1 neon_threads=8 10.0s: SME 2.75 TFLOPS, NEON 0.90 TFLOPS (113 GFLOPS/thread), E-SME 0.16, total 3.82
+cpu-mix sgemm_threads=1 neon_threads=6 10.0s: SME 2.74 TFLOPS, NEON 0.68 TFLOPS (113 GFLOPS/thread), E-SME 0.15, total 3.57
