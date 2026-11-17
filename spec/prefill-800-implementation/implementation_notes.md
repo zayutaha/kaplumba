@@ -32,3 +32,10 @@
 
 - Review work was documentation-only; no builds, tests, model loads, or benchmarks run in this task.
 - Historical Splash `gpujob.py` and `modellock.py` are intentionally not the run path. The model token count is measured from the frozen prompt at runtime; target seconds = count / 800, not a hardcoded 5.985. After T0 the direct binary command must be written down by P0 after inspecting the current server's protocol; busy must return 75 with no wrapper retry or queue.
+
+## P1 static source review (before P0 acceptance)
+
+- Candidate is one knob change on accepted GDN `attn_qkv` only: panel 1024 on CPU’s trailing columns, initially keeping the accepted 83.75% GPU share. `CpuColumnSplit.cpp:83-88` passes panel 256 and `:66` reserves using panel 256. `CpuMatmul.cpp:157-223` uses panel size for two mapped B panels and the C block.
+- Historical exactness proof: spec 58 `implementation_notes.md:909-910` covered 256/128/64/576, not 1024. Historical CPU-only throughput at a different shape: 1.5–1.6 TFLOPS at panel256 vs 2.38–2.40 at 512/1024 (`:911-919`). T21b production slice averaged ~10.7 ms over 36 calls and is close to GPU part (`:1181`). These support a test, not a model speed prediction.
+- Static sizing for M=1664, K=2560, Ncpu=1664, rowBlock=M, panel=1024: `bytesFor` regions are A 17,039,360 B0+B1 20,971,520 C 6,815,744 row dequant 49,152; total 44,875,776 bytes (≈42.8 MiB), page-aligned. Under existing 96 MiB reserve before margin. Recompute on actual P0 shapes and ensure `gpuColumns` admission uses selected panel before timing.
+- Row splitting is deferred: CPU API can receive offset pointers in principle, but current `Linear`/GPU path only truncates first-segment columns; GPU row-range dispatch and disjoint ownership are a separate design. No code was changed, built or run.
