@@ -97,7 +97,7 @@
   tile; the per-call scale/offset constants. Report the first differing stage with path:line and the per-call input.
   Then implement the smallest fix that makes row reductions call-independent under SPLASH_SPLIT_INVARIANT=1 and pass
   gate 1. Run gates 2-6 only if gate 1 passes. STOP.
-- [ ] T4h4 Check the store path (T4h3, 97815f88): prefix token 3's V reads differently in a 5-row call vs a 2048-row
+- [~] T4h4 DONE, decision (none of a/b/c) (evidence/t4h4/t4h4_table.md, 2026-11-18): fixture clean; prefix token 3 V bytes unchanged at all three points (head0 0xbd08, head1 0x3c90); T4h3 gather difference was a diagnostic race (missing barrier, sparse_attention_tile.h:355-356). Real matrix still fails 4699/4699. Flag-off: turn1 8e507bd1... matches the T2 REF; other 4 prompts recorded without a reference comparison. Original text: Check the store path (T4h3, 97815f88): prefix token 3's V reads differently in a 5-row call vs a 2048-row
   call. Dump V bytes for the prefix tokens right after the prefix is written, after the current-rows store
   (addPrefillStore, PagedAttention.cpp:459-475, chunk stride 32 vs 2048), and at the attention gather. Decide which:
   (a) a test-harness bug (the fixture writes the prefix differently per arm): fix the test and re-run gate 1;
