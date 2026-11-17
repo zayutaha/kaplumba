@@ -1,0 +1,103 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+12:23:02 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+12:23:02 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-col-split] on: GPU share 83.75% of the GDN attn_qkv columns (min rows 512)
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+12:23:06 Weights loaded in 3.12 s.
+12:23:06 Shared SSD read pool: 8 readers.
+12:23:06 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+12:23:06 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+12:23:06 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+12:23:06 Decode cycles verify every row of the draft's block (--verify-rows all).
+12:23:06 SSD cache off: 5.7 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+12:23:06 Kernel policy for GPU family 9 with 20 cores.
+12:23:06 Long requests keep their KV in memory, the SSD cache is off: 262144 tokens of context.
+[lend] pools resized: arena=6949027840 dropped=0 ms=257.5
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.5
+[lend] scratch 1453539328 planned 515522560: lent 1156087808
+[cpu-col-split] jobs 36, host 385.2 ms total, scratch 28.4 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=282.1
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+12:23:17 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19058
+12:23:17 Started · input 22 · cached 0 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:21 Done · input 22 · cached 0 · output 48 · TTFT 1.5s · 16.0 tok/s · 5.3 tok/cycle
+12:23:21 Kept lane: released (mismatch)
+12:23:21 Started · input 28 · cached 0 · effort none · enable_thinking false · thinking off
+12:23:22 Memory: growth paused; waiting=0; suspended=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:23 Memory: growth available; resource wait cleared
+12:23:25 Memory: growth paused; waiting=0; suspended=0
+12:23:25 Memory: growth available; resource wait cleared
+12:23:26 Memory: growth paused; waiting=0; suspended=0
+12:23:27 Memory: growth available; resource wait cleared
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:28 Done · input 28 · cached 0 · output 48 · TTFT 1.8s · 10.3 tok/s · 2.5 tok/cycle
+12:23:28 Kept lane: resuming request 3 at 74 of 100 tokens (76 committed)
+12:23:28 Started · input 100 · cached 74 · effort none · enable_thinking false · thinking off
+12:23:28 Memory: growth paused; waiting=0; suspended=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:32 Memory: growth available; resource wait cleared
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:33 Done · input 100 · cached 74 · output 48 · TTFT 1.3s · 11.8 tok/s · 2.7 tok/cycle
+12:23:33 Kept lane: resuming request 4 at 144 of 174 tokens (148 committed)
+12:23:33 Started · input 174 · cached 144 · effort none · enable_thinking false · thinking off
+12:23:33 Memory: growth paused; waiting=0; suspended=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:35 Memory: growth available; resource wait cleared
+12:23:36 Memory: growth paused; waiting=0; suspended=0
+12:23:36 Done · input 174 · cached 144 · output 14 · TTFT 1.5s · 8.2 tok/s · 2.2 tok/cycle
+12:23:36 Kept lane: resuming request 5 at 186 of 208 tokens (187 committed)
+12:23:36 Started · input 208 · cached 186 · effort none · enable_thinking false · thinking off
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:38 Memory: growth available; resource wait cleared
+12:23:40 Memory: growth paused; waiting=0; suspended=0
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+12:23:41 Done · input 208 · cached 186 · output 35 · TTFT 1.2s · 9.2 tok/s · 2.1 tok/cycle
+12:23:41 Kept lane: released (mismatch)
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=1000112128 spare=3147595776 observed=14691007636 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+12:23:41 Started · input 523 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=7677280256 dropped=519 ms=285.4
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.2
+[lend] scratch 725729280 planned 515522560: lent 427835392
+[cpu-col-split] jobs 72, host 515.8 ms total, scratch 11.2 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=283.1
+12:23:51 Done · input 523 · cached 0 · output 48 · TTFT 6.1s · 11.0 tok/s · 4.0 tok/cycle
+12:23:51 Kept lane: released (mismatch)
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=818331648 spare=2965815296 observed=14809758868 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+12:23:51 Started · input 4,788 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=6394216448 dropped=1132 ms=240.8
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=17.4
+[lend] scratch 2008039424 planned 515522560: lent 1710899200
+[cpu-col-split] jobs 108, host 851.1 ms total, scratch 24.0 MB
+[cpu-col-split] jobs 144, host 1176.5 ms total, scratch 24.0 MB
+[cpu-col-split] jobs 180, host 1496.3 ms total, scratch 24.0 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=327.4
+12:24:10 Done · input 4,788 · cached 0 · output 48 · TTFT 12.5s · 7.9 tok/s · 2.2 tok/cycle
+[lookahead] used=4960 late=11 wait=374.4 us/use depth=1 rows=8 MB/token=1124.4 unused=9423.9 MB
+[lookahead] depth 1 used=4960 late=11
+12:24:10 Stopping · releasing engine resources

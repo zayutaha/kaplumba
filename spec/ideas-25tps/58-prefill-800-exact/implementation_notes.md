@@ -1154,3 +1154,30 @@ VERDICT (coordinator rule: PASS if best c >= 8% faster with median wait < 0.6 ms
 - M=1664: PASS (best c 83.75%: +15.4%, wait 0.252 ms, subject to the caveat above).
 - M=1460: FAIL on the wait (best c 83.75%: +17.8% but wait 1.23 ms; the next c fails both at 14.8% / 2.46 ms).
 - Overall, requiring both M values as R20a asks: FAIL.
+
+## T21b (agent) — R20b GDN attn_qkv CPU+GPU column split, 2026-11-17: correct and not-higher memory, speed gate NOT met (paste5k 3/5 pairs)
+Engine: wt-58-cpu, branch agent/prefill-58-cpu, commit 8619e52 (on top of 089295b). Binary: `build-t21b/splash` (BUILD=build-t21b). Evidence: `evidence/t21b/` (ident/{r1,r2,r3,sab}, abab/, abab.log, summary.txt).
+Flag: `SPLASH_PREFILL_CPU_SPLIT=1` (default off). Knobs: `_GPU_PCT` (83.75), `_MIN_ROWS` (512), `_LOG`, `_SABOTAGE`.
+
+Design (as built):
+- `ops/CpuColumnSplit.{hpp,cpp}`: one MTLSharedEvent per process, values allocated 2 per use at graph-build time (v, v+1). `begin()`: `graph.gpuSignal(event, v)` (encoded after every earlier dispatch of the command) + `event.notify(v, job)`; job = `cpuMatmulBf16(col0 = c, ld = 12544, out = gdnPacked)`, then `event.signal(v+1)`. `end()`: `graph.gpuWait(event, v+1)` right after the GPU's qkv/gate/alpha-beta dispatches, before `GDN::addPrefill` (the first consumer). Hook: `QwenTarget::addPrefillMixer(GDN)` only; no other projection, nothing across layers or chunks.
+- GPU side: `LinearBuffers::firstSegmentColumns` / `Linear::addPrefill(..., firstSegmentColumns)`: in `addGgufPrefill`'s segmented dispatch only `cols[0]` of the projection's first segment is reduced to c (a multiple of 64; c = 8576 = 83.75% of 10240). Other tiles/offsets unchanged. Any other tile or the epilogue/leading-input path throws instead of silently ignoring it.
+- CPU side: `cpuMatmulBf16` got a `CpuMatmulScratch*` (5 kernel-mapped regions via mmap, unmapped by release()), rowBlock = whole M (one dequant pass). Sizes: A = M*K*4 (M=1664,K=2560: 17 MB), 2 panels 5.2 MB, C = M*256*4. Measured scratch 24-28 MB, reserve 96 MB.
+- Memory: `Runtime::sizePrefill` adds `CpuColumnSplit::kReserveBytes` to the scratch need, and arms the split only when the lend of expert slots happened (`lent > 0`); `restoreLentSlots()` calls `release()` before the slots come back. Short commands (< 512 rows, or no lend) run unsplit: follow-ups are untouched by construction.
+- Makefile: CpuColumnSplit/CpuDequant/CpuMatmul added to ENGINE_CPP_SOURCES, `-framework Accelerate` to ENGINE_LINKFLAGS, and `-Iruntime/cpu/shim -ffp-contract=off` for the two host-dequant objects only.
+- The CPU job aborts the process if `cpuMatmulBf16` returns false (a silent half-written output is worse). Only the 8 formats T19c proved (q4_K, iq4_xs, q5_K, q6_K, q8_0, q4_0, bf16, af8g32) split.
+- Invariant to keep: event values are allocated at graph-build time, so commands must be submitted in build order (one graph per command, prefillAsync does). Out-of-order submission would let a later value satisfy an earlier wait before its CPU job ran.
+- Sign-of-zero: the CPU adds +0 (the `_r` kernel's zero aux) while production uses the `_a` kernel (bfloat(acc), no add). They differ only for an exact -0 sum, which the accumulation from +0 cannot produce; the identity md5s confirm.
+
+Results (`evidence/t21b`):
+- Identity x3, flag ON, GPU lend active ("[lend] scratch ... lent", "[cpu-col-split] jobs N"): short 6da90862..., chat4 c351f25a..., mid f9ffc9b4..., paste5k 47452f30... in r1, r2, r3 = the reference md5s, stable.
+- Sabotage (CPU columns written one element late, `_SABOTAGE=1`): mid 0f544f09... and paste5k 9aab106c... (reference f9ffc9b4..., 47452f30...): the output changes, as it must. Failure mode: a one-element shift leaves column c stale and overwrites column 10240 (a gate column) with CPU data.
+- ABAB x5 (same binary, flag 0 vs 1; TTFT s, median of 5; pairs where ON is faster):
+  paste5k OFF 12.31 / ON 12.01, delta -0.20 s (-1.6%), faster in 3/5 (deltas -0.37 -0.20 +0.01 -0.26 +0.07).
+  paste8k OFF 18.98 / ON 18.61, delta -0.29 s (-1.5%), faster in 5/5.
+  followup turn1/2/3: +0.02 / +0.04 / +0.03 s, within noise (these commands are < 512 rows or unlent, so the split is off; 2/5 faster each).
+  fp_peak GB: OFF 14.96 15.00 14.93 15.03 15.00 (median 15.00); ON 14.91 14.88 14.94 14.90 14.95 (median 14.91). Not higher in any pair.
+- GATE: identity PASS, sabotage PASS, fp_peak PASS, paste8k PASS, followup PASS (no change). **paste5k: faster in 3/5 pairs, gate needs 4/5: FAIL by one pair.**
+- Why the effect is this small: the T21a saving is ~1.7 ms per qkv call (10.8 vs 12.5 ms at M=1664) x ~30 GDN layers x 3 chunks ~ 0.15 s on a 12 s prefill (1.3%), measured 0.20 s. The run-to-run TTFT noise of this prompt is +-0.3 s, so a 4/5 pair gate cannot be reliably met by this projection alone. CPU job in the model: ~10.7 ms per call (jobs 36, 385 ms in the first prompt), i.e. balanced with the GPU part.
+- Not done: no tuning of `_GPU_PCT` (one variant would not clear the noise either); other projections (the larger saving) are T21c-and-later scope.
+Cleanup: `build-t21b` kept in wt-58-cpu (no worktree removed, no harness files added).
