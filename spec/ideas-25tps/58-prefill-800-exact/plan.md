@@ -101,3 +101,11 @@ R0→T0, R1→T1, R2→T2, R3→T3, R4→T4, R5→T5, acceptance 2→T6.
 - Jobs: (h) T19d CPU look-ahead patch (prompt ~/.kaplumba/scratch/research/agy/r48/h.prompt), (g) T18 native-layout
   expert kernels (g.prompt), (f) pre-GPU host-time fix (f.prompt), (i) T10b cross-chunk merged expert tiling design + patch.
 - Manager writes its log to `agy_manager.md` in this folder; it does not edit tasks.md.
+
+## Amendment 11 plan (2026-11-17 09:50, user: "hand over the rest to agy")
+- agy now also implements and gates (replaces Haiku implementers for the remaining spec 58 work). The Sonnet agy manager
+  (Amendment 10) assigns ONE narrow job per agy run: apply a verified patch in its own scratch worktree, build, then
+  identity x3, sabotage, ABAB x5 (Amendment 5 gate) — every build/model/GPU command submitted ONLY via
+  bench_common/gpujob.py. The manager checks the evidence files itself before reporting a task accepted/rejected.
+- Order: T19d (h patch, verified + compiles) -> T18 (g) -> T10b (i) -> pre-GPU (f) -> T6 integration of all accepted
+  commits + final ABAB x3 vs build-ref.
