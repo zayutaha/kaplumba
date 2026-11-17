@@ -1,0 +1,42 @@
+op=float_gemm M=4699 split=none mismatching_rows=0
+op=float_gemm M=4699 split=5 mismatching_rows=0
+op=float_gemm M=4699 split=32 mismatching_rows=0
+op=float_gemm M=4699 split=64 mismatching_rows=0
+op=float_gemm M=4699 split=323 mismatching_rows=0
+op=paged_attention M=4699 split=none mismatching_rows=0
+op=paged_attention M=4699 split=5 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=4699 split=32 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=8 differing_columns=0..6143
+op=paged_attention M=4699 split=64 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=4699 split=323 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+attention_norm arm=exact_single_5_row_call semantic=fp32_before_kernel_semantics available_rows=5 rows=0-7,64,65,100,1000 head_max=1.89659533 head_median=1.57661611 head_max_at=0,5 whole_row_max=1.61748395 whole_row_median=1.5733152 whole_row_max_at=4
+attention_norm arm=exact_single_5_row_call semantic=bf16_P_global_exp_after_P_rounding available_rows=5 rows=0-7,64,65,100,1000 head_max=1.89404552 head_median=1.57631075 head_max_at=0,5 whole_row_max=1.61743982 whole_row_median=1.57300203 whole_row_max_at=4
+attention_norm arm=exact_single_5_row_call semantic=online_step_bf16_P_before_output_rounding available_rows=5 rows=0-7,64,65,100,1000 head_max=1.89383829 head_median=1.57628821 head_max_at=0,5 whole_row_max=1.61739594 whole_row_median=1.57340932 whole_row_max_at=4
+attention_norm arm=exact_single_5_row_call semantic=kernel_step_bf16_P_and_output available_rows=5 rows=0-7,64,65,100,1000 head_max=1.89404552 head_median=1.57620125 head_max_at=0,5 whole_row_max=1.61736558 whole_row_median=1.57340405 whole_row_max_at=4
+attention_norm arm=5_then_2048_followup semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=1.89659533 head_median=1.57443295 head_max_at=0,5 whole_row_max=1.63888568 whole_row_median=1.58195422 whole_row_max_at=7
+attention_norm arm=5_then_2048_followup semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=1.89404552 head_median=1.57337257 head_max_at=0,5 whole_row_max=1.63864968 whole_row_median=1.58236848 whole_row_max_at=7
+attention_norm arm=5_then_2048_followup semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=1.89404552 head_median=1.57305652 head_max_at=0,5 whole_row_max=1.63816792 whole_row_median=1.58185729 whole_row_max_at=7
+attention_norm arm=323_then_2048_followup semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.12429388 head_median=1.63808048 head_max_at=4,7 whole_row_max=1.84741368 whole_row_median=1.66011311 whole_row_max_at=4
+attention_norm arm=323_then_2048_followup semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.12508444 head_median=1.63879227 head_max_at=4,7 whole_row_max=1.84744055 whole_row_median=1.66021945 whole_row_max_at=4
+attention_norm arm=323_then_2048_followup semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.12279973 head_median=1.63879227 head_max_at=4,7 whole_row_max=1.84734006 whole_row_median=1.66003191 whole_row_max_at=4
+attention_norm arm=2048_unsplit_calls semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06303497 head_median=1.65784054 head_max_at=4,5 whole_row_max=1.84319726 whole_row_median=1.67910566 whole_row_max_at=4
+attention_norm arm=2048_unsplit_calls semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06212111 head_median=1.65757536 head_max_at=4,5 whole_row_max=1.84314151 whole_row_median=1.67962944 whole_row_max_at=4
+attention_norm arm=2048_unsplit_calls semantic=online_step_bf16_P_before_output_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06259861 head_median=1.65730381 head_max_at=4,5 whole_row_max=1.84310792 whole_row_median=1.67912061 whole_row_max_at=4
+attention_norm arm=2048_unsplit_calls semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06250602 head_median=1.65744578 head_max_at=4,5 whole_row_max=1.84307289 whole_row_median=1.67904694 whole_row_max_at=4
+attention_norm arm=unsplit_repeat semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06303497 head_median=1.65784054 head_max_at=4,5 whole_row_max=1.84319726 whole_row_median=1.67910566 whole_row_max_at=4
+attention_norm arm=unsplit_repeat semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06212111 head_median=1.65757536 head_max_at=4,5 whole_row_max=1.84314151 whole_row_median=1.67962944 whole_row_max_at=4
+attention_norm arm=unsplit_repeat semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=2.06250602 head_median=1.65744578 head_max_at=4,5 whole_row_max=1.84307289 whole_row_median=1.67904694 whole_row_max_at=4
+op=paged_attention M=387 split=none mismatching_rows=0
+op=paged_attention M=387 split=5 mismatching_rows=387 rows=0..386 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6142
+op=paged_attention M=387 split=32 mismatching_rows=387 rows=0..386 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=387 split=64 mismatching_rows=387 rows=0..386 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=387 split=323 mismatching_rows=387 rows=0..386 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=64 split=none mismatching_rows=0
+op=paged_attention M=64 split=5 mismatching_rows=64 rows=0..63 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=64 split=32 mismatching_rows=64 rows=0..63 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=64 split=64 skipped=offset_ge_M
+op=paged_attention M=64 split=323 skipped=offset_ge_M
+op=paged_attention M=5 split=none mismatching_rows=0
+op=paged_attention M=5 split=5 skipped=offset_ge_M
+op=paged_attention M=5 split=32 skipped=offset_ge_M
+op=paged_attention M=5 split=64 skipped=offset_ge_M
+op=paged_attention M=5 split=323 skipped=offset_ge_M

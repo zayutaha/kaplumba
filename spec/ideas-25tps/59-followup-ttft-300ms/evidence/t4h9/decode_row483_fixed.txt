@@ -1,0 +1,5 @@
+row_position=483 decode_plan=PagedAttention::verifyPlan lanes=1 history=483 splits=32
+decode_vs_reference normalized_per_head max=1.48727 median=1 whole_row max=1.01554 median=1.01554
+prefill_vs_reference normalized_per_head max=1.44168 median=1.28603 whole_row max=1.12523 median=1.12523
+decode_vs_prefill normalized_per_head max=2.89318 median=1.18989 whole_row=1.32581 max_abs=2.19531
+decode_vs_reference max_abs=3.37456

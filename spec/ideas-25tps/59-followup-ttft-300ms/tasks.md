@@ -137,7 +137,7 @@
   compare the engine's attention output to the corrected reference. If the real engine is off by more than the
   reference's bf16 noise on real data, STOP and report it as a correctness bug, with numbers. If it agrees, the
   synthetic fixture was mis-specified: fix it and re-run gate 1. STOP.
-- [ ] T4h9 Validate the T4h8 fp32 reference before escalating anything (e0eb08d8: normalised error 3-6 means the engine
+- [~] T4h9 DONE, NOT settled (evidence/t4h9/t4h9_table.md, 2026-11-18): hand case (24Q/2KV dim 256, 4 tokens, nearest supported geometry): engine 6.3125 / 1.72656 vs hand 6.30519 / 1.72273 (max abs err 0.0073 / 0.0038, BF16-scale): reference agrees with hand. Row 483 decode vs reference: max 1.487 / median 1.000 normalised; prefill vs reference 1.441 / 1.286; decode vs prefill 2.893 / 1.190. Capture defect in the default-off cache dump (Runtime.cpp:3864, V token-major index) fixed: real S2 error 6.64 -> 1.73 max, 3.05 -> 1.25 median (BF16 noise 0.0025). Both engine paths still disagree with the reference, so this is NOT a confirmed prefill-only bug; remaining suspect is the captured input (Q or cache dump). Gate 1 still fails. Original text: Validate the T4h8 fp32 reference before escalating anything (e0eb08d8: normalised error 3-6 means the engine
   and the reference disagree completely; production text is coherent, so the reference is the main suspect).
   (1) A hand case: 1 KV head, 2 query heads, 4-8 tokens, values small enough to check by hand. Engine prefill attention
   vs reference vs hand result.

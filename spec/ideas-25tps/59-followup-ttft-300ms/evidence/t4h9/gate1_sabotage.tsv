@@ -1,0 +1,10 @@
+op=float_gemm M=4699 split=none mismatching_rows=0
+op=float_gemm M=4699 split=5 mismatching_rows=2 rows=0..5 sample_rows=0;5 first_row=0 first_column=0 differing_columns=0..0
+op=float_gemm M=4699 split=32 mismatching_rows=2 rows=0..32 sample_rows=0;32 first_row=0 first_column=0 differing_columns=0..0
+op=float_gemm M=4699 split=64 mismatching_rows=2 rows=0..64 sample_rows=0;64 first_row=0 first_column=0 differing_columns=0..0
+op=float_gemm M=4699 split=323 mismatching_rows=1 rows=323..323 sample_rows=323 first_row=323 first_column=0 differing_columns=0..0
+op=paged_attention M=4699 split=none mismatching_rows=0
+op=paged_attention M=4699 split=5 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=4699 split=32 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=8 differing_columns=0..6143
+op=paged_attention M=4699 split=64 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
+op=paged_attention M=4699 split=323 mismatching_rows=4699 rows=0..4698 sample_rows=0;1;2;3;4 first_row=0 first_column=1 differing_columns=0..6143
