@@ -815,3 +815,11 @@ D/test_matmul D/gl.metallib 1 --time
 No model process ran for T19b/T19c (GPU use = the two small reference kernels only, under no lock; the reference
 kernels are microseconds of GPU time). The gpujob wrapper was not used for them because no model is loaded; this is a
 deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
+
+### T19d target order (coordinator hint, agy r48/e): recorded, not started
+1. hc-down projections (hc_attn_down, hc_ffn_down): q80 (GGUF format id 6), N=320, K=10240 (320 groups of 32, N % 64 == 0,
+   so `cpuMatmulBf16` accepts the shape). GPU cost 408 ms over 194 dispatches (65 threadgroups each, notes T0 refresh).
+   Caveat measured here: fp32 A at M=2048, K=10240 is 84 MB, so the A conversion must move inside a row-block loop before
+   this shape is integrated (memory rule). Expected sgemm at this shape is not yet measured; measure before integrating.
+2. Whole qkv/gate input projections of the later chunks of a group (look-ahead, after 1 is measured).
+3. Column splits of big projections last.
