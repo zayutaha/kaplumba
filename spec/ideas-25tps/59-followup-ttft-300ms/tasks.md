@@ -39,7 +39,7 @@
   history + typed text cut before the last word, at word boundaries / typing pauses; never blocks typing; cancels on
   edits; Enter sends the normal request. Tested with a fake local HTTP server (no model). Delivered as a copy, not
   installed.
-- [ ] T4d Op-level split-invariance matrix (replaces model dumps as the main tool): one standalone Metal test binary
+- [~] T4d PARTIAL (2026-11-17, evidence/t4d/t4d_table.md): matrix built for GgufPrefill (12 formats), float GEMM, RMS norm only; sabotage gate FAILED (mutation-off not zero: quantized GEMMs already differ at splits 5/32); GDN, attention, MoE, hyper-connection, embeddings NOT covered; M=4699 chunked at Linear 2048-row budget. Original text: Op-level split-invariance matrix (replaces model dumps as the main tool): one standalone Metal test binary
   (dev/benchmarks or dev/tests in wt-59-fb) that, for EVERY prefill op in the production path (GgufPrefill GEMM all
   formats used, float GEMM, norms, hyper-connection combine/mix, GDN prep/conv/scan/gate, attention incl. sparse
   indexer score/select and PagedAttention split, MoE route/gather/expert tiles/combine, embeddings), runs real layer
