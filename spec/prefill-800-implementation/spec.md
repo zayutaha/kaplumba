@@ -52,3 +52,11 @@ Overrides the "do not use gpujob.py" and "start directly" text in the restrictio
   runner: the runner holds `~/.kaplumba/model-run.lock` in its own process; Splash takes the separate canonical
   `gpu.lock` in its own process. Verify a job launched through gpujob acquires it and releases it at exit.
 - The runner's memory-pressure kill stays on. The 18 GiB in-process guard stays on.
+
+## Amendment 2 (user, 2026-11-17): memory budget +500 MB
+
+The user allows peak memory (OS phys_footprint) to rise by up to **500 MB** over the 681fb7b control for this spec
+("it's allowed 24mb you can add up to extra 500mb if you need"). This replaces "no increase in peak physical footprint"
+/ "fp_peak must not increase" in the goal, restrictions and R7. Every change still reports its footprint delta, and the
+sum over all accepted changes must stay ≤ +500 MB. Consequence: P2.2 candidate C1 (merge all chunks, +24.9 MB reserve,
+~-0.43 s DERIVED) is now admissible and preferred over C3 (~-0.21 s). The 18 GiB process guard is unchanged.
