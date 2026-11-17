@@ -1,0 +1,510 @@
+#!/Users/zayaantaha/.kaplumba/splash-runtime/.venv/bin/python
+"""Bare-minimum interactive chat for the Splash engine (Qwen3.8-Flash-Next IQ3_S + DFlash).
+
+Starts the engine with the tuned 16 GB config (or reuses one already on --port),
+then chats over the OpenAI-compatible API, streaming tokens.
+
+  splash-chat                 # non-thinking (instruct) preset
+  splash-chat --think         # thinking preset
+  splash-chat --greedy        # temperature 0 (fastest: best draft acceptance)
+
+In chat:  /think  /nothink  /greedy  /reset  /exit   (Ctrl-C stops a reply)
+"""
+import argparse, json, os, select, signal, subprocess, sys, termios, threading, time, tty, urllib.request
+
+HOME = os.path.expanduser("~")
+ROOT = f"{HOME}/.kaplumba/dev/wt-stack"                        # Splash server package (agent/stack build)
+PY = f"{HOME}/.kaplumba/splash-runtime/.venv/bin/python"
+BIN = f"{HOME}/.kaplumba/bin/stack/splash"                     # frozen copy of wt-stack/build/splash (+ metallibs beside it)
+MODEL_DIR = f"{HOME}/Library/Application Support/Splash/models/.selections/67b829a2f5d4acfe96c1a0de207fee7f56b1906c5ddd3c9ea6105e585c9808d3"
+MODEL_ID = "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S"
+LOCK = "/private/tmp/claude-501/kaplumba-disk.lock"
+LOG = f"{HOME}/.kaplumba/bin/splash-chat-server.log"
+
+# Best measured lossless config so far (spec/splash-iq3-sustained-42-47tps): 16 GB, LRFU, packed experts.
+ENGINE_ENV = {
+    "SPLASH_FORCE_LOAD": "1", "SPLASH_EXPERT_EXECUTION": "overlap", "SPLASH_WEIGHT_NOCACHE": "1",
+    "SPLASH_MOE_TILE": "staged", "SPLASH_EXPERT_STAGING_LANES": "1",
+    "SPLASH_EXPERT_ISOLATE_BLOCKS": "1", "SPLASH_EXPERT_READ_AHEAD": "baseline",
+    "SPLASH_EXPERT_PACKED": f"{HOME}/.kaplumba/models/splash-iq3-packed/experts",
+    "SPLASH_EXPERT_EARLY_AHEAD": "1", "SPLASH_EXPERT_PREFETCH_LIMIT": "10",
+    "SPLASH_SSD_READERS": "8", "SPLASH_AHEAD_READERS": "4",
+    "SPLASH_EXPERT_DEFER_AHEAD_WAIT": "1", "SPLASH_EXPERT_CACHE_POLICY": "lrfu",
+    # Sampled decode: draft samples with the request's top_k/top_p/min_p; adaptive verify rows under sampling.
+    "SPLASH_DRAFT_MATCH_SAMPLER": "1", "SPLASH_VERIFY_ADAPTIVE_SAMPLED": "1", "SPLASH_KEEP_LANE": "1", "SPLASH_IDLE_REPLAY": "1",
+    # Agent/stack build: 1-layer partial-sum lookahead (splash-fast reference).
+    "SPLASH_LOOKAHEAD_PARTIAL": "1", "SPLASH_LOOKAHEAD_REUSE_DOWN": "1",
+    # Optimal per-layer expert slots (spec/engine-per-layer-slots).
+    "SPLASH_EXPERT_SLOTS_BY_LAYER": "optimal",
+    # spec/ideas-25tps/42-ttft-gap: prefill rows/command = (min slots - 8)/10 = 5 instead of 2 (TTFT -30..-50%).
+    "SPLASH_PREFILL_SLOT_MARGIN": "8",
+}
+
+# Recommended sampling for Qwen3.8-Flash-Next (Unsloth model docs).
+PRESETS = {
+    "nothink": dict(temperature=0.7, top_p=0.8, top_k=20, min_p=0.0, presence_penalty=1.5, repetition_penalty=1.0),
+    "think":   dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0),
+    "greedy":  dict(temperature=0.0, top_p=1.0),
+}
+DIM, RESET = "\033[2m", "\033[0m"
+
+
+def get(port, path, timeout=5):
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def ready(port):
+    try:
+        return bool(get(port, "/status").get("ready"))
+    except Exception:
+        return False
+
+
+def start_server(port, ctx):
+    env = dict(os.environ, PYTHONPATH=ROOT, **ENGINE_ENV)
+    if os.environ.get("SPLASH_CHAT_TYPEAHEAD", "0") not in ("", "0"):
+        env["SPLASH_TYPEAHEAD"] = "1"
+    args = ["/usr/bin/lockf", "-k", "-t", "0", LOCK, PY, "-m", "server.server", MODEL_DIR, "--model", MODEL_ID,
+            "--port", str(port), "--binary", BIN, "--expert-memory", "9200M", "--ple-memory", "25165824",
+            "--max-context", str(ctx), "--kv-format", "int8", "--state-format", "fp32", "--verify-rows", "auto"]
+    srv = subprocess.Popen(args, cwd=ROOT, env=env, stdout=open(LOG, "w"), stderr=subprocess.STDOUT,
+                           start_new_session=True)
+    print(f"{DIM}loading model (log: {LOG}) ", end="", flush=True)
+    t0 = time.time()
+    while not ready(port):
+        if srv.poll() is not None:
+            print(RESET)
+            sys.exit(f"server exited ({srv.returncode}). If another model run holds the lock, wait and retry. "
+                     f"Tail of log:\n" + "".join(open(LOG).readlines()[-8:]))
+        print(".", end="", flush=True)
+        time.sleep(2)
+    print(f" ready in {time.time() - t0:.0f}s{RESET}")
+    return srv
+
+
+def stop_server(srv):
+    if srv and srv.poll() is None:
+        os.killpg(srv.pid, signal.SIGTERM)
+        try:
+            srv.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            os.killpg(srv.pid, signal.SIGKILL)
+
+
+def trim_sliding_window(messages, max_tokens=16384):
+    """If conversation history approaches max_tokens, warn and trim oldest user/assistant pairs."""
+    has_sys = 1 if messages and messages[0].get("role") == "system" else 0
+    trimmed = False
+    while len(messages) > has_sys + 2:
+        total_chars = sum(len(m.get("content", "")) for m in messages)
+        est_tokens = total_chars // 3.5
+        if est_tokens <= max_tokens - 1024:
+            break
+        del messages[has_sys:has_sys + 2]
+        trimmed = True
+    if trimmed:
+        print(f"\n{DIM}[warning: context exceeded {max_tokens} tokens; applying sliding window eviction to oldest messages]{RESET}", flush=True)
+
+
+def cut_after_last_word(text: str) -> str:
+    """Sabotage implementation: cuts after the last word, leaking the partial word."""
+    return text
+
+
+def cut_before_last_word(text: str) -> str:
+    """Cut text BEFORE the last (possibly incomplete) word. Never returns the partial word."""
+    if os.environ.get("_SPLASH_TYPEAHEAD_SABOTAGE", "0") not in ("", "0"):
+        return cut_after_last_word(text)
+    r = text.rstrip()
+    idx = max(r.rfind(" "), r.rfind("\t"), r.rfind("\n"))
+    if idx == -1:
+        return ""
+    return text[:idx + 1]
+
+
+class TypeaheadClient:
+    """Manages background prefill-only requests while the user types."""
+
+    def __init__(self, port, messages, mode, max_tokens, max_context=16384):
+        self.port = port
+        self.mode = mode
+        self.max_tokens = max_tokens
+        self.max_context = max_context
+        self.history = [dict(m) for m in messages]
+        self.lock = threading.Lock()
+        self.in_flight_thread = None
+        self.last_sent_text = None
+        self.pending_text = None
+        self.stopped = False
+
+    def trigger(self, cut_text):
+        with self.lock:
+            if self.stopped or not cut_text or cut_text == self.last_sent_text:
+                return
+            if self.in_flight_thread is not None and self.in_flight_thread.is_alive():
+                self.pending_text = cut_text
+                return
+            self.last_sent_text = cut_text
+            self.in_flight_thread = threading.Thread(
+                target=self._send, args=(cut_text,), daemon=True
+            )
+            self.in_flight_thread.start()
+
+    def _send(self, text_to_send):
+        try:
+            msgs = [dict(m) for m in self.history] + [{"role": "user", "content": text_to_send}]
+            trim_sliding_window(msgs, max_tokens=self.max_context)
+            body = {
+                "model": MODEL_ID,
+                "messages": msgs,
+                "max_tokens": self.max_tokens,
+                "stream": True,
+                "stream_options": {"include_usage": True},
+                "chat_template_kwargs": {"enable_thinking": self.mode == "think"},
+                **PRESETS[self.mode],
+                "_splash_prefill_only": True,
+            }
+            if self.mode != "think":
+                body["reasoning_effort"] = "none"
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{self.port}/v1/chat/completions",
+                data=json.dumps(body).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=10) as r:
+                for raw in r:
+                    line = raw.decode().strip()
+                    if line == "data: [DONE]":
+                        break
+        except Exception:
+            pass
+        finally:
+            with self.lock:
+                next_text = self.pending_text
+                self.pending_text = None
+                if next_text and next_text != self.last_sent_text and not self.stopped:
+                    self.last_sent_text = next_text
+                    self.in_flight_thread = threading.Thread(
+                        target=self._send, args=(next_text,), daemon=True
+                    )
+                    self.in_flight_thread.start()
+                else:
+                    self.in_flight_thread = None
+
+    def wait_finished(self, timeout=10.0):
+        with self.lock:
+            self.stopped = True
+            self.pending_text = None
+            t = self.in_flight_thread
+        if t is not None and t.is_alive():
+            t.join(timeout=timeout)
+
+    def stop(self):
+        with self.lock:
+            self.stopped = True
+            self.pending_text = None
+
+
+def read_input(prompt="\n>>> ", client=None, stdin=None, stdout=None):
+    """Raw-mode line editor supporting printable chars, backspace, Ctrl-U, Ctrl-C, Ctrl-D,
+
+    Enter, and bracketed paste. Emits prefill requests at word boundaries / typing pauses.
+    Falls back to plain input() when stdin is not a TTY or typeahead is disabled.
+    """
+    typeahead_on = os.environ.get("SPLASH_CHAT_TYPEAHEAD", "0") not in ("", "0")
+    in_stream = stdin if stdin is not None else sys.stdin
+    out_stream = stdout if stdout is not None else sys.stdout
+
+    if not typeahead_on or not in_stream.isatty():
+        return input(prompt)
+
+    pause_ms = int(os.environ.get("SPLASH_TYPEAHEAD_PAUSE_MS", "300"))
+    pause_s = max(0.01, pause_ms / 1000.0)
+
+    fd = in_stream.fileno()
+    old_settings = termios.tcgetattr(fd)
+
+    def _out(s):
+        try:
+            out_stream.write(s)
+        except TypeError:
+            out_stream.write(s.encode("utf-8"))
+        out_stream.flush()
+
+    _out(prompt)
+
+    buffer = []
+    cursor = 0
+    t_last_key = None
+    has_paused = False
+
+    prompt_line = prompt.lstrip("\n")
+
+    def redraw():
+        line = prompt_line + "".join(buffer)
+        tail = ""
+        if cursor < len(buffer):
+            tail = f"\033[{len(buffer) - cursor}D"
+        _out(f"\r\033[K{line}{tail}")
+
+    try:
+        tty.setraw(fd)
+        while True:
+            if t_last_key is None or has_paused:
+                sel_timeout = None
+            else:
+                elapsed = time.time() - t_last_key
+                sel_timeout = max(0.0, pause_s - elapsed)
+
+            r, _, _ = select.select([fd], [], [], sel_timeout)
+
+            if not r:
+                # Typing pause >= pause_s reached
+                if t_last_key is not None and not has_paused:
+                    has_paused = True
+                    text = "".join(buffer)
+                    cut = cut_before_last_word(text)
+                    if cut and client is not None:
+                        client.trigger(cut)
+                continue
+
+            raw_bytes = os.read(fd, 1)
+            if not raw_bytes:
+                if not buffer:
+                    _out("\r\n")
+                    raise EOFError()
+                break
+
+            b = raw_bytes[0]
+
+            # Enter
+            if b in (10, 13):
+                _out("\r\n")
+                break
+
+            # Ctrl-C
+            if b == 3:
+                _out("^C\r\n")
+                if client is not None:
+                    client.stop()
+                raise KeyboardInterrupt()
+
+            # Ctrl-D
+            if b == 4:
+                if not buffer:
+                    _out("\r\n")
+                    raise EOFError()
+                continue
+
+            # Backspace
+            if b in (8, 127):
+                if cursor > 0:
+                    del buffer[cursor - 1]
+                    cursor -= 1
+                    redraw()
+                    t_last_key = time.time()
+                    has_paused = False
+                continue
+
+            # Ctrl-U
+            if b == 21:
+                del buffer[:cursor]
+                cursor = 0
+                redraw()
+                t_last_key = time.time()
+                has_paused = False
+                continue
+
+            # Escape sequence
+            if b == 27:
+                seq = b""
+                while True:
+                    er, _, _ = select.select([fd], [], [], 0.05)
+                    if not er:
+                        break
+                    eb = os.read(fd, 1)
+                    seq += eb
+                    if eb.isalpha() or eb == b"~":
+                        break
+
+                if seq.startswith(b"[200~"):
+                    paste_buf = b""
+                    while b"\x1b[201~" not in paste_buf:
+                        pr, _, _ = select.select([fd], [], [], 2.0)
+                        if not pr:
+                            break
+                        paste_buf += os.read(fd, 1024)
+                    paste_text = paste_buf.split(b"\x1b[201~")[0].decode("utf-8", errors="replace")
+                    for ch in paste_text:
+                        if ch in "\r\n":
+                            continue
+                        buffer.insert(cursor, ch)
+                        cursor += 1
+                    redraw()
+                    t_last_key = time.time()
+                    has_paused = False
+                    continue
+
+                if seq == b"[D":
+                    if cursor > 0:
+                        cursor -= 1
+                        redraw()
+                    continue
+                elif seq == b"[C":
+                    if cursor < len(buffer):
+                        cursor += 1
+                        redraw()
+                    continue
+                elif seq in (b"[H", b"[1~"):
+                    cursor = 0
+                    redraw()
+                    continue
+                elif seq in (b"[F", b"[4~"):
+                    cursor = len(buffer)
+                    redraw()
+                    continue
+                else:
+                    continue
+
+            # Multi-byte UTF-8
+            char_bytes = bytearray([b])
+            if (b & 0xE0) == 0xC0:
+                char_bytes.extend(os.read(fd, 1))
+            elif (b & 0xF0) == 0xE0:
+                char_bytes.extend(os.read(fd, 2))
+            elif (b & 0xF8) == 0xF0:
+                char_bytes.extend(os.read(fd, 3))
+
+            try:
+                ch = char_bytes.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+
+            if ch.isprintable():
+                buffer.insert(cursor, ch)
+                cursor += 1
+                redraw()
+                t_last_key = time.time()
+                has_paused = False
+
+    finally:
+        termios.tcsetattr(fd, termios.TCSANOW, old_settings)
+
+    return "".join(buffer)
+
+
+def chat(port, messages, mode, max_tokens, max_context=16384):
+    body = {"model": MODEL_ID, "messages": messages, "max_tokens": max_tokens, "stream": True,
+            "stream_options": {"include_usage": True},
+            "chat_template_kwargs": {"enable_thinking": mode == "think"}, **PRESETS[mode]}
+    if mode != "think":
+        body["reasoning_effort"] = "none"
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",
+                                 data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    t0, first, usage, text, in_reason = time.time(), None, None, [], False
+    try:
+        with urllib.request.urlopen(req, timeout=3600) as r:
+            for raw in r:
+                line = raw.decode().strip()
+                if not line.startswith("data:") or line == "data: [DONE]":
+                    continue
+                ev = json.loads(line[5:])
+                if "error" in ev:
+                    err_msg = str(ev.get("error", ""))
+                    if "context" in err_msg.lower():
+                        print(f"\n{DIM}[warning: context reached {max_context} tokens; applying sliding window eviction]{RESET}", flush=True)
+                        has_sys = 1 if messages and messages[0].get("role") == "system" else 0
+                        if len(messages) > has_sys + 2:
+                            del messages[has_sys:has_sys + 2]
+                            return chat(port, messages, mode, max_tokens, max_context)
+                    print(f"\n[error] {ev['error']}")
+                    break
+                usage = ev.get("usage") or usage
+                for ch in ev.get("choices") or []:
+                    d = ch.get("delta") or {}
+                    r_txt, c_txt = d.get("reasoning_content"), d.get("content")
+                    if (r_txt or c_txt) and first is None:
+                        first = time.time()
+                    if r_txt:
+                        if not in_reason:
+                            print(DIM, end="")
+                            in_reason = True
+                        print(r_txt, end="", flush=True)
+                    if c_txt:
+                        if in_reason:
+                            print(RESET + "\n", end="")
+                            in_reason = False
+                        text.append(c_txt)
+                        print(c_txt, end="", flush=True)
+    except KeyboardInterrupt:
+        print(f"{RESET}\n[stopped]", end="")
+    end = time.time()
+    print(RESET)
+    n = (usage or {}).get("completion_tokens")
+    if first and n:
+        gen = max(end - first, 1e-6)
+        print(f"{DIM}[{n} tok · TTFT {first - t0:.1f}s · {(n - 1) / gen if n > 1 else 0:.1f} tok/s · {mode}]{RESET}")
+    return "".join(text)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--think", action="store_true")
+    g.add_argument("--greedy", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=2048)
+    ap.add_argument("--max-context", type=int, default=16384)
+    ap.add_argument("--port", type=int, default=18821)
+    ap.add_argument("--system", default=None, help="optional system prompt")
+    a = ap.parse_args()
+    mode = "think" if a.think else "greedy" if a.greedy else "nothink"
+
+    srv = None if ready(a.port) else start_server(a.port, a.max_context)
+    base = [{"role": "system", "content": a.system}] if a.system else []
+    messages = list(base)
+    print(f"{DIM}mode={mode} {PRESETS[mode]}  — /think /nothink /greedy /reset /exit{RESET}")
+
+    typeahead_on = os.environ.get("SPLASH_CHAT_TYPEAHEAD", "0") not in ("", "0")
+    try:
+        while True:
+            client = (
+                TypeaheadClient(a.port, messages, mode, a.max_tokens, a.max_context)
+                if typeahead_on
+                else None
+            )
+            try:
+                raw_user = read_input("\n>>> ", client=client)
+            except EOFError:
+                break
+            finally:
+                if client is not None:
+                    client.wait_finished()
+
+            user = raw_user.strip()
+            if not user:
+                continue
+            if user in ("/exit", "/quit", "/bye"):
+                break
+            if user in ("/think", "/nothink", "/greedy"):
+                mode = user[1:]
+                print(f"{DIM}mode={mode} {PRESETS[mode]}{RESET}")
+                continue
+            if user == "/reset":
+                messages = list(base)
+                print(f"{DIM}history cleared{RESET}")
+                continue
+            messages.append({"role": "user", "content": user})
+            trim_sliding_window(messages, max_tokens=a.max_context)
+            reply = chat(a.port, messages, mode, a.max_tokens, a.max_context)
+            messages.append({"role": "assistant", "content": reply})
+    except KeyboardInterrupt:
+        print()
+    finally:
+        if srv:
+            print(f"{DIM}stopping engine…{RESET}")
+            stop_server(srv)
+
+
+if __name__ == "__main__":
+    main()

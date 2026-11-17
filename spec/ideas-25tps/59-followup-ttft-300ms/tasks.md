@@ -34,7 +34,7 @@
 - [~] T4b1 FAILED GATE 1 (evidence/t4b1/t4b1_table.md): flagged bootstrap fixed (scratch sized from the flagged plan), but the 5-row layer-0 q/k/v/z slices still differ from S0 (beta/alpha equal). Gates 2-4 not run. Source change left UNCOMMITTED in wt-59-fb (RuntimeArenas.cpp, Linear.cpp, LinearGguf.cpp). Original text: (d=382 cause, LinearGguf.cpp:344-357): make the tile / K-reduction order independent of the call's
   row count for prefill (small calls use the same reduction order as large ones). Gate: S0 vs d=382 layer-0 projection
   bytes equal, then answer md5 for d=382; prefill timing for 5-row and 4.7k-row calls reported.
-- [ ] T3c (agy) splash-chat type-ahead client behind SPLASH_CHAT_TYPEAHEAD=1 (default off): raw-mode line input that, while
+- [x] T3c (agy; installed with flag OFF 2026-11-17, backup ~/.kaplumba/bin/splash-chat.bak-20261117; 11/11 tests + sabotage pass, evidence/t3c) splash-chat type-ahead client behind SPLASH_CHAT_TYPEAHEAD=1 (default off): raw-mode line input that, while
   the user types, sends the server's prefill-only request (server flag SPLASH_TYPEAHEAD=1, T3b0 bfed887) with the
   history + typed text cut before the last word, at word boundaries / typing pauses; never blocks typing; cancels on
   edits; Enter sends the normal request. Tested with a fake local HTTP server (no model). Delivered as a copy, not
