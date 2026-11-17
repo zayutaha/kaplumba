@@ -880,16 +880,19 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
 - Decision for the coordinator: T10b is the largest MoE lever (~0.5 s predicted) but needs a design-level refactor across MoE,
   arena and ExpertStore plus the probe pre-compile fix. Recommend a dedicated spec step before implementation.
 
-## T18 native-layout experts, no repack (2026-11-17): NOT STARTED in product; findings
-- Repack today: `moe_expert_load` (addExpertLoad, ops/MoE.cpp) converts native GGUF expert bytes into planes (w0, w1, meta,
-  sign words) per arena slot; the kernels (moe_expert_slab.h, moe_gguf_segment<Shared>) read planes. Spec 58 T9 measured
-  moe_expert_load at ~0.47-0.49 s GPU per paste5k.
-- Removing it means the MoE kernels dequantize the native block layout of IQ2_S/IQ3_S/IQ4_NL (and Q8_0 shared) in-kernel and
-  the arena stores native bytes. Each format's dequant path (quant_pair_table, staged step loads) is written for the plane
-  layout, so this is three kernel rewrites plus bitwise checks against the current planes. Not started; kernel rewrite scope is
-  larger than the remaining time in this session.
-- Note from T14/T15: the IQ3_S sign repack is part of this pass (gguf_repack.metal:201-202); a closed-form form was already
-  rejected under Amendment 2 (combined gate), so T18 may be the only path to remove it.
+## T18 native-layout experts, no repack (2026-11-17): DELIVERED in r48/g
+- Deliverables: Written to `~/.kaplumba/scratch/research/agy/r48/g/`:
+  - `out.md`: Exact native byte layouts, source citations, closed-form mathematical equivalence to `dequant32`, coalesced load and superblock staging strategy, threadgroup/register budgets, expected time savings.
+  - `patch.diff`: Unified diff against `wt-58-chunk` HEAD `19a5a7c`. Verified clean `git apply --check` and clean compilation (`-Wall -Wextra -Werror`) on both Metal kernels (`xcrun -sdk macosx metal`) and C++ sources (`clang++ -std=c++20`).
+- Architecture:
+  - Header: `runtime/metal/kernels/common/moe_native_dequant.h` introduces `moe_gguf_segment_native`, `native_dequant32<F>`, and `NativeStagedColumn<F>`.
+  - Formats: Native dequantization implemented for the 4 checkpoint formats: Down: `IQ4_NL` (type 20); Gate/Up: `IQ3_S` (type 21), `IQ3_XXS` (type 18), `IQ2_S` (type 22).
+  - Fallback: Non-native formats (e.g. Q2_0 down or IQ4_XS gate/up) retain the legacy repack path on a per-layer basis.
+  - Repack bypass: In `ExpertStore.cpp::stage()`, when `SPLASH_MOE_NATIVE=1`, native bytes are copied into the arena slot on the host CPU (~1 ms across 30 routed experts) and `threadgroups[0..2] = 0` is set on the indirect grid, eliminating `moe_expert_load` entirely (~490 ms GPU time saved).
+  - Matmul dispatch: `ops/MoE.cpp` checks `SPLASH_MOE_NATIVE=1` and `routed.isNative`, dispatching `_native` variants (`moe_expert_gguf_m32l_a_native`, `moe_expert_gguf_m32l_gate_up_native`).
+- Verification & Sabotage:
+  - Test: `dev/tests/engine/moe_native_bitwise_test.mm` compares baseline repacked plane GEMM vs direct native dequant GEMM on real expert shapes at 603 and 2048 rows.
+  - Sabotage switch: `SPLASH_MOE_NATIVE_SABOTAGE=1` flips output weights in `_native_sab` kernels. Test verifies mismatches are detected when sabotage is active, and verifies 0 mismatches when sabotage is off.
 
 ### T19 (agent), round 2: real tensors, pipelined matmul (engine f8d0291)
 - REAL TENSORS (replaces the random-byte caveat for the bitwise claims): `dev/benchmarks/cpu_real_tensor_test.mm` reads the
@@ -1109,3 +1112,23 @@ Status: plan verified against code; no code written this round; no GPU job run t
 - Status: T20a barrier-all identity 3/3 + sabotage detected; ABAB paste5k median +0.045 (2/5 faster), paste8k -0.003 (3/5): parity
   within spread, not cleanly proven. Opt-in only. T20b identity 3/3, GDN sabotage detected (mid/paste5k md5 differ). Levels slower
   (+0.22 s paste5k, 0/5 faster): NOT adopted. T20c gate: NOT MET for any concurrent mode.
+
+## T21a (agent) — R20a column-split feasibility, 2026-11-17: FAIL (R20 rejected per the gate)
+Engine: wt-58-cpu, commit 8c24c10 (branch agent/prefill-58-cpu). Bench: `dev/benchmarks/cpu_gpu_split_test.mm` + `cpu_gpu_split_ref.metal`, `make cpu-split-bench`.
+CPU change: `cpuMatmulBf16` gained `col0` and `ld` (defaults 0/0 = old whole-tensor call). Only `runtime/ops/CpuMatmul.*` and the Makefile touched; MetalBackend and CommandGraph untouched. The bench uses raw Metal and MTLSharedEvent (encodeSignalEvent / encodeWaitForEvent / notifyListener), not CommandGraph.
+Deviation: the served model has NO q8_0 attn_qkv at N=16384. Real GDN attn_qkv is q6_K (type 14) N=10240 K=2560 (`blk.0.attn_qkv.weight`, splash-iq3 shards). q8_0 tensors are only N=2560 (ssm_out, attn_output, ffn_down_shexp). The bench uses the real q6_K tensor at N=10240. Both shapes asked (M=1664, M=1460) were run.
+Splits: c = 7168 / 7680 / 8192 (70/75/80% of N, multiples of 64). 30 interleaved steps per point. Log: `evidence/t21a/run1.log` (gpujob t21, one run).
+
+Results (median; GPU times from command-buffer GPUStartTime/GPUEndTime):
+- BITWISE (both M, all c): combined vs GPU-only, 0 mismatches of 17,039,360 (M=1664) and 14,950,400 (M=1460). PASS.
+- SABOTAGE (CPU output shifted one element): 2.99M-5.11M mismatches, all 6 cases detected. PASS. (The CPU output buffer has 64 bytes of padding so the shifted write stays in bounds.)
+- CONTENTION: GPU [0,c) alone vs CPU running, ratio 0.997-1.001 (criterion 1.05). PASS.
+- CPU rate: alone 1.27-1.35 TFLOPS on [c,N); while the GPU runs 1.03-1.12 TFLOPS.
+- WAIT overhead (wake + release per step): c=7168 M=1664 0.515 ms (p90 0.637); c=7680 0.489 (p90 0.617); c=8192 0.488 (p90 0.560). M=1460: 0.509 / 0.493 / 0.511 ms. Median gate < 0.5 ms passes at 2 of 6 points, fails at 4 (borderline). Release (wait after CPU signal) median ~0.55-0.58 ms; wake term is ~-0.06 ms (timestamp granularity, clock check: GPU start minus host commit median 0.098 ms, n=192).
+- SPEEDUP: combined is SLOWER than GPU-only at every c. M=1664: full N GPU-only 12.55 ms; combined 21.9 / 18.6 / 15.4 ms (c=70/75/80%), i.e. -43% / -33% / -19%. M=1460: 11.27 ms vs 19.3 / 16.2 / 13.9 ms (-42% / -30% / -19%). Gate >= +15%: FAIL everywhere.
+- SHARED vs PRIVATE output (GPU-only full N): M=1664 12.588 ms shared vs 12.503 ms private (-0.7%); M=1460 11.286 vs 11.273 ms (-0.1%). No measurable cost of shared storage; the CPU needs it shared anyway.
+
+Why it fails: the CPU is ~5x slower per column than the GPU at this shape (CPU 19.4 ms for 3072 cols => ~64 ms for all 10240; GPU 12.5 ms). A balanced split would need the GPU to take ~84% of columns, which predicts about 11 ms combined (about +13%), still short of +15% before any overhead. Sweep points below 70% CPU share never reach the balance point.
+
+Not run: the old cpu_real_tensor_test regression after the CpuMatmul signature change (defaults keep the old call). Not run: an identity test on the model.
+Gotchas: `gpujob` build of the Makefile target runs the engine's config stale checks at parse time; fine, but it's slow. zsh treats a `=====` line in a heredoc as a command, so use plain separators when printing sections.
