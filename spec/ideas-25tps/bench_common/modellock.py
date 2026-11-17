@@ -31,7 +31,7 @@ def release(runner=False):
     if _fd is None: return
     fcntl.flock(_fd, fcntl.LOCK_UN); os.close(_fd); _fd = None
 
-PRESSURE_MARKS = ("Bootstrap attempt failed", "system pressure critical", "not enough free memory")
+PRESSURE_MARKS = ("system pressure critical", "not enough free memory")   # memory only: other bootstrap failures (e.g. "not finite") are real results
 def pressure_failed(log_path):
     """True when the server log shows the loader hit memory pressure: the caller must kill the server at once,
     never let it retry (2026-11-17 08:16: retries under 'system pressure critical' froze the Mac)."""
