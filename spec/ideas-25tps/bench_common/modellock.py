@@ -27,3 +27,4 @@ def release():
     global _fd
     if _fd is None: return
     fcntl.flock(_fd, fcntl.LOCK_UN); os.close(_fd); _fd = None
+    time.sleep(12)   # fairness: let a waiter (polling every 5 s) take the lock before this process re-acquires it
