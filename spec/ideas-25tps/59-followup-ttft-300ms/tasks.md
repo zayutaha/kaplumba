@@ -39,3 +39,11 @@
   history + typed text cut before the last word, at word boundaries / typing pauses; never blocks typing; cancels on
   edits; Enter sends the normal request. Tested with a fake local HTTP server (no model). Delivered as a copy, not
   installed.
+- [ ] T4d Op-level split-invariance matrix (replaces model dumps as the main tool): one standalone Metal test binary
+  (dev/benchmarks or dev/tests in wt-59-fb) that, for EVERY prefill op in the production path (GgufPrefill GEMM all
+  formats used, float GEMM, norms, hyper-connection combine/mix, GDN prep/conv/scan/gate, attention incl. sparse
+  indexer score/select and PagedAttention split, MoE route/gather/expert tiles/combine, embeddings), runs real layer
+  shapes on random inputs as ONE call of M rows (M in {4699, 387, 64, 5}) vs the SAME rows split into calls at offsets
+  {5, 32, 64, 323} with the correct carried state, and reports per-row byte mismatches per op. Uses production
+  dispatch code (no hand copies of kernels). Sabotage: a deliberately row-count-dependent tweak in one op must show up.
+  Output: a table op x split -> mismatches. STOP and report.
