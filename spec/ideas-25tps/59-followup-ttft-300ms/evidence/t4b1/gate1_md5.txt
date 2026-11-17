@@ -1,0 +1,7 @@
+layer0 q rows797-801: S0 a0b3bb6c88fb5a41b085bf22cb06de20 d382 4453b09c60f34ae5db9d18bd9857fec1 equal=False bytes=20480
+layer0 k rows797-801: S0 ece09ead45eba69dd7b3e2796e152af3 d382 75ab03f0c03674df39395abfd2617006 equal=False bytes=20480
+layer0 v rows797-801: S0 28596023d9ebbcfb64515deb77ce8578 d382 cab070423cb18a2bcfb668ac999e8e3f equal=False bytes=61440
+layer0 z rows797-801: S0 d8b8b465c66e9318072a282929ad2c8c d382 6600306a6a0ef06a99ece74ba3459b8e equal=False bytes=61440
+layer0 beta rows797-801: S0 e3d336705109e7f5176cd5d70e3ebf2f d382 e3d336705109e7f5176cd5d70e3ebf2f equal=True bytes=480
+layer0 alpha rows797-801: S0 3d3ad0b1b428c0551996270605487974 d382 3d3ad0b1b428c0551996270605487974 equal=True bytes=480
+sabotage flip layer0 k row797 byte0: comparator_mismatch=True; restored_equal=False

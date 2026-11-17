@@ -31,7 +31,7 @@
 - [ ] T4c Gate: S0 vs all splits bitwise equal (x3, sabotage), cold full prompt vs cached follow-up equal, ABAB prefill/decode not slower.
 - [x] T4a2 DONE (evidence/t4a2/t4a2_table.md). Layers 0-2 GDN match for all rows. Layer-4 GDN input (norm/projections) differs for rows 415-478 (the partial call), so the first divergence is UPSTREAM of layer 4 GDN: layer 3 (attention, not captured per row) or its MoE. Layer-4 recurrent+conv state differ at the boundary (478/479) as a consequence. Not yet a kernel-level cause; next: capture layer-3 attention and MoE outputs for all rows (suspect per-call attention split/tile counts, PagedAttention.cpp:244-260). Original text:: dump GDN recurrent + conv state at the call boundary (row 479) and the gate-kernel inputs
   for layers 0-4 (all rows of the follow-up, not only the last), S0 vs d=64; find the first differing tensor. STOP.
-- [ ] T4b1 GEMM fix (d=382 cause, LinearGguf.cpp:344-357): make the tile / K-reduction order independent of the call's
+- [~] T4b1 FAILED GATE 1 (evidence/t4b1/t4b1_table.md): flagged bootstrap fixed (scratch sized from the flagged plan), but the 5-row layer-0 q/k/v/z slices still differ from S0 (beta/alpha equal). Gates 2-4 not run. Source change left UNCOMMITTED in wt-59-fb (RuntimeArenas.cpp, Linear.cpp, LinearGguf.cpp). Original text: (d=382 cause, LinearGguf.cpp:344-357): make the tile / K-reduction order independent of the call's
   row count for prefill (small calls use the same reduction order as large ones). Gate: S0 vs d=382 layer-0 projection
   bytes equal, then answer md5 for d=382; prefill timing for 5-row and 4.7k-row calls reported.
 - [ ] T3c (agy) splash-chat type-ahead client behind SPLASH_CHAT_TYPEAHEAD=1 (default off): raw-mode line input that, while
