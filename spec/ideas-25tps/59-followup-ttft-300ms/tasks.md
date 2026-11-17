@@ -97,3 +97,11 @@
   tile; the per-call scale/offset constants. Report the first differing stage with path:line and the per-call input.
   Then implement the smallest fix that makes row reductions call-independent under SPLASH_SPLIT_INVARIANT=1 and pass
   gate 1. Run gates 2-6 only if gate 1 passes. STOP.
+- [ ] T4h4 Check the store path (T4h3, 97815f88): prefix token 3's V reads differently in a 5-row call vs a 2048-row
+  call. Dump V bytes for the prefix tokens right after the prefix is written, after the current-rows store
+  (addPrefillStore, PagedAttention.cpp:459-475, chunk stride 32 vs 2048), and at the attention gather. Decide which:
+  (a) a test-harness bug (the fixture writes the prefix differently per arm): fix the test and re-run gate 1;
+  (b) a real overwrite of committed KV by the store: show it also happens with the flag off, in production, and STOP
+  immediately (that would be a correctness bug in today's engine, so report before any fix);
+  (c) a gather/page-mapping difference. Report with path:line. Commit the diagnostics only behind a flag, with the
+  flag-off md5 checked. STOP.
