@@ -1,0 +1,16 @@
+{
+  "tag": "paste5k_full_first-off-3",
+  "mode": "paste5k_full_first",
+  "launch_to_ready_ms": 16054.446833,
+  "launch_to_first_token_ms": 28200.998792,
+  "rows": [
+    {
+      "name": "paste5k_full_first",
+      "ttft_ms": 12137.420875,
+      "first_token_ns": 28250127500,
+      "md5": "3b7122a3912d2895acbe898b6955e20a",
+      "chars": 279,
+      "completion_tokens": 48
+    }
+  ]
+}

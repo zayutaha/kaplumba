@@ -1,0 +1,16 @@
+{
+  "tag": "paste8k_first-off-3",
+  "mode": "paste8k_first",
+  "launch_to_ready_ms": 16064.406208,
+  "launch_to_first_token_ms": 37299.715875,
+  "rows": [
+    {
+      "name": "paste8k_first",
+      "ttft_ms": 21231.282833,
+      "first_token_ns": 37344537708,
+      "md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+      "chars": 2,
+      "completion_tokens": 2
+    }
+  ]
+}

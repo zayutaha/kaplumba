@@ -1,0 +1,16 @@
+{
+  "tag": "launch-on-2",
+  "mode": "short",
+  "launch_to_ready_ms": 16072.638834,
+  "launch_to_first_token_ms": 17624.750459,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1551.915792,
+      "first_token_ns": 17667830250,
+      "md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "chars": 146,
+      "completion_tokens": 48
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "tag": "identity-on-1",
+  "mode": "identity",
+  "launch_to_ready_ms": 16070.778708,
+  "launch_to_first_token_ms": 17644.130708,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1573.011833,
+      "first_token_ns": 17687207666,
+      "md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "chars": 146,
+      "completion_tokens": 48
+    },
+    {
+      "name": "chat4_turn1",
+      "ttft_ms": 1758.446541,
+      "first_token_ns": 22193593541,
+      "md5": "db8569f36917742734e7400f306ba1a5",
+      "chars": 240,
+      "completion_tokens": 48
+    },
+    {
+      "name": "chat4_turn2",
+      "ttft_ms": 1459.623959,
+      "first_token_ns": 27342647750,
+      "md5": "2e1922616bb4bf175bd52b36fbd8d6b4",
+      "chars": 254,
+      "completion_tokens": 48
+    },
+    {
+      "name": "chat4_turn3",
+      "ttft_ms": 1452.918833,
+      "first_token_ns": 31581677833,
+      "md5": "2f1bd8d82f4fe5fee7cf0fc77d091e22",
+      "chars": 42,
+      "completion_tokens": 14
+    },
+    {
+      "name": "chat4_turn4",
+      "ttft_ms": 1259.310416,
+      "first_token_ns": 33988070791,
+      "md5": "5308e1fe196da84daef3866f0407821f",
+      "chars": 142,
+      "completion_tokens": 35
+    },
+    {
+      "name": "chat4_combined",
+      "md5": "c351f25aec70024bfccf3b8a4b4fe762",
+      "chars": 678,
+      "turns": 4
+    },
+    {
+      "name": "mid",
+      "ttft_ms": 6113.388375,
+      "first_token_ns": 42166275625,
+      "md5": "16df17d84b33b4969409446ff2a5430a",
+      "chars": 212,
+      "completion_tokens": 48
+    },
+    {
+      "name": "paste5k",
+      "ttft_ms": 12287.502583,
+      "first_token_ns": 58229014208,
+      "md5": "3b7122a3912d2895acbe898b6955e20a",
+      "chars": 279,
+      "completion_tokens": 48
+    },
+    {
+      "name": "paste8k",
+      "ttft_ms": 21673.666916,
+      "first_token_ns": 84020312666,
+      "md5": "cbb2e0a56f6c87d467bb55a44c1c9dcf",
+      "chars": 263,
+      "completion_tokens": 48
+    },
+    {
+      "name": "followup_turn1",
+      "ttft_ms": 6341.944375,
+      "first_token_ns": 94098721291,
+      "md5": "0a56030264f5c1070d8811771d4d44d8",
+      "chars": 198,
+      "completion_tokens": 48
+    },
+    {
+      "name": "followup_turn2",
+      "ttft_ms": 2275.790458,
+      "first_token_ns": 100861851916,
+      "md5": "a45a7749ff3b577d74119d5a5a24b08d",
+      "chars": 158,
+      "completion_tokens": 24
+    },
+    {
+      "name": "followup_turn3",
+      "ttft_ms": 1978.885584,
+      "first_token_ns": 104366044875,
+      "md5": "74b6470acbdcdf0e21f372afacd3dc77",
+      "chars": 76,
+      "completion_tokens": 24
+    }
+  ]
+}

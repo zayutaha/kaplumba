@@ -1,0 +1,3 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t6/paste8k_full_first-on-3.server.log) ... ready in 16s[0m
+T6_RESULT {"launch_to_first_token_ms": 37436.292125, "launch_to_ready_ms": 16083.265167, "mode": "paste8k_full_first", "rows": [{"chars": 263, "completion_tokens": 48, "first_token_ns": 37477186083, "md5": "cbb2e0a56f6c87d467bb55a44c1c9dcf", "name": "paste8k_full_first", "ttft_ms": 21344.756042}], "tag": "paste8k_full_first-on-3"}
