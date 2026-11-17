@@ -113,7 +113,7 @@
   per step, starting at `begin`), so if N, Blocks or the variant changes with the call's row count, the max/rescale
   sequence changes and so does the rounding. Find the first plan field that differs, make it call-independent under
   SPLASH_SPLIT_INVARIANT=1, and run gate 1. Run gates 2-6 only if gate 1 passes. STOP.
-- [ ] T4h6 Find the input/layout mismatch behind the attention matrix failure (T4h5, e8ec8fb1). Gate 1 fails with 6,136 of
+- [~] T4h6 DONE, gate 1 still FAILED, no fix (evidence/t4h6/t4h6_table.md, 2026-11-18): row-0 diffs are large, NOT rounding (5 rows: max abs 3.1e-3, max rel 2.0, max ULP 30,084; 5,928/6,144 differ). Q bytes identical in all arms and test packing matches production (attention_qkv_prepare.h:42-46). List stride forced equal: output byte-identical, so not the cause. Kernel: gather->softmax->barrier(372)->PV ordering looks correct (sparse_attention_tile.h:353-397); tile-shared rescale flag (:382) is a candidate not yet tested. Original text: Find the input/layout mismatch behind the attention matrix failure (T4h5, e8ec8fb1). Gate 1 fails with 6,136 of
   6,144 columns differing for row 0, so the difference is probably not last-bit rounding. (0) Size of the row-0 differences:
   max abs, max relative, ULP distance, for 5-row vs 2048-row. (1) Dump the Q bytes the kernel reads for row 0 in each arm;
   check whether the query layout is head-major with an M-dependent stride, and whether the test packs it the same way
