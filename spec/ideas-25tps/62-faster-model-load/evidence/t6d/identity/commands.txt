@@ -1,0 +1,5 @@
+# OFF reference check
+python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py l62 --timeout 3600 -- python3 -I /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/p2-r9b/model/ident.py /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t6d/identity off-ref --bin /Users/zayaantaha/.kaplumba/dev/wt-62/build-62/splash --scen short,chat4,mid,paste5k,paste8k,followup
+# ON trace check
+python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py l62 --timeout 3600 -- env SPLASH_LOAD_TRACE=1 python3 -I /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/p2-r9b/model/ident.py /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t6d/identity on-trace --bin /Users/zayaantaha/.kaplumba/dev/wt-62/build-62/splash --scen short,chat4,mid,paste5k,paste8k,followup SPLASH_WARMUP_ALLOC_ONLY=1 SPLASH_SKIP_COMPOSITE_WARMUP=1
+# ON identity reps 1-3: same command as above without env SPLASH_LOAD_TRACE=1 and labels on-1, on-2, on-3

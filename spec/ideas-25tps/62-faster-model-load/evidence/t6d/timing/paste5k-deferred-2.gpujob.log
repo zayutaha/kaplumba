@@ -1,0 +1,3 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t6d/timing/paste5k-deferred-2.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": "1"}, "launch_to_first_token_ms": 21306.902167, "launch_to_ready_ms": 9054.142292, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 21349376208, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 12247.460333}], "tag": "paste5k-deferred-2"}

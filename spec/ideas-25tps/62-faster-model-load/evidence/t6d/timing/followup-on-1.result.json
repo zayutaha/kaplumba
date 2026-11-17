@@ -1,0 +1,38 @@
+{
+  "tag": "followup-on-1",
+  "mode": "followup",
+  "launch_to_ready_ms": 9060.023375,
+  "launch_to_first_token_ms": 16574.386875,
+  "rows": [
+    {
+      "name": "followup_turn1",
+      "ttft_ms": 7513.339584,
+      "first_token_ns": 16619334750,
+      "md5": "0a56030264f5c1070d8811771d4d44d8",
+      "chars": 198,
+      "completion_tokens": 48
+    },
+    {
+      "name": "followup_turn2",
+      "ttft_ms": 2289.119,
+      "first_token_ns": 23833291458,
+      "md5": "a45a7749ff3b577d74119d5a5a24b08d",
+      "chars": 158,
+      "completion_tokens": 24
+    },
+    {
+      "name": "followup_turn3",
+      "ttft_ms": 2033.690917,
+      "first_token_ns": 27674808375,
+      "md5": "74b6470acbdcdf0e21f372afacd3dc77",
+      "chars": 76,
+      "completion_tokens": 24
+    }
+  ],
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": "1",
+    "SPLASH_SKIP_COMPOSITE_WARMUP": "1",
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": null
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "tag": "verify-on-trace",
+  "mode": "short",
+  "launch_to_ready_ms": 9066.743333,
+  "launch_to_first_token_ms": 11000.107792,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1932.993792,
+      "first_token_ns": 11041855500,
+      "md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "chars": 146,
+      "completion_tokens": 48
+    }
+  ],
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": "1",
+    "SPLASH_SKIP_COMPOSITE_WARMUP": "1",
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": "1"
+  }
+}

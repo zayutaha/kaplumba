@@ -1,0 +1,3 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t6d/timing/verify-on-trace.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": "1", "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null}, "launch_to_first_token_ms": 11000.107792, "launch_to_ready_ms": 9066.743333, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 11041855500, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1932.993792}], "tag": "verify-on-trace"}

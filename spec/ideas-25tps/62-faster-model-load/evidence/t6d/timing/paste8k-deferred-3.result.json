@@ -1,0 +1,22 @@
+{
+  "tag": "paste8k-deferred-3",
+  "mode": "paste8k_first",
+  "launch_to_ready_ms": 9060.493959,
+  "launch_to_first_token_ms": 30592.25775,
+  "rows": [
+    {
+      "name": "paste8k_first",
+      "ttft_ms": 21523.401666,
+      "first_token_ns": 30634890166,
+      "md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+      "chars": 2,
+      "completion_tokens": 2
+    }
+  ],
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": "1",
+    "SPLASH_SKIP_COMPOSITE_WARMUP": "1",
+    "SPLASH_WARMUP_DEFERRED": "1",
+    "SPLASH_LOAD_TRACE": null
+  }
+}

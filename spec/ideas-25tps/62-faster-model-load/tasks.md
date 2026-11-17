@@ -29,3 +29,4 @@
   (5) phys_footprint peak median of 3 per arm, not higher.
   Also try variant (b) on (3) only if (a) makes paste TTFT slower beyond the spread. STOP and report.
 - [~] T6c STOPPED at OFF identity check: paste5k e1600d... vs spec 58 reference 47452f... (hash convention or real mismatch, unresolved). ON identity, timing, footprint and Part 3 variants NOT RUN. See t6c-combined-gate.md.
+- [x] T6d (split identity/timing, spec 58 ident.py with flags as K=V): identity PASS (OFF = deaa890 refs; ON x3 = OFF on all 6 prompts). Launch->first token 17,625 -> 10,951 ms (PASS). Follow-up turns 2-3 PASS (not slower). Footprint PASS (ON medians <= OFF). First-request paste TTFT FAIL: paste5k 11,968 -> 12,141 ms, paste8k 21,027 -> 21,928 ms (ranges do not overlap). Combined flags NOT default-safe until paste TTFT regression is explained. See t6d-combined-gate.md.
