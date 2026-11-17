@@ -53,7 +53,7 @@
   (e.g. float GEMM or RMS norm) to depend on row count, show it appears, revert. Finding so far: GGUF GEMM differs only
   when a piece has ≤32 rows (splits 5, 32), never at 64/323 — the staged small-row path (LinearGguf.cpp:344-357).
   The d=64 model difference (T4a2, after layer 3) is therefore NOT the GEMM; look for it in attention/MoE. STOP and report.
-- [ ] T4f Cover the three ops T4e did not run, at splits {5,32,64,323}, M in {4699,387,64,5} (skip offset >= M):
+- [~] T4f PARTIAL (evidence/t4f/t4f_table.md, 2026-11-17): PagedAttention differs at every split (M=4699 all 4699 rows at splits 5/32/64/323; M=64 split 5 all rows); sparse indexer score differs at splits 5 and 323 (not 32/64); indexer select, MoE (route, gather, expert intermediate/output, combine) and embeddings invariant. Attention used all-causal masks, MoE fixture weights, synthetic embedding table; layer-3 two-call-vs-one model run NOT done. Original text: Cover the three ops T4e did not run, at splits {5,32,64,323}, M in {4699,387,64,5} (skip offset >= M):
   (a) PagedAttention incl. sparse indexer score/select, with the KV cache holding the earlier rows exactly as a follow-up
   sees it; (b) MoE route select, gather, expert tiles, combine, using the production staged tile setting
   SPLASH_MOE_TILE=staged; (c) embeddings. Production dispatch; if standalone driving is hard, drive through the real
