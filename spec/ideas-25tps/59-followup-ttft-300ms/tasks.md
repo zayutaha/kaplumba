@@ -29,3 +29,8 @@
   PagedAttention.cpp:574-596; MoE tile choice per call, MoE.hpp:389-396; anything else). STOP and report with a fix plan.
 - [ ] T4b Fix each split-dependent op so results depend only on absolute token positions, not call boundaries.
 - [ ] T4c Gate: S0 vs all splits bitwise equal (x3, sabotage), cold full prompt vs cached follow-up equal, ABAB prefill/decode not slower.
+- [ ] T4a2 d=64 root cause: dump GDN recurrent + conv state at the call boundary (row 479) and the gate-kernel inputs
+  for layers 0-4 (all rows of the follow-up, not only the last), S0 vs d=64; find the first differing tensor. STOP.
+- [ ] T4b1 GEMM fix (d=382 cause, LinearGguf.cpp:344-357): make the tile / K-reduction order independent of the call's
+  row count for prefill (small calls use the same reduction order as large ones). Gate: S0 vs d=382 layer-0 projection
+  bytes equal, then answer md5 for d=382; prefill timing for 5-row and 4.7k-row calls reported.
