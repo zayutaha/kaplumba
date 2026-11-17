@@ -26,7 +26,7 @@
 - [x] P1.5 Not run: P1.4 failed its prerequisite gate. No alternate split ratio, row split, or additional projection.
 - [x] P1.6 Not run: panel1024 failed the kernel combined-time gate, so it was not integrated and no model-level gate was warranted.
 
-## P2 — cross-chunk expert tile merging (P2 MoE owner; after P0)
+## P2 — cross-chunk expert tile merging (P2 MoE owner; after P0; focused agent package: `p2-r9b/`)
 
 - [ ] P2.1 Capture actual per-chunk routes and sizes after accepted tail optimization; calculate tile padding and bytes. Recompute/qualify the historical −0.47 s estimate without double counting.
 - [ ] P2.2 Prove buffer live ranges and group arena budget; design multi-source gather preserving route and per-token combine order and chunk state/KV semantics. Stop if current peak cannot contain the design through proven reuse.
