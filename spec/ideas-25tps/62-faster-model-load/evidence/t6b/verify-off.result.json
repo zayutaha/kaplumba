@@ -1,0 +1,28 @@
+{
+  "tag": "verify-off",
+  "mode": "short",
+  "environment": {
+    "SPLASH_WARMUP_ALLOC_ONLY": null,
+    "SPLASH_SKIP_COMPOSITE_WARMUP": null,
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": "1"
+  },
+  "sampling": {
+    "preset": "greedy",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "seed_per_prompt": "fixed in harness"
+  },
+  "launch_to_ready_ms": 16088.956083,
+  "launch_to_first_token_ms": 17677.732917,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1588.403167,
+      "first_token_ns": 17719614125,
+      "md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "chars": 146,
+      "completion_tokens": 48
+    }
+  ]
+}

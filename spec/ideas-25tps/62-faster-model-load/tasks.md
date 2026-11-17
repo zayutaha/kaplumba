@@ -19,7 +19,7 @@
   restore path) ON vs OFF x3, md5s, footprint. Explain the extra ~1.3 s (launcher 2 s readiness poll?). STOP.
 - [ ] T5 (agy, splash-chat side; Codex must not edit splash-chat) Readiness poll interval 2 s -> 100 ms in
   ~/.kaplumba/bin/splash-chat, if T4 confirms the poll quantisation.
-- [~] T6 VOID (ON arm had no flags: gpujob drops caller env; rerun needed, see t6-combined-gate.md) Combined gate for SPLASH_WARMUP_ALLOC_ONLY=1 (T3 variant a, preferred: no background GPU work) +
+- [~] T6 rerun (t6b) STOPPED at sampling check: OFF full-length paste5k nondeterministic under greedy (separate engine bug); verification passed (ON ready 9,053 vs OFF 16,089 ms). Earlier: (ON arm had no flags: gpujob drops caller env; rerun needed, see t6-combined-gate.md) Combined gate for SPLASH_WARMUP_ALLOC_ONLY=1 (T3 variant a, preferred: no background GPU work) +
   SPLASH_SKIP_COMPOSITE_WARMUP=1 (T2); this replaces T4. Each run starts a fresh server. Flags off vs both on:
   (1) identity: the standard 6 prompts (short, chat4 with turns 2-4 hitting the cached-state restore path, mid,
   paste5k, paste8k, followup) at their normal generation lengths, md5 must equal flag-off, x3;

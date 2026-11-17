@@ -1,0 +1,30 @@
+{
+  "tag": "sample-full-off-3",
+  "mode": "paste5k_sample",
+  "environment": {
+    "SPLASH_WARMUP_ALLOC_ONLY": null,
+    "SPLASH_SKIP_COMPOSITE_WARMUP": null,
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": "0"
+  },
+  "sampling": {
+    "preset": "greedy",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "seed_per_prompt": "fixed in harness",
+    "max_tokens": 8192
+  },
+  "launch_to_ready_ms": 16066.240042,
+  "launch_to_first_token_ms": 28244.229875,
+  "rows": [
+    {
+      "name": "paste5k_sample",
+      "ttft_ms": 12172.9135,
+      "first_token_ns": 28285207791,
+      "md5": "8a4df0eebcb0609ca50a654cf4d324a2",
+      "chars": 480,
+      "completion_tokens": 84,
+      "finish_reason": "stop"
+    }
+  ]
+}

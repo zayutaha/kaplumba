@@ -1,0 +1,4 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+T6_ENV {"SPLASH_LOAD_TRACE": "1", "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null}
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t6b/verify-off.server.log) ... ready in 16s[0m
+T6_RESULT {"environment": {"SPLASH_LOAD_TRACE": "1", "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null}, "launch_to_first_token_ms": 17677.732917, "launch_to_ready_ms": 16088.956083, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 17719614125, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1588.403167}], "sampling": {"preset": "greedy", "seed_per_prompt": "fixed in harness", "temperature": 0.0, "top_p": 1.0}, "tag": "verify-off"}
