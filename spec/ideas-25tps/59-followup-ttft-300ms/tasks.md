@@ -9,3 +9,11 @@
   output and no log lines. Deliver a breakdown table for warm 40/200 and pause 200. STOP and report.
 - [ ] T3+ Fixes, one per task, added by the coordinator after T2.
 - [ ] Tfinal Identity x3 + sabotage, ABAB x5, acceptance table; switch splash-chat to the accepted build.
+- [ ] T3a (Amendment 1) Feasibility with NO engine change: in the harness, after turn 1, send a prefill-only request
+  (max_tokens 0 or 1, not shown) whose prompt is the final rendered template cut before the last word + suffix, then
+  the real follow-up; measure real TTFT and check greedy identity vs no type-ahead (x3, + sabotage: corrupt the
+  partial so the prefix mismatches and show identity still holds / TTFT rises). Report how much of the prefix the kept
+  lane actually reused (cached_tokens) and the rewind granularity (page = 32 tokens?). STOP and report.
+- [ ] T3b Engine/server support for prefill-only partial requests (only if T3a shows gaps).
+- [ ] T3c splash-chat sends partials while typing (raw-mode line editor), behind a flag.
+- [ ] T3d Harness typing simulation + gate.

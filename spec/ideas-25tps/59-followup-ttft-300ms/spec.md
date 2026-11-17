@@ -37,3 +37,22 @@ Today a ~40-token follow-up takes 2.0-2.3 s, mostly fixed overhead rather than c
 
 ## Open questions
 - Q1 Pause length P: the user has not fixed it. Default 10 minutes. Confirm with the user before the final gate.
+
+## Amendment 1 (user, 2026-11-17): process the follow-up while the user types
+
+T2 showed prefill of the new tokens is 99.9% of follow-up TTFT (52 new tokens touch ~2/3 of all experts: ~3 s). Making
+the after-Enter prefill faster cannot reach 300 ms, so the user chose **type-ahead prefill**: while the user types,
+splash-chat sends the partial message in the background and the engine prefills the stable part into the kept lane
+(no sampling, nothing shown). On Enter, only the remaining tokens (the last word(s) plus the chat-template suffix) are
+prefilled before the first token.
+- R5 Type-ahead: splash-chat sends partial text at a typing pause / every N words; server renders the final chat
+  template with the partial text and cuts it at a stable token boundary (before the last whitespace and before the
+  end-of-message marker); the engine prefills that prefix without emitting tokens. Edits/backspace roll back to the
+  last valid kept-lane point. The real request then reuses the longest cached prefix as today.
+- R6 Exactness: the first token and the whole answer must be greedy-token-identical to sending the same message without
+  type-ahead (the existing multi-turn lane-reuse waiver, [decode-state-reuse-waiver]). Sabotage-check it.
+- R7 Measurement: the harness simulates typing (characters sent at a fixed human rate, default 5 chars/s, with the
+  same partial-send policy as splash-chat) and measures TTFT from the final Enter. Pasted messages (no typing time)
+  are reported separately; they get no head start and are not required to meet 300 ms.
+- Memory: not higher than the reference unless the user approves a specific amount.
+- Open: Q2 typing rate / send policy defaults; Q3 how often to send partials (every word vs. pause ≥300 ms).
