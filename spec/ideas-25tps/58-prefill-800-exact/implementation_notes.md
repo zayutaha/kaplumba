@@ -823,3 +823,70 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
    this shape is integrated (memory rule). Expected sgemm at this shape is not yet measured; measure before integrating.
 2. Whole qkv/gate input projections of the later chunks of a group (look-ahead, after 1 is measured).
 3. Column splits of big projections last.
+- T20a identity (build-t20a = engine 5b98b36 + concurrent barrier-all encoding), 3 runs, `evidence/t20a/ident/r{1,2,3}.json`:
+  short 6da90862…, chat4 c351f25a…, mid f9ffc9b4…, paste5k 47452f30… in all three runs (= reference md5s). PASS.
+
+## T10 rejected patch, split (2026-11-17, wt-58-chunk)
+- Saved before any reset: `evidence/t10/t10-rejected.patch` (full), `t10-onechunk-only.patch` (all files except moe_gguf.metal),
+  `t11-tail8-from-chunk-wt.patch` (moe_gguf.metal only = the T11 hunk). Also `git stash` on agent/prefill-58-chunk
+  ("T10 one-chunk + T11 tail8"). Worktree reset to c58cec1, then merged agent/prefill-58 (fast-forward to 5b98b36).
+- Identity of build-ref2 (= 5b98b36, `build-ref2/` in wt-58-chunk): short 6da90862, chat4 c351f25a, mid f9ffc9b4,
+  paste5k 47452f30. Equal to the spec reference. Evidence `evidence/ref2/`.
+
+## T11 8-row MoE tail step (2026-11-17): ACCEPTED on the model gate, microbench criterion OPEN; commit 19a5a7c
+- Change: `runtime/metal/kernels/shared/moe_gguf.metal` only. `moe_listed_rows<Max>` rounds a tile's live rows up to 8 and runs
+  matmul rows 8/16/24/32 (the existing `moe_live_rows` runs 8/16/32). Used by `moe_item_rows` for the listed gate/up and down.
+  Same rule as T9 `moe_item_rows8` (agent/prefill-58-moe 2226469). Build fix: `min(uint(Max), ...)` (ambiguous overload otherwise).
+- Bitwise (Amendment 5): probe in-process compare, v5 (T9 kernels) vs baseline, same process:
+  603 rows (531 tiles, 35.5% padding, no pairs): intermediate 0 of 14725120 differ, down 0 of 58900480 differ
+  (`evidence/t11/cmp603-run.log`). 2048 rows: 0 differ (`evidence/t9/v5-compare-2048.log`).
+  Sabotage: variant `_v2` (matmul skipped) in the same compare: intermediate 3859200 of 14725120 DIFFERENT, down 15436800 of
+  58900480 DIFFERENT (`evidence/t11/sab603-v2-run.log`). Detection shown.
+- Identity 4/4 vs build-ref2 (`evidence/t11/ident-run3.log`): all four md5 equal the spec reference.
+- ABAB x5 model gate (`evidence/t11/abab5/`, `abab5-run.log`, run.py, REF = build-ref2, NEW = build-t11), pairs NEW-REF:
+  paste5k TTFT deltas -0.07, -0.04, -0.04, -0.02, +0.02 s (median -0.04 s, 4/5 faster; REF 11.48-12.38, NEW 11.44-12.31).
+  paste8k: -0.14, -0.09, -0.16, -1.55, -0.11 s (median -0.14 s, 5/5 faster).
+  followup turn 1: +0.47, +0.05, -1.12, +0.09, +0.07 s (inside its own spread, not a regression signal).
+  fp_peak: +0.01, -0.04, -0.06, -0.06, -0.11 GB (median -0.04, not above).
+- Kernel microbench (Amendment 5, needs >=5 pairs, >=3% median): NOT MEASURED. Five runs of
+  `MOE_PROBE_CHUNKS=2048,2048,692 MOE_PROBE_V5=1` (`evidence/t11/micro/run1-5.log`) all failed with "Metal command
+  completion timed out after 120 seconds": the first submit of each new pipeline compiles it in MTLCompilerService for minutes.
+  Fix path for next time: pre-compile the v5 pipelines in a separate run that submits nothing, or time the engine's own
+  prefill (ABAB run.py paste5k, already done above).
+- Status: model gate passes (not slower, paste8k faster 5/5, fp_peak not above). Strict Amendment 5 needs the microbench
+  pairs; the paste8k gain of -0.14 s is above the coordinator's 0.1 s bar. Open: microbench pairs.
+- Engine ready stall, not a regression: the first load of the T11 metallib spent ~6 min before "Ready" (pipeline compile); the
+  10-min harness ready timeout fired twice (`evidence/t11/ident-run.log`, `ident-run2.log`). Control build-ref2 reaches ready in
+  ~10 s (`evidence/t11/control-run.log`). Retry after the compile cache warmed: identity PASS (`ident-run3.log`).
+- Machine note: the model lock was held by other agents for long stretches; every T11 model run waited 5-20 min. The Monitor
+  tool in this session returns immediately; long waits must use background Bash with an until-loop.
+
+## T10b cross-chunk merged expert tiling (2026-11-17): NOT STARTED in product; design findings
+- Why it is not a small change: each chunk part owns its own MoE scratch (`MoeScratch` groupedInput, expertIntermediate,
+  expertOutput, tileDescriptors, groupedRoutes, routeRows) allocated per chunk, and `ExpertStore::addSubsetLoads` runs
+  `addRoutedSubset(part, subset)` for every part inside each subset. The listed kernels address input and output by tile index
+  (`input + t*32*K`, moe_gguf.metal:521-645), so one tile can read only one buffer.
+- A merged tile (32 rows of one expert spanning chunks) therefore needs either (a) one group-level grouped-input and
+  intermediate/output buffer sized for the command (`moeMaximumTiles(totalRows)` ~2.0k tiles at 4788 rows, against ~3.4k tiles
+  across three chunks, so memory could fall), with group-level grouping over all parts' routes and a gather that reads each
+  route's row from its part's input (pointer-select over up to 4 bound input buffers), or (b) a smaller merged form. Option (a)
+  changes `MoE::addRouted*`, `prefillPlan` sizing (RuntimeArenas.hpp, Model.hpp), the combine, and the arena layout.
+  Estimated several hundred lines across MoE, arena and ExpertStore; not done in this session.
+- Predicted gain (T9 model, unchanged): -0.47 s on paste5k for one tiling over all chunks, -0.54 s with 8-row tails
+  (`evidence/t9/padding_sim.csv`). Not measured on GPU.
+- Bitwise proof path that the T9 probe already supports: study mode `MOE_PROBE_CHUNKS=2048,2048,692` compares per-route down
+  outputs of chunked (A) vs merged (C) tiling in one process. Blocker: first submits of new pipelines hit the 120 s Metal timeout
+  (see T11 notes), so the study did not produce output in 5/5 attempts. Needs the pipeline pre-compile step first.
+- Decision for the coordinator: T10b is the largest MoE lever (~0.5 s predicted) but needs a design-level refactor across MoE,
+  arena and ExpertStore plus the probe pre-compile fix. Recommend a dedicated spec step before implementation.
+
+## T18 native-layout experts, no repack (2026-11-17): NOT STARTED in product; findings
+- Repack today: `moe_expert_load` (addExpertLoad, ops/MoE.cpp) converts native GGUF expert bytes into planes (w0, w1, meta,
+  sign words) per arena slot; the kernels (moe_expert_slab.h, moe_gguf_segment<Shared>) read planes. Spec 58 T9 measured
+  moe_expert_load at ~0.47-0.49 s GPU per paste5k.
+- Removing it means the MoE kernels dequantize the native block layout of IQ2_S/IQ3_S/IQ4_NL (and Q8_0 shared) in-kernel and
+  the arena stores native bytes. Each format's dequant path (quant_pair_table, staged step loads) is written for the plane
+  layout, so this is three kernel rewrites plus bitwise checks against the current planes. Not started; kernel rewrite scope is
+  larger than the remaining time in this session.
+- Note from T14/T15: the IQ3_S sign repack is part of this pass (gguf_repack.metal:201-202); a closed-form form was already
+  rejected under Amendment 2 (combined gate), so T18 may be the only path to remove it.

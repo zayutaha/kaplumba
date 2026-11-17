@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 69, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 47, in main
+    srv = start(d, binp, extra); res = {}
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 41, in start
+    if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
+RuntimeError: server died: SSD cache off: 6.2 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+07:03:41 Kernel policy for GPU family 9 with 20 cores.
+07:03:41 Long requests keep their KV in memory, the SSD cache is off: 262144 tokens of context.
+07:13:37 Error · native ReadyEvent timed out
+07:13:37 Stopping · releasing engine resources
+

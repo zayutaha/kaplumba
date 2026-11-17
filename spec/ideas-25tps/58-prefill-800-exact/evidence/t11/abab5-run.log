@@ -1,0 +1,19 @@
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/NEW_1 07:25:04; waiting
+RUN REF 1 [('fu_turn1', 465, 6.67), ('fu_turn2', 549, 2.22), ('fu_turn3', 609, 2.07), ('paste5k', 4699, 12.19), ('paste8k', 7179, 18.46)] fp_peak_GB 14.97 idle 14.17
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/REF_2 07:27:23; waiting
+RUN NEW 1 [('fu_turn1', 465, 7.14), ('fu_turn2', 549, 2.21), ('fu_turn3', 609, 2.08), ('paste5k', 4699, 12.15), ('paste8k', 7179, 18.32)] fp_peak_GB 14.98 idle 14.17
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/NEW_2 07:29:44; waiting
+RUN REF 2 [('fu_turn1', 433, 6.47), ('fu_turn2', 517, 2.2), ('fu_turn3', 577, 2.02), ('paste5k', 4750, 12.34), ('paste8k', 7663, 19.28)] fp_peak_GB 15.02 idle 14.17
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/REF_3 07:32:05; waiting
+RUN NEW 2 [('fu_turn1', 433, 6.52), ('fu_turn2', 517, 2.28), ('fu_turn3', 577, 2.0), ('paste5k', 4750, 12.32), ('paste8k', 7663, 19.19)] fp_peak_GB 14.98 idle 14.17
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/NEW_3 07:34:25; waiting
+RUN REF 3 [('fu_turn1', 432, 7.63), ('fu_turn2', 516, 2.33), ('fu_turn3', 576, 1.99), ('paste5k', 4547, 11.7), ('paste8k', 7434, 19.05)] fp_peak_GB 15.03 idle 14.3
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/REF_4 07:36:50; waiting
+RUN NEW 3 [('fu_turn1', 432, 6.51), ('fu_turn2', 516, 2.33), ('fu_turn3', 576, 1.92), ('paste5k', 4547, 11.72), ('paste8k', 7434, 18.89)] fp_peak_GB 14.97 idle 14.17
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/NEW_4 07:39:17; waiting
+RUN REF 4 [('fu_turn1', 409, 6.74), ('fu_turn2', 493, 2.14), ('fu_turn3', 553, 1.93), ('paste5k', 4804, 12.38), ('paste8k', 7427, 20.26)] fp_peak_GB 15.13 idle 14.17
+model lock held by: pid 70400 gpujob t19concur 07:43:51; waiting
+RUN NEW 4 [('fu_turn1', 409, 6.83), ('fu_turn2', 493, 2.13), ('fu_turn3', 553, 1.88), ('paste5k', 4804, 12.31), ('paste8k', 7427, 18.71)] fp_peak_GB 15.07 idle 14.17
+model lock held by: pid 72407 gpujob t19esme 07:49:27; waiting
+RUN REF 5 [('fu_turn1', 557, 6.81), ('fu_turn2', 641, 2.23), ('fu_turn3', 700, 2.01), ('paste5k', 4455, 11.48), ('paste8k', 7365, 18.36)] fp_peak_GB 15.08 idle 14.17
+RUN NEW 5 [('fu_turn1', 557, 6.88), ('fu_turn2', 641, 2.2), ('fu_turn3', 700, 2.04), ('paste5k', 4455, 11.44), ('paste8k', 7365, 18.25)] fp_peak_GB 14.97 idle 14.17

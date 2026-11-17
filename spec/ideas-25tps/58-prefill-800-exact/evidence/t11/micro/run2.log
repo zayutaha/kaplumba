@@ -1,0 +1,2 @@
+model lock held by: pid 78517 gpujob t20a-build 07:55:21; waiting
+moe-m32-probe: Metal backend is unhealthy: Metal command completion timed out after 120 seconds (sequence=4, status=scheduled, dispatches=2)

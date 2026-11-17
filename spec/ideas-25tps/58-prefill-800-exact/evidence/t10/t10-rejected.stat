@@ -1,0 +1,16 @@
+ runtime/engine/RuntimeResources.mm                  |  2 ++
+ runtime/metal/abi/ExecutionGeometry.h               |  4 ++++
+ runtime/metal/kernels/common/paged_attention_tile.h |  4 ++--
+ runtime/metal/kernels/common/paged_store_row.h      |  2 +-
+ runtime/metal/kernels/shared/moe_gguf.metal         | 21 +++++++++++++++++----
+ runtime/model/DFlashDraft.cpp                       |  2 +-
+ runtime/model/DraftContextPlan.cpp                  |  2 +-
+ runtime/model/Model.hpp                             |  3 +++
+ runtime/model/QwenTarget.cpp                        |  2 +-
+ runtime/model/Runtime.cpp                           |  3 ++-
+ runtime/model/RuntimeArenas.hpp                     |  4 ++--
+ runtime/model/StreamedEmbedding.cpp                 |  8 ++++++--
+ runtime/ops/Linear.cpp                              |  2 +-
+ runtime/ops/MoE.cpp                                 |  2 +-
+ runtime/ops/PagedAttention.hpp                      |  2 +-
+ 15 files changed, 45 insertions(+), 18 deletions(-)

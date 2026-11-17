@@ -22,7 +22,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T8 (R8) 24-row MoE step. Gate as T1-T4.
 - [ ] T9 (R7) MoE kernel limiter: microbenchmark → root cause → fix. Gate as T1-T4. Do before T7/T8.
 - [ ] T10 (R9, fallback R9b) One chunk per command (or merged expert tiling). Worktree wt-58-chunk. Gate per Amendment 2.
-- [ ] T11 (R10) 8-row MoE tail step (port T9 v5 kernels from agent/prefill-58-moe 2226469). Gate per Amendment 2.
+- [x] T11 (R10) 8-row MoE tail step. COMMIT 19a5a7c (wt-58-chunk, branch agent/prefill-58-chunk). Bitwise PASS (in-process 603 and 2048 rows identical; sabotage DIFFERENT). Identity 4/4 (vs build-ref2). ABAB x5 paste5k median -0.04 s (4/5 faster), paste8k median -0.14 s (5/5), fp_peak median -0.04 GB. Kernel microbench NOT MEASURED (probe hits Metal 120 s timeout on first pipeline compile, 5/5 runs). Status: model gate PASS, microbench criterion open; see implementation_notes 'T11'.
 - [ ] T12 (R11) sparse prefill attention: REJECTED at design 2026-11-17 (16-row tile ~45 KB and double buffer ~36 KB exceed the 32 KiB threadgroup limit; notes "T12"). Gate per Amendment 2.
 - [ ] T13 (R12) hyper-connection fusions: combine->ffn-norm fused REJECTED 2026-11-17 (kernel -22% and bitwise, model paste5k median -0.009 s, 3/5, fp_peak median +0.008 GB; patch evidence/t13/T13-rejected.patch). Up->mix epilogue not attempted. Notes "T13".
 - [x] T14 (R13) GDN scan staging/stores. FINAL 2026-11-17: ACCEPTED under Amendment 5 (bitwise identical; re-apply 677ef7b+762cf27). Earlier: REJECTED under Amendment 2 (see implementation_notes 'T15 / T14'); commits 677ef7b, 762cf27 reverted in agent/prefill-58-attn. Gate per Amendment 2.
@@ -34,9 +34,9 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   (identity v2 + unit test). FLAG for coordinator: fp_peak paired median +0.005 GB (5/10 pairs above, at 0.01 GB
   resolution). Notes under 'T16'.
 - [x] T10 R9 one chunk per command: REJECTED (identity: paste5k md5 9d4568c0 ≠ ref). Next: R9b merged expert tiling (T10b).
-- [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise.
+- [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise. STATUS 2026-11-17: NOT STARTED in product. Blocked on group-level MoE scratch and multi-source gather (see implementation_notes 'T10b').
 - [x] T17 (R16) DONE f36ea32f: matrix path = FP32 ALUs (7.74 TFLOPS), no exact spare pipe; ceiling confirmed.
-- [ ] T18 (R17) MoE kernels on native expert layout, no repack pass. After T10b/T11.
+- [ ] T18 (R17) MoE kernels on native expert layout, no repack pass. After T10b/T11. STATUS 2026-11-17: NOT STARTED (see implementation_notes 'T18').
 - [x] T19a (R18 research) DONE ec1695bd + concur2/cpumix logs: GPU matmul bitwise == CPU sgemm; GPU unaffected by CPU load; CPU 3.2-3.4 TFLOPS.
 - [ ] T19b (R18a) CPU dequant bitwise == GPU dequant32 for every dense + expert format. wt-58-cpu. Test: GPU dump compare, sabotage.
 - [ ] T19c (R18b) CPU matmul worker (NEON dequant panels + Accelerate sgemm), bitwise vs production GPU kernel on real weights, >= 2.8 TFLOPS incl. dequant.

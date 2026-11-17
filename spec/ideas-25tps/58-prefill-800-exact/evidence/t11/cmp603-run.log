@@ -1,0 +1,6 @@
+model lock held by: pid 14462 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t7m/abab5/REF_1 06:39:09; waiting
+padding: live rows 6030, executed matmul rows 8168 (35.5% waste)
+listed items: 512 (pairs 0) from 531 tiles
+baseline run 1 vs run 2 (determinism) BITWISE IDENTICAL (0 of 14725120 bf16 elements differ)
+baseline vs variant: intermediate  BITWISE IDENTICAL (0 of 14725120 bf16 elements differ)
+baseline vs variant: down          BITWISE IDENTICAL (0 of 58900480 bf16 elements differ)

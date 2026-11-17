@@ -1,0 +1,39 @@
+diff --git a/runtime/metal/kernels/shared/moe_gguf.metal b/runtime/metal/kernels/shared/moe_gguf.metal
+index d14bcce..c0a63ba 100644
+--- a/runtime/metal/kernels/shared/moe_gguf.metal
++++ b/runtime/metal/kernels/shared/moe_gguf.metal
+@@ -500,17 +500,30 @@ inline void moe_pair_steps(device bfloat *x1, device bfloat *x2, device uchar *w
+   simdgroup_barrier(mem_flags::mem_threadgroup);   // the stage may be reused after the walk
+ }
+ 
+-// Runs run(integral_constant R1, integral_constant R2) for an item's tiles: R1 = moe_matmul_rows of a lone tile and
+-// R2 = 0, or R1 = 32 and R2 = moe_matmul_rows of the pair's second tile.
++// spec ideas-25tps/58 R10: the listed passes' matmul rows of a tile in 8-row steps (8, 16, 24 or 32 rows, the
++// tile's live rows rounded up to 8), so a 17-24-row tail runs 24 matmul rows instead of 32. Each row's K steps are the
++// same matmul2d walk whatever the tile's rows, so the outputs are bitwise those of the 32-row tile (T9 probe:
++// in-process compare at 2048 rows, spec 58 evidence/t9/v5-compare-2048.log; the engine gate checks it end to end).
++template <ushort Max, typename Run>
++inline void moe_listed_rows(uint rows, Run run) {
++  const uint live = min(Max, (rows + 7u) & ~7u);
++  if (live <= 8) run(integral_constant<ushort, 8>{});
++  else if (live <= 16) run(integral_constant<ushort, 16>{});
++  else if (live <= 24) run(integral_constant<ushort, 24>{});
++  else run(integral_constant<ushort, 32>{});
++}
++
++// Runs run(integral_constant R1, integral_constant R2) for an item's tiles: R1 = moe_listed_rows of a lone tile and
++// R2 = 0, or R1 = 32 and R2 = moe_listed_rows of the pair's second tile.
+ template <typename Run>
+ inline void moe_item_rows(device const MoeTileDescriptor *tiles, uint item, Run run) {
+   const uint t = item & MOE_PASS_ITEM_TILE;
+   if (item & MOE_PASS_ITEM_PAIR) {
+-    moe_live_rows<32>(tiles[t + 1].rows, [&](auto r2) {
++    moe_listed_rows<32>(tiles[t + 1].rows, [&](auto r2) {
+       run(integral_constant<ushort, 32>{}, integral_constant<ushort, decltype(r2)::value>{});
+     });
+   } else {
+-    moe_live_rows<32>(tiles[t].rows, [&](auto r1) {
++    moe_listed_rows<32>(tiles[t].rows, [&](auto r1) {
+       run(integral_constant<ushort, decltype(r1)::value>{}, integral_constant<ushort, 0>{});
+     });
+   }

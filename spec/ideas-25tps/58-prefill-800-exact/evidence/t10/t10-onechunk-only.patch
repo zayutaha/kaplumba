@@ -1,0 +1,212 @@
+diff --git a/runtime/engine/RuntimeResources.mm b/runtime/engine/RuntimeResources.mm
+index baf1042..9d6d4a7 100644
+--- a/runtime/engine/RuntimeResources.mm
++++ b/runtime/engine/RuntimeResources.mm
+@@ -34,6 +34,8 @@
+               SPLASH_MAXIMUM_BATCH_WIDTH);
+ static_assert(model::ExecutionLimits::prefillTokenBudget ==
+               SPLASH_PREFILL_TOKEN_BUDGET);
++static_assert(model::ExecutionLimits::prefillCommandTokens ==
++              SPLASH_PREFILL_COMMAND_ROWS);
+ static_assert(model::ExecutionLimits::draftQueryRows ==
+               SPLASH_DRAFT_QUERY_ROWS);
+ static_assert(model::ExecutionLimits::draftProposalTokens ==
+diff --git a/runtime/metal/abi/ExecutionGeometry.h b/runtime/metal/abi/ExecutionGeometry.h
+index 825c1b4..bec85b9 100644
+--- a/runtime/metal/abi/ExecutionGeometry.h
++++ b/runtime/metal/abi/ExecutionGeometry.h
+@@ -15,6 +15,10 @@
+   (SPLASH_MAXIMUM_CONTEXT_TOKENS + SPLASH_SPECULATIVE_SCRATCH_TOKENS)
+ #define SPLASH_MAXIMUM_BATCH_WIDTH 4u
+ #define SPLASH_PREFILL_TOKEN_BUDGET 2048u
++// Rows of one prefill chunk at most (spec 58 R9): a command of up to
++// SPLASH_PREFILL_COMMAND_ROWS runs as ONE chunk, so every expert is tiled once
++// over all its rows and the dense kernels see one large M.
++#define SPLASH_PREFILL_COMMAND_ROWS 8192u
+ #define SPLASH_DRAFT_SLIDING_WINDOW 2048u
+ #define SPLASH_TARGET_KV_BLOCK_TOKENS 32u
+ // Rows per KV head (and per query group) of one lane's verify chunk staging:
+diff --git a/runtime/metal/kernels/common/paged_attention_tile.h b/runtime/metal/kernels/common/paged_attention_tile.h
+index 1c2ac0b..9947a51 100644
+--- a/runtime/metal/kernels/common/paged_attention_tile.h
++++ b/runtime/metal/kernels/common/paged_attention_tile.h
+@@ -35,9 +35,9 @@ constant uint SplashPrefillMaximumSplits =
+ 
+ inline bool splash_prefill_attention_contract_valid(
+     constant SplashPrefillAttentionParams &params) {
+-  return params.rows > 0 && params.rows <= SPLASH_PREFILL_TOKEN_BUDGET &&
++  return params.rows > 0 && params.rows <= SPLASH_PREFILL_COMMAND_ROWS &&
+          params.chunk_stride >= params.rows &&
+-         params.chunk_stride <= SPLASH_PREFILL_TOKEN_BUDGET &&
++         params.chunk_stride <= SPLASH_PREFILL_COMMAND_ROWS &&
+          params.chunk_stride % SPLASH_TARGET_KV_BLOCK_TOKENS == 0 &&
+          params.page_table_entries >=
+              (params.committed_tokens + params.rows +
+diff --git a/runtime/metal/kernels/common/paged_store_row.h b/runtime/metal/kernels/common/paged_store_row.h
+index 29bbdc8..448b71c 100644
+--- a/runtime/metal/kernels/common/paged_store_row.h
++++ b/runtime/metal/kernels/common/paged_store_row.h
+@@ -7,7 +7,7 @@
+ 
+ using namespace metal;
+ 
+-constant uint SplashChunkMaximumRows = SPLASH_PREFILL_TOKEN_BUDGET;
++constant uint SplashChunkMaximumRows = SPLASH_PREFILL_COMMAND_ROWS;
+ constant uint SplashChunkMaximumPhysicalTokens =
+     SPLASH_MAXIMUM_PHYSICAL_KV_TOKENS;
+ 
+diff --git a/runtime/model/DFlashDraft.cpp b/runtime/model/DFlashDraft.cpp
+index 3b99d20..f3cd52a 100644
+--- a/runtime/model/DFlashDraft.cpp
++++ b/runtime/model/DFlashDraft.cpp
+@@ -157,7 +157,7 @@ void DFlashDraft::addContextPrefill(
+     metal::CommandGraph &graph, DFlashPrefillBuffers buffers, uint32_t rows,
+     std::span<const DFlashPrefillSpan> spans,
+     std::span<const DFlashWindowCapture> windowCaptures) const {
+-  if (!rows || rows > ExecutionLimits::prefillTokenBudget || spans.empty())
++  if (!rows || rows > ExecutionLimits::prefillCommandTokens || spans.empty())
+     throw std::invalid_argument("invalid draft context prefill");
+   const DFlashDraftLayout &layout = weights_.layout;
+   for (const DFlashPrefillSpan &span : spans) {
+diff --git a/runtime/model/DraftContextPlan.cpp b/runtime/model/DraftContextPlan.cpp
+index 791ed50..d498629 100644
+--- a/runtime/model/DraftContextPlan.cpp
++++ b/runtime/model/DraftContextPlan.cpp
+@@ -84,7 +84,7 @@ draftCaptureSpansForDispatch(const DraftContextPlan &plan,
+   if (dispatchEnd < dispatchBegin || dispatchBegin < plan.replayBegin ||
+       dispatchEnd > plan.replayEnd ||
+       dispatchEnd - dispatchBegin >
+-          model::ExecutionLimits::prefillTokenBudget) {
++          model::ExecutionLimits::prefillCommandTokens) {
+     throw std::invalid_argument("invalid target-prefill dispatch range");
+   }
+ 
+diff --git a/runtime/model/Model.hpp b/runtime/model/Model.hpp
+index 418aad1..9b53d69 100644
+--- a/runtime/model/Model.hpp
++++ b/runtime/model/Model.hpp
+@@ -592,6 +592,9 @@ struct ExecutionLimits final {
+   // rows the engine cuts, or a lane it drops, before the command runs keep
+   // both: the lanes before the last still lie within the first chunk.
+   static constexpr uint32_t prefillTokenBudget = 2048;
++  // The rows of one prefill chunk at most (spec 58 R9): a command of up to this many rows runs as one chunk
++  // (Runtime::sizePrefill), so each expert is tiled once over all of them. Equals SPLASH_PREFILL_COMMAND_ROWS.
++  static constexpr uint32_t prefillCommandTokens = 8192;
+   // KV pages startup warmup runs on, from page 0: the runway the engine's KV
+   // pool allocates when it is built.
+   static constexpr uint32_t warmupKvPages =
+diff --git a/runtime/model/QwenTarget.cpp b/runtime/model/QwenTarget.cpp
+index 95858a0..b1b14a3 100644
+--- a/runtime/model/QwenTarget.cpp
++++ b/runtime/model/QwenTarget.cpp
+@@ -207,7 +207,7 @@ QwenTarget::PrefillStep QwenTarget::prefillStep(metal::CommandGraph &graph, cons
+                                                 const kv::PageStorage &kv, SpilledKvReads &spilled,
+                                                 ops::AneFfn *aneFfn) const {
+   if (chunk.sequences.empty() || chunk.sequences.size() > ExecutionLimits::maximumBatchWidth || !chunk.rows ||
+-      chunk.rows > ExecutionLimits::prefillTokenBudget)
++      chunk.rows > ExecutionLimits::prefillCommandTokens)
+     throw std::invalid_argument("invalid Qwen prefill chunk");
+   PrefillStep step{graph, chunk.buffers, chunk.sequences, chunk.rows, kv.layers(), spilled};
+   if (ops::MoE::traceEnabled())
+diff --git a/runtime/model/Runtime.cpp b/runtime/model/Runtime.cpp
+index d2e6e05..94d9d32 100644
+--- a/runtime/model/Runtime.cpp
++++ b/runtime/model/Runtime.cpp
+@@ -652,7 +652,8 @@ struct Runtime::Impl {
+   void sizePrefill(uint32_t rows) {
+     if (!prefillExpertMajor() || !rows) return;
+     if (prefillArena && uint64_t{prefillArena->chunks()} * prefillArena->chunkRows() >= rows) return;
+-    const uint32_t cap = geometry.prefillRows;
++    // spec 58 R9: a command runs as one chunk of up to prefillCommandTokens rows (within the group's chunks' total).
++    const uint32_t cap = std::min(ExecutionLimits::prefillCommandTokens, geometry.prefillRows * geometry.prefillChunks);
+     const uint32_t chunks = std::clamp((rows + cap - 1) / cap, 1u, geometry.prefillChunks);
+     sizedChunks = chunks;
+     sizedRows = prefillScratchRows(std::min(cap, (rows + chunks - 1) / chunks));
+diff --git a/runtime/model/RuntimeArenas.hpp b/runtime/model/RuntimeArenas.hpp
+index 4e3b912..76bad26 100644
+--- a/runtime/model/RuntimeArenas.hpp
++++ b/runtime/model/RuntimeArenas.hpp
+@@ -120,9 +120,9 @@ static_assert(kPrefillRows % kPrefillRowAlignment == 0 && kPrefillRowAlignment %
+   return safeRows > 0 && safeRows < unbounded ? safeRows : unbounded;
+ }
+ // The rows a prefill chunk's scratch holds for commands of up to
+-// `commandRows`: aligned up, at most kPrefillRows.
++// `commandRows`: aligned up, at most ExecutionLimits::prefillCommandTokens (a command runs as one chunk, R9).
+ [[nodiscard]] constexpr uint32_t prefillScratchRows(uint32_t commandRows) noexcept {
+-  if (commandRows >= kPrefillRows) return kPrefillRows;
++  if (commandRows >= ExecutionLimits::prefillCommandTokens) return ExecutionLimits::prefillCommandTokens;
+   const uint32_t rows = commandRows ? commandRows : 1;
+   return (rows + kPrefillRowAlignment - 1) / kPrefillRowAlignment * kPrefillRowAlignment;
+ }
+diff --git a/runtime/model/StreamedEmbedding.cpp b/runtime/model/StreamedEmbedding.cpp
+index 214de5a..b8c8634 100644
+--- a/runtime/model/StreamedEmbedding.cpp
++++ b/runtime/model/StreamedEmbedding.cpp
+@@ -13,6 +13,8 @@ namespace splash::model {
+ namespace {
+ 
+ constexpr uint32_t kChunkRows = ExecutionLimits::prefillTokenBudget;
++// A prefill command runs as one chunk (spec 58 R9): its prefill stage holds that many rows.
++constexpr uint32_t kCommandRows = ExecutionLimits::prefillCommandTokens;
+ constexpr uint32_t kStepRows = ExecutionLimits::maximumBatchWidth * ExecutionLimits::targetVerifyRows;
+ // The rows the store caches: fixed, as a token's rows repeat far more than
+ // a table's hashed rows do.
+@@ -26,7 +28,7 @@ bool streamTokenEmbeddingRequested() {
+ }
+ 
+ SparseRowStoreOptions streamedEmbeddingRows(uint32_t rowBytes) {
+-  SparseRowStoreOptions options{.prefetchRows = (kPrefillGroupChunks + 1) * kChunkRows, .stageRows = kChunkRows};
++  SparseRowStoreOptions options{.prefetchRows = (kPrefillGroupChunks + 1) * kChunkRows, .stageRows = kCommandRows};
+   options.cacheBytes = SparseRowStore::workingBytes(rowBytes, options.prefetchRows, options.stageRows) +
+                        SparseRowStore::cacheBytesFor(kCacheRows, rowBytes);
+   return options;
+@@ -44,7 +46,9 @@ StreamedEmbedding::StreamedEmbedding(metal::MetalBackend &backend, std::shared_p
+     stagingBytes_ += stage.slots.sizeBytes() + stage.staging.sizeBytes();
+     return stage;
+   };
+-  for (uint32_t chunk = 0; chunk < kPrefillGroupChunks; ++chunk) prefill_.push_back(make(kChunkRows, "token-embd/prefill"));
++  // One stage of a command's rows: a command runs as one chunk (R9), so the four chunk stages of a group hold
++  // the same bytes as one command stage of kCommandRows rows (4 x 2048 = 8192 rows).
++  prefill_.push_back(make(kCommandRows, "token-embd/prefill"));
+   draft_ = make(kStepRows, "token-embd/draft");
+   verify_ = make(kStepRows, "token-embd/verify");
+ }
+diff --git a/runtime/ops/Linear.cpp b/runtime/ops/Linear.cpp
+index 26375ed..4caddd9 100644
+--- a/runtime/ops/Linear.cpp
++++ b/runtime/ops/Linear.cpp
+@@ -20,7 +20,7 @@ void validate(LinearWorkload w) {
+   if (!w.matrix.outputSize || w.matrix.outputSize % 64 || !w.matrix.inputSize || w.matrix.inputSize % 64)
+     throw std::invalid_argument("invalid linear matrix");
+   if (w.phase == LinearPhase::Prefill) {
+-    if (!w.rows || w.rows > SPLASH_PREFILL_TOKEN_BUDGET ||
++    if (!w.rows || w.rows > SPLASH_PREFILL_COMMAND_ROWS ||
+         w.epilogue == LinearEpilogue::GateUp)
+       throw std::invalid_argument("invalid linear prefill workload");
+   } else {
+diff --git a/runtime/ops/MoE.cpp b/runtime/ops/MoE.cpp
+index afa714d..575a77f 100644
+--- a/runtime/ops/MoE.cpp
++++ b/runtime/ops/MoE.cpp
+@@ -690,7 +690,7 @@ void MoE::addExpertLoad(metal::CommandGraph &graph, const metal::MetalBuffer &st
+ }
+ 
+ MoePlan MoE::prefillPlan(MoeShape shape, uint32_t rows, MoeConfig config) {
+-  if (!rows || rows > SPLASH_PREFILL_TOKEN_BUDGET)
++  if (!rows || rows > SPLASH_PREFILL_COMMAND_ROWS)
+     throw std::invalid_argument("invalid MoE prefill rows");
+   return MoePlan(shape, rows, config, MoePhase::Prefill);
+ }
+diff --git a/runtime/ops/PagedAttention.hpp b/runtime/ops/PagedAttention.hpp
+index f336e7e..c69bf99 100644
+--- a/runtime/ops/PagedAttention.hpp
++++ b/runtime/ops/PagedAttention.hpp
+@@ -73,7 +73,7 @@ verifyAttentionSplits(uint32_t committedTokens, uint32_t windowTokens = 0) noexc
+ }
+ 
+ inline constexpr uint32_t kChunkedPrefillMaximumRows =
+-    SPLASH_PREFILL_TOKEN_BUDGET;
++    SPLASH_PREFILL_COMMAND_ROWS;
+ inline constexpr uint32_t kPrefillAttentionTileRows =
+     SPLASH_PREFILL_ATTENTION_TILE_ROWS;
+ 
