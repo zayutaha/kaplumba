@@ -1011,3 +1011,24 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
 - CPU need per GDN layer for chunk-2 qkv+gate (M=603, K=2560, N=16384): 2*603*2560*16384 = 50.6 GF, about 21 ms at 2.4 TFLOPS. Fits the 86-104 ms slack with margin.
 - Gate (step 3 condition, slack >= 60 ms on most layers): MET.
 - NOT done: the hoist of chunk-2 hc chain to layer L-1 end, the gpuSignal/gpuWait placement, the CPU listener, the scratch from the lend, and the gate. Integration needs edits in MetalBackend.* (owned by wt-58-conc) and in QwenTarget.hpp / Qwen4ExpTarget.cpp. Waiting for the coordinator to assign the MetalBackend part or clear the file ownership.
+
+### T20 (agent) addendum (Haiku, 2026-11-17)
+- T20b WIP built as `build-t20b` (engine wt-58-conc, uncommitted T20b diff on top of 8dc0ff7). Built via gpujob, exit 0.
+- Identity x3 (default levels mode), `evidence/t20b/ident/r{1,2,3}.json`: short 6da90862..., chat4 c351f25a..., mid f9ffc9b4..., paste5k 47452f30... in all three runs = spec reference. PASS.
+- T20a sabotage (barrier removed in the barrier-all path: `if (false && concurrentEncode && newLevel && !encoderFresh)`, scratch copy restored after the build, `build-sab-t20a`), run with `SPLASH_PREFILL_CONCURRENT=all`:
+  `evidence/t20a/sab2/sab-barrierless/server.log` line 19: "maximum_prefill threw: target prefill row is not finite" and
+  "runtime bootstrap failed [maximum_prefill]". Detected: the server fails at startup prefill, loud, with a diagnosable message. PASS (as detection).
+  Note: an earlier attempt was killed by the runner's over-broad memory guard (not memory); the guard is fixed (commit a359b730 per coordinator).
+
+### T19d integration (round 4, coordinator go): design facts found, build NOT yet started
+Verified in wt-58-cpu (HEAD fb5cdf6), before any edit:
+1. Event API exists and is sufficient: `CommandGraph::gpuSignal(SharedEvent,v)` / `gpuWait(SharedEvent,v)` (CommandGraph.hpp:69,72); CPU side `SharedEvent::notify(v, cb)` (MetalBackend.hpp:141) and `signal(v)` (:136). No MetalBackend/CommandGraph gap found so far.
+2. HAZARD: `QwenTargetPrefillBuffers` (QwenTarget.hpp:273) is ONE object shared by all chunks of a layer; `normalized`, `gdnPacked`, `fullPacked` are used from row 0 by every step in turn (`step.buffers` is a const ref). Chunk 0 and 1 of layer L write them before chunk 2's mixer. So:
+   - the hoisted chunk-2 hc chain (addPrefillMix -> b.normalized) must write a DEDICATED handoff buffer (rows2 x hidden, bf16, ~3 MB at 603 rows), not b.normalized;
+   - the CPU output must go to a DEDICATED packed buffer (GDN ~603 x packedGdnWidth bf16, ~20 MB; attention fullPacked width), and the chunk-2 GDN/attention readers must read that buffer instead of b.gdnPacked/b.fullPacked. Writing into the shared buffer clobbers chunk 0/1.
+3. MEMORY: those dedicated buffers add ~23 MB, which breaks "memory must not rise". They must come from an existing buffer that is dead while chunks 0/1 of layer L run. Not found yet. This needs a coordinator decision (accept +23 MB with a fp_peak gate, or find the aliasing slot).
+4. STORAGE: CPU must read/write the handoff and packed buffers, so they must be BufferStorage::Shared (the prefill arenas are Private, RuntimeArenas.hpp:591-605). Weights: default allocation is Shared (MetalBackend.mm:327), but not yet confirmed for the prefill weight buffers used by the CPU matmul.
+5. PLE layers (layer.ple, Qwen4Exp.cpp:125): addPleGather/ngram run on streams before the mixer hc, so the hoist must skip layers with ple. The trace shows ngram_embedding runs only for a few layers.
+6. Consumers: GDN uses addPrefill(b.normalized -> b.gdnPacked) then GDN::addPrefill reading gdnPacked (QwenTarget.cpp:278-310); attention uses addPrefillProjection reading fullPacked (QwenTarget.cpp:312+) with windowed plans. The gpuWait must sit before those readers for chunk 2 only.
+7. Sequencing: the hoist goes at the end of layer L-1's step 2 (after addPrefillExperts for step 2), signal after it, CPU listener runs cpuMatmulBf16 on the handoff rows (no residual, matches the `_a` kernel bitwise, real-tensor test), then signal. One SharedEvent per prefill session, value per layer.
+Decision needed (memory): the dedicated buffers are ~23 MB. "Memory must not rise" forbids that unless an aliasing slot is found. Also decide whether the CPU is allowed to read the weights directly (needs Shared weight storage confirmed).
