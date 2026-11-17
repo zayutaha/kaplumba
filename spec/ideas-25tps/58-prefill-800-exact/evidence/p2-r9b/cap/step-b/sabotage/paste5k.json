@@ -1,0 +1,18 @@
+{
+ "paste5k": " 0) {\n    throw std::runtime_error(\"no decode routes in oracle file \" + thread);\n  }\n  return oracle;\n}",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 33,
+  "total_tokens": 4821,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 11.654591083,
+ "md5": {
+  "paste5k": "8bdf2416c77e080fbedbc53e5f798f3a"
+ }
+}

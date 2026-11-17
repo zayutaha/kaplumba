@@ -1,0 +1,11 @@
+Layer 0 = first streamed sparse-MoE block / transformer layer 0.
+Prompt chunk offsets: 0, 1664, 3328, 4788; rows per chunk: 1664, 1664, 1460.
+Route-select md5s match OFF vs ON for each chunk: d0d3d5aff2034c89cd1ea01b48443e69, 88beb5f4adc6c9ca4e9b9731d62b1507, bf093a37890e336c85af700817438e6e.
+Layer-0 route counts also match chunk by chunk. Full 513 expert/shared-slice counts are in layer-000-expert-rows.tsv.
+OFF/ON row-aligned grouped-input md5s: 52,668 / 52,668 match; gate-up intermediate md5s: 52,668 / 52,668 match; down-output md5s: 52,668 / 52,668 match.
+Combined output md5s by output chunk:
+  chunk 0: rows=1664 OFF offset=0 md5=1ae2bb06841ca8a301d26771d2bef4f2; ON offset=0 md5=1ae2bb06841ca8a301d26771d2bef4f2
+  chunk 1: rows=1664 OFF offset=0 md5=5d9919c8c712d6317d17dd192f0d70c8; ON offset=0 md5=1ae2bb06841ca8a301d26771d2bef4f2
+  chunk 2: rows=1460 OFF offset=0 md5=276fe5a3a08fb7b2642b6acb7b13acf2; ON offset=0 md5=ff2c94fc71ff5b40a21a917e1eb182dd
+First route-select divergence is layer 1, chunks 1 and 2. This follows the layer-0 combine divergence.
+Diagnosis: QwenTarget.hpp records the merged route-row offset per step, but Qwen4ExpTarget.cpp calls addCombine with the default zero offset for every chunk. The moe_combine kernel reads routes at (row + route_row_offset) * routes_per_row. Thus chunk 0 matches; later chunks reuse chunk 0 routeRows/weights. No fix was made.
