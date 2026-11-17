@@ -120,3 +120,11 @@
   production does. (2) List-stride test: force both arms to the same global list stride, and/or test a [block][tile]
   (column-major) list layout where the stride matters even for tile 0. Fix only if a layout or stride difference is proven
   and it is correctness-relevant; then gate 1 (0 mismatches at all splits, sabotage). Gates 2-6 only if gate 1 passes. STOP.
+- [ ] T4h7 Decide which arm is CORRECT before chasing the difference further (T4h6, 0f34cff9: row-0 diffs up to 2x
+  relative and 30k ULP, so the arms compute different things, not different rounding). Add an fp32 CPU reference
+  attention (same Q, K, V, prefix, causal mask, block list and scale) for rows 0-7 and a few later rows. Report each arm's
+  max relative error against it: 5-row, 323-row, 2048-row and unsplit-repeat. If a production-shaped arm (the 2048-row
+  call or the 5-row call as the engine issues it) is wrong against the reference, STOP and report immediately: that is a
+  correctness bug in today's engine. Otherwise the wrong arm is a test artefact; fix the test and re-run gate 1. Also
+  check how the rescale flag (sparse_attention_tile.h:382) is cleared between steps: is the reset ordered by a barrier
+  against every thread's read? Report what you find. STOP.
