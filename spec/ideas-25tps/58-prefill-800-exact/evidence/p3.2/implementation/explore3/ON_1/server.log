@@ -1,0 +1,414 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+22:26:14 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+22:26:15 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+22:26:18 Weights loaded in 3.11 s.
+22:26:18 Shared SSD read pool: 8 readers.
+22:26:18 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+22:26:18 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+22:26:18 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+22:26:18 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+22:26:18 SSD cache: up to 6.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 24.1 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+22:26:18 Kernel policy for GPU family 9 with 20 cores.
+22:26:18 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 24.1 GiB.
+[lend-inplace] path=inplace new=2048
+[p3.2-time] prefill start 50812962.296 ms
+[p3.2-time] shrink end 50812962.302 ms
+[lend-inplace] ranges=362
+[lend-inplace] range=0 bytes=5324800
+[lend-inplace] range=1 bytes=2662400
+[lend-inplace] range=2 bytes=166400
+[lend-inplace] range=3 bytes=5324800
+[lend-inplace] range=4 bytes=2662400
+[lend-inplace] range=5 bytes=166400
+[lend-inplace] range=6 bytes=10649600
+[lend-inplace] range=7 bytes=1331200
+[lend-inplace] range=8 bytes=4915200
+[lend-inplace] range=9 bytes=2457600
+[lend-inplace] range=10 bytes=153600
+[lend-inplace] range=11 bytes=4915200
+[lend-inplace] range=12 bytes=2457600
+[lend-inplace] range=13 bytes=153600
+[lend-inplace] range=14 bytes=9830400
+[lend-inplace] range=15 bytes=1228800
+[lend-inplace] range=16 bytes=4505600
+[lend-inplace] range=17 bytes=2252800
+[lend-inplace] range=18 bytes=140800
+[lend-inplace] range=19 bytes=4505600
+[lend-inplace] range=20 bytes=2252800
+[lend-inplace] range=21 bytes=140800
+[lend-inplace] range=22 bytes=9011200
+[lend-inplace] range=23 bytes=1126400
+[lend-inplace] range=24 bytes=3276800
+[lend-inplace] range=25 bytes=1638400
+[lend-inplace] range=26 bytes=102400
+[lend-inplace] range=27 bytes=3276800
+[lend-inplace] range=28 bytes=1638400
+[lend-inplace] range=29 bytes=102400
+[lend-inplace] range=30 bytes=6553600
+[lend-inplace] range=31 bytes=819200
+[lend-inplace] range=32 bytes=5734400
+[lend-inplace] range=33 bytes=2867200
+[lend-inplace] range=34 bytes=179200
+[lend-inplace] range=35 bytes=5734400
+[lend-inplace] range=36 bytes=2867200
+[lend-inplace] range=37 bytes=179200
+[lend-inplace] range=38 bytes=11468800
+[lend-inplace] range=39 bytes=1433600
+[lend-inplace] range=40 bytes=6144000
+[lend-inplace] range=41 bytes=3072000
+[lend-inplace] range=42 bytes=192000
+[lend-inplace] range=43 bytes=6144000
+[lend-inplace] range=44 bytes=3072000
+[lend-inplace] range=45 bytes=192000
+[lend-inplace] range=46 bytes=12288000
+[lend-inplace] range=47 bytes=1536000
+[lend-inplace] range=48 bytes=2867200
+[lend-inplace] range=49 bytes=1433600
+[lend-inplace] range=50 bytes=89600
+[lend-inplace] range=51 bytes=2867200
+[lend-inplace] range=52 bytes=1433600
+[lend-inplace] range=53 bytes=89600
+[lend-inplace] range=54 bytes=5734400
+[lend-inplace] range=55 bytes=716800
+[lend-inplace] range=56 bytes=4096000
+[lend-inplace] range=57 bytes=2048000
+[lend-inplace] range=58 bytes=128000
+[lend-inplace] range=59 bytes=4096000
+[lend-inplace] range=60 bytes=2048000
+[lend-inplace] range=61 bytes=128000
+[lend-inplace] range=62 bytes=8192000
+[lend-inplace] range=63 bytes=1024000
+[lend-inplace] range=64 bytes=4915200
+[lend-inplace] range=65 bytes=2457600
+[lend-inplace] range=66 bytes=153600
+[lend-inplace] range=67 bytes=4915200
+[lend-inplace] range=68 bytes=2457600
+[lend-inplace] range=69 bytes=153600
+[lend-inplace] range=70 bytes=9830400
+[lend-inplace] range=71 bytes=1228800
+[lend-inplace] range=72 bytes=7372800
+[lend-inplace] range=73 bytes=3686400
+[lend-inplace] range=74 bytes=230400
+[lend-inplace] range=75 bytes=7372800
+[lend-inplace] range=76 bytes=3686400
+[lend-inplace] range=77 bytes=230400
+[lend-inplace] range=78 bytes=14745600
+[lend-inplace] range=79 bytes=1843200
+[lend-inplace] range=80 bytes=3686400
+[lend-inplace] range=81 bytes=1843200
+[lend-inplace] range=82 bytes=115200
+[lend-inplace] range=83 bytes=3686400
+[lend-inplace] range=84 bytes=1843200
+[lend-inplace] range=85 bytes=115200
+[lend-inplace] range=86 bytes=7372800
+[lend-inplace] range=87 bytes=921600
+[lend-inplace] range=88 bytes=5324800
+[lend-inplace] range=89 bytes=2662400
+[lend-inplace] range=90 bytes=166400
+[lend-inplace] range=91 bytes=5324800
+[lend-inplace] range=92 bytes=2662400
+[lend-inplace] range=93 bytes=166400
+[lend-inplace] range=94 bytes=10649600
+[lend-inplace] range=95 bytes=1331200
+[lend-inplace] range=96 bytes=3276800
+[lend-inplace] range=97 bytes=1638400
+[lend-inplace] range=98 bytes=102400
+[lend-inplace] range=99 bytes=3276800
+[lend-inplace] range=100 bytes=1638400
+[lend-inplace] range=101 bytes=102400
+[lend-inplace] range=102 bytes=6553600
+[lend-inplace] range=103 bytes=819200
+[lend-inplace] range=104 bytes=3686400
+[lend-inplace] range=105 bytes=1843200
+[lend-inplace] range=106 bytes=115200
+[lend-inplace] range=107 bytes=3686400
+[lend-inplace] range=108 bytes=1843200
+[lend-inplace] range=109 bytes=115200
+[lend-inplace] range=110 bytes=7372800
+[lend-inplace] range=111 bytes=921600
+[lend-inplace] range=112 bytes=5734400
+[lend-inplace] range=113 bytes=1433600
+[lend-inplace] range=114 bytes=179200
+[lend-inplace] range=115 bytes=5734400
+[lend-inplace] range=116 bytes=1433600
+[lend-inplace] range=117 bytes=179200
+[lend-inplace] range=118 bytes=5734400
+[lend-inplace] range=119 bytes=716800
+[lend-inplace] range=120 bytes=3686400
+[lend-inplace] range=121 bytes=921600
+[lend-inplace] range=122 bytes=115200
+[lend-inplace] range=123 bytes=3686400
+[lend-inplace] range=124 bytes=921600
+[lend-inplace] range=125 bytes=115200
+[lend-inplace] range=126 bytes=3686400
+[lend-inplace] range=127 bytes=460800
+[lend-inplace] range=128 bytes=3686400
+[lend-inplace] range=129 bytes=921600
+[lend-inplace] range=130 bytes=115200
+[lend-inplace] range=131 bytes=3686400
+[lend-inplace] range=132 bytes=921600
+[lend-inplace] range=133 bytes=115200
+[lend-inplace] range=134 bytes=3686400
+[lend-inplace] range=135 bytes=460800
+[lend-inplace] range=136 bytes=4505600
+[lend-inplace] range=137 bytes=1126400
+[lend-inplace] range=138 bytes=140800
+[lend-inplace] range=139 bytes=4505600
+[lend-inplace] range=140 bytes=1126400
+[lend-inplace] range=141 bytes=140800
+[lend-inplace] range=142 bytes=4505600
+[lend-inplace] range=143 bytes=563200
+[lend-inplace] range=144 bytes=4096000
+[lend-inplace] range=145 bytes=1024000
+[lend-inplace] range=146 bytes=128000
+[lend-inplace] range=147 bytes=4096000
+[lend-inplace] range=148 bytes=1024000
+[lend-inplace] range=149 bytes=128000
+[lend-inplace] range=150 bytes=4096000
+[lend-inplace] range=151 bytes=512000
+[lend-inplace] range=152 bytes=5324800
+[lend-inplace] range=153 bytes=1331200
+[lend-inplace] range=154 bytes=166400
+[lend-inplace] range=155 bytes=5324800
+[lend-inplace] range=156 bytes=1331200
+[lend-inplace] range=157 bytes=166400
+[lend-inplace] range=158 bytes=10649600
+[lend-inplace] range=159 bytes=1331200
+[lend-inplace] range=160 bytes=3276800
+[lend-inplace] range=161 bytes=819200
+[lend-inplace] range=162 bytes=102400
+[lend-inplace] range=163 bytes=3276800
+[lend-inplace] range=164 bytes=819200
+[lend-inplace] range=165 bytes=102400
+[lend-inplace] range=166 bytes=6553600
+[lend-inplace] range=167 bytes=819200
+[lend-inplace] range=168 bytes=4505600
+[lend-inplace] range=169 bytes=1126400
+[lend-inplace] range=170 bytes=140800
+[lend-inplace] range=171 bytes=4505600
+[lend-inplace] range=172 bytes=1126400
+[lend-inplace] range=173 bytes=140800
+[lend-inplace] range=174 bytes=9011200
+[lend-inplace] range=175 bytes=1126400
+[lend-inplace] range=176 bytes=4915200
+[lend-inplace] range=177 bytes=1228800
+[lend-inplace] range=178 bytes=153600
+[lend-inplace] range=179 bytes=4915200
+[lend-inplace] range=180 bytes=1228800
+[lend-inplace] range=181 bytes=153600
+[lend-inplace] range=182 bytes=9830400
+[lend-inplace] range=183 bytes=1228800
+[lend-inplace] range=184 bytes=5324800
+[lend-inplace] range=185 bytes=1331200
+[lend-inplace] range=186 bytes=166400
+[lend-inplace] range=187 bytes=5324800
+[lend-inplace] range=188 bytes=1331200
+[lend-inplace] range=189 bytes=166400
+[lend-inplace] range=190 bytes=10649600
+[lend-inplace] range=191 bytes=1331200
+[lend-inplace] range=192 bytes=3686400
+[lend-inplace] range=193 bytes=921600
+[lend-inplace] range=194 bytes=115200
+[lend-inplace] range=195 bytes=3686400
+[lend-inplace] range=196 bytes=921600
+[lend-inplace] range=197 bytes=115200
+[lend-inplace] range=198 bytes=7372800
+[lend-inplace] range=199 bytes=921600
+[lend-inplace] range=200 bytes=4096000
+[lend-inplace] range=201 bytes=1024000
+[lend-inplace] range=202 bytes=128000
+[lend-inplace] range=203 bytes=4096000
+[lend-inplace] range=204 bytes=1024000
+[lend-inplace] range=205 bytes=128000
+[lend-inplace] range=206 bytes=8192000
+[lend-inplace] range=207 bytes=1024000
+[lend-inplace] range=208 bytes=3276800
+[lend-inplace] range=209 bytes=819200
+[lend-inplace] range=210 bytes=102400
+[lend-inplace] range=211 bytes=3276800
+[lend-inplace] range=212 bytes=819200
+[lend-inplace] range=213 bytes=102400
+[lend-inplace] range=214 bytes=6553600
+[lend-inplace] range=215 bytes=819200
+[lend-inplace] range=216 bytes=4505600
+[lend-inplace] range=217 bytes=1126400
+[lend-inplace] range=218 bytes=140800
+[lend-inplace] range=219 bytes=4505600
+[lend-inplace] range=220 bytes=1126400
+[lend-inplace] range=221 bytes=140800
+[lend-inplace] range=222 bytes=9011200
+[lend-inplace] range=223 bytes=1126400
+[lend-inplace] range=224 bytes=3686400
+[lend-inplace] range=225 bytes=921600
+[lend-inplace] range=226 bytes=115200
+[lend-inplace] range=227 bytes=3686400
+[lend-inplace] range=228 bytes=921600
+[lend-inplace] range=229 bytes=115200
+[lend-inplace] range=230 bytes=7372800
+[lend-inplace] range=231 bytes=921600
+[lend-inplace] range=232 bytes=4096000
+[lend-inplace] range=233 bytes=1024000
+[lend-inplace] range=234 bytes=128000
+[lend-inplace] range=235 bytes=4096000
+[lend-inplace] range=236 bytes=1024000
+[lend-inplace] range=237 bytes=128000
+[lend-inplace] range=238 bytes=8192000
+[lend-inplace] range=239 bytes=1024000
+[lend-inplace] range=240 bytes=3686400
+[lend-inplace] range=241 bytes=921600
+[lend-inplace] range=242 bytes=115200
+[lend-inplace] range=243 bytes=3686400
+[lend-inplace] range=244 bytes=921600
+[lend-inplace] range=245 bytes=115200
+[lend-inplace] range=246 bytes=7372800
+[lend-inplace] range=247 bytes=921600
+[lend-inplace] range=248 bytes=3276800
+[lend-inplace] range=249 bytes=819200
+[lend-inplace] range=250 bytes=102400
+[lend-inplace] range=251 bytes=3276800
+[lend-inplace] range=252 bytes=819200
+[lend-inplace] range=253 bytes=102400
+[lend-inplace] range=254 bytes=6553600
+[lend-inplace] range=255 bytes=819200
+[lend-inplace] range=256 bytes=4915200
+[lend-inplace] range=257 bytes=1228800
+[lend-inplace] range=258 bytes=153600
+[lend-inplace] range=259 bytes=4915200
+[lend-inplace] range=260 bytes=1228800
+[lend-inplace] range=261 bytes=153600
+[lend-inplace] range=262 bytes=9830400
+[lend-inplace] range=263 bytes=1228800
+[lend-inplace] range=264 bytes=2867200
+[lend-inplace] range=265 bytes=716800
+[lend-inplace] range=266 bytes=89600
+[lend-inplace] range=267 bytes=2867200
+[lend-inplace] range=268 bytes=716800
+[lend-inplace] range=269 bytes=89600
+[lend-inplace] range=270 bytes=5734400
+[lend-inplace] range=271 bytes=716800
+[lend-inplace] range=272 bytes=5324800
+[lend-inplace] range=273 bytes=2662400
+[lend-inplace] range=274 bytes=166400
+[lend-inplace] range=275 bytes=5324800
+[lend-inplace] range=276 bytes=2662400
+[lend-inplace] range=277 bytes=166400
+[lend-inplace] range=278 bytes=5324800
+[lend-inplace] range=279 bytes=665600
+[lend-inplace] range=280 bytes=4915200
+[lend-inplace] range=281 bytes=2457600
+[lend-inplace] range=282 bytes=153600
+[lend-inplace] range=283 bytes=4915200
+[lend-inplace] range=284 bytes=2457600
+[lend-inplace] range=285 bytes=153600
+[lend-inplace] range=286 bytes=4915200
+[lend-inplace] range=287 bytes=614400
+[lend-inplace] range=288 bytes=4096000
+[lend-inplace] range=289 bytes=2048000
+[lend-inplace] range=290 bytes=128000
+[lend-inplace] range=291 bytes=4096000
+[lend-inplace] range=292 bytes=2048000
+[lend-inplace] range=293 bytes=128000
+[lend-inplace] range=294 bytes=4096000
+[lend-inplace] range=295 bytes=512000
+[lend-inplace] range=296 bytes=9011200
+[lend-inplace] range=297 bytes=140800
+[lend-inplace] range=298 bytes=9011200
+[lend-inplace] range=299 bytes=140800
+[lend-inplace] range=300 bytes=9011200
+[lend-inplace] range=301 bytes=1126400
+[lend-inplace] range=302 bytes=6553600
+[lend-inplace] range=303 bytes=102400
+[lend-inplace] range=304 bytes=6553600
+[lend-inplace] range=305 bytes=102400
+[lend-inplace] range=306 bytes=6553600
+[lend-inplace] range=307 bytes=819200
+[lend-inplace] range=308 bytes=8192000
+[lend-inplace] range=309 bytes=128000
+[lend-inplace] range=310 bytes=8192000
+[lend-inplace] range=311 bytes=128000
+[lend-inplace] range=312 bytes=8192000
+[lend-inplace] range=313 bytes=1024000
+[lend-inplace] range=314 bytes=9011200
+[lend-inplace] range=315 bytes=140800
+[lend-inplace] range=316 bytes=9011200
+[lend-inplace] range=317 bytes=140800
+[lend-inplace] range=318 bytes=9011200
+[lend-inplace] range=319 bytes=1126400
+[lend-inplace] range=320 bytes=8192000
+[lend-inplace] range=321 bytes=128000
+[lend-inplace] range=322 bytes=8192000
+[lend-inplace] range=323 bytes=128000
+[lend-inplace] range=324 bytes=8192000
+[lend-inplace] range=325 bytes=1024000
+[lend-inplace] range=326 bytes=8192000
+[lend-inplace] range=327 bytes=128000
+[lend-inplace] range=328 bytes=8192000
+[lend-inplace] range=329 bytes=128000
+[lend-inplace] range=330 bytes=8192000
+[lend-inplace] range=331 bytes=1024000
+[lend-inplace] range=332 bytes=5734400
+[lend-inplace] range=333 bytes=89600
+[lend-inplace] range=334 bytes=5734400
+[lend-inplace] range=335 bytes=89600
+[lend-inplace] range=336 bytes=5734400
+[lend-inplace] range=337 bytes=716800
+[lend-inplace] range=338 bytes=8192000
+[lend-inplace] range=339 bytes=128000
+[lend-inplace] range=340 bytes=8192000
+[lend-inplace] range=341 bytes=128000
+[lend-inplace] range=342 bytes=8192000
+[lend-inplace] range=343 bytes=1024000
+[lend-inplace] range=344 bytes=8192000
+[lend-inplace] range=345 bytes=128000
+[lend-inplace] range=346 bytes=8192000
+[lend-inplace] range=347 bytes=128000
+[lend-inplace] range=348 bytes=8192000
+[lend-inplace] range=349 bytes=1024000
+[lend-inplace] range=350 bytes=9011200
+[lend-inplace] range=351 bytes=140800
+[lend-inplace] range=352 bytes=9011200
+[lend-inplace] range=353 bytes=140800
+[lend-inplace] range=354 bytes=4505600
+[lend-inplace] range=355 bytes=563200
+[lend-inplace] range=356 bytes=8192000
+[lend-inplace] range=357 bytes=512000
+[lend-inplace] range=358 bytes=8192000
+[lend-inplace] range=359 bytes=512000
+[lend-inplace] range=360 bytes=8192000
+[lend-inplace] range=361 bytes=1024000
+[lookahead] used=0 late=0 wait=0.0 us/use depth=1 rows=0 MB/token=0.0 unused=0.0 MB
+[lookahead] depth 1 used=0 late=0
+22:26:19 Bootstrap attempt failed: runtime bootstrap failed [maximum_prefill]: maximum_prefill threw: in-place prefill scratch ranges cannot hold tensor 4 (52428800 bytes) physical memory: 25769803776 bytes (24576.00 MiB) recommended working set: 24117248000 bytes (23000.00 MiB) configured memory limit: automatic working-set margin (max of 1 GiB or 2%): 1073741824 bytes (1024.00 MiB) hard budget: 23043506176 bytes (21976.00 MiB) target weights: 12861657360 bytes (12265.83 MiB) draft weights: 523436032 bytes (499.19 MiB) vision weights: 0 bytes (0.00 MiB) maximum DFlash batch width: 4 lane state: 276496384 bytes (263.69 MiB) shared prefill: 788807680 bytes (752.27 MiB) shared decode: 90430472 bytes (86.24 MiB) pipeline reserve: 268435456 bytes (256.00 MiB) allocator/r...
+error: runtime bootstrap failed [maximum_prefill]: maximum_prefill threw: in-place prefill scratch ranges cannot hold tensor 4 (52428800 bytes)
+physical memory: 25769803776 bytes (24576.00 MiB)
+recommended working set: 24117248000 bytes (23000.00 MiB)
+configured memory limit: automatic
+working-set margin (max of 1 GiB or 2%): 1073741824 bytes (1024.00 MiB)
+hard budget: 23043506176 bytes (21976.00 MiB)
+target weights: 12861657360 bytes (12265.83 MiB)
+draft weights: 523436032 bytes (499.19 MiB)
+vision weights: 0 bytes (0.00 MiB)
+maximum DFlash batch width: 4
+lane state: 276496384 bytes (263.69 MiB)
+shared prefill: 788807680 bytes (752.27 MiB)
+shared decode: 90430472 bytes (86.24 MiB)
+pipeline reserve: 268435456 bytes (256.00 MiB)
+allocator/runtime reserve: 536870912 bytes (512.00 MiB)
+streamed table cache: 25165776 bytes (24.00 MiB)
+Neural Engine split: 0 bytes (0.00 MiB)
+SSD cache state staging: 118751232 bytes (113.25 MiB)
+fixed runtime: 15213554920 bytes (14508.78 MiB)
+elastic state/KV budget: 7829951256 bytes (7467.22 MiB)
+KV page: 32 tokens, 423936 bytes (0.40 MiB)
+KV extent: 256 pages, 108527616 bytes (103.50 MiB)
+KV capacity of one request: 17664 pages / 565248 tokens
+KV on the SSD cache: Index pages of 24576 bytes (0.02 MiB); a Spill request keeps 64 dense, 64 window and 2 x 256 group pages Full; floors of 632715264 bytes (603.40 MiB) at 16384 tokens: hot block cache 408944640 bytes (390.00 MiB) (target 408944640 bytes (390.00 MiB)), history staging 25559040 bytes (24.38 MiB) in 1, Index runway 6291456 bytes (6.00 MiB); resident KV 7138218776 bytes (6807.54 MiB)
+context: 262144 tokens (model; window 262144, resident 262144, spilled 262144, disk 262144)
+minimum dynamic runtime: 385024000 bytes (367.19 MiB)
+minimum required: 15598578920 bytes (14875.96 MiB)
+deficit: 0 bytes (0.00 MiB)
+22:26:19 Error · maximum_prefill threw: in-place prefill scratch ranges cannot hold tensor 4 (52428800 bytes)
+22:26:19 Stopping · releasing engine resources

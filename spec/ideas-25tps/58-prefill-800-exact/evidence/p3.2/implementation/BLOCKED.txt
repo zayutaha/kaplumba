@@ -1,0 +1,9 @@
+P3.2 in-place scratch feasibility probes — 2026-11-17
+
+Required build: make -j8 BUILD=build-p3b build-p3b/splash build-p3b/splash.metallib, through gpujob; passed. gpujob logs: 1794933862532-44681-p3b.log, 1794933944360-49311-p3b.log, 1794934231650-52272-p3b.log, 1794934458199-55257-p3b.log, 1794934692623-57610-p3b.log.
+
+Real-shape paste5k bootstrap probes, all through gpujob, are preserved under explore/, explore2/, explore3/, and explore4/. The first failed while binding Captured (tensor 4, 52,428,800 bytes). In the 2x lend probe, 362 plane-tail ranges were available and the largest was 29,491,200 bytes; it still failed on tensor 4. A later probe sized the largest individual tensor and selected the largest possible plane tail at the existing per-pool slot floor. It failed during bootstrap with this exact message:
+
+in-place expert tails cannot provide a contiguous prefill tensor range: need 199229440 bytes, largest possible plane tail 84377600 bytes at the pool's minimum slot floor
+
+This confirms the current PrefillArena consumers need one contiguous buffer per tensor. No prompt execution, identity, sabotage, timing, decode, or footprint result was produced. The in-place trial code was removed; existing step-0 timestamps were retained.
