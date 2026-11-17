@@ -1,0 +1,46 @@
+T1b visibility stress benchmark results
+======================================
+
+Verdict: GO under the tasks.md rule (fastest correct tested variant has zero stale reads).
+
+Device: Apple M4 Pro [MEASURED]
+Storage: shared for every payload buffer [MEASURED]
+didModifyRange: not used; it applies only to managed storage [MEASURED]
+Fixed seeds: A/no early read = 0x061b0a11; B/cached lines = 0x061b0b22 [MEASURED configuration]
+Segments per cycle: 48 [MEASURED configuration]
+Cycles per variant: 2,084 [MEASURED configuration]
+Boundaries per variant: 100,032 [MEASURED]
+
+Every boundary CPU-wrote fresh deterministic pseudorandom values into an expert slot table (1 uint32), source offsets (4 uint32), indirect grid (3 uint32), KV locations (8 uint32), and staged embedding bytes (32 bytes) [MEASURED configuration]. The GPU checksummed every buffer; all five GPU values were compared with CPU expectations. Each command-buffer case uses one command buffer per 48-boundary cycle [MEASURED configuration]. The fresh-command-buffer control uses one command buffer per boundary [MEASURED configuration].
+
+Per-boundary GPU timestamp sampling was unavailable on this M4 Pro according to the T1 device probe. For one-CB variants, idle is therefore a DERIVED aggregate proxy: (whole-CB GPU span - 48 * standalone no-wait dispatch busy) / 47, summarized over 2,084 cycle-level proxy samples [DERIVED]. Standalone busy means are MEASURED in a separate 1,000-command-buffer calibration [MEASURED]: A 14.004 us; B 8.855 us. The fresh-CB control idle values are MEASURED from adjacent command-buffer GPU timestamps. All timing values below are microseconds.
+
+Variant results
+---------------
+
+| Flush option | Early-read case | Boundaries [MEASURED] | Stale reads [MEASURED] | Idle median / p10 / p90 [label] |
+|---|---|---:|---:|---|
+| none | A: no early read | 100,032 | 0 | 123.095 / 100.998 / 141.755 [DERIVED proxy] |
+| none | B: cached lines | 100,032 | 0 | 140.324 / 120.454 / 162.989 [DERIVED proxy] |
+| barrier after wait | A: no early read | 100,032 | 0 | 127.172 / 101.704 / 143.858 [DERIVED proxy] |
+| barrier after wait | B: cached lines | 100,032 | 0 | 134.212 / 115.555 / 161.751 [DERIVED proxy] |
+| separate encoder per segment | A: no early read | 100,032 | 0 | 124.709 / 101.568 / 143.610 [DERIVED proxy] |
+| separate encoder per segment | B: cached lines | 100,032 | 0 | 133.473 / 114.127 / 160.546 [DERIVED proxy] |
+| fresh command buffer per segment (control) | A: no early read | 100,032 | 0 | 155.250 / 139.500 / 164.083 [MEASURED] |
+| fresh command buffer per segment (control) | B: cached lines | 100,032 | 0 | 139.750 / 125.417 / 150.875 [MEASURED] |
+
+Fastest correct variant: one command buffer per 48-boundary cycle, no explicit flush, A/no early read. It had 0 stale reads [MEASURED]; median idle was 123.095 us/boundary [DERIVED aggregate proxy], p10 100.998 us and p90 141.755 us [DERIVED]. All eight configurations had zero stale reads [MEASURED].
+
+The event wait requires ending the current encoder before encoding the command-buffer wait, so the no-barrier path already uses a per-segment encoder. The separate-encoder option consequently has the same required encoder boundaries as baseline; it is recorded as its own run, but this API constraint means the two encodings are not independently distinguishable by an additional boundary. Explicit memoryBarrierWithScope after the wait was also tested and had zero stale reads in both early-read cases [MEASURED].
+
+Sabotage (separate GPU job)
+---------------------------
+
+The sabotage skipped the CPU write at boundary 0, then checked GPU results against the CPU values that should have been written. It reported 5 mismatches [MEASURED], one for each payload buffer. First mismatch: boundary 0, expert_slot_table, expected 3716174876, got 1268118805. Full message: "SABOTAGE message: skipped boundary 0 CPU write; expected checksum mismatch is counted below; sabotage was isolated in this run." The sabotage mode was off in the real benchmark run.
+
+GPU job logs
+------------
+
+Real benchmark: /Users/zayaantaha/.kaplumba/gpujobs/logs/1794931569032-14306-d61.log
+Sabotage run: /Users/zayaantaha/.kaplumba/gpujobs/logs/1794931739365-15505-d61.log
+Copies of both logs and the exact source are adjacent to this results file.

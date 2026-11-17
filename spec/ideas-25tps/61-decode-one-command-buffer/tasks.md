@@ -6,9 +6,8 @@
   unsupported on M4 Pro). Derived saving 5.73 ms/cycle, unproven. Details: feasibility.md; source commit 215d669 on
   agent/decode-61 (worktree); evidence/t1/.
 - [ ] T2 Prototype + gates (Codex), only on GO. Not started (T1 is NO-GO).
-- [ ] T1b Visibility stress test (decides GO): in one command buffer, at each of 48 boundaries the CPU writes fresh
-  random data (sizes/patterns like expert slot tables, source offsets, indirect grid, KV locations, staged embeddings;
-  shared storage, plus the variant where the GPU also read the same lines earlier in the CB) then signals the event; the
-  GPU waits and checksums what it reads. ≥100,000 boundaries; also test with explicit cache-flush options
-  (e.g. memory barriers / didModifyRange equivalents / separate encoders). Zero stale reads in the fastest correct
-  variant = GO; report its idle per boundary. Sabotage: skip the CPU write -> checksum fails.
+- [x] T1b Visibility stress test (decides GO). DONE: GO on the tasks.md rule (0 stale reads in all 8 configurations,
+  100,032 boundaries each; sabotage skipped write -> 5 mismatches). Fastest correct: one CB per cycle, no flush, no early
+  read; idle 123.1 us/boundary (DERIVED proxy). CAVEATS in feasibility.md "Coordinator note": the timing gain is not
+  established (B case shows none), the proxy disagrees with T1's proxy, and payloads are tiny. Source commit on
+  agent/decode-61 (worktree), evidence/t1b/.

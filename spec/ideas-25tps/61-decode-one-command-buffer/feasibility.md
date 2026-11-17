@@ -64,3 +64,33 @@ No step is blocked by a host decision that cannot be moved into a buffer. The bl
 - What supported Metal operation guarantees GPU visibility of CPU writes after an `MTLSharedEvent` wait within the same command buffer on this M4 Pro, given the backend's stale-line warning?
 - Can a targeted visibility experiment cover `jobs`, `sources`, indirect grid, KV `locations`, and staging payloads before any T2 prototype?
 - Can the real runtime's V2 GPU idle be sampled per boundary on this device using a supported timestamp mechanism? The M4 Pro's legacy compute/blit counter path does not provide it.
+
+
+## T1b visibility stress test
+
+**Verdict: GO under the tasks.md rule:** the fastest correct tested variant had zero stale reads. The fastest case was one command buffer per 48-boundary cycle, no explicit flush, Variant A (GPU does not read target lines before the wait): 100,032 boundaries [MEASURED], 0 stale reads [MEASURED], and 123.095 us/boundary median idle [DERIVED aggregate proxy; p10 100.998 us and p90 141.755 us, DERIVED]. Per-boundary GPU timestamps were unavailable on this M4 Pro per the T1 device probe, so this is not a direct per-boundary timestamp measurement.
+
+Stale reads per case (each ran 100,032 boundaries [MEASURED]):
+
+| Flush option | Variant A: no early read | Variant B: cached lines |
+|---|---:|---:|
+| none | 0 [MEASURED] | 0 [MEASURED] |
+| explicit memory barrier after wait | 0 [MEASURED] | 0 [MEASURED] |
+| separate encoder per segment | 0 [MEASURED] | 0 [MEASURED] |
+| fresh command buffer per segment control | 0 [MEASURED] | 0 [MEASURED] |
+
+Other one-CB idle medians were 140.324 us/boundary for none/B [DERIVED], 127.172 for barrier/A [DERIVED], 134.212 for barrier/B [DERIVED], 124.709 for separate encoder/A [DERIVED], and 133.473 for separate encoder/B [DERIVED]. Fresh-CB control idle medians were 155.250 us/boundary for A [MEASURED] and 139.750 us/boundary for B [MEASURED]. Full p10/p90 statistics and the method are recorded in `evidence/t1b/t1b_results.txt`.
+
+The test used shared storage [MEASURED]; `didModifyRange` was not used [MEASURED] because it applies only to managed storage. Fixed seeds were A `0x061b0a11` and B `0x061b0b22` [MEASURED configuration]. Each boundary refreshed the expert slot table (1 uint32), source offsets (4 uint32), indirect grid (3 uint32), KV locations (8 uint32), and staged embedding bytes (32 bytes) [MEASURED configuration].
+
+Sabotage skipped the boundary 0 CPU write and produced five mismatches [MEASURED], covering all five buffers. First mismatch: boundary 0, expert_slot_table, expected 3716174876, got 1268118805 [MEASURED]. Message: `SABOTAGE message: skipped boundary 0 CPU write; expected checksum mismatch is counted below; sabotage was isolated in this run.`
+
+Real gpujob log: `/Users/zayaantaha/.kaplumba/gpujobs/logs/1794931569032-14306-d61.log`. Sabotage gpujob log: `/Users/zayaantaha/.kaplumba/gpujobs/logs/1794931739365-15505-d61.log`. Source and log copies are in `evidence/t1b/`.
+
+## Coordinator note on T1b (2026-11-17)
+
+- The GO verdict is about correctness only: zero stale reads across all configurations is MEASURED; the GPU data-visibility question is answered for these tiny payloads only.
+- The timing does NOT show a clear saving. Against the fresh-CB control (MEASURED inter-CB idle), the one-CB A case is 155.25 -> 123.10 us (about 32 us/boundary, about 1.5 ms/cycle, DERIVED) but the B case is 139.75 -> 140.32 us (no gain). Both one-CB numbers come from the aggregate proxy, not per-boundary timestamps.
+- The proxy is inconsistent across tasks: T1 gave 3.38 us/boundary for one-CB, T1b gives 123.10 us for the same structure. The difference comes from the dispatch-busy subtraction (3.085 us in T1 vs 14.004 us in T1b); the proxy is not reliable enough to set the expected saving. The 5.73 ms/cycle figure from T1 should be treated as withdrawn.
+- Payloads were 1 to 32 uint32 per buffer. Real expert tables and staged bytes are much larger; no test here covers a multi-MB staged buffer read after a wait in the same CB.
+- Next step before any T2 design: a larger-payload visibility run plus a per-boundary timing method, or a real-model measurement behind a flag.

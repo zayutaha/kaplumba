@@ -1,0 +1,8 @@
+device=Apple M4 Pro boundaries_per_variant=100032 cycles=2084 segments_per_cycle=48 seed_none=0x061b0a11 seed_cached=0x061b0b22 storage=shared didModifyRange_used=no (only applies to managed storage)
+MISMATCH boundary=0 buffer=expert_slot_table expected=3716174876 got=1268118805
+MISMATCH boundary=0 buffer=source_offsets expected=1902387214 got=1768495365
+MISMATCH boundary=0 buffer=indirect_grid expected=3774958097 got=3795608245
+MISMATCH boundary=0 buffer=kv_locations expected=1007693399 got=187360325
+MISMATCH boundary=0 buffer=staged_embedding_bytes expected=1331116312 got=187360325
+SABOTAGE_none_A_skip_first_cpu_write boundaries=100032 stale_reads=5 idle_kind=DERIVED_AGGREGATE_PROXY median_us=138.239 p10_us=113.449 p90_us=158.042 checksum=1074218744886383
+SABOTAGE message: skipped boundary 0 CPU write; expected checksum mismatch is counted below; sabotage was isolated in this run.

@@ -1,0 +1,17 @@
+device=Apple M4 Pro boundaries_per_variant=100032 cycles=2084 segments_per_cycle=48 seed_none=0x061b0a11 seed_cached=0x061b0b22 storage=shared didModifyRange_used=no (only applies to managed storage)
+flush=fresh_command_buffer_per_segment_control early_read=A_no_early_read boundaries=100032 stale_reads=0 idle_kind=MEASURED_INTER_COMMAND_BUFFER median_us=155.250 p10_us=139.500 p90_us=164.083 checksum=1074223270273216
+  dispatch_busy_us=14.004 (MEASURED separate no-wait calibration); idle timestamps directly measured between command buffers; didModifyRange unused
+flush=fresh_command_buffer_per_segment_control early_read=cached_lines boundaries=100032 stale_reads=0 idle_kind=MEASURED_INTER_COMMAND_BUFFER median_us=139.750 p10_us=125.417 p90_us=150.875 checksum=1074290160974784
+  dispatch_busy_us=8.855 (MEASURED separate no-wait calibration); idle timestamps directly measured between command buffers; didModifyRange unused
+flush=none early_read=A_no_early_read boundaries=100032 stale_reads=0 idle_kind=DERIVED_AGGREGATE_PROXY median_us=123.095 p10_us=100.998 p90_us=141.755 checksum=1074223270273216
+  per-boundary timestamp sampling unsupported on this device; idle is DERIVED aggregate proxy = (whole-CB GPU span - 48 * standalone dispatch busy) / 47; dispatch busy 14.004 us (MEASURED)
+flush=none early_read=cached_lines boundaries=100032 stale_reads=0 idle_kind=DERIVED_AGGREGATE_PROXY median_us=140.324 p10_us=120.454 p90_us=162.989 checksum=1074290160974784
+  per-boundary timestamp sampling unsupported on this device; idle is DERIVED aggregate proxy = (whole-CB GPU span - 48 * standalone dispatch busy) / 47; dispatch busy 8.855 us (MEASURED)
+flush=barrier_after_wait early_read=A_no_early_read boundaries=100032 stale_reads=0 idle_kind=DERIVED_AGGREGATE_PROXY median_us=127.172 p10_us=101.704 p90_us=143.858 checksum=1074223270273216
+  per-boundary timestamp sampling unsupported on this device; idle is DERIVED aggregate proxy = (whole-CB GPU span - 48 * standalone dispatch busy) / 47; dispatch busy 14.004 us (MEASURED)
+flush=barrier_after_wait early_read=cached_lines boundaries=100032 stale_reads=0 idle_kind=DERIVED_AGGREGATE_PROXY median_us=134.212 p10_us=115.555 p90_us=161.751 checksum=1074290160974784
+  per-boundary timestamp sampling unsupported on this device; idle is DERIVED aggregate proxy = (whole-CB GPU span - 48 * standalone dispatch busy) / 47; dispatch busy 8.855 us (MEASURED)
+flush=separate_encoder_per_segment early_read=A_no_early_read boundaries=100032 stale_reads=0 idle_kind=DERIVED_AGGREGATE_PROXY median_us=124.709 p10_us=101.568 p90_us=143.610 checksum=1074223270273216
+  per-boundary timestamp sampling unsupported on this device; idle is DERIVED aggregate proxy = (whole-CB GPU span - 48 * standalone dispatch busy) / 47; dispatch busy 14.004 us (MEASURED)
+flush=separate_encoder_per_segment early_read=cached_lines boundaries=100032 stale_reads=0 idle_kind=DERIVED_AGGREGATE_PROXY median_us=133.473 p10_us=114.127 p90_us=160.546 checksum=1074290160974784
+  per-boundary timestamp sampling unsupported on this device; idle is DERIVED aggregate proxy = (whole-CB GPU span - 48 * standalone dispatch busy) / 47; dispatch busy 8.855 us (MEASURED)
