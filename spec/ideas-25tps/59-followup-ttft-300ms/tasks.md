@@ -47,7 +47,7 @@
   {5, 32, 64, 323} with the correct carried state, and reports per-row byte mismatches per op. Uses production
   dispatch code (no hand copies of kernels). Sabotage: a deliberately row-count-dependent tweak in one op must show up.
   Output: a table op x split -> mismatches. STOP and report.
-- [ ] T4e Extend the T4d matrix (fa9f3b5) to the uncovered ops: GDN prep/conv/scan/gate with carried state, PagedAttention
+- [~] T4e PARTIAL (evidence/t4e/t4e_table.md): GDN output+carried state and hyper combine/mix are invariant at splits 5/32/64/323 (M=4699/387/64); sabotage fixed (float GEMM mutation on -> mismatches, off -> zero). NOT run: PagedAttention, sparse indexer, MoE, embeddings. Original text: Extend the T4d matrix (fa9f3b5) to the uncovered ops: GDN prep/conv/scan/gate with carried state, PagedAttention
   + sparse indexer score/select, MoE route/gather/expert tiles/combine, hyper-connection combine/mix, embeddings —
   production dispatch, real shapes, splits {5,32,64,323}. Fix the sabotage: mutate an op that is otherwise invariant
   (e.g. float GEMM or RMS norm) to depend on row count, show it appears, revert. Finding so far: GGUF GEMM differs only
