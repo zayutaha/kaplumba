@@ -89,7 +89,7 @@
   timing of small pieces (5/32/64 rows at KV 400-800) flag on vs off; warm40 follow-up TTFT flag on vs off; memory not higher.
   Files: runtime/ops/PagedAttention.cpp (prefillSplits / prefillPlan), dev/tests/engine/prefill_split_invariance_test.mm,
   evidence/t4h2/. STOP and report.
-- [ ] T4h3 Find what still makes attention differ per call with splits=1 (T4h2, 8a82f422: every row, first at row 0
+- [~] T4h3 STOPPED, no fix (evidence/t4h3/first_differing_stage.md, 2026-11-18): first differing stage is the gathered V at sparse step 0, token 3, dim 0 (-0.033203125 vs -0.103515625), sparse_attention_tile.h:353-357. Token 3 is in the committed 64-token prefix, whose host source and store are identical in both calls, so the V bytes change between the prefix store and the attention read. Leading suspect (NOT confirmed): the current-rows store (addPrefillStore, PagedAttention.cpp:459-475, chunk stride 32 vs 2048) overwrites prefix V. Gate 1 failed (4699/387/64 rows mismatch). Gates 2-6 not run. Uncommitted in wt-59-fb: splits=1 change plus T4H3 diagnostic kernel edits. Original text: Find what still makes attention differ per call with splits=1 (T4h2, 8a82f422: every row, first at row 0
   col 8). Bisect inside the kernel (paged_attention_tile.h ~298-302, 414-450) with per-stage dumps for row 0 in a
   5-row call vs a 2048-row call: Q*K scores, the per-page running max/scale, the P*V accumulation, the final normalise.
   Suspects: the KV loop bound or page list taken from the tile's or call's last row (row 0 then scans extra masked pages,
