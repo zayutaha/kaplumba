@@ -19,3 +19,12 @@
   restore path) ON vs OFF x3, md5s, footprint. Explain the extra ~1.3 s (launcher 2 s readiness poll?). STOP.
 - [ ] T5 (agy, splash-chat side; Codex must not edit splash-chat) Readiness poll interval 2 s -> 100 ms in
   ~/.kaplumba/bin/splash-chat, if T4 confirms the poll quantisation.
+- [ ] T6 Combined gate for SPLASH_WARMUP_ALLOC_ONLY=1 (T3 variant a, preferred: no background GPU work) +
+  SPLASH_SKIP_COMPOSITE_WARMUP=1 (T2); this replaces T4. Each run starts a fresh server. Flags off vs both on:
+  (1) identity: the standard 6 prompts (short, chat4 with turns 2-4 hitting the cached-state restore path, mid,
+  paste5k, paste8k, followup) at their normal generation lengths, md5 must equal flag-off, x3;
+  (2) launch->first token ABAB x3;
+  (3) paste5k and paste8k as the FIRST request after launch, TTFT ABAB x3 (the arena growth cost now lands here);
+  (4) follow-up TTFT for turns 2-3 x3;
+  (5) phys_footprint peak median of 3 per arm, not higher.
+  Also try variant (b) on (3) only if (a) makes paste TTFT slower beyond the spread. STOP and report.
