@@ -1,0 +1,42 @@
+{
+  "S0": {
+    "answer_md5": "082f22fad7840a996ef7e9937759e765",
+    "ttft_ms": 6073.253583,
+    "prompt_tokens": 802,
+    "cached_tokens": 415,
+    "d": 0,
+    "failure": null
+  },
+  "S2_d64": {
+    "answer_md5": "127f80269b260cbfcc5b7fc88807ab0b",
+    "ttft_ms": 6496.202916999998,
+    "prompt_tokens": 802,
+    "cached_tokens": 479,
+    "d": 64,
+    "failure": null
+  },
+  "S4_lastword": {
+    "answer_md5": "3ef3242fed67e8160f381d04462e65dd",
+    "ttft_ms": 752.1838750000001,
+    "prompt_tokens": 802,
+    "cached_tokens": 797,
+    "d": 382,
+    "failure": null
+  },
+  "S0_flagoff": {
+    "answer_md5": "082f22fad7840a996ef7e9937759e765",
+    "ttft_ms": 5811.956207999998,
+    "prompt_tokens": 802,
+    "cached_tokens": 415,
+    "d": 0,
+    "failure": null
+  },
+  "S0_repeat": {
+    "answer_md5": "082f22fad7840a996ef7e9937759e765",
+    "ttft_ms": 6361.730625,
+    "prompt_tokens": 802,
+    "cached_tokens": 415,
+    "d": 0,
+    "failure": null
+  }
+}

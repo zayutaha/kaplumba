@@ -23,7 +23,7 @@
   prefill ending at offsets k*64 and k*32 tokens from where the follow-up prefill starts, and at an arbitrary offset)
   vs no type-ahead; greedy tokens + first-token logits bitwise compare, x3, sabotage. Find which split points (if any)
   give identical output and why (GDN chunk grid, attention query tiles, MoE tiles, page snapshots). STOP and report.
-- [ ] T4a (Amendment 2) Isolate split-dependent ops: dump per-layer outputs (hidden state after each layer, first-token
+- [x] T4a DONE (evidence/t4a/t4a_table.md). d=382: first diff layer 0 gdn_input_projection (K/V slices; 5-row call uses a different prefill GEMM path, LinearGguf.cpp:344-357, threshold 32 rows). d=64: first diff layer 4 gdn_gate_output (projections match); mechanism NOT yet identified (the 16-row GDN staging does not change per-token arithmetic; candidates: recurrent/conv state handoff at the call boundary, gate kernel). Flag-off md5 == reference. Original text: Isolate split-dependent ops: dump per-layer outputs (hidden state after each layer, first-token
   logits) for S0 (no split) vs d=64 and d=382 splits; find the first layer/op that differs; confirm against the code
   candidates (GDN 16-row blocks from local offset 0, gdn.metal:6,112-120; attention tile counts per call,
   PagedAttention.cpp:574-596; MoE tile choice per call, MoE.hpp:389-396; anything else). STOP and report with a fix plan.
