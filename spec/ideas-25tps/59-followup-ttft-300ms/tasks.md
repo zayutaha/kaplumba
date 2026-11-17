@@ -29,7 +29,7 @@
   PagedAttention.cpp:574-596; MoE tile choice per call, MoE.hpp:389-396; anything else). STOP and report with a fix plan.
 - [ ] T4b Fix each split-dependent op so results depend only on absolute token positions, not call boundaries.
 - [ ] T4c Gate: S0 vs all splits bitwise equal (x3, sabotage), cold full prompt vs cached follow-up equal, ABAB prefill/decode not slower.
-- [ ] T4a2 d=64 root cause: dump GDN recurrent + conv state at the call boundary (row 479) and the gate-kernel inputs
+- [x] T4a2 DONE (evidence/t4a2/t4a2_table.md). Layers 0-2 GDN match for all rows. Layer-4 GDN input (norm/projections) differs for rows 415-478 (the partial call), so the first divergence is UPSTREAM of layer 4 GDN: layer 3 (attention, not captured per row) or its MoE. Layer-4 recurrent+conv state differ at the boundary (478/479) as a consequence. Not yet a kernel-level cause; next: capture layer-3 attention and MoE outputs for all rows (suspect per-call attention split/tile counts, PagedAttention.cpp:244-260). Original text:: dump GDN recurrent + conv state at the call boundary (row 479) and the gate-kernel inputs
   for layers 0-4 (all rows of the follow-up, not only the last), S0 vs d=64; find the first differing tensor. STOP.
 - [ ] T4b1 GEMM fix (d=382 cause, LinearGguf.cpp:344-357): make the tile / K-reduction order independent of the call's
   row count for prefill (small calls use the same reduction order as large ones). Gate: S0 vs d=382 layer-0 projection
