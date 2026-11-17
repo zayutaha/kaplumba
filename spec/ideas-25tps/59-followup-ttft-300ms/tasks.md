@@ -128,3 +128,12 @@
   correctness bug in today's engine. Otherwise the wrong arm is a test artefact; fix the test and re-run gate 1. Also
   check how the rescale flag (sparse_attention_tile.h:382) is cleared between steps: is the reset ordered by a barrier
   against every thread's read? Report what you find. STOP.
+- [ ] T4h8 Settle whether today's attention is wrong (T4h7, bd02f80b: both arms are ~0.013 abs from an fp32 reference,
+  ~300x the reference's own bf16 rounding; relative error is not meaningful on near-zero outputs, so report the error
+  divided by each row's output norm instead). (1) Make the reference match the kernel's real semantics: KV cache element
+  type and its key/value scales (INT8?), attention sinks, the output gate, block-granular visibility,
+  splash_attention_scale<HeadDim>, and P rounded to bf16 before P*V. Re-run, and list which semantic changed the error.
+  (2) Decisive production check: from the real-model layer-3 dumps (T4g method, real prompt), take the real Q/K/V and
+  compare the engine's attention output to the corrected reference. If the real engine is off by more than the
+  reference's bf16 noise on real data, STOP and report it as a correctness bug, with numbers. If it agrees, the
+  synthetic fixture was mis-specified: fix it and re-run gate 1. STOP.
