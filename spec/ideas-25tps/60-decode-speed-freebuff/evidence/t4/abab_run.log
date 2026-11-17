@@ -1,0 +1,21 @@
+bin: /Users/zayaantaha/.kaplumba/dev/wt-60-fb/build-60/splash
+RUN A 1 server_tgs 14.2 client_tgs 14.74 ttft1 5955 turn2 3079 cross 6035 fp_steady 14557385192.0 fp_peak 15074464808
+RUN C 1 server_tgs 14.8 client_tgs 15.43 ttft1 6118 turn2 3176 cross 6790 fp_steady 14519169392.0 fp_peak 15060930688
+RUN A 2 server_tgs 14.7 client_tgs 15.23 ttft1 6059 turn2 3155 cross 6091 fp_steady 14557467064.0 fp_peak 15104725960
+RUN C 2 server_tgs 13.9 client_tgs 14.29 ttft1 6006 turn2 3212 cross 6842 fp_steady 14518505816.0 fp_peak 15066386536
+RUN A 3 server_tgs 13.5 client_tgs 13.89 ttft1 5742 turn2 3144 cross 6192 fp_steady 14557295032.0 fp_peak 15088947352
+RUN C 3 server_tgs 14.0 client_tgs 14.40 ttft1 5823 turn2 3052 cross 6649 fp_steady 14509232496.0 fp_peak 15047086208
+RUN A 4 server_tgs 13.8 client_tgs 14.17 ttft1 5887 turn2 3142 cross 6113 fp_steady 14557680008.0 fp_peak 15082574864
+RUN C 4 server_tgs 14.8 client_tgs 15.34 ttft1 5931 turn2 3077 cross 6673 fp_steady 14518251960.0 fp_peak 15054967680
+RUN A 5 server_tgs 14.4 client_tgs 14.87 ttft1 5978 turn2 3144 cross 6078 fp_steady 14548537856.0 fp_peak 15065993392
+RUN C 5 server_tgs 13.1 client_tgs 13.76 ttft1 5920 turn2 3112 cross 6800 fp_steady 14519456136.0 fp_peak 15073890624
+
+SUMMARY
+server tok/s         A (14.2, 13.5, 14.7)  C (14.0, 13.1, 14.8)
+client tok/s         A (14.736, 13.89, 15.226)  C (14.399, 13.756, 15.431)
+turn-2 TTFT ms       A (3144.011, 3079.215, 3155.002)  C (3112.131, 3051.63, 3212.313)
+cross-chat TTFT ms   A (6091.031, 6034.589, 6192.0)  C (6789.65, 6649.03, 6841.893)
+other-chat TTFT ms   A (4554.324, 4531.843, 4690.209)  C (4535.142, 4516.044, 4672.651)
+footprint steady B   A (14557385192.0, 14548537856.0, 14557680008.0)  C (14518505816.0, 14509232496.0, 14519456136.0)
+footprint peak B     A (15082574864, 15065993392, 15104725960)  C (15060930688, 15047086208, 15073890624)
+C/A median ratio 0.986; C median above A range: False

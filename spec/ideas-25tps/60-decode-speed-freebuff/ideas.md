@@ -260,3 +260,24 @@ not recoverable by scheduling; only fewer total bytes (slot residency, Idea 1) o
   so it is a lower bound on true depth; the T2 section's "max in flight 4" should be read that way.
 - No code was changed for T3, so there is no build, no ABAB and no identity run; `git status` in wt-60-fb shows only
   the untracked task files.
+
+## T4 result (SSD state-cache tier off + freed staging to slots; keeper-verified)
+
+Arm A = production env (`SPLASH_EXPERT_SLOTS_BY_LAYER=optimal`, cache tier auto). Arm C = tableC58 slot list, `--max-cache-disk 0`. Same build-60 binary. Gpujobs: ident `1794926004701-48447-fb60`; ABAB x5 `1794926285940-50545-fb60` (all five pairs in that one log). Raw: `evidence/t4/`.
+
+| gate | result | label |
+|---|---|---|
+| 1. greedy identity x3, A vs C | 3 of 3 identical (`evidence/t4/ident/ident_summary.json`) | MEASURED |
+| 2. sampled tok/s, ABAB x5, C above A's range | **FAIL**. Server tg/s A median 14.20 [13.50-14.70], C 14.00 [13.10-14.80], C/A 0.986. Client A 14.74 [13.89-15.23], C 14.40 [13.76-15.43], C/A 0.977. Ranges overlap. Spec 48's +5% (16.02 vs 15.25) did not reproduce on this box. | MEASURED |
+| 3. footprint not higher | **PASS**. Steady A 14.557 GB, C 14.519 GB (−38 MB). Peak A 15.083 GB, C 15.061 GB (−22 MB). | MEASURED (`fp_steady`, `fp_peak`) |
+| 4a. same-chat turn-2 TTFT not slower | **PASS**. A median 3144 ms [3079-3155], C 3112 ms [3052-3212]. | MEASURED |
+| 4b. cross-chat TTFT (accepted cost) | +11%: A 6091 ms [6035-6192], C 6790 ms [6649-6842]. This is the re-prefill the user accepted. | MEASURED |
+
+Verdict: gates 1, 3, 4a pass; gate 2 (the speed gain that justified the trade) fails. Keeper does NOT recommend the
+splash-chat change. Cost paid (cross-chat +11% TTFT, returning to an older chat) buys about 38 MB and no measurable tok/s.
+Box state note: A's server tok/s here (14.2) is about 7% below the spec 48 measurement (15.25), so the box was
+slower across the board; the C/A ratio is the comparison, and it is ~1.0 to 0.98.
+
+Exact change if the user still wants the memory-only trade (NOT applied; coordinator decision):
+- SPLASH_EXPERT_SLOTS_BY_LAYER = `148,146,136,88,90,106,130,116,102,70,100,80,146,112,76,58,58,64,110,96,86,114,122,60,80,58,94,64,114,80,70,58,66,78,112,60,90,96,128,58,58,62,96,68,70,64,84,74` (evidence/tableC58.txt)
+- start_server args: add `"--max-cache-disk", "0"`

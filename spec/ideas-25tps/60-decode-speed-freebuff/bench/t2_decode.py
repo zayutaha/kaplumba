@@ -49,10 +49,11 @@ def stop(srv):
         modellock.release()
 
 
-def start(d, trace):
+def start(d, trace, extra=None):
     log = os.path.join(d, "server.log")
     env = os.environ.copy()
     env.update(sc.ENGINE_ENV)
+    env.update(extra or {})
     env["PYTHONPATH"] = sc.ROOT
     env.pop("SPLASH_DECODE_SSD_TRACE", None)
     if trace:
@@ -170,8 +171,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--arms", default="off,on", help="which arms to run: off (flag off) and/or on (trace)")
+    ap.add_argument("--env", default="", help="extra engine env, comma separated K=V, applied after splash-chat's")
     a = ap.parse_args()
     arms = [x.strip() for x in a.arms.split(",") if x.strip()]
+    extra = dict(kv.split("=", 1) for kv in (s.strip() for s in a.env.split(",")) if kv)
     os.makedirs(a.out, exist_ok=True)
     print("bin:", BIN)
     print("server root:", sc.ROOT, flush=True)
@@ -182,7 +185,9 @@ def main():
         d = os.path.join(a.out, arm)
         os.makedirs(d, exist_ok=True)
         print("\n== arm %s (SPLASH_DECODE_SSD_TRACE=%s)" % (arm, "1" if trace else "off"), flush=True)
-        srv = start(d, trace)
+        if extra:
+            print("  extra env:", extra, flush=True)
+        srv = start(d, trace, extra)
         try:
             r = stream(MAX_TOKENS)
             time.sleep(1.5)

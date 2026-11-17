@@ -1,0 +1,236 @@
+{
+ "A": [
+  {
+   "arm": "A",
+   "mode": "abab",
+   "tgs_server": 14.2,
+   "tgs_client": 14.736207761270286,
+   "tokens": 320,
+   "ttft1_ms": 5955.143834000001,
+   "ttft_turn2_ms": 3079.2150000000047,
+   "ttft_crosschat_ms": 6034.589083000007,
+   "ttft_otherchat_ms": 4554.323834000002,
+   "done": [
+    14.2,
+    12.8,
+    14.6,
+    11.6
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 224,
+   "fp_steady": 14557385192.0,
+   "fp_peak": 15074464808
+  },
+  {
+   "arm": "A",
+   "mode": "abab",
+   "tgs_server": 14.7,
+   "tgs_client": 15.225945908408011,
+   "tokens": 320,
+   "ttft1_ms": 6058.665749999989,
+   "ttft_turn2_ms": 3155.0019579999853,
+   "ttft_crosschat_ms": 6091.031041999997,
+   "ttft_otherchat_ms": 4545.7225409999755,
+   "done": [
+    14.7,
+    13.2,
+    15.5,
+    12.9
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 224,
+   "fp_steady": 14557467064.0,
+   "fp_peak": 15104725960
+  },
+  {
+   "arm": "A",
+   "mode": "abab",
+   "tgs_server": 13.5,
+   "tgs_client": 13.889588359121468,
+   "tokens": 320,
+   "ttft1_ms": 5741.756667000004,
+   "ttft_turn2_ms": 3144.01129099997,
+   "ttft_crosschat_ms": 6191.999500000009,
+   "ttft_otherchat_ms": 4531.842500000039,
+   "done": [
+    13.5,
+    14.1,
+    15.0,
+    12.3
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 224,
+   "fp_steady": 14557295032.0,
+   "fp_peak": 15088947352
+  },
+  {
+   "arm": "A",
+   "mode": "abab",
+   "tgs_server": 13.8,
+   "tgs_client": 14.16954555355199,
+   "tokens": 320,
+   "ttft1_ms": 5887.425582999981,
+   "ttft_turn2_ms": 3142.067750000024,
+   "ttft_crosschat_ms": 6113.383915999975,
+   "ttft_otherchat_ms": 4614.97645899999,
+   "done": [
+    13.8,
+    12.5,
+    14.7,
+    12.1
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 224,
+   "fp_steady": 14557680008.0,
+   "fp_peak": 15082574864
+  },
+  {
+   "arm": "A",
+   "mode": "abab",
+   "tgs_server": 14.4,
+   "tgs_client": 14.871611069284642,
+   "tokens": 320,
+   "ttft1_ms": 5978.404707999971,
+   "ttft_turn2_ms": 3144.420875000037,
+   "ttft_crosschat_ms": 6077.91850000001,
+   "ttft_otherchat_ms": 4690.208583999947,
+   "done": [
+    14.4,
+    12.8,
+    15.0,
+    11.7
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 572,
+   "cross_prompt": 743,
+   "cross_cached": 224,
+   "fp_steady": 14548537856.0,
+   "fp_peak": 15065993392
+  }
+ ],
+ "C": [
+  {
+   "arm": "C",
+   "mode": "abab",
+   "tgs_server": 14.8,
+   "tgs_client": 15.431101560281295,
+   "tokens": 320,
+   "ttft1_ms": 6117.541791999997,
+   "ttft_turn2_ms": 3175.973874999997,
+   "ttft_crosschat_ms": 6789.649791999977,
+   "ttft_otherchat_ms": 4535.142292000003,
+   "done": [
+    14.8,
+    12.9,
+    15.3,
+    11.4
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 0,
+   "fp_steady": 14519169392.0,
+   "fp_peak": 15060930688
+  },
+  {
+   "arm": "C",
+   "mode": "abab",
+   "tgs_server": 13.9,
+   "tgs_client": 14.292195512527247,
+   "tokens": 320,
+   "ttft1_ms": 6005.629958000014,
+   "ttft_turn2_ms": 3212.312749999967,
+   "ttft_crosschat_ms": 6841.893125000013,
+   "ttft_otherchat_ms": 4516.043541999978,
+   "done": [
+    13.9,
+    13.2,
+    15.5,
+    13.1
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 0,
+   "fp_steady": 14518505816.0,
+   "fp_peak": 15066386536
+  },
+  {
+   "arm": "C",
+   "mode": "abab",
+   "tgs_server": 14.0,
+   "tgs_client": 14.398924635890106,
+   "tokens": 320,
+   "ttft1_ms": 5822.614166999983,
+   "ttft_turn2_ms": 3051.6298329999927,
+   "ttft_crosschat_ms": 6649.030041000004,
+   "ttft_otherchat_ms": 4672.651000000031,
+   "done": [
+    14.0,
+    13.5,
+    15.5,
+    12.3
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 572,
+   "cross_prompt": 743,
+   "cross_cached": 0,
+   "fp_steady": 14509232496.0,
+   "fp_peak": 15047086208
+  },
+  {
+   "arm": "C",
+   "mode": "abab",
+   "tgs_server": 14.8,
+   "tgs_client": 15.336358298838325,
+   "tokens": 320,
+   "ttft1_ms": 5930.7269999999335,
+   "ttft_turn2_ms": 3077.390707999939,
+   "ttft_crosschat_ms": 6673.025499999994,
+   "ttft_otherchat_ms": 4528.950624999993,
+   "done": [
+    14.8,
+    14.1,
+    15.9,
+    12.3
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 572,
+   "cross_prompt": 743,
+   "cross_cached": 0,
+   "fp_steady": 14518251960.0,
+   "fp_peak": 15054967680
+  },
+  {
+   "arm": "C",
+   "mode": "abab",
+   "tgs_server": 13.1,
+   "tgs_client": 13.75569725135053,
+   "tokens": 320,
+   "ttft1_ms": 5919.949250000059,
+   "ttft_turn2_ms": 3112.130666999974,
+   "ttft_crosschat_ms": 6800.073500000053,
+   "ttft_otherchat_ms": 4594.402083999967,
+   "done": [
+    13.1,
+    12.2,
+    13.9,
+    10.7
+   ],
+   "turn2_prompt": 639,
+   "turn2_cached": 573,
+   "cross_prompt": 743,
+   "cross_cached": 0,
+   "fp_steady": 14519456136.0,
+   "fp_peak": 15073890624
+  }
+ ]
+}

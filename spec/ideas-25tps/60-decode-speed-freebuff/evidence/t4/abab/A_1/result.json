@@ -1,0 +1,23 @@
+{
+ "arm": "A",
+ "mode": "abab",
+ "tgs_server": 14.2,
+ "tgs_client": 14.736207761270286,
+ "tokens": 320,
+ "ttft1_ms": 5955.143834000001,
+ "ttft_turn2_ms": 3079.2150000000047,
+ "ttft_crosschat_ms": 6034.589083000007,
+ "ttft_otherchat_ms": 4554.323834000002,
+ "done": [
+  14.2,
+  12.8,
+  14.6,
+  11.6
+ ],
+ "turn2_prompt": 639,
+ "turn2_cached": 573,
+ "cross_prompt": 743,
+ "cross_cached": 224,
+ "fp_steady": 14557385192.0,
+ "fp_peak": 15074464808
+}

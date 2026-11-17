@@ -1,0 +1,7 @@
+{
+ "arm": "C",
+ "mode": "ident",
+ "text": "### Brief Explanation\n\nThis code implements a heuristic to determine the optimal number of **splits** (parallel work units) for a computational kernel, likely for GPU or CPU vectorized operations (indicated by `GGUF_TILE_COLUMNS` and `SplitTier`).\n\n1.  **Grid Calculation**: It calculates the total number of grid tiles (`grid`) based on input size `n`.\n2.  **Heuristic Loop**: It starts with `splits = 1",
+ "deltas": 96,
+ "fp_peak": 14992248984
+}
