@@ -1,0 +1,23 @@
+{
+  "tag": "gate-paste8k-off-3",
+  "mode": "paste8k_first",
+  "launch_to_ready_ms": 16057.774542,
+  "launch_to_first_token_ms": 37057.330334,
+  "rows": [
+    {
+      "name": "paste8k_first",
+      "ttft_ms": 20994.867875,
+      "first_token_ns": 37105164500,
+      "md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+      "chars": 2,
+      "completion_tokens": 2
+    }
+  ],
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": null,
+    "SPLASH_SKIP_COMPOSITE_WARMUP": null,
+    "SPLASH_WARMUP_PRETOUCH": null,
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": null
+  }
+}

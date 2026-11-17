@@ -1,0 +1,22 @@
+{
+  "tag": "gate-launch-pretouch-1",
+  "mode": "short",
+  "launch_to_ready_ms": 9057.667708,
+  "launch_to_first_token_ms": 10941.932542,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1883.960125,
+      "first_token_ns": 10982630750,
+      "md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "chars": 146,
+      "completion_tokens": 48
+    }
+  ],
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": "1",
+    "SPLASH_SKIP_COMPOSITE_WARMUP": "1",
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": null
+  }
+}

@@ -1,0 +1,536 @@
+SPLASH_LOAD_TRACE phase=python_server_entry ts_ms=0.144 ms=0.000
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+SPLASH_LOAD_TRACE phase=python_server_imports ts_ms=898.490 ms=898.489
+03:14:34 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+03:14:35 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+SPLASH_LOAD_TRACE phase=server_setup ts_ms=1465.900 ms=567.383
+SPLASH_LOAD_TRACE phase=metallib_and_initial_pipeline ts_ms=73.211 ms=71.401
+SPLASH_LOAD_TRACE phase=native_load_planning ts_ms=83.212 ms=9.988
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+SPLASH_LOAD_TRACE phase=expert_slot_fill ts_ms=248.197 ms=0.010
+SPLASH_LOAD_TRACE phase=model_weights ts_ms=3238.331 ms=3155.108
+03:14:39 Weights loaded in 3.16 s.
+03:14:39 Shared SSD read pool: 8 readers.
+03:14:39 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+03:14:39 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+03:14:39 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+03:14:39 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+03:14:39 SSD cache: up to 5.7 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 22.6 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+03:14:39 Kernel policy for GPU family 9 with 20 cores.
+03:14:39 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 22.6 GiB.
+SPLASH_LOAD_TRACE phase=policy_pipeline_prepare ts_ms=3263.391 ms=5.010
+SPLASH_LOAD_TRACE phase=arena_allocation ts_ms=3263.423 ms=9.835
+SPLASH_LOAD_TRACE phase=warmup_prefill_weight_page_in ts_ms=3269.541 ms=0.211
+[lend] pools resized: arena=7059095552 dropped=0 ms=254.0
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=14.4
+[lend] scratch 1352876032 planned 515522560: lent 1046020096
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=3554.015 ms=284.454
+SPLASH_LOAD_TRACE phase=warmup_prefill_buffer_growth ts_ms=3554.037 ms=284.476
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=9676.827 ms=6069.578
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=9676.881 ms=6068.784
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=9676.888 ms=1783.066
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=9676.926 ms=6049.533
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=9676.967 value=58451
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=9676.972 value=0
+SPLASH_LOAD_TRACE phase=warmup_prefill_pipeline_compile ts_ms=9676.978 ms=28.461
+SPLASH_LOAD_TRACE phase=warmup_prefill_gpu_compute ts_ms=9677.609 ms=6068.784
+SPLASH_LOAD_TRACE phase=warmup_prefill_expert_wait ts_ms=9677.616 ms=1783.066
+SPLASH_LOAD_TRACE sample=warmup_prefill_minor_page_faults ts_ms=9677.644 value=74306
+SPLASH_LOAD_TRACE sample=warmup_prefill_major_page_faults ts_ms=9677.649 value=610
+SPLASH_LOAD_TRACE phase=warmup_maximum_prefill ts_ms=9677.654 ms=6414.166
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=9677.728 ms=0.033
+[lend] pools resized: arena=8765718528 dropped=0 ms=276.3
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=9989.814 ms=5.162
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=10172.055 ms=175.663
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=10172.060 ms=174.981
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=10172.063 ms=128.178
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=10172.066 ms=173.304
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=10172.073 value=1775
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=10172.076 value=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=10432.688 ms=248.218
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=10432.715 ms=247.853
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=10432.719 ms=197.083
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=10432.722 ms=245.169
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=10432.727 value=2904
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=10432.730 value=0
+SPLASH_LOAD_TRACE phase=warmup_decode_b1 ts_ms=10432.779 ms=755.092
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=10432.858 ms=0.068
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=10437.554 ms=4.691
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=11758.101 ms=1316.757
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=11758.127 ms=1316.062
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=11758.131 ms=749.181
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=11758.135 ms=1108.482
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=11758.140 value=5367
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=11758.144 value=0
+SPLASH_LOAD_TRACE phase=warmup_composite_prefix_prefill ts_ms=11758.455 ms=1325.671
+SPLASH_LOAD_TRACE phase=warmup_composite_snapshot_restore ts_ms=11781.257 ms=22.792
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=11781.302 ms=0.010
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=11781.307 ms=0.000
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=11962.790 ms=180.134
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=11962.795 ms=179.415
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=11962.797 ms=48.054
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=11962.800 ms=177.967
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=11962.805 value=8
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=11962.808 value=0
+SPLASH_LOAD_TRACE phase=warmup_composite_suffix_prefill ts_ms=11962.877 ms=181.587
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=12059.872 ms=96.119
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=12059.891 ms=95.862
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=12059.894 ms=49.291
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=12059.897 ms=94.349
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=12059.901 value=59
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=12059.904 value=0
+SPLASH_LOAD_TRACE phase=warmup_composite_decode ts_ms=12059.945 ms=97.063
+SPLASH_LOAD_TRACE phase=warmup_composite_state_restore ts_ms=12059.954 ms=1627.171
+SPLASH_LOAD_TRACE phase=metal_pipeline_compile ts_ms=12060.074 ms=45.469
+SPLASH_LOAD_TRACE phase=warmups ts_ms=12060.086 ms=8751.146
+03:14:48 Memory: growth paused; waiting=0; suspended=0
+03:14:49 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:18876
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=617562112 spare=2765045760 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=617562112 spare=2765045760 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+03:14:50 Started · input 7,179 · cached 0 · effort none · enable_thinking false · thinking off
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=13914.092 ms=14.027
+[lend] pools resized: arena=6562791424 dropped=1014 ms=279.8
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.2
+[lend] scratch 1841070080 planned 515522560: lent 1542324224
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=14237.400 ms=323.286
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=15036.992 ms=584.323
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=15037.030 ms=583.724
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=15037.034 ms=377.373
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=15037.037 ms=0.049
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=15037.040 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=15037.042 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=279052288 spare=2426535936 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=15276.595 ms=238.725
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=15276.625 ms=238.107
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=15276.629 ms=2.692
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=15276.633 ms=0.041
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=15276.637 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=15276.640 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=320765952 spare=2468249600 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=15691.578 ms=411.128
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=15691.603 ms=410.502
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=15691.607 ms=12.124
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=15691.610 ms=0.035
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=15691.613 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=15691.615 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=318423040 spare=2465906688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=15883.507 ms=191.149
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=15883.533 ms=190.915
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=15883.536 ms=4.752
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=15883.539 ms=0.035
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=15883.542 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=15883.544 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=318423040 spare=2465906688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=16072.701 ms=188.439
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=16072.726 ms=188.218
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=16072.732 ms=2.611
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=16072.736 ms=0.037
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=16072.749 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=16072.753 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=318423040 spare=2465906688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=16482.027 ms=408.480
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=16482.046 ms=408.266
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=16482.050 ms=13.637
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=16482.053 ms=0.029
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=16482.057 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=16482.060 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=348340224 spare=2495823872 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=16673.947 ms=191.196
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=16673.972 ms=190.971
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=16673.978 ms=3.759
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=16673.982 ms=0.037
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=16673.991 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=16673.994 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=348127232 spare=2495610880 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=16864.165 ms=189.411
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=16864.183 ms=189.194
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=16864.186 ms=4.284
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=16864.189 ms=0.025
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=16864.192 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=16864.194 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=346718208 spare=2494201856 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=17272.997 ms=408.075
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=17273.015 ms=407.880
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=17273.020 ms=7.735
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=17273.023 ms=0.028
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=17273.028 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=17273.031 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=346718208 spare=2494201856 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=17462.637 ms=188.852
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=17462.649 ms=188.641
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=17462.652 ms=2.941
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=17462.655 ms=0.020
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=17462.658 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=17462.661 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=346718208 spare=2494201856 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=17653.895 ms=190.581
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=17653.909 ms=190.367
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=17653.913 ms=3.453
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=17653.916 ms=0.022
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=17653.919 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=17653.934 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=340951040 spare=2488434688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=18057.264 ms=402.583
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=18057.284 ms=402.383
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=18057.288 ms=9.413
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=18057.292 ms=0.031
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=18057.296 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=18057.300 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=340951040 spare=2488434688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=18251.124 ms=193.061
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=18251.146 ms=192.807
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=18251.151 ms=9.189
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=18251.155 ms=0.034
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=18251.159 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=18251.161 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=340951040 spare=2488434688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=18456.026 ms=204.138
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=18456.047 ms=203.905
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=18456.052 ms=18.736
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=18456.055 ms=0.031
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=18456.059 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=18456.062 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=340951040 spare=2488434688 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=18858.703 ms=401.833
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=18858.724 ms=401.601
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=18858.728 ms=4.972
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=18858.731 ms=0.029
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=18858.735 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=18858.738 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=322404352 spare=2469888000 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=19051.864 ms=192.417
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=19051.882 ms=192.195
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=19051.887 ms=3.493
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=19051.890 ms=0.029
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=19051.894 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=19051.897 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=321667072 spare=2469150720 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=19246.522 ms=193.852
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=19246.545 ms=193.615
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=19246.550 ms=3.409
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=19246.554 ms=0.034
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=19246.558 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=19246.561 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=321667072 spare=2469150720 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=19655.204 ms=407.833
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=19655.228 ms=407.629
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=19655.232 ms=6.053
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=19655.236 ms=0.036
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=19655.241 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=19655.244 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=321667072 spare=2469150720 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=19846.410 ms=190.394
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=19846.433 ms=190.142
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=19846.438 ms=4.169
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=19846.442 ms=0.038
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=19846.447 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=19846.450 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=321667072 spare=2469150720 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=20047.290 ms=200.092
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=20047.309 ms=199.865
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=20047.312 ms=12.090
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=20047.315 ms=0.028
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=20047.318 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=20047.321 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=304316416 spare=2451800064 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=20456.329 ms=408.164
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=20456.350 ms=407.936
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=20456.353 ms=7.160
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=20456.356 ms=0.030
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=20456.360 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=20456.363 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=306577408 spare=2454061056 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=20663.469 ms=206.371
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=20663.490 ms=206.140
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=20663.495 ms=18.752
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=20663.499 ms=0.038
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=20663.503 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=20663.507 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=306577408 spare=2454061056 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=20867.973 ms=203.684
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=20867.997 ms=203.450
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=20868.001 ms=15.062
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=20868.004 ms=0.035
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=20868.009 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=20868.013 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=306577408 spare=2454061056 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=21280.622 ms=411.833
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=21280.645 ms=411.587
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=21280.649 ms=8.319
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=21280.653 ms=0.033
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=21280.658 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=21280.662 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=228032512 spare=2375516160 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=21474.767 ms=193.347
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=21474.784 ms=193.112
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=21474.789 ms=4.280
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=21474.793 ms=0.028
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=21474.797 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=21474.802 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=228032512 spare=2375516160 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=21697.219 ms=221.687
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=21697.234 ms=221.479
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=21697.239 ms=34.803
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=21697.242 ms=0.026
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=21697.247 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=21697.250 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=228032512 spare=2375516160 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=22112.667 ms=414.634
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=22112.692 ms=414.431
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=22112.696 ms=14.019
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=22112.699 ms=0.034
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=22112.703 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=22112.707 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=228032512 spare=2375516160 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=22306.456 ms=193.033
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=22306.485 ms=192.811
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=22306.491 ms=3.529
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=22306.495 ms=0.041
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=22306.501 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=22306.506 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=233373696 spare=2380857344 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=22499.649 ms=192.400
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=22499.683 ms=192.165
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=22499.689 ms=6.174
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=22499.693 ms=0.047
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=22499.698 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=22499.702 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=237486080 spare=2384969728 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=22907.131 ms=406.627
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=22907.154 ms=406.399
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=22907.157 ms=6.575
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=22907.160 ms=0.032
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=22907.163 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=22907.165 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=235274240 spare=2382757888 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=23133.164 ms=225.211
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=23133.195 ms=224.970
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=23133.200 ms=34.479
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=23133.204 ms=0.043
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=23133.209 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=23133.213 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=235274240 spare=2382757888 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=23341.207 ms=207.227
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=23341.218 ms=206.979
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=23341.221 ms=19.573
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=23341.224 ms=0.020
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=23341.227 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=23341.230 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=205029376 spare=2352513024 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=23756.648 ms=414.646
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=23756.677 ms=414.408
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=23756.681 ms=15.033
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=23756.684 ms=0.039
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=23756.689 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=23756.692 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=205029376 spare=2352513024 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=23971.763 ms=214.296
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=23971.788 ms=214.062
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=23971.792 ms=25.884
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=23971.794 ms=0.034
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=23971.797 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=23971.800 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=205029376 spare=2352513024 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=24185.788 ms=213.260
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=24185.810 ms=213.046
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=24185.815 ms=27.420
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=24185.819 ms=0.034
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=24185.824 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=24185.828 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=205029376 spare=2352513024 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=24520.485 ms=333.667
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=24520.515 ms=333.404
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=24520.521 ms=9.145
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=24520.525 ms=0.075
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=24520.531 value=1
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=24520.535 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=233947136 spare=2381430784 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=233947136 spare=2381430784 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=24529.060 ms=0.857
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=24529.067 ms=0.000
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=25003.663 ms=465.328
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=25003.680 ms=464.645
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=25003.684 ms=136.270
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=25003.688 ms=0.027
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=25003.693 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=25003.697 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=233979904 spare=2381463552 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=25566.197 ms=562.198
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=25566.218 ms=561.961
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=25566.225 ms=80.252
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=25566.228 ms=0.034
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=25566.232 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=25566.235 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=227491840 spare=2374975488 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=26101.308 ms=534.734
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=26101.326 ms=534.508
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=26101.330 ms=57.337
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=26101.333 ms=0.028
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=26101.338 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=26101.341 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=214482944 spare=2361966592 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=26567.871 ms=466.238
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=26567.896 ms=466.014
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=26567.899 ms=26.802
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=26567.902 ms=0.033
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=26567.905 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=26567.908 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=212828160 spare=2360311808 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=27059.270 ms=491.066
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=27059.296 ms=490.778
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=27059.301 ms=11.956
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=27059.303 ms=0.036
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=27059.312 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=27059.316 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=211746816 spare=2359230464 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=27423.635 ms=364.040
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=27423.658 ms=363.792
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=27423.662 ms=30.789
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=27423.665 ms=0.032
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=27423.669 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=27423.673 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=197607424 spare=2345091072 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=28011.245 ms=587.323
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=28011.265 ms=587.111
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=28011.269 ms=153.620
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=28011.272 ms=0.030
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=28011.276 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=28011.278 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=193904640 spare=2341388288 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=28549.234 ms=537.660
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=28549.255 ms=537.416
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=28549.261 ms=45.850
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=28549.264 ms=0.032
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=28549.267 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=28549.270 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=167165952 spare=2314649600 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=29128.913 ms=579.325
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=29128.928 ms=579.108
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=29128.932 ms=91.889
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=29128.935 ms=0.024
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=29128.939 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=29128.942 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=167591936 spare=2315075584 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=29730.025 ms=600.762
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=29730.049 ms=600.498
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=29730.054 ms=110.566
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=29730.058 ms=0.036
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=29730.063 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=29730.066 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=167804928 spare=2315288576 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=30308.334 ms=577.959
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=30308.367 ms=577.704
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=30308.373 ms=134.292
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=30308.385 ms=0.054
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=30308.392 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=30308.398 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=159498240 spare=2306981888 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=30710.064 ms=401.332
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=30710.086 ms=401.009
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=30710.091 ms=55.665
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=30710.095 ms=0.033
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=30710.099 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=30710.102 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=162316288 spare=2309799936 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=31303.442 ms=593.008
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=31303.468 ms=592.766
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=31303.472 ms=106.418
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=31303.475 ms=0.038
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=31303.481 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=31303.484 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=162316288 spare=2309799936 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=31810.445 ms=506.624
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=31810.459 ms=506.365
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=31810.463 ms=69.985
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=31810.466 ms=0.024
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=31810.470 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=31810.473 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=119816192 spare=2267299840 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=32447.875 ms=637.063
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=32447.896 ms=636.820
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=32447.900 ms=145.465
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=32447.903 ms=0.030
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=32447.907 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=32447.910 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=125534208 spare=2273017856 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=33059.620 ms=611.373
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=33059.645 ms=611.143
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=33059.649 ms=125.209
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=33059.653 ms=0.035
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=33059.658 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=33059.662 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=127139840 spare=2274623488 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=33600.082 ms=539.926
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=33600.130 ms=539.237
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=33600.137 ms=105.865
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=33600.142 ms=0.113
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=33600.147 value=1
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=33600.150 value=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=125566976 spare=2273050624 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=124518400 spare=2272002048 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_weight_prefetch ts_ms=33602.905 ms=0.032
+SPLASH_LOAD_TRACE phase=prefill_buffer_growth ts_ms=33602.915 ms=0.000
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=33901.976 ms=294.484
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=33902.001 ms=293.855
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=33902.005 ms=258.572
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=33902.008 ms=0.035
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=33902.011 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=33902.014 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=124518400 spare=2272002048 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=34202.933 ms=300.555
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=34202.950 ms=299.929
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=34202.953 ms=263.725
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=34202.956 ms=0.025
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=34202.959 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=34202.962 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=143245312 spare=2290728960 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=34529.183 ms=325.949
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=34529.198 ms=325.736
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=34529.202 ms=278.718
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=34529.205 ms=0.024
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=34529.208 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=34529.211 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=147128320 spare=2294611968 observed=15108858560 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=34917.918 ms=387.907
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=34917.933 ms=387.292
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=34917.936 ms=253.435
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=34917.939 ms=0.085
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=34917.944 value=1
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=34917.946 value=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=145653760 spare=2293137408 observed=13267788480 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=1 effPressure=1 constrained=1 held=0
+SPLASH_LOAD_TRACE phase=first_token_streamed ts_ms=37079.802 ms=0.000
+[lend] pools resized: arena=8765718528 dropped=0 ms=295.0
+SPLASH_LOAD_TRACE phase=prefill_chunk_wall ts_ms=35612.350 ms=375.610
+SPLASH_LOAD_TRACE phase=prefill_chunk_gpu_compute ts_ms=35612.374 ms=374.871
+SPLASH_LOAD_TRACE phase=prefill_chunk_expert_wait ts_ms=35612.377 ms=305.874
+SPLASH_LOAD_TRACE phase=prefill_chunk_wait_wall ts_ms=35612.380 ms=0.038
+SPLASH_LOAD_TRACE sample=prefill_chunk_minor_page_faults ts_ms=35612.383 value=0
+SPLASH_LOAD_TRACE sample=prefill_chunk_major_page_faults ts_ms=35612.385 value=0
+03:15:11 Done · input 7,179 · cached 0 · output 2 · TTFT 21.0s · 1.4 tok/s · 1.0 tok/cycle
+03:15:11 Stopping · releasing engine resources
+[lookahead] used=150 late=0 wait=237.2 us/use depth=1 rows=8 MB/token=945.7 unused=215.4 MB
+[lookahead] depth 1 used=150 late=0
+       36.40 real        10.86 user        13.78 sys
+          1752252416  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              290787  page reclaims
+                1006  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+              270529  voluntary context switches
+             1322532  involuntary context switches
+        279493228258  instructions retired
+         90670598249  cycles elapsed
+         15065403568  peak memory footprint

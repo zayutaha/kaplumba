@@ -1,0 +1,23 @@
+{
+  "tag": "trace5-off-1",
+  "mode": "paste5k_first",
+  "launch_to_ready_ms": 16067.938542,
+  "launch_to_first_token_ms": 27987.497209,
+  "rows": [
+    {
+      "name": "paste5k_first",
+      "ttft_ms": 11916.327125,
+      "first_token_ns": 28032346625,
+      "md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+      "chars": 2,
+      "completion_tokens": 2
+    }
+  ],
+  "engine_flags": {
+    "SPLASH_WARMUP_ALLOC_ONLY": null,
+    "SPLASH_SKIP_COMPOSITE_WARMUP": null,
+    "SPLASH_WARMUP_PRETOUCH": null,
+    "SPLASH_WARMUP_DEFERRED": null,
+    "SPLASH_LOAD_TRACE": "1"
+  }
+}

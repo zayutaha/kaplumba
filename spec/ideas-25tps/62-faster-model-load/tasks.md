@@ -30,10 +30,11 @@
   Also try variant (b) on (3) only if (a) makes paste TTFT slower beyond the spread. STOP and report.
 - [~] T6c STOPPED at OFF identity check: paste5k e1600d... vs spec 58 reference 47452f... (hash convention or real mismatch, unresolved). ON identity, timing, footprint and Part 3 variants NOT RUN. See t6c-combined-gate.md.
 - [x] T6d (split identity/timing, spec 58 ident.py with flags as K=V): identity PASS (OFF = deaa890 refs; ON x3 = OFF on all 6 prompts). Launch->first token 17,625 -> 10,951 ms (PASS). Follow-up turns 2-3 PASS (not slower). Footprint PASS (ON medians <= OFF). First-request paste TTFT FAIL: paste5k 11,968 -> 12,141 ms, paste8k 21,027 -> 21,928 ms (ranges do not overlap). Combined flags NOT default-safe until paste TTFT regression is explained. See t6d-combined-gate.md.
-- [ ] T7 Remove the first-paste penalty of SPLASH_WARMUP_ALLOC_ONLY (T6d, 24ae3065): with the flag on, the first paste
+- [x] T7 (worktree commit 8d0524c) Remove the first-paste penalty of SPLASH_WARMUP_ALLOC_ONLY (T6d, 24ae3065): with the flag on, the first paste
   after launch is slower (paste5k +0.17 s, paste8k +0.90 s, ranges don't overlap). (1) Trace the first paste8k ON vs OFF
   by phase: arena/pool growth, scratch first-touch page faults (T3 saw ~75,600 minor faults during the warmup),
   pipeline creation, expert slot fill, KV runway. (2) Try at most 2 fixes in alloc-only mode: (a) pre-touch (fault in)
   the scratch/arena buffers the warmup used to touch, at allocation time, or in a background thread right after
   ready; (b) the cause-specific fix that (1) points at. Gates: first-request paste5k/8k TTFT ON ≤ OFF (ABAB x3),
   launch->first token still ≤ 12 s, identity via ident.py (6 prompts) = refs, footprint median not higher. STOP.
+- T7 result: pre-touch fix FAILED (paste5k +398 ms, paste8k +877 ms vs OFF; launch/identity/footprint passed). Trace shows +466 ms GPU prefill compute on paste8k (Codex attribution; not fully explained). No second fix kept. ALLOC_ONLY stays default-off. See t7-first-paste.md.

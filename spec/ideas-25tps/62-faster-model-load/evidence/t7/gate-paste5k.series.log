@@ -1,0 +1,30 @@
+
+=== gate-paste5k-off-1 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-paste5k-off-1.server.log) ... ready in 16s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": null}, "launch_to_first_token_ms": 28028.267291, "launch_to_ready_ms": 16061.629083, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 28068954916, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 11961.456125}], "tag": "gate-paste5k-off-1"}
+
+=== gate-paste5k-pretouch-1 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-paste5k-pretouch-1.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": "1"}, "launch_to_first_token_ms": 21231.511125, "launch_to_ready_ms": 9047.746792, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 21272771041, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 12177.598375}], "tag": "gate-paste5k-pretouch-1"}
+
+=== gate-paste5k-off-2 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-paste5k-off-2.server.log) ... ready in 16s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": null}, "launch_to_first_token_ms": 27977.682667, "launch_to_ready_ms": 16071.505167, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 28023842458, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 11900.086083}], "tag": "gate-paste5k-off-2"}
+
+=== gate-paste5k-pretouch-2 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-paste5k-pretouch-2.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": "1"}, "launch_to_first_token_ms": 21365.628, "launch_to_ready_ms": 9061.905, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 21415113916, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 12298.342041}], "tag": "gate-paste5k-pretouch-2"}
+
+=== gate-paste5k-off-3 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-paste5k-off-3.server.log) ... ready in 16s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": null}, "launch_to_first_token_ms": 27920.508084, "launch_to_ready_ms": 16059.929959, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 27965496125, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 11856.8065}], "tag": "gate-paste5k-off-3"}
+
+=== gate-paste5k-pretouch-3 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-paste5k-pretouch-3.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": "1"}, "launch_to_first_token_ms": 21404.425167, "launch_to_ready_ms": 9053.068208, "mode": "paste5k_first", "rows": [{"chars": 2, "completion_tokens": 2, "first_token_ns": 21449418875, "md5": "bafd7322c6e97d25b6299b5d6fe8920b", "name": "paste5k_first", "ttft_ms": 12346.562209}], "tag": "gate-paste5k-pretouch-3"}

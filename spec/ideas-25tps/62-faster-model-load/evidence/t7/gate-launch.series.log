@@ -1,0 +1,30 @@
+
+=== gate-launch-off-1 ===
+gpujob: queued (1 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-off-1.server.log) ... ready in 16s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null}, "launch_to_first_token_ms": 17624.081791, "launch_to_ready_ms": 16065.733208, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 17669700166, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1558.014166}], "tag": "gate-launch-off-1"}
+
+=== gate-launch-pretouch-1 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-pretouch-1.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null}, "launch_to_first_token_ms": 10941.932542, "launch_to_ready_ms": 9057.667708, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 10982630750, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1883.960125}], "tag": "gate-launch-pretouch-1"}
+
+=== gate-launch-off-2 ===
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-off-2.server.log) ... ready in 16s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null}, "launch_to_first_token_ms": 17647.377292, "launch_to_ready_ms": 16070.02725, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 17688544250, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1576.980209}], "tag": "gate-launch-off-2"}
+
+=== gate-launch-pretouch-2 ===
+gpujob: queued (1 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-pretouch-2.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": "1"}, "launch_to_first_token_ms": 11037.046959, "launch_to_ready_ms": 9052.729334, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 11077493000, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1983.965417}], "tag": "gate-launch-pretouch-2"}
+
+=== gate-launch-off-3 ===
+gpujob: queued (1 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-off-3.server.log) ... ready in 16s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": null, "SPLASH_WARMUP_ALLOC_ONLY": null, "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": null}, "launch_to_first_token_ms": 17652.803833, "launch_to_ready_ms": 16066.394333, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 17694560416, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1586.062458}], "tag": "gate-launch-off-3"}
+
+=== gate-launch-pretouch-3 ===
+gpujob: queued (1 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-pretouch-3.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null, "SPLASH_WARMUP_PRETOUCH": "1"}, "launch_to_first_token_ms": 10917.639583, "launch_to_ready_ms": 9048.7185, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 10959531708, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1868.733375}], "tag": "gate-launch-pretouch-3"}

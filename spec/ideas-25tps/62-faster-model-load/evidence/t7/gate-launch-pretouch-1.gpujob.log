@@ -1,0 +1,3 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t7/gate-launch-pretouch-1.server.log) .. ready in 9s[0m
+T6_RESULT {"engine_flags": {"SPLASH_LOAD_TRACE": null, "SPLASH_SKIP_COMPOSITE_WARMUP": "1", "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_WARMUP_DEFERRED": null}, "launch_to_first_token_ms": 10941.932542, "launch_to_ready_ms": 9057.667708, "mode": "short", "rows": [{"chars": 146, "completion_tokens": 48, "first_token_ns": 10982630750, "md5": "033a6fd1b6c66621c917de2d2f8dbfb9", "name": "short", "ttft_ms": 1883.960125}], "tag": "gate-launch-pretouch-1"}
