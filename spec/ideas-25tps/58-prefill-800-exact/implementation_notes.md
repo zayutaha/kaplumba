@@ -956,3 +956,26 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
   at ~30% of total matmul time) and do it off the critical path (look-ahead chunks), which the current dependency chain
   (layer L+1 needs layer L's output) makes hard inside one prompt.
 - Not done: op-trace GPU idle at waits (no integration to trace); ABAB gate (no integration).
+
+### Look-ahead on the last chunk (coordinator decision after T19d): analysis, NOT implemented
+- Encoding order (QwenTarget.hpp addPrefillLayers, l.644-693): per layer, `addPrefillLayer(step, index)` for EVERY chunk
+  (mixer incl. hyper mix and routing), then the layer's MoE subset loads (one for all chunks), then `addPrefillExperts` per
+  chunk. So a layer's chunk 2 mixer comes after chunks 0 and 1's MIXERS and routing only (not their experts): the slack
+  before chunk 2 needs its qkv/gate is the mixer+routing time of two chunks, not two full layers as the coordinator assumed.
+- Chunk 2's mixer input is the output of addPrefillMix (hyper norm -> hc-down -> addLow -> hc-up -> addMix), so the CPU's
+  input is ready only after that chain, which (per the dependency) lies inside layer L's chunk 2 part. Hoisting that chain
+  to the end of layer L-1 for chunk 2 is a pure reordering: PrefillStep owns its scratch (Qwen4ExpTarget.hpp:72-76), and
+  chunk 2's layer L-1 MoE is the last work it needs. So it is possible WITHOUT changing math, but needs: the hoist, a
+  gpuSignal after the hoisted mix, a CPU listener starting the qkv/gate job of the last chunk, the GPU skipping those two
+  dispatches for that chunk, a gpuWait before its first consumer, and the chunk's output rows written into the qkv/gate
+  scratch the attention reads. Not written.
+- Numbers: qkv + gate of 1460 rows = 2 x 1460 x (10240 + 6144) x 2560 = 122 GF = 51 ms per layer at 2.40 TFLOPS (CPU, incl.
+  dequant). Chunk 0+1 mixer+routing time per layer is UNMEASURED (the coordinator's ~80 ms is a guess; the op trace would
+  show it). Upper bound on the saving: qkv+gate share of dense time (~25% of the 4.83 s dense gguf_prefill) x chunk share
+  (1460/4788 = 30%) ~ 0.36 s, not 0.6-0.75 s; the GPU idle at the wait is max(0, 51 ms - slack) per layer and the slack
+  is about 70 ms GUESS, so near zero only if the CPU is not slowed by the SSD/PLE reader pool and MoE host threads.
+- Unverified prerequisite: the qkv/gate prefill dispatch is gguf_prefill_<f>_a (EpNone, writes bfloat(v) with no +0 aux);
+  the bitwise tests used the _r kernel with a zero aux. -0 vs +0 would differ on the _a path. Needs a check.
+- Recommendation: do not start the integration on this estimate; first (1) op-trace the chunk-0/1 mixer+routing time per
+  layer, (2) check the _a kernel's bitwise equality with cpuMatmulBf16 (+0 issue), (3) if slack >= 60 ms per layer, expect
+  ~0.3 s at most.
