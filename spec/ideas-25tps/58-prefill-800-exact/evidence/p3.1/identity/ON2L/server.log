@@ -1,0 +1,582 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+18:51:24 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+18:51:24 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+[cpu-col-split] on (min rows 512): QKV 83.75% GATE 83.40% ATTNQ 83.90% OUTPUT 85.10%
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+18:51:27 Weights loaded in 3.04 s.
+18:51:27 Shared SSD read pool: 8 readers.
+18:51:27 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+18:51:27 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+18:51:27 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+18:51:27 Decode cycles verify every row of the draft's block (--verify-rows all).
+18:51:27 SSD cache: up to 6.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 24.1 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+18:51:27 Kernel policy for GPU family 9 with 20 cores.
+18:51:27 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 6807 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 24.1 GiB.
+[lend] pools resized: arena=6949027840 dropped=0 ms=253.2
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.0
+[lend] scratch 1453539328 planned 515522560: lent 1156087808
+[lend] pools resized: arena=8765718528 dropped=0 ms=295.2
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+[grow] enter released=273219584 target=18750000000
+[grow] not armed
+18:51:37 Memory: growth paused; waiting=0; suspended=0
+18:51:37 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19058
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=1046740992 spare=3194224640 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:39 Started · input 22 · cached 0 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=565166080 spare=2712649728 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=555122688 spare=2702606336 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=490995712 spare=2638479360 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=492519424 spare=2640003072 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=492519424 spare=2640003072 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=818364416 spare=2965848064 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=802897920 spare=2950381568 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=792395776 spare=2939879424 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=790708224 spare=2938191872 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=785432576 spare=2932916224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=808747008 spare=2956230656 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=808747008 spare=2956230656 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=807927808 spare=2955411456 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:43 Done · input 22 · cached 0 · output 48 · TTFT 1.5s · 16.0 tok/s · 5.3 tok/cycle
+18:51:43 Kept lane: released (mismatch)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=803618816 spare=2951102464 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:43 Started · input 28 · cached 0 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=803618816 spare=2951102464 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=803618816 spare=2951102464 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=461193216 spare=2608676864 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=459423744 spare=2606907392 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=459423744 spare=2606907392 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=810598400 spare=2958082048 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=807436288 spare=2954919936 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=806993920 spare=2954477568 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=798195712 spare=2945679360 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=791953408 spare=2939437056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=791953408 spare=2939437056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=791953408 spare=2939437056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=791953408 spare=2939437056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=791953408 spare=2939437056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=753041408 spare=2900525056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=753041408 spare=2900525056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=753041408 spare=2900525056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=753041408 spare=2900525056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=750616576 spare=2898100224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=750616576 spare=2898100224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=750616576 spare=2898100224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=750616576 spare=2898100224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=750616576 spare=2898100224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:49 Done · input 28 · cached 0 · output 48 · TTFT 1.8s · 10.4 tok/s · 2.5 tok/cycle
+18:51:49 Kept lane: resuming request 3 at 74 of 100 tokens (76 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=750616576 spare=2898100224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:49 Started · input 100 · cached 74 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=357072896 spare=2504556544 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=357072896 spare=2504556544 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=357072896 spare=2504556544 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=357072896 spare=2504556544 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=355418112 spare=2502901760 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=707559424 spare=2855043072 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=707559424 spare=2855043072 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=707559424 spare=2855043072 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=689274880 spare=2836758528 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=706527232 spare=2854010880 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=706592768 spare=2854076416 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=706592768 spare=2854076416 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=706592768 spare=2854076416 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=706019328 spare=2853502976 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=707166208 spare=2854649856 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=704905216 spare=2852388864 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=703119360 spare=2850603008 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=703119360 spare=2850603008 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=703119360 spare=2850603008 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=702824448 spare=2850308096 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=702824448 spare=2850308096 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=702824448 spare=2850308096 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:55 Done · input 100 · cached 74 · output 48 · TTFT 1.3s · 11.7 tok/s · 2.7 tok/cycle
+18:51:55 Kept lane: resuming request 4 at 144 of 174 tokens (148 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=702824448 spare=2850308096 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:55 Started · input 174 · cached 144 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=702824448 spare=2850308096 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=341901312 spare=2489384960 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=338182144 spare=2485665792 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=358957056 spare=2506440704 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=355483648 spare=2502967296 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=698892288 spare=2846375936 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=697483264 spare=2844966912 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=697548800 spare=2845032448 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=697548800 spare=2845032448 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=697548800 spare=2845032448 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:58 Done · input 174 · cached 144 · output 14 · TTFT 1.4s · 8.5 tok/s · 2.2 tok/cycle
+18:51:58 Kept lane: resuming request 5 at 186 of 208 tokens (187 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=696680448 spare=2844164096 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:51:58 Started · input 208 · cached 186 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=338296832 spare=2485780480 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=338296832 spare=2485780480 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=338296832 spare=2485780480 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=336396288 spare=2483879936 observed=15173696660 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=354009088 spare=2501492736 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=693190656 spare=2840674304 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=650641408 spare=2798125056 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=644513792 spare=2791997440 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=644513792 spare=2791997440 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=644513792 spare=2791997440 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=644513792 spare=2791997440 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=644513792 spare=2791997440 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=644513792 spare=2791997440 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=646889472 spare=2794373120 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=642154496 spare=2789638144 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=642105344 spare=2789588992 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=642105344 spare=2789588992 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=642105344 spare=2789588992 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=661995520 spare=2809479168 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=661946368 spare=2809430016 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] retry step=16 attempt=1/8 released=273219584
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+18:52:03 Done · input 208 · cached 186 · output 35 · TTFT 1.3s · 9.1 tok/s · 2.1 tok/cycle
+18:52:03 Kept lane: released (mismatch)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=660504576 spare=2807988224 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=660488192 spare=2807971840 observed=14810102932 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:52:03 Started · input 523 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=7677280256 dropped=519 ms=287.7
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.5
+[lend] scratch 725729280 planned 515522560: lent 427835392
+[cpu-col-split] jobs 100, host 1004.3 ms total, scratch 26.1 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=379060224 spare=2526543872 observed=15126084756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=379060224 spare=2526543872 observed=15126084756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=375406592 spare=2522890240 observed=15126084756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=374603776 spare=2522087424 observed=15126084756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=368525312 spare=2516008960 observed=15126084756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=356106240 spare=2503589888 observed=15126084756 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=346013696 spare=2493497344 observed=14501018772 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[lend] pools resized: arena=8765718528 dropped=0 ms=295.9
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=545013760 spare=2692497408 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=524943360 spare=2672427008 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=523845632 spare=2671329280 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519716864 spare=2667200512 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=516685824 spare=2664169472 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=516505600 spare=2663989248 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=516505600 spare=2663989248 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=516505600 spare=2663989248 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=529596416 spare=2677080064 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=529547264 spare=2677030912 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=529547264 spare=2677030912 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:52:13 Done · input 523 · cached 0 · output 48 · TTFT 6.1s · 11.0 tok/s · 4.0 tok/cycle
+18:52:13 Kept lane: released (mismatch)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=529547264 spare=2677030912 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=529547264 spare=2677030912 observed=14928854164 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:52:13 Started · input 4,788 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=6394216448 dropped=1132 ms=247.8
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=17.9
+[lend] scratch 2008039424 planned 515522560: lent 1710899200
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=288309248 spare=2435792896 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 200, host 1447.8 ms total, scratch 55.3 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=293224448 spare=2440708096 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=323796992 spare=2471280640 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=323796992 spare=2471280640 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=312950784 spare=2460434432 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=310231040 spare=2457714688 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=310231040 spare=2457714688 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309477376 spare=2456961024 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=307314688 spare=2454798336 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=307314688 spare=2454798336 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=305741824 spare=2453225472 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 300, host 2284.2 ms total, scratch 55.3 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=305741824 spare=2453225472 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=305741824 spare=2453225472 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=302940160 spare=2450423808 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=301629440 spare=2449113088 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=299991040 spare=2447474688 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=303415296 spare=2450898944 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=306184192 spare=2453667840 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=306184192 spare=2453667840 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=297566208 spare=2445049856 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=303677440 spare=2451161088 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 400, host 3098.8 ms total, scratch 55.3 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=303677440 spare=2451161088 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=327106560 spare=2474590208 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=324763648 spare=2472247296 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=324763648 spare=2472247296 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=320110592 spare=2467594240 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=314015744 spare=2461499392 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=310804480 spare=2458288128 observed=15125347964 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=306593792 spare=2454077440 observed=13217971836 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[lend] pools resized: arena=8765718528 dropped=0 ms=292.2
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=569737216 spare=2717220864 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=570671104 spare=2718154752 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=567934976 spare=2715418624 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=567427072 spare=2714910720 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=566886400 spare=2714370048 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=566788096 spare=2714271744 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=566788096 spare=2714271744 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=566788096 spare=2714271744 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564494336 spare=2711977984 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=561971200 spare=2709454848 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564248576 spare=2711732224 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564248576 spare=2711732224 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564248576 spare=2711732224 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564248576 spare=2711732224 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=563085312 spare=2710568960 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=530677760 spare=2678161408 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=530661376 spare=2678145024 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=530661376 spare=2678145024 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=530661376 spare=2678145024 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=530661376 spare=2678145024 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=527237120 spare=2674720768 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:52:31 Done · input 4,788 · cached 0 · output 48 · TTFT 11.8s · 8.2 tok/s · 2.2 tok/cycle
+18:52:31 Kept lane: released (mismatch)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:52:31 Started · input 7,179 · cached 0 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=519585792 spare=2667069440 observed=14928871036 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[lend] pools resized: arena=6457376768 dropped=1103 ms=248.3
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=18.8
+[lend] scratch 1941733376 planned 515522560: lent 1647738880
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=317554688 spare=2465038336 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=344997888 spare=2492481536 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=344997888 spare=2492481536 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=344997888 spare=2492481536 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=336838656 spare=2484322304 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 500, host 3973.3 ms total, scratch 65.1 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=336478208 spare=2483961856 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=336478208 spare=2483961856 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=336478208 spare=2483961856 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=336478208 spare=2483961856 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=333905920 spare=2481389568 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=329793536 spare=2477277184 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=330186752 spare=2477670400 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=330186752 spare=2477670400 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=330186752 spare=2477670400 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=328843264 spare=2476326912 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=328663040 spare=2476146688 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=329367552 spare=2476851200 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=329367552 spare=2476851200 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=329367552 spare=2476851200 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=315555840 spare=2463039488 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=311263232 spare=2458746880 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=311263232 spare=2458746880 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=311263232 spare=2458746880 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309248000 spare=2456731648 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309248000 spare=2456731648 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 600, host 4966.6 ms total, scratch 65.1 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309248000 spare=2456731648 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309248000 spare=2456731648 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=307986432 spare=2455470080 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=307806208 spare=2455289856 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=311099392 spare=2458583040 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=311099392 spare=2458583040 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=311099392 spare=2458583040 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=288882688 spare=2436366336 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=287375360 spare=2434859008 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=286146560 spare=2433630208 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=286146560 spare=2433630208 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289177600 spare=2436661248 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=108527616 requested=108527616 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=289144832 spare=2436628480 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=291356672 spare=2438840320 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=314163200 spare=2461646848 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=314654720 spare=2462138368 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 700, host 5899.8 ms total, scratch 65.1 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=314900480 spare=2462384128 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=314900480 spare=2462384128 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309886976 spare=2457370624 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309886976 spare=2457370624 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=309886976 spare=2457370624 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=313737216 spare=2461220864 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=313491456 spare=2460975104 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=305266688 spare=2452750336 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=289128448 spare=2436612096 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[cpu-col-split] jobs 800, host 6664.3 ms total, scratch 65.1 MB
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=295206912 spare=2442690560 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=296337408 spare=2443821056 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=300056576 spare=2447540224 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=300040192 spare=2447523840 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=294256640 spare=2441740288 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=290422784 spare=2437906432 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=290422784 spare=2437906432 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=290422784 spare=2437906432 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=284737536 spare=2432221184 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=283852800 spare=2431336448 observed=15122203292 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=283852800 spare=2431336448 observed=13281133212 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[lend] pools resized: arena=8765718528 dropped=0 ms=286.0
+18:52:52 Done · input 7,179 · cached 0 · output 2 · TTFT 20.7s · 2.0 tok/s · 1.0 tok/cycle
+18:52:52 Kept lane: released (mismatch)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=573046784 spare=2720530432 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=118751232 requested=118751232 hostRoom=573046784 spare=2720530432 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:52:52 Started · input 465 · cached 0 · effort none · enable_thinking false · thinking off
+[lend] pools resized: arena=7743160320 dropped=1 ms=283.4
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=17.8
+[lend] scratch 659537920 planned 515522560: lent 361955328
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=398819328 spare=2546302976 observed=15125791388 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=402898944 spare=2550382592 observed=15125791388 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=379273216 spare=2526756864 observed=15125791388 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=359825408 spare=2507309056 observed=15125791388 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=353189888 spare=2500673536 observed=15125791388 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=345358336 spare=2492841984 observed=14566916764 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[lend] pools resized: arena=8765718528 dropped=0 ms=309.1
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=605028352 spare=2752512000 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=568197120 spare=2715680768 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=560480256 spare=2707963904 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=562479104 spare=2709962752 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=552419328 spare=2699902976 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=552992768 spare=2700476416 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=552517632 spare=2700001280 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=551043072 spare=2698526720 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=544931840 spare=2692415488 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=544931840 spare=2692415488 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=568229888 spare=2715713536 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=568229888 spare=2715713536 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=568229888 spare=2715713536 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=568229888 spare=2715713536 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=568229888 spare=2715713536 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=560578560 spare=2708062208 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=558530560 spare=2706014208 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=558530560 spare=2706014208 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=558530560 spare=2706014208 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=558530560 spare=2706014208 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:53:05 Done · input 465 · cached 0 · output 48 · TTFT 6.4s · 7.3 tok/s · 2.3 tok/cycle
+18:53:05 Kept lane: resuming request 10 at 510 of 549 tokens (513 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=558530560 spare=2706014208 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:53:05 Started · input 549 · cached 510 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=201719808 spare=2349203456 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=204816384 spare=2352300032 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=204816384 spare=2352300032 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=215318528 spare=2362802176 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=213172224 spare=2360655872 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=213172224 spare=2360655872 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=566689792 spare=2714173440 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564346880 spare=2711830528 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564346880 spare=2711830528 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564346880 spare=2711830528 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564346880 spare=2711830528 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=564346880 spare=2711830528 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=554270720 spare=2701754368 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=554270720 spare=2701754368 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=554270720 spare=2701754368 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:53:09 Done · input 549 · cached 510 · output 24 · TTFT 2.2s · 10.1 tok/s · 2.2 tok/cycle
+18:53:09 Kept lane: resuming request 11 at 570 of 609 tokens (573 committed)
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=554270720 spare=2701754368 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:53:09 Started · input 609 · cached 570 · effort none · enable_thinking false · thinking off
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=554270720 spare=2701754368 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=208863232 spare=2356346880 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=208863232 spare=2356346880 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=208863232 spare=2356346880 observed=15292465820 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[grow] enter released=273219584 target=18750000000
+[grow] capacity=9646899200
+[grow] admission refused additional=0 reason=none
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=236077056 spare=2383560704 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=578519040 spare=2726002688 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=578519040 spare=2726002688 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=597786624 spare=2745270272 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=601391104 spare=2748874752 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=601391104 spare=2748874752 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+[governor] refuse bytes=6291456 requested=6291456 hostRoom=601391104 spare=2748874752 observed=14928872092 limit=18750000000 engineFits=1 hostRoomFits=0 serving=0 sysPressure=0 effPressure=1 constrained=1 held=0
+18:53:14 Done · input 609 · cached 570 · output 24 · TTFT 2.0s · 9.8 tok/s · 3.4 tok/cycle
+18:53:14 Stopping · releasing engine resources
+[lookahead] used=6871 late=1 wait=361.3 us/use depth=1 rows=8 MB/token=1137.2 unused=12855.0 MB
+[lookahead] depth 1 used=6871 late=1

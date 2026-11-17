@@ -1,0 +1,20 @@
+{
+ "mid": "The provided code excerpts do not compile.\n\nThe code is written in a pseudo-C++ style that mixes valid syntax with invalid constructs and nonsensical declarations. Specifically:\n1.  `class Interrupted final : public std::runtime",
+ "paste5k": "These excerpts are a heavily obfuscated, pseudo-C++ representation of the **Metal Performance Shaders (MPS) or CoreML backend for a Large Language Model (LLM) inference engine**, specifically focusing on the management of **KV Cache",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "total_tokens": 4836,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 12.099397167,
+ "md5": {
+  "mid": "c71a6b93d73c813715e0fd38b28e7237",
+  "paste5k": "26e81bed051c001893b9c3f30daa2279"
+ }
+}

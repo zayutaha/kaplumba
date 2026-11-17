@@ -44,3 +44,34 @@ decode (task rule); exact output.
 
 Status: P3.2 as specified (pre-size behind SPLASH_PREFILL_PRESIZE=1, memory <= +300 MB, decode not lower) is infeasible by
 arithmetic. No code written. Decision needed from the user: (1) accept a decode cost or a larger memory cap, or (2) drop P3.2.
+
+## P3.1 T21b + T21b2 CPU column split (2026-11-17, coordinator-verified)
+
+Source: worktree ~/.kaplumba/dev/wt-800-p3a, branch agent/prefill-800-p3a, commit 5d37493. Build dir build-p3a.
+Integration: the T21b chain is 7 commits, not 3: cherry-picked e129f40 4921e61 f8d0291 fb5cdf6 8c24c10 089295b 8619e52
+(now aa6495c ee5b66e f159ff2 9c7cb60 c507039 8369300 466276f on the branch), then the T21b2 WIP patch
+(/private/tmp/.../scratchpad/t21b2.patch, git apply --3way). Flag SPLASH_PREFILL_CPU_SPLIT stays default off.
+Evidence: spec/ideas-25tps/58-prefill-800-exact/evidence/p3.1/ (summary.txt, identity/, sabotage/, abab/, footprint*/).
+gpujob logs: ~/.kaplumba/gpujobs/logs/1794922074927-2898-p3a.log (ABAB), 1794921930304-1917-p3a.log (sabotage),
+1794922085878-2991-p3a.log (followup), 1794921444933-92030-p3a.log (identity x3 split ON).
+
+Identity (6 prompts x 3 split-ON runs): equal to the reference (build-800, deaa890) in every run. PASS.
+Sabotage (split ON, one element late): QKV, GATE, ATTNQ, OUTPUT each change mid and paste5k md5. PASS. OUTPUT is one kind
+that hits both ssm_out and attn_output together; the two hooks are not separately sabotaged.
+ABAB x5 TTFT (s), paired medians, computed by the coordinator from the RUN lines of the ABAB log:
+  paste5k OFF-ON per rep 0.52 0.59 0.49 0.62 0.72, median 0.59 s, ON faster 5/5 (gate >= 4/5: PASS)
+  paste8k OFF-ON per rep 0.43 0.39 -0.08 0.45 0.60, median 0.43 s, ON faster 4/5 (gate >= 4/5: PASS)
+  paste5k REF-ON median 0.53 s; paste8k REF-ON median 0.31 s (ON vs deaa890 build-800)
+  OFF-REF (flag off, same tree vs deaa890): paste5k median +0.10 s, paste8k +0.08 s. The per-rep spread (-0.10..+0.16)
+  is wider than the median, so this is NOT established. It must be re-measured before default-on, because the flag-off
+  path is the default and "no overhead margin" applies.
+Footprint: /usr/bin/time -l did NOT yield a report (the launcher kills the wrapped process at teardown; Codex tried 4 ways).
+  Substitute: the live `footprint -p` sampler during the ABAB runs (run.py fp_peak_GB, decimal GB):
+  ON max 15.159 / median 15.101; OFF max 15.190 / median 15.161; REF max 15.187 / median 15.146.
+  ON is not higher than OFF or REF. The delta is therefore measured with a different method than the spec requires: open item.
+Followup (turns 1-3): text md5 identical across REF and ON; TTFT ON within noise of REF/OFF.
+Tests: T19b (44 formats, 0 mismatch), T19c (random + real tensors, 0 mismatch), T21a bitwise and sabotage PASS. T21a's
+historical wait-overhead criterion FAILED (1.99/2.24 ms median vs < 0.5 ms; that criterion was already failing in spec 58).
+Verdict (coordinator): ACCEPT as default-off code. Default-on NOT approved. Open before default-on: (a) footprint with
+/usr/bin/time -l or an equivalent phys_footprint measurement; (b) re-measure OFF vs deaa890 (+0.08..0.10 s median) with more reps.
+Note: the commit was made under the coordinator's attribution; the committed P3.2 section of this file is excluded.

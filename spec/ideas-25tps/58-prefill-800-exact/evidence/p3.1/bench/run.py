@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Spec 49 harness: production launcher env (imports ~/.kaplumba/bin/splash-chat ENGINE_ENV), one fresh server per rep.
+usage: run.py <outdir> <reps> [--bin PATH] [--scen followup,paste5k,paste8k] [--greedy] NAME:K=V;K=V ...
+Arms interleaved A B A B per rep. Per rep per arm: followup = turn1 (~420-token user msg, 48 tok) then a ~40-token
+follow-up (cached history >= 400); paste5k/paste8k = fresh distinct conversations of ~5k/~8k prompt tokens, 2 output tokens.
+Server death detected by pid poll; no lockf (one model process: pgrep check)."""
+import os, sys, json, time, statistics, subprocess, signal, threading, urllib.request, re, random, glob
+import importlib.machinery, importlib.util
+sys.path.insert(0, '/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common')
+import modellock
+ldr = importlib.machinery.SourceFileLoader("sc", os.path.expanduser("~/.kaplumba/bin/splash-chat"))
+sp = importlib.util.spec_from_loader("sc", ldr); sc = importlib.util.module_from_spec(sp); ldr.exec_module(sc)
+PORT = 19058
+WT = os.path.expanduser("~/.kaplumba/dev/wt-58")
+BASEBIN = WT + "/build-ref/splash"
+# frozen corpus (git archive of 39b4c0e): paste text must not change when the worktree is edited
+CORPUS = os.path.expanduser("~/.kaplumba/dev/prefill-corpus")
+SRC = sorted(glob.glob(CORPUS + "/runtime/**/*.cpp", recursive=True) + glob.glob(CORPUS + "/runtime/**/*.hpp", recursive=True) + glob.glob(CORPUS + "/runtime/**/*.metal", recursive=True))
+
+def get(p, t=5):
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}{p}", timeout=t) as r: return json.loads(r.read())
+def busy(): return subprocess.run("pgrep -f '^[^ ]*/splash serve-native' >/dev/null", shell=True).returncode == 0
+def waitfree(limit=2700):
+    # bounded wait (spec 52: never wait forever): another model process -> wait up to `limit` s, then fail the run
+    t0 = time.time()
+    while busy():
+        if time.time() - t0 > limit: raise RuntimeError("busy: another serve-native for > %d s" % limit)
+        print("another serve-native running; waiting 20s", flush=True); time.sleep(20)
+        if not busy(): time.sleep(15)  # the previous process may still be returning its memory
+def start(d, binp, extra):
+    env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV); env.update(extra)
+    args = [sc.PY, "-m", "server.server", sc.MODEL_DIR, "--model", sc.MODEL_ID, "--port", str(PORT), "--binary", binp,
+            "--expert-memory", "9200M", "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
+            "--state-format", "fp32", "--verify-rows", "auto"]
+    modellock.acquire(who=d)
+    try:
+        return _launch(d, args, env)
+    except BaseException:
+        modellock.release(); raise
+def _launch(d, args, env):
+    srv = subprocess.Popen(["caffeinate", "-ims"] + args, cwd=sc.ROOT, env=env, stdout=open(d + "/server.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+    t0 = time.time()
+    while True:
+        try:
+            if get("/status").get("ready"): break
+        except Exception: pass
+        if modellock.pressure_failed(d + "/server.log"): stop(srv); raise RuntimeError("memory pressure at load: server killed, no retry")
+        if srv.poll() is not None: raise RuntimeError("server died during load rc=%s: %s" % (srv.returncode, open(d + "/server.log", errors="replace").read()[-400:]))
+        if time.time() - t0 > 900: stop(srv); raise TimeoutError("load > 15 min")
+        time.sleep(2)
+    return srv
+def stop(srv):
+    try:
+        if srv.poll() is None:
+            os.killpg(srv.pid, signal.SIGTERM)
+            try: srv.wait(timeout=90)
+            except subprocess.TimeoutExpired: os.killpg(srv.pid, signal.SIGKILL); srv.wait(timeout=30)
+    finally:
+        modellock.release()
+def stream(srv, messages, seed, ntok, greedy, tmo=1800):
+    preset = sc.PRESETS["greedy" if greedy else "nothink"]
+    body = {"model": sc.MODEL_ID, "messages": messages, "max_tokens": ntok, "seed": seed, "stream": True,
+            "stream_options": {"include_usage": True}, "reasoning_effort": "none", "chat_template_kwargs": {"enable_thinking": False}, **preset}
+    req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    t0 = time.monotonic(); first = None; text = ""; usage = None; done = threading.Event(); holder = {}
+    def watchdog():
+        while not done.is_set():
+            if srv.poll() is not None:
+                try: holder["r"].close()
+                except Exception: pass
+                return
+            done.wait(2)
+    threading.Thread(target=watchdog, daemon=True).start()
+    try:
+        holder["r"] = urllib.request.urlopen(req, timeout=tmo)
+        for line in holder["r"]:
+            line = line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:") or line.endswith("[DONE]"): continue
+            try: j = json.loads(line[5:])
+            except Exception: continue
+            usage = j.get("usage") or usage
+            for c in j.get("choices", []):
+                t = c.get("delta", {}).get("content") or c.get("delta", {}).get("reasoning_content")
+                if t:
+                    if first is None: first = time.monotonic() - t0
+                    text += t
+    finally: done.set()
+    if srv.poll() is not None: raise RuntimeError("server died mid-request")
+    return dict(text=text, ttft=first, wall=time.monotonic() - t0, usage=usage)
+def paste(tokens, salt):
+    # distinct source-code text per (tokens, salt); ~3.4 chars/token for code
+    rnd = random.Random(salt); out = []; n = 0; target = int(tokens * 3.4)
+    while n < target:
+        f = SRC[rnd.randrange(len(SRC))]; lines = open(f, errors="replace").read().splitlines()
+        a = rnd.randrange(max(1, len(lines) - 60)); chunk = "\n".join(lines[a:a + 60]); out.append(chunk); n += len(chunk)
+    return f"Review the following code excerpts (case {salt}) and say in one word whether they compile.\n\n" + "\n\n".join(out)[:target]
+def fp(binp):
+    best = cur = 0
+    for p in subprocess.run(["pgrep", "-f", "^[^ ]*/splash serve-native"], capture_output=True, text=True).stdout.split():
+        o = subprocess.run(["footprint", "-p", p, "-f", "bytes", "--noCategories"], capture_output=True, text=True).stdout
+        for l in o.splitlines():
+            l = l.strip()
+            if l.startswith("phys_footprint_peak:"): best = max(best, int(l.split(":")[1].split()[0]))
+            elif l.startswith("phys_footprint:"): cur = max(cur, int(l.split(":")[1].split()[0]))
+    return best, cur
+def numeric(d, pre=""):
+    o = {}
+    for k, v in (d or {}).items():
+        if isinstance(v, dict): o.update(numeric(v, pre + k + "."))
+        elif isinstance(v, (int, float)) and not isinstance(v, bool): o[pre + k] = v
+    return o
+def delta(a, b): return {k: b[k] - a.get(k, 0) for k in b if b[k] != a.get(k, 0)}
+FOLLOW = ["Thanks. In two sentences, which of those points matters most for a single-user desktop app, and why?",
+          "Good. Now give one concrete example with real numbers, and mention what could go wrong with it in practice."]
+def run(d, binp, extra, scens, greedy, rep):
+    srv = start(d, binp, extra); curs = []; timeline = []; peak = [0]; stop_ev = threading.Event(); res = {}
+    def poll():
+        while not stop_ev.is_set():
+            pk, cu = fp(binp); peak[0] = max(peak[0], pk, cu)
+            if cu: curs.append(cu); timeline.append((time.time(), cu, pk))
+            stop_ev.wait(0.05)
+    threading.Thread(target=poll, daemon=True).start()
+    try:
+        idle = fp(binp); res["fp_idle"] = idle[1]
+        def snap(): return numeric(get("/status"))
+        def one(name, msgs, ntok, seed):
+            s0 = snap(); tb = time.time(); r = stream(srv, msgs, seed, ntok, greedy); r['t0'] = tb; r['t1'] = time.time(); s1 = snap(); r["status_delta"] = delta(s0, s1); r["name"] = name; return r
+        steps = []
+        if "followup" in scens:
+            base = paste(420, 7000 + rep)
+            m = [{"role": "user", "content": base + "\n\nSummarize in three bullet points."}]
+            a = one("fu_turn1", m, 48, 1); steps.append(a)
+            m.append({"role": "assistant", "content": a["text"]}); m.append({"role": "user", "content": FOLLOW[0]})
+            steps.append(one("fu_turn2", m, 24, 2))
+            m.append({"role": "assistant", "content": steps[-1]["text"]}); m.append({"role": "user", "content": FOLLOW[1]})
+            steps.append(one("fu_turn3", m, 24, 3))
+        if "paste5k" in scens: steps.append(one("paste5k", [{"role": "user", "content": paste(5000, 100 + rep)}], 2, 4))
+        if "paste8k" in scens: steps.append(one("paste8k", [{"role": "user", "content": paste(8000, 200 + rep)}], 2, 5))
+        if "tg4" in scens:
+            TG = ["Write a detailed explanation of how a log-structured merge tree works, including compaction, bloom filters and write amplification.",
+                  "Now compare it with a B-tree for a read-heavy workload and say when you would choose each. Use concrete numbers.",
+                  "Given that, design a small key-value store API in Rust for a single-user app. Show the main structs and function signatures with short comments.",
+                  "Finally, write a test plan for that store: list the failure modes (crashes, torn writes, full disk) and how each test would check them."]
+            m = []
+            for i, u in enumerate(TG):
+                m.append({"role": "user", "content": u})
+                r = one("tg_turn%d" % (i + 1), m, 384, 42 + i); m.append({"role": "assistant", "content": r["text"]})
+                n = (r["usage"] or {}).get("completion_tokens") or 0
+                r["tgs"] = round((n - 1) / max(1e-6, r["wall"] - (r["ttft"] or 0)), 2); steps.append(r)
+        res["steps"] = steps
+        time.sleep(1)
+    finally: stop_ev.set()
+    res["timeline"] = timeline
+    res["fp_peak"] = peak[0]; res["fp_steady"] = statistics.median(curs[-6:]) if curs else 0
+    log = open(d + "/server.log", errors="replace").read()
+    res["done_lines"] = re.findall(r"Done · .*", log)
+    stop(srv)
+    return res
+if __name__ == "__main__":
+    a = sys.argv[1:]; out = os.path.abspath(a.pop(0)); reps = int(a.pop(0)); binp = BASEBIN; greedy = False; scens = ["followup", "paste5k", "paste8k"]; arms = []
+    while a:
+        x = a.pop(0)
+        if x == "--bin": binp = a.pop(0)
+        elif x == "--greedy": greedy = True
+        elif x == "--scen": scens = a.pop(0).split(",")
+        else:
+            n, _, kv = x.partition(":"); arms.append((n, dict(y.split("=", 1) for y in kv.split(";") if y)))
+    if not arms: arms = [("A", {})]
+    for rep in range(1, reps + 1):
+        for name, extra in arms:
+            extra = dict(extra); b = extra.pop("BIN", binp)
+            d = os.path.join(out, f"{name}_{rep}"); os.makedirs(d, exist_ok=True)
+            try: r = run(d, b, extra, scens, greedy, rep)
+            except Exception as e:
+                print("RUN FAILED", name, rep, repr(e), flush=True); open(d + "/FAILED", "w").write(repr(e)); subprocess.run("pkill -f 'server.server .*--port %d '" % PORT, shell=True); time.sleep(5); continue
+            json.dump(r, open(d + "/result.json", "w"), indent=1)
+            print("RUN", name, rep, [(s["name"], (s["usage"] or {}).get("prompt_tokens"), round(s["ttft"] or -1, 2)) for s in r["steps"]], "fp_peak_GB", round(r["fp_peak"] / 1e9, 2), "idle", round(r["fp_idle"] / 1e9, 2), flush=True)

@@ -1,0 +1,112 @@
+P3.1 — T21b + T21b2 (GDN attn_qkv CPU+GPU column split)
+Date: 2026-11-17
+
+Integration
+------------
+Cherry-picks, in requested order (source -> resulting commit):
+e129f40 -> aa6495c
+4921e61 -> ee5b66e
+f8d0291 -> f159ff2
+fb5cdf6 -> 9c7cb60
+8c24c10 -> c507039
+089295b -> 8369300
+8619e52 -> 466276f
+
+T21b2 patch: applied with `git apply --3way`; clean application. Left uncommitted and
+unstaged for coordinator. No commits after the seven cherry-picks. Build log confirmed
+CpuColumnSplit/CpuDequant/CpuMatmul objects and Accelerate linkage.
+
+Build/run gpujob logs
+---------------------
+Build: 1794919463198-62896-p3a.log
+Reference identity: 1794919584067-76283-p3a.log
+Valid split identity x3 (SPLASH_EXPERT_GROW_LOG=1, lend and jobs visible): 1794921444933-92030-p3a.log
+Sabotage: 1794921930304-1917-p3a.log
+ABAB paste5k + paste8k: 1794922074927-2898-p3a.log
+Followup, one run per arm: 1794922085878-2991-p3a.log
+Footprint sampler runs: 1794922101044-3082-p3a.log; 1794923378374-25897-p3a.log;
+  1794924289322-33421-p3a.log; 1794924735128-37706-p3a.log
+T19/T21 self-tests: 1794922108385-3150-p3a.log
+Additional footprint harness experiments: 1794923796518-29747-p3a.log (invalid; wrapper
+  broke protocol), 1794924605890-36801-p3a.log (compiled time wrapper).
+
+Identity (md5; all three split-on repetitions equal reference)
+---------------------------------------------------------------
+Prompt     Reference                         ON1L                              ON2L                              ON3L
+short      6da908628e8e94c681eeb7d13b395863  6da908628e8e94c681eeb7d13b395863  6da908628e8e94c681eeb7d13b395863  6da908628e8e94c681eeb7d13b395863
+chat4      c351f25aec70024bfccf3b8a4b4fe762  c351f25aec70024bfccf3b8a4b4fe762  c351f25aec70024bfccf3b8a4b4fe762  c351f25aec70024bfccf3b8a4b4fe762
+mid        f9ffc9b414f9eae148f9dff3ea6fa8a1  f9ffc9b414f9eae148f9dff3ea6fa8a1  f9ffc9b414f9eae148f9dff3ea6fa8a1  f9ffc9b414f9eae148f9dff3ea6fa8a1
+paste5k    47452f3071195907d4b76af5ab70ec7e  47452f3071195907d4b76af5ab70ec7e  47452f3071195907d4b76af5ab70ec7e  47452f3071195907d4b76af5ab70ec7e
+paste8k    8b3c0854a2df352fc430ac78fe9479fb  8b3c0854a2df352fc430ac78fe9479fb  8b3c0854a2df352fc430ac78fe9479fb  8b3c0854a2df352fc430ac78fe9479fb
+followup   a81769ce2c0b1d2788c0544f9f969510  a81769ce2c0b1d2788c0544f9f969510  a81769ce2c0b1d2788c0544f9f969510  a81769ce2c0b1d2788c0544f9f969510
+
+All three split-on server logs show 13 matches for `[lend] ... lent` / `[cpu-col-split] jobs`.
+An initial x3 identity attempt had the flag outside the gpujob daemon environment and was
+not counted; the final x3 above put the flag inside the job payload. Per-prompt JSON and
+server logs are in identity/.
+
+Sabotage (split on; each result changed vs reference)
+----------------------------------------------------
+Projection  Mid md5                              Paste5k md5                          First changed text vs reference
+QKV         075206b340120bf7fbf40757a4fac64c     441ea237862ef643ba4983b9fafceb46     Torture? / Tortilla:
+GATE        2591cbe6d01dbacfe6b3de544b8dd289     5573b9d11cdc3e1a06dd21e1929486f3     _wfdocx_ / {"path":
+ATTNQ       70b76ffa8899f3aff6719af6263a75af     39bcac651f5d2c2c01d2fd88403e6db6     Based / Based
+OUTPUT      c71a6b93d73c813715e0fd38b28e7237     26e81bed051c001893b9c3f30daa2279     The / These
+
+Reference text begins `No`. The sabotage moves the CPU output write one BF16 element late,
+causing divergent generation. The implementation exposes a single OUTPUT sabotage kind
+for both GDN ssm_out and Attention attn_output hooks; this run covers the shared output kind,
+not those two hooks independently. Per-case JSON/logs are in sabotage/.
+
+ABAB x5 TTFT seconds (REF / OFF / ON)
+------------------------------------
+paste5k
+rep 1: 11.837 / 11.996 / 11.480
+rep 2: 12.141 / 12.235 / 11.649
+rep 3: 11.619 / 11.580 / 11.085
+rep 4: 12.321 / 12.216 / 11.598
+rep 5: 11.337 / 11.458 / 10.744
+
+paste8k
+rep 1: 21.143 / 21.381 / 20.951
+rep 2: 22.280 / 22.356 / 21.974
+rep 3: 21.203 / 21.233 / 21.312
+rep 4: 23.525 / 23.502 / 23.050
+rep 5: 23.083 / 23.341 / 22.745
+
+ON was faster than OFF in 5/5 paste5k pairs and 4/5 paste8k pairs. ABAB fp_peak
+(decimal GB): REF max 15.187 / median 15.146; OFF max 15.190 / median 15.161;
+ON max 15.159 / median 15.101.
+
+Footprint
+---------
+The required `/usr/bin/time -l` runs did not yield a report: the benchmark launcher
+terminates the wrapped native process during server teardown, and attempts to keep the
+time process alive either hung or broke the request protocol. Do not treat those attempts
+as time(1) measurements. The benchmark's live macOS `footprint -p` sampler did capture
+phys_footprint for paste8k: ABAB peak max ON-OFF = 15.159-15.190 = -0.031 GB; median
+ON-OFF = 15.101-15.161 = -0.060 GB. A separate paste8k sampler run reported OFF 15.01 GB,
+ON 15.02 GB. Thus sampled peak delta is approximately -0.03 GB by the ABAB maxima; the
+specifically requested `/usr/bin/time -l` delta is unavailable.
+
+Followup
+--------
+One run per arm completed. REF and ON had identical text md5s for all three turns:
+57bcee24a90e2f359bc61f0ff756027e, 41008bf13d4c9375b21196b06706c618,
+53f6a03fff44980107b8bdc285be3915. TTFT turn 1/2/3 (seconds): REF 6.595/2.148/2.011;
+OFF 6.631/2.193/2.092; ON 6.620/2.149/2.002.
+
+Tests
+-----
+T19b CPU dequant: 4,325,376 elements; 0 mismatch (94,839 NaN in both); all formats passed.
+T19c random CPU matmul: 1,628,160 elements; 0 mismatch; all cases passed.
+T19c real tensors qkv, gate, attn_q, ssm_out, attn_output: 0 failures/mismatches.
+T21a split test: bitwise and sabotage checks passed at both tested M; +18.1% / +18.8%
+speedups and CPU/GPU contention check passed. Its historical wait-overhead criterion failed:
+median 1.987 ms / 2.238 ms versus required <0.5 ms. Test process exited 0.
+
+Worktree state
+--------------
+HEAD contains only the seven listed cherry-picks after deaa890. The six T21b2 patch files
+remain modified and unstaged. build-p3a is present. Pre-existing untracked CX-P31.txt,
+WORKER-RULES.md, and cx-p31.log were left untouched.
