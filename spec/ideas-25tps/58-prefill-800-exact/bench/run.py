@@ -19,7 +19,7 @@ SRC = sorted(glob.glob(CORPUS + "/runtime/**/*.cpp", recursive=True) + glob.glob
 
 def get(p, t=5):
     with urllib.request.urlopen(f"http://127.0.0.1:{PORT}{p}", timeout=t) as r: return json.loads(r.read())
-def busy(): return subprocess.run("pgrep -f '[s]plash serve-native' >/dev/null", shell=True).returncode == 0
+def busy(): return subprocess.run("pgrep -f '^[^ ]*/splash serve-native' >/dev/null", shell=True).returncode == 0
 def waitfree(limit=2700):
     # bounded wait (spec 52: never wait forever): another model process -> wait up to `limit` s, then fail the run
     t0 = time.time()
@@ -96,7 +96,7 @@ def paste(tokens, salt):
     return f"Review the following code excerpts (case {salt}) and say in one word whether they compile.\n\n" + "\n\n".join(out)[:target]
 def fp(binp):
     best = cur = 0
-    for p in subprocess.run(["pgrep", "-f", "[s]plash serve-native"], capture_output=True, text=True).stdout.split():
+    for p in subprocess.run(["pgrep", "-f", "^[^ ]*/splash serve-native"], capture_output=True, text=True).stdout.split():
         o = subprocess.run(["footprint", "-p", p, "-f", "bytes", "--noCategories"], capture_output=True, text=True).stdout
         for l in o.splitlines():
             l = l.strip()

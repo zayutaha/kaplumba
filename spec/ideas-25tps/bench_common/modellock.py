@@ -7,7 +7,7 @@ server child never holds it; released by release() or when the harness exits), t
 import fcntl, os, subprocess, time
 PATH = os.path.expanduser("~/.kaplumba/model-run.lock")
 _fd = None
-def _stray(): return subprocess.run("pgrep -f '[s]plash serve-native' >/dev/null", shell=True).returncode == 0
+def _stray(): return subprocess.run("pgrep -f '^[^ ]*/splash serve-native' >/dev/null", shell=True).returncode == 0
 def acquire(limit=2700, who="", runner=False):
     global _fd
     if _fd is not None: return

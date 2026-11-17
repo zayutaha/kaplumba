@@ -15,12 +15,12 @@ def log(msg):
 def pressure():
     try: return int(subprocess.run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True, text=True).stdout.strip())
     except Exception: return 0
-def serve_native(): return subprocess.run("pgrep -f '[s]plash serve-native' >/dev/null", shell=True).returncode == 0
+def serve_native(): return subprocess.run("pgrep -f '^[^ ]*/splash serve-native' >/dev/null", shell=True).returncode == 0
 def kill_group(p):
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try: os.killpg(p.pid, sig)
         except ProcessLookupError: pass
-        subprocess.run("pkill -%d -f '[s]plash serve-native'" % sig, shell=True)
+        subprocess.run("pkill -%d -f '^[^ ]*/splash serve-native'" % sig, shell=True)
         try: p.wait(timeout=30); break
         except subprocess.TimeoutExpired: pass
 def settle():
