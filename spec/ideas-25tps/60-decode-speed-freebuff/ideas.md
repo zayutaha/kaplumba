@@ -203,3 +203,60 @@ Reading:
 - Caveats: one run, 320 tokens, different prompt from spec 29 run B (bytes/cycle 239 MB vs 179 MB), so the cycle
   numbers do not transfer to the ledger above. `busy_ms` is the union of task intervals, so it is a lower bound on
   time the drive was reading. The trace adds host work (not measured); OFF vs ON tok/s is within noise (one run each).
+
+## T3 result (read-throughput gap: 2.96 vs 4.53 GB/s)
+
+Question: in decode the demand path moves 2.96 GB/s while busy, but the sweep shows 4.53 GB/s for 704 KB random
+reads at QD4. Does the gap have a fix? **No: the drive is shared with read-ahead, not idle or badly fed. No code
+fix was written; the stop condition "step 1 shows no fix worth measuring" applies.**
+
+### Step 1, candidate causes (code, no build)
+
+| # | candidate | evidence | label / verdict |
+|---|---|---|---|
+| 1 | cache-mode difference (F_NOCACHE / F_RDAHEAD) | engine opens weights with `F_NOCACHE` when `SPLASH_WEIGHT_NOCACHE` ≠ 0 (`runtime/model/WeightSource.cpp:78-91`) and production sets it to 1 (`~/.kaplumba/bin/splash-chat:26`); `F_RDAHEAD` stays 0, as the sweep sets it | MEASURED (code + env): ruled out, same method |
+| 2 | packed experts file is fragmented/slow | the sweep binary on the **production** file: 704 KB QD4 **4.49 GB/s**, QD8 4.50, QD2 3.72, QD1 2.36, 2000 KB QD4 4.73 (gpujob `1794924485364-35659-fb60`, `evidence/t3/sweep_output.txt`) | MEASURED: ruled out |
+| 3 | read size (~600-900 KB per piece, 3 pieces per expert, no merge) | trace: 41,313 tasks / 6.18 MB per step → 600 KB mean (`evidence/t2/on/server.log`) | MEASURED; 704 KB at QD4 is already 4.49, so size is not the handicap |
+| 4 | file/memory alignment forcing the buffer-cache path | pieces are page-aligned by construction (`runtime/model/ExpertStore.cpp:296-301`, `Places` widen to `kPageBytes` 16 KiB) | MEASURED (code): ruled out |
+| 5 | too few reads in flight: demand may hold `readers()` = 8 (`ExpertStore.cpp:2095`) but a read-ahead batch may hold `SPLASH_AHEAD_READERS` = 4 of the same 8 threads (`ExpertStore.cpp:2958`, taken from `~/.kaplumba/bin/splash-chat:31`) plus one caller-assist worker (`runtime/model/SsdReaders.cpp:648-650`) | production env has 8 readers and 4 ahead readers | MEASURED (code + env): **the cause** |
+| 6 | issue gap / wakeup latency per host step | first byte 0.005-0.03 ms after submit, queue delay mean 0.68 ms per piece, disk busy 92% of the window | MEASURED (trace): ruled out |
+| 7 | per-piece service is slower than the sweep at the same depth | 1.0 ms per 600 KB task = 0.6 GB/s per read, which is the sweep's QD8 rate per read (4.50 ÷ 8) | DERIVED: the drive behaves as if ~8 requests are queued, i.e. demand + read-ahead |
+
+### Step 2, the one traced run: read-ahead competes for the same readers
+
+Same prompt, 320 tokens, trace ON, one env change (gpujob `1794925019769-40591-fb60`, log `evidence/t3/ahead2_run.log`):
+
+| quantity | baseline (`AHEAD_READERS` 4, gpujob `1794923533525-27435-fb60`) | `AHEAD_READERS`=2 | label |
+|---|---:|---:|---|
+| demand service rate while busy (`gbs_busy`) | 2.96 GB/s | 3.30 GB/s (+11%) | MEASURED (trace) |
+| demand busy fraction of the window | 0.92 | 0.94 | MEASURED |
+| demand bytes per cycle | 239.0 MB | 286.9 MB (+20%) | MEASURED |
+| read window per cycle | 80.5 ms | 85.6 ms | MEASURED |
+| max in-flight scheduled tasks at submit | 4 | 2 | MEASURED (`qdepth_max`) |
+| server tok/s | 14.90 | 14.30 | MEASURED (`Done` line) |
+| client tok/s | 15.13 | 14.49 | MEASURED (SSE) |
+| cycles / steady cycles | 146 / 135 | 143 / 128 | MEASURED |
+
+Reading: giving demand a larger share of the drive does raise its own rate (+11%, MEASURED) but it must then read
+20% more bytes per cycle, because the read-ahead it displaced was feeding the next blocks (MEASURED above, and
+consistent with spec 36's spec-depth caps being noise). Net effect is slightly negative, 14.90 → 14.30 tok/s.
+DERIVED: demand's 2.96 GB/s is a *share* of a drive already near its 4.49-4.73 GB/s ceiling, so the "35% gap" is
+not recoverable by scheduling; only fewer total bytes (slot residency, Idea 1) or less speculative waste (specs
+36/38, dead) would move it.
+
+### Step 3, the two fixes I did not build (and why)
+
+- **A. Strict demand-first priority** (no background task starts while a demand piece is queued,
+  `runtime/model/SsdReaders.cpp:584-600`): the `AHEAD_READERS`=2 run is the same experiment in aggregate — demand's
+  rate rises, demand's bytes rise more, tok/s falls. MEASURED.
+- **B. Reserve N readers for demand** (`runtime/model/SsdReaders.cpp:648-650`): the same arithmetic as A; and step 1
+  row 6 shows there is no queueing left to remove (0.03 ms dispatch, 0.68 ms per piece including service).
+  Spec 36 measured exactly this family as noise (+0.3/+0.5%).
+
+### Caveats
+- One run per arm; run-to-run spread on this stack is ±0.2-0.4 tok/s (spec 30/48 notes), so the tok/s difference is
+  at the noise edge, but the byte increase is a mechanism-level effect, not noise.
+- Trace "qdepth" is the in-flight scheduled count sampled at submit (it excludes the submitting batch's own tasks),
+  so it is a lower bound on true depth; the T2 section's "max in flight 4" should be read that way.
+- No code was changed for T3, so there is no build, no ABAB and no identity run; `git status` in wt-60-fb shows only
+  the untracked task files.

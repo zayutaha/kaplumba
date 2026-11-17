@@ -1,0 +1,9 @@
+# spec 60 T3: the same sweep binary (evidence/t3/sweep.c, from spec splash-ssd-stall-rootcause)
+# run on the PRODUCTION packed experts file, F_NOCACHE + F_RDAHEAD=0, 4 s each.
+# gpujob 1794924485364-35659-fb60
+r      704 KB qd4  4.49 GB/s
+r      704 KB qd8  4.50 GB/s
+r      704 KB qd2  3.72 GB/s
+r      704 KB qd1  2.36 GB/s
+r     2000 KB qd4  4.73 GB/s
+# file: ~/.kaplumba/models/splash-iq3-packed/experts.bin (51,153,731,584 B)
