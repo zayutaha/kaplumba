@@ -1,0 +1,203 @@
+diff --git a/runtime/metal/kernels/shared/hyper_connection.metal b/runtime/metal/kernels/shared/hyper_connection.metal
+index cd1f536..9124b47 100644
+--- a/runtime/metal/kernels/shared/hyper_connection.metal
++++ b/runtime/metal/kernels/shared/hyper_connection.metal
+@@ -43,16 +43,12 @@ static_assert(kNormHidden % kRowThreads == 0, "a thread's values per stream are
+ 
+ // Prefill's rows, and a mix that injects nothing: a threadgroup of
+ // kRowThreads threads per row; each thread holds its values of every stream.
+-inline void hyper_norm_loaded_row(device const float *streams, device const float *norm,
+-                                  device const float *inject, device bfloat *normalized,
+-                                  device float *weights, constant HyperConnectionParams &p, uint row, uint tid,
+-                                  uint lane, uint sg, threadgroup float *scratch) {
+-  if (row >= p.rows) return;
++// The norm of a row whose values this thread holds (xs); see hyper_norm_loaded_row.
++inline void hyper_norm_values(thread float (&xs)[kStreams][kNormValues], device const float *norm,
++                              device const float *inject, device bfloat *normalized, device float *weights,
++                              constant HyperConnectionParams &p, uint row, uint tid, uint lane, uint sg,
++                              threadgroup float *scratch) {
+   const uint width = kStreams * kNormHidden;
+-  device const float *x = streams + ulong(row) * width;
+-  float xs[kStreams][kNormValues];
+-  for (uint s = 0; s < kStreams; ++s)
+-    for (uint i = 0; i < kNormValues; ++i) xs[s][i] = x[s * kNormHidden + tid + i * kRowThreads];
+   float sums[kStreams] = {0.0f, 0.0f, 0.0f, 0.0f};
+   for (uint s = 0; s < kStreams; ++s)
+     for (uint i = 0; i < kNormValues; ++i) sums[s] += xs[s][i] * xs[s][i];
+@@ -77,6 +73,46 @@ inline void hyper_norm_loaded_row(device const float *streams, device const floa
+   if (tid < kStreams) weights[row * kStreams + tid] = 2.0f * splash_sigmoid(dots[tid] / kStreams);
+ }
+ 
++// Prefill's rows of a mix that injects nothing or does (hyper_norm_values reads the values).
++inline void hyper_norm_loaded_row(device const float *streams, device const float *norm,
++                                  device const float *inject, device bfloat *normalized,
++                                  device float *weights, constant HyperConnectionParams &p, uint row, uint tid,
++                                  uint lane, uint sg, threadgroup float *scratch) {
++  if (row >= p.rows) return;
++  const uint width = kStreams * kNormHidden;
++  device const float *x = streams + ulong(row) * width;
++  float xs[kStreams][kNormValues];
++  for (uint s = 0; s < kStreams; ++s)
++    for (uint i = 0; i < kNormValues; ++i) xs[s][i] = x[s * kNormHidden + tid + i * kRowThreads];
++  hyper_norm_values(xs, norm, inject, normalized, weights, p, row, tid, lane, sg, scratch);
++}
++
++// spec ideas-25tps/58 T13 (R12): a block's output added to the streams (hyper_connection_combine) and the next mix's
++// norm (hyper_norm_loaded_row) of the same row in one pass. Each thread adds its values of the output to its values of
++// every stream, arithmetic value by value as the combine (x + b * w), keeps the sums for the norm and writes them back,
++// so the streams are read once. Every thread reads the combine's weights before the norm's first barrier, and only
++// then writes the norm's weights over them.
++inline void hyper_combine_norm_loaded_row(device float *streams, device const bfloat *branch, device const float *norm,
++                                          device const float *inject, device bfloat *normalized,
++                                          device float *weights, constant HyperConnectionParams &p, uint row, uint tid,
++                                          uint lane, uint sg, threadgroup float *scratch) {
++  if (row >= p.rows) return;
++  const uint width = kStreams * kNormHidden;
++  device float *x = streams + ulong(row) * width;
++  float block[kStreams];
++  for (uint s = 0; s < kStreams; ++s) block[s] = weights[row * kStreams + s];
++  float xs[kStreams][kNormValues];
++  for (uint i = 0; i < kNormValues; ++i) {
++    const float b = float(branch[ulong(row) * kNormHidden + tid + i * kRowThreads]);
++    for (uint s = 0; s < kStreams; ++s) {
++      const uint c = s * kNormHidden + tid + i * kRowThreads;
++      xs[s][i] = x[c] + b * block[s];
++      x[c] = xs[s][i];
++    }
++  }
++  hyper_norm_values(xs, norm, inject, normalized, weights, p, row, tid, lane, sg, scratch);
++}
++
+ // Decode's rows of an injecting mix: a threadgroup of
+ // HYPER_CONNECTION_NORM_QUARTER_THREADS threads per row, whose quarter q stands for the
+ // loaded row's threadgroup in stream q's sum and in injection weight q's dot:
+@@ -169,6 +205,23 @@ kernel void hyper_connection_norm_quarters(HYPER_NORM_ARGUMENTS, constant HyperC
+                          scales);
+ }
+ 
++// The combine of a block's output into the streams, then the next mix's norm, of prefill's rows (T13): the streams and
++// the injection weights are read and written in place, as the two kernels would.
++kernel void hyper_connection_combine_norm_loaded(device float *streams [[buffer(0)]],
++                                                 device const float *norm [[buffer(1)]],
++                                                 device const float *inject [[buffer(2)]],
++                                                 device bfloat *normalized [[buffer(3)]],
++                                                 device float *weights [[buffer(4)]],
++                                                 device const bfloat *branch [[buffer(5)]],
++                                                 constant HyperConnectionParams &p [[buffer(6)]],
++                                                 uint row [[threadgroup_position_in_grid]],
++                                                 uint tid [[thread_index_in_threadgroup]],
++                                                 uint lane [[thread_index_in_simdgroup]],
++                                                 uint sg [[simdgroup_index_in_threadgroup]]) {
++  threadgroup float scratch[kSimdgroups * kStreams];
++  hyper_combine_norm_loaded_row(streams, branch, norm, inject, normalized, weights, p, row, tid, lane, sg, scratch);
++}
++
+ #undef HYPER_NORM_ARGUMENTS
+ 
+ // silu(low / streams) of the mix's low-rank projection, in place.
+diff --git a/runtime/model/Qwen4ExpTarget.cpp b/runtime/model/Qwen4ExpTarget.cpp
+index 6a7ea2a..47b8e4c 100644
+--- a/runtime/model/Qwen4ExpTarget.cpp
++++ b/runtime/model/Qwen4ExpTarget.cpp
+@@ -201,7 +201,7 @@ void Qwen4ExpTarget::readAheadEmbedding(std::span<const QwenTargetPrefillChunk>
+ }
+ 
+ void Qwen4ExpTarget::addPrefillMix(PrefillStep &step, const Qwen4HyperWeights &hyper, metal::MetalBuffer output,
+-                                   bool last) const {
++                                   bool last, bool normed) const {
+   const QwenTargetPrefillBuffers &b = step.buffers;
+   const Qwen4Scratch &h = step.scratch;
+   const ops::Linear &linear = operators_.linear();
+@@ -223,8 +223,9 @@ void Qwen4ExpTarget::addPrefillMix(PrefillStep &step, const Qwen4HyperWeights &h
+     ops::HyperConnection::addMix(step.graph, normalized, gate, rowsOf<uint16_t>(output, row, 1, hs.hidden), hs, 1);
+     return;
+   }
+-  ops::HyperConnection::addNorm(step.graph, h.streams, hyper.norm, hyper.inject, h.normalized, h.weights, hs,
+-                                step.rows);
++  if (!normed)
++    ops::HyperConnection::addNorm(step.graph, h.streams, hyper.norm, hyper.inject, h.normalized, h.weights, hs,
++                                  step.rows);
+   linear.addPrefill(step.graph, h.normalized, hyper.down, h.low, step.rows, b.linearScratch);
+   ops::HyperConnection::addLow(step.graph, h.low, hs, step.rows);
+   linear.addPrefill(step.graph, h.low, hyper.up, h.gate, step.rows, b.linearScratch);
+@@ -288,8 +289,16 @@ void Qwen4ExpTarget::addPrefillLayer(PrefillStep &step, uint32_t index) const {
+       },
+       layer.mixer);
+   step.liveOutput = false;
+-  addPrefillCombine(step, last);
+-  addPrefillMix(step, layer.ffnHyper, b.normalized, last);
++  if (last) {
++    addPrefillCombine(step, true);
++    addPrefillMix(step, layer.ffnHyper, b.normalized, true);
++  } else {
++    // spec ideas-25tps/58 T13 (R12): the block's output added to the streams and the ffn mix's norm of them in one pass
++    // over the streams (kernels/shared/hyper_connection.metal hyper_connection_combine_norm_loaded).
++    ops::HyperConnection::addCombineNorm(step.graph, h.streams, h.branch, layer.ffnHyper.norm, layer.ffnHyper.inject,
++                                         h.normalized, h.weights, hyperShape(geometry_), rows);
++    addPrefillMix(step, layer.ffnHyper, b.normalized, false, true);
++  }
+   if (step.liveRows && index + 1 == geometry_.layers) {
+     ops::MoeBuffers ffn = step.ffn;
+     ffn.liveRows = step.liveRows;
+diff --git a/runtime/model/Qwen4ExpTarget.hpp b/runtime/model/Qwen4ExpTarget.hpp
+index d600e1c..a4bdd12 100644
+--- a/runtime/model/Qwen4ExpTarget.hpp
++++ b/runtime/model/Qwen4ExpTarget.hpp
+@@ -111,8 +111,9 @@ private:
+   // when it injects, the injection weights into the step's scratch. `last`
+   // (spec ideas-25tps/58 T7): the last layer's mix, which reads each
+   // sequence's last row alone.
++  // `normed` (spec 58 T13): the norm already ran (addCombineNorm), into the same scratch.
+   void addPrefillMix(PrefillStep &step, const Qwen4HyperWeights &hyper, metal::MetalBuffer output,
+-                     bool last = false) const;
++                     bool last = false, bool normed = false) const;
+   // The block's output added to the streams: every row, or with `last` (T7)
+   // each sequence's last row alone.
+   void addPrefillCombine(PrefillStep &step, bool last) const;
+diff --git a/runtime/ops/HyperConnection.cpp b/runtime/ops/HyperConnection.cpp
+index 0659e2d..09ddcb3 100644
+--- a/runtime/ops/HyperConnection.cpp
++++ b/runtime/ops/HyperConnection.cpp
+@@ -90,6 +90,25 @@ void HyperConnection::addCombine(metal::CommandGraph &graph, metal::MetalBuffer
+             hyperParams(shape, rows), {rows, groups(shape.hidden), 1}, {kThreads, 1, 1});
+ }
+ 
++void HyperConnection::addCombineNorm(metal::CommandGraph &graph, metal::MetalBuffer streams, metal::MetalBuffer branch,
++                                     const NormWeights &norm, metal::MetalBuffer inject, metal::MetalBuffer normalized,
++                                     metal::MetalBuffer weights, HyperShape shape, uint32_t rows) {
++  requireShape(shape);
++  if (shape.streams != HYPER_CONNECTION_MAXIMUM_STREAMS || shape.hidden != HYPER_CONNECTION_NORM_HIDDEN)
++    throw std::invalid_argument("no hyper-connection norm kernel for the shape");
++  // A mix that injects nothing, and decode's few rows, issue the two kernels.
++  if (!inject || rows <= HYPER_CONNECTION_NORM_QUARTER_ROWS) {
++    addCombine(graph, streams, branch, weights, shape, rows);
++    addNorm(graph, std::move(streams), norm, std::move(inject), std::move(normalized), std::move(weights), shape, rows);
++    return;
++  }
++  // The kernel reads the combine's weights from `weights` and writes the norm's over them (in place, as the two kernels).
++  graph.add("hyper_connection_combine_norm_loaded",
++            {std::move(streams), norm.buffer, std::move(inject), std::move(normalized), std::move(weights),
++             std::move(branch)},
++            hyperParams(shape, rows, true), {rows, 1, 1}, {kThreads, 1, 1});
++}
++
+ void HyperConnection::addStreamMean(metal::CommandGraph &graph, metal::MetalBuffer streams,
+                                     metal::MetalBuffer destination, RowRegion to, HyperShape shape, uint32_t rows) {
+   requireShape(shape);
+diff --git a/runtime/ops/HyperConnection.hpp b/runtime/ops/HyperConnection.hpp
+index 6a67294..3a95036 100644
+--- a/runtime/ops/HyperConnection.hpp
++++ b/runtime/ops/HyperConnection.hpp
+@@ -48,6 +48,12 @@ struct HyperConnection final {
+   // weight.
+   static void addCombine(metal::CommandGraph &graph, metal::MetalBuffer streams, metal::MetalBuffer branch,
+                          metal::MetalBuffer weights, HyperShape shape, uint32_t rows);
++  // spec ideas-25tps/58 T13 (R12): addCombine with `weights`, then addNorm of the streams it makes (its weights
++  // overwrite `weights`), as one pass over the streams for more rows than the norm's quarter kernels take; a
++  // decode-sized call issues the two kernels.
++  static void addCombineNorm(metal::CommandGraph &graph, metal::MetalBuffer streams, metal::MetalBuffer branch,
++                             const NormWeights &norm, metal::MetalBuffer inject, metal::MetalBuffer normalized,
++                             metal::MetalBuffer weights, HyperShape shape, uint32_t rows);
+   // The mean of each of `rows` rows' streams, as bf16 into `destination` at
+   // `to`: Qwen3.8-Flash-Next's capture of a layer's output for its DFlash2
+   // draft.

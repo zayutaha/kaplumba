@@ -1,0 +1,4 @@
+bitwise rows 2048: streams DIFFER, normalized DIFFER, weights DIFFER
+pair 0 rows 2048: two-kernel 1.3931 ms, fused 1.0095 ms
+pair 1 rows 2048: two-kernel 1.3377 ms, fused 1.0624 ms
+pair 2 rows 2048: two-kernel 1.2992 ms, fused 1.0027 ms

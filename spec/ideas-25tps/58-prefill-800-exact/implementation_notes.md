@@ -668,3 +668,63 @@ Caveat: the mixed kernels add one workload's ops to the other's; their individua
   same half values) and the same bf16 epilogue rounding.
 - Thread scaling (spec 51 T0): one SME unit per P-cluster (2), 2 threads saturate (3.23), more threads add nothing.
   t19/cpu_mix.c measures SME + NEON fp32 fma on the 8 other P-cores concurrently (evidence/t19/cpumix1.log).
+
+## T20 (agent) — R19 GPU overlap of independent prefill dispatches (worktree wt-58-conc, branch agent/prefill-58-conc, base 5b98b36)
+- T20a implemented (uncommitted until gate): `Command::concurrent` (MetalBackend.hpp), `CommandGraph::setConcurrent`
+  (CommandGraph.hpp), `commit(..., concurrent)` encodes with `computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent`
+  and `memoryBarrierWithScope:MTLBarrierScopeBuffers` before every dispatch that is not first in its encoder (= serial
+  semantics, parity step). Runtime.cpp prefillAsync sets concurrent for commands of >= 512 rows. Labels mode (SPLASH_GPU_LABELS /
+  OP_TIMES) stays serial. `SPLASH_PREFILL_CONCURRENT=0` = serial encoder (reference arm for the parity measurement).
+- Model-run lock: my build waited behind another agent's gpujob (t11-micro) at first; builds are wrapped by gpujob as required.
+- Audit notes for T20b (KV hazards): KV page data is reached only through SplashKvPage entries (uint64 = extent address | index,
+  abi/KvExtent.h:23) held in page-table buffers that kernels bind. Kernels that dereference them: paged_attention(_store) (prefill
+  + decode), sparse_attention, block_indexer, kv_stage, paged_store_row. The KV extents are BufferReach::Addressed (PageStorage.cpp:93)
+  and are never bound. Two different tables can reach the same extent, so a per-table hazard is not enough: plan = one
+  pseudo-resource that every KV-family dispatch writes (they serialize among themselves), plus the general rule for table buffers.
+
+## T7 last-layer rows (R6), 2026-11-17 (Haiku agent, wt-58-attn): ACCEPTED, commit 37b4ead, merge 314c0ae
+Reference: build-ref3 = wt-58 build-t16p2 (5b98b36, accepted T16 engine). Candidate: build-t7m = 314c0ae (merged, T7 on top).
+- Identity (evidence/t7m/ident/t7m.json): short, chat4, mid, paste5k all match 6da9…/c351…/f9ff…/4745… PASS.
+- Sabotage (evidence/t7m/sabotage, build-sab7m: last-layer combine reads row rows-2): chat4 1c01938d…, mid 105e347f… DIFFER (identity fails loud);
+  paste5k 47452f30… UNCHANGED. OPEN CAVEAT: the debug build (evidence/t7m/dbg, stderr `T7DBG layer47`) shows the T7 branch IS taken on paste5k
+  (last=1 on chunks 2048, 1664, 1664, 1460 rows), so the paste5k md5 is insensitive to this sabotage for a reason not yet found. The identity gate
+  caught the broken path on 2 of 4 prompts, so the test can fail, but it does not cover the paste5k final chunk as a sabotage check.
+- ABAB x5 (evidence/t7m/abab5, REF=build-ref3, NEW=build-t7m), paired NEW-REF seconds:
+  - paste5k TTFT: -0.102, -0.209, -0.132, +0.409, -0.157. Median -0.132 s (-1.1%), faster 4/5: PASS (Amendment 2).
+  - paste8k TTFT: -0.232, -0.233, -0.203, +0.583, -0.319. Median -0.232 s, faster 4/5, not slower: PASS.
+  - followup turns: medians -0.058 / -0.001 / -0.009 s, inside their spread: PASS.
+  - fp_peak GB: REF median 14.971, NEW median 14.956; pair diffs +0.012, -0.018, +0.047, -0.023, -0.052 (2/5 pairs above, at 0.01 GB resolution): not above by median.
+- Verdict: ACCEPTED under Amendment 2 (median and 4/5 both met on paste5k). Flag: the sabotage caveat above is open.
+- Also: branch base was c58cec1; merged agent/prefill-58 (5a40b27 T4a, 5b98b36 T16) cleanly (6 files).
+
+## T13 hyper-connection combine->ffn-norm fusion (R12a), 2026-11-17: REJECTED, reverted (patch kept)
+Patch: evidence/t13/T13-rejected.patch (kernel hyper_connection_combine_norm_loaded + ops::HyperConnection::addCombineNorm + prefill call site).
+Only the combine->ffn-mix-norm pattern was fused (48 sites). The up->mix epilogue fusion (R12b) was not attempted (GEMM epilogue change, GUESS -86 ms).
+The combine->next-layer-norm pattern is not fusable: PLE stream writes and captures sit between them.
+- Microbench (scratch harness ~/.kaplumba/scratch/t13/hc_bench.mm, 2048 rows, gpujob, 3 in-process pairs): BITWISE IDENTICAL streams, normalized, weights.
+  two-kernel 1.39/1.34/1.30 ms, fused 1.01/1.06/1.00 ms (about -22%). Passes the Amendment 5 kernel bar (>=3%).
+- Sabotage (fused kernel b*block[s] * 1.0000001f, metallib in build-sab13): streams, normalized and weights all DIFFER. The bitwise check detects it.
+- Identity (evidence/t13/ident/t13.json): short, chat4, mid, paste5k match. PASS.
+- ABAB x5 vs build-t7m (evidence/t13/abab5): paste5k pairs +0.024, +0.079, -0.220, -0.503, -0.009 (median -0.009 s, faster 3/5).
+  paste8k median -0.020 s, faster 3/5. fp_peak REF median 14.940, NEW median 14.948 (+0.008 GB, 3/5 pairs above).
+- Verdict: REJECTED. The kernel is 22% faster, but the model gain (~0.01 s on paste5k) is below the noise and fp_peak's median rose.
+  Expected saving from the kernel number: about 96 calls x 2.34 chunk-equivalents x 0.26 ms = ~60 ms ideal, which the model did not show.
+
+## T12 sparse prefill attention (R11), 2026-11-17: REJECTED at design (no code change)
+Structure (runtime/metal/kernels/common/sparse_attention_tile.h): an MPP matmul2d QK/PV tile with 5 barriers per 32-token step.
+Threadgroup budget (INT8, head dim 256, M = 8 rows x 12 query heads = 96, N = 32):
+- stage 8192 B + key/value scales 256 B + scores 96x32 float 12288 B + probabilities 96x32 bf16 6144 B + row arrays ~1.2 KB = ~27.4 KB (limit 32 KiB).
+- Agy 16-row query tile (M = 192): scores 24576 B + probabilities 12288 B + stage 8192 B = ~45 KB: over the 32 KiB limit. Rejected.
+- Double-buffered stage (to cut a barrier): +8192 B = ~36 KB: over the limit. Rejected.
+- Register-resident scores: needs cooperative-tensor row reductions in MPP. Not expressible without restructuring the tile; not attempted.
+- More parallelism by splitting the list finer changes the partial-sum order: not bitwise, so it fails the identity-first rule. Not attempted.
+Coordinator's "~265 threadgroups" was not verified in this session.
+
+## Coordinator follow-up: hyper-connection elementwise kernels run far below DRAM speed? (2026-11-17): NO, at 70-94% of roofline
+Measured costs (coordinator): combine 154 ms, norm_loaded 146 ms, mix 87 ms over the whole paste5k prefill (4788 rows = 2.34 chunks of 2048).
+Ideal DRAM bytes per row at 273 GB/s (AGENTS.md peak):
+- combine: read streams 40 KB + write streams 40 KB + branch 5 KB = 85 KB/row -> 96 calls x 2.34 x 2048 x 85 KB / 273 GB/s = 144 ms ideal vs 154 ms measured (94%).
+- norm: read streams 40 KB + write normalized 20 KB = 60 KB/row -> 103 ms ideal vs 146 ms (70%).
+- mix: read normalized 20 KB + gate 20 KB + write 5 KB = 45 KB/row -> 76 ms ideal vs 87 ms (87%).
+So the kernels are near the memory roofline; the remaining gain from vectorizing them is at most ~50 ms, and it is bitwise-safe only if the per-element
+arithmetic is unchanged. Not implemented. The large savings would come from fewer bytes (fewer fp32 stream passes), which is what R12 tried.

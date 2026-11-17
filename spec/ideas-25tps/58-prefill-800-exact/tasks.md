@@ -17,14 +17,14 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T4 Indexer score + router tiles (R4). T4a router 64-row tile ACCEPTED (engine 5a40b27; paste5k median -0.09 s, 4/5 faster; see notes 'T4a'). T4b indexer 16-row tile REJECTED (paste5k median +0.03 s, 2/5 faster; reverted; notes 'T4b'). Test: bitwise vs old, then gate.
 - [x] T5 ANE feasibility report (R5). NO-GO (4fc20a6a): ANE fp16 10.9 TFLOPS at 2560x6144 with GPU unaffected, but not exact (56% bit-identical, rms floor ~5e-4, 5.6% rel. error on small-scale layers), Q8_0 block-32 scales fall back to CPU, K-quants not representable, fp16 weights +0.94 B/param memory. Projected TTFT 10-11 s at best.
 - [ ] T6 Final ABAB ×3 build-ref vs final; summary numbers.
-- [ ] T7 (R6) Last layer: restrict Q/attention/indexer score/o-proj/combine/mix/ffnHyper/finalHyper to each sequence's
+- [x] T7 (R6) Last layer: ACCEPTED 2026-11-17, commit 37b4ead (merged 314c0ae). Paste5k median -0.132 s, 4/5 faster; paste8k median -0.232 s 4/5; fp_peak median not above; identity 4/4. OPEN CAVEAT: sabotage left paste5k md5 unchanged although T7 runs on paste5k (notes "T7 last-layer rows").
   last row; K/V and indexer keys keep all rows. Gate as T1-T4.
 - [ ] T8 (R8) 24-row MoE step. Gate as T1-T4.
 - [ ] T9 (R7) MoE kernel limiter: microbenchmark → root cause → fix. Gate as T1-T4. Do before T7/T8.
 - [ ] T10 (R9, fallback R9b) One chunk per command (or merged expert tiling). Worktree wt-58-chunk. Gate per Amendment 2.
 - [ ] T11 (R10) 8-row MoE tail step (port T9 v5 kernels from agent/prefill-58-moe 2226469). Gate per Amendment 2.
-- [ ] T12 (R11) sparse prefill attention. Worktree wt-58-attn. Gate per Amendment 2.
-- [ ] T13 (R12) hyper-connection fusions. Gate per Amendment 2.
+- [ ] T12 (R11) sparse prefill attention: REJECTED at design 2026-11-17 (16-row tile ~45 KB and double buffer ~36 KB exceed the 32 KiB threadgroup limit; notes "T12"). Gate per Amendment 2.
+- [ ] T13 (R12) hyper-connection fusions: combine->ffn-norm fused REJECTED 2026-11-17 (kernel -22% and bitwise, model paste5k median -0.009 s, 3/5, fp_peak median +0.008 GB; patch evidence/t13/T13-rejected.patch). Up->mix epilogue not attempted. Notes "T13".
 - [x] T14 (R13) GDN scan staging/stores. FINAL 2026-11-17: ACCEPTED under Amendment 5 (bitwise identical; re-apply 677ef7b+762cf27). Earlier: REJECTED under Amendment 2 (see implementation_notes 'T15 / T14'); commits 677ef7b, 762cf27 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 - [ ] T15 (R14) expert_load IQ3_S sign permutation. STATUS 2026-11-17: REJECTED with T14 (combined gate, see implementation_notes); commit 578ac76 reverted in agent/prefill-58-attn. Gate per Amendment 2.
 (T8 superseded by T11. T7 now includes the layer-47 indexer rows, Amendment 4.)
