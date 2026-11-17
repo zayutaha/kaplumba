@@ -38,6 +38,7 @@ def main():
                 try:
                     if R.get("/status").get("ready"): break
                 except Exception: pass
+                if R.modellock.pressure_failed(d_ + "/server.log"): R.stop(srv); raise RuntimeError("memory pressure at load: server killed, no retry")
                 if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
                 if T.time() - t0 > 900: R.stop(srv); raise TimeoutError("load")
                 T.sleep(2)

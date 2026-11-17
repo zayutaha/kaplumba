@@ -8,9 +8,11 @@ import fcntl, os, subprocess, time
 PATH = os.path.expanduser("~/.kaplumba/model-run.lock")
 _fd = None
 def _stray(): return subprocess.run("pgrep -f '[s]plash serve-native' >/dev/null", shell=True).returncode == 0
-def acquire(limit=2700, who=""):
+def acquire(limit=2700, who="", runner=False):
     global _fd
     if _fd is not None: return
+    if os.environ.get("GPURUNNER_JOB") == "1": return   # the single GPU runner holds the lock for this job
+    if not runner: raise RuntimeError("model/GPU runs must go through bench_common/gpujob.py (the single GPU runner)")
     fd = os.open(PATH, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o644); t0 = time.time(); said = False
     while True:
         try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); break
@@ -23,8 +25,16 @@ def acquire(limit=2700, who=""):
         print("stray serve-native running; waiting 20s", flush=True); time.sleep(20)
         if not _stray(): time.sleep(15)   # let it return its memory
     os.ftruncate(fd, 0); os.write(fd, ("pid %d %s %s\n" % (os.getpid(), who, time.strftime("%H:%M:%S"))).encode()); _fd = fd
-def release():
+def release(runner=False):
     global _fd
+    if os.environ.get("GPURUNNER_JOB") == "1": return
     if _fd is None: return
     fcntl.flock(_fd, fcntl.LOCK_UN); os.close(_fd); _fd = None
-    time.sleep(12)   # fairness: let a waiter (polling every 5 s) take the lock before this process re-acquires it
+
+PRESSURE_MARKS = ("Bootstrap attempt failed", "system pressure critical", "not enough free memory")
+def pressure_failed(log_path):
+    """True when the server log shows the loader hit memory pressure: the caller must kill the server at once,
+    never let it retry (2026-11-17 08:16: retries under 'system pressure critical' froze the Mac)."""
+    try: text = open(log_path, errors="replace").read()
+    except OSError: return False
+    return any(m in text for m in PRESSURE_MARKS)
