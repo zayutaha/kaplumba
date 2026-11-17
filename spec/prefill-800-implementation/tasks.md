@@ -6,9 +6,9 @@
 
 ## T0 — direct Splash process safety (P0 ledger/integration owner)
 
-- [ ] T0.1 Inspect `wt-58-int` HEAD, `runtime/main.mm`, `ProcessFootprintGuard.hpp`, and all existing lock paths. Confirm guard's start precedes model mappings/Metal allocations; establish common lock path and exact launch entrypoint. No model/GPU run. Record fact table in notes.
-- [ ] T0.2 Implement process-owned nonblocking `flock` lock in Splash before model allocation on the Rust engine’s canonical path (`$KAPLUMBA_HOME/gpu.lock`, else `$HOME/.kaplumba/gpu.lock`, else the same temp fallback), with RAII/fd lifetime. Busy prints a diagnostic and exits 75 immediately; no wait/queue/bypass. Add and run non-model tests in the same task/commit: simultaneous dummy acquisition (one succeeds, second exits 75), normal release, abrupt child exit release, permission/path failure fails closed. Verify the existing 18 GiB guard stays active using its injected sampler/stop callbacks; sabotage over-limit, zero/failure and stale-sampler cases must trip. Files: Splash engine main/lock module/Makefile and lock/guard tests.
-- [ ] T0.3 (Amendment 1: runs via gpujob, not direct) Inspect benchmark direct invocation; ensure direct binary busy exit 75 is propagated and not retried/waited. Never launch the unprotected 681fb7b binary: build the runnable control from 681fb7b plus only the reviewed T0 safety patch. Do not invoke `gpujob.py`, `modellock.py`, `scripts/gpuq`, or any queue. Record exact command templates; test against dummy lock without a model.
+- [x] T0.1 DONE (read-only; no code commit). Fact table from copilot run, corrected by coordinator for the Rust fallback path: guard starts at `runtime/main.mm:457`; lock inserted right after it; canonical path `KAPLUMBA_HOME`, else `HOME/.kaplumba`, else TMPDIR/tmp (`crates/engine/src/gpu_lock.rs:101-107`). Recorded in implementation_notes.md under "## T0 (copilot) / R1.1 (freebuff)".
+- [x] T0.2 DONE commit `deaa890` (4 files: Makefile, runtime/main.mm, runtime/engine/GpuProcessLock.hpp, dev/tests/engine/splash_lock_guard_test.cpp). Tests pass via gpujob; sabotage failures recorded in notes. Review round 1 fixes (O_CLOEXEC, create parent dir) applied; the fixes were verified by coordinator and copilot but NOT re-reviewed by an independent reviewer.
+- [~] T0.3 PARTIAL. Direct Splash binary path verified (commit deaa890): held lock gives rc 75 with 'GPU lock is busy' before model parsing; unlocked run takes and releases the lock and reaches model check (rc 64). OPEN: benchmark drivers that mask or retry 75 must be fixed before any direct benchmark run: `58-prefill-800-exact/bench/run.py:173-175` (reports RUN FAILED), `45-multiturn-cache-carryover/bench/carry.py:44-46`, `46-ready-95-stack/bench/r95.py:37-39`, `48-harvest-buffers-into-slots/bench/r95.py:37-39` (sleep 60 and retry). Not fixed in this run (other specs' harnesses).
 
 ## P0 — trustworthy baseline and ledger (P0 ledger/integration owner; after T0)
 
@@ -36,7 +36,7 @@
 
 ## R1 — independent review (review owner; read-only)
 
-- [ ] R1.1 Review T0 implementation/diff/tests before any model run, especially nonblocking semantics, common lock path, fail-closed behavior and guard startup order.
+- [x] R1.1 DONE: independent review (copilot in reviewer role; freebuff refused a second session). Verdict: no blocker. Findings: MEDIUM missing O_CLOEXEC; LOW parent dir not created. Both fixed in `deaa890`. Nonblocking flock, path precedence, guard-before-lock order, and the runner's separate model-run.lock all checked OK.
 - [ ] R1.2 Review P0 ledger, P1/P2 evidence, paired arithmetic, memory figures and identity/sabotage paths. Report blockers and unsupported claims to coordinator.
 
 ## C1/C2 — coordinator closeout
