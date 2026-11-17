@@ -39,3 +39,10 @@
 - Historical exactness proof: spec 58 `implementation_notes.md:909-910` covered 256/128/64/576, not 1024. Historical CPU-only throughput at a different shape: 1.5–1.6 TFLOPS at panel256 vs 2.38–2.40 at 512/1024 (`:911-919`). T21b production slice averaged ~10.7 ms over 36 calls and is close to GPU part (`:1181`). These support a test, not a model speed prediction.
 - Static sizing for M=1664, K=2560, Ncpu=1664, rowBlock=M, panel=1024: `bytesFor` regions are A 17,039,360 B0+B1 20,971,520 C 6,815,744 row dequant 49,152; total 44,875,776 bytes (≈42.8 MiB), page-aligned. Under existing 96 MiB reserve before margin. Recompute on actual P0 shapes and ensure `gpuColumns` admission uses selected panel before timing.
 - Row splitting is deferred: CPU API can receive offset pointers in principle, but current `Linear`/GPU path only truncates first-segment columns; GPU row-range dispatch and disjoint ownership are a separate design. No code was changed, built or run.
+
+
+## P1.2/P1.4 decision (2026-11-17)
+
+- Exactness and sabotage passed for panel1024 at both measured GDN qkv M sizes. Static scratch estimate is 44,875,776 B (~42.8 MiB) at M1664, leaving ~53.1 MiB of the current 96 MiB reserve. This is only a calculation, not a model footprint measurement.
+- Five A-B kernel pairs panel256→1024 at c=8576: M1664 combined median unchanged (10.552 ms both; 2/5 faster); M1460 9.503→9.446 ms (5/5 faster; ~0.75%). It fails the ≥3% microbench gate; keep panel256 and do not integrate. CPU-only subcall time improved but is not the combined gate. Source evidence commits: exactness `ccb7b3fe969c64f896f8870c76d1cf59feb606fe`, ABAB `49e18eb13805f151955a15ad7894b19d05e5317b`.
+- No P1 model run or source-engine integration was done.

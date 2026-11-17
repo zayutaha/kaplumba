@@ -20,11 +20,11 @@
 ## P1 — CPU/GPU co-compute (P1 CPU owner; after P0)
 
 - [ ] P1.1 Re-gate accepted CPU split commit `8619e52` against the `681fb7b` source plus T0 safety patch as control. Include its accepted Amendment 5 status correctly; keep untested T21b2 stash out. Confirm exact tested GDN shape and current 256-panel scratch/event behavior. Write evidence.
-- [ ] P1.2 On that single GDN `attn_qkv` shape only, first validate CPU panel=1024 against GPU-only intermediate output bitwise; run deliberate sabotage and require mismatch. Include M=1664 and M=1460 if they are present in P0's actual shape ledger. Existing T19 bitwise sweep covered panels 256/128/64/576, not 1024; do not infer coverage from panel math.
-- [ ] P1.3 Before timing, recompute `CpuMatmulScratch::bytesFor(M, K, Ncpu, M, 1024)` page-rounded and prove the maximum call plus allocator/margin remains within the existing 96 MiB reserve. Update both scratch admission and `bytesFor` parameter from panel 256; do not raise reserve or peak. Also record impact of lending expert capacity on staging/cache.
-- [ ] P1.4 Only if P1.2 and P1.3 pass, run interleaved ≥5 paired same-step GPU-only vs panel1024 at the unchanged 83.75% GPU column split. Measure complete CPU/GPU projection including conversion, panel prep, event and output. Stop if combined projection timing is not consistently faster.
-- [ ] P1.5 Only if P1.4 wins, repeat at one alternate split ratio to see whether faster CPU completion allows a better balance. Keep exactly one projection under test; no row split or additional projection in this spec.
-- [ ] P1.6 Run model identity, sabotage, ABAB5, paste8k, follow-up and high-resolution footprint gate versus immediately accepted build. Apply Amendment 5's bitwise microbench gate and model non-regression gate; retain negative results. Commit only if every applicable gate passes.
+- [x] P1.2 PASS (exactness+sabotage): GDN `attn_qkv`, q6_K, N=10240/K=2560, c=8576, panel1024; M1664 0/17,039,360 mismatches and 2,767,930 sabotage mismatches; M1460 0/14,950,400 and 2,428,544 sabotage mismatches. Evidence source-repo commit `ccb7b3fe969c64f896f8870c76d1cf59feb606fe`, `spec/ideas-25tps/58-prefill-800-exact/evidence/p1-panel1024/verify.log`; harness commit `bda9b5a8122629b0fa72d711fd623d7a5d9e0fa3`.
+- [x] P1.3 Static reserve check PASS for measured M1664/K2560/Ncpu1664/panel1024: page-rounded `bytesFor`=44,875,776 B (~42.8 MiB), 53.1 MiB below the 96 MiB reserve. This is not an integrated allocation/footprint proof; any future production knob must update both admission and call panel and remeasure.
+- [x] P1.4 FAIL speed gate; no integration: five A-B pairs panel256→1024 at fixed c=8576. M1664 combined median 10.552→10.552 ms, 2/5 faster, paired median +0.003 ms. M1460 9.503→9.446 ms, 5/5 faster, paired median −0.071 ms (~0.75%, below 3%). Evidence source-repo commit `49e18eb13805f151955a15ad7894b19d05e5317b`, `spec/ideas-25tps/58-prefill-800-exact/evidence/p1-panel1024/abab/summary.md`. Keep default panel256.
+- [x] P1.5 Not run: P1.4 failed its prerequisite gate. No alternate split ratio, row split, or additional projection.
+- [x] P1.6 Not run: panel1024 failed the kernel combined-time gate, so it was not integrated and no model-level gate was warranted.
 
 ## P2 — cross-chunk expert tile merging (P2 MoE owner; after P0)
 
