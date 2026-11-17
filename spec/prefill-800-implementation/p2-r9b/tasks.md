@@ -6,3 +6,7 @@
 - [ ] T3 If T1/T2 and scratch gate pass, implement the smallest group-level route/tile/gather change. Files: MoE-owned source paths only. Run all unit/kernel cases, per-route bitwise proof and sabotage. Update these tasks and commit before proceeding.
 - [ ] T4 Interleaved ≥5-pair GPU kernel timing against current chunked implementation. Require median ≥3% faster and at least 4/5 faster; otherwise revert/keep opt-in off and stop. Record negative results.
 - [ ] T5 After T4 and coordinator lease, run end-to-end identity/sabotage, paired model speed, paste8k/follow-up, and high-resolution `phys_footprint`. Accept only if every global gate passes.
+- PARKED P2 merged MoE (coordinator 2026-11-18): exact (identity x3, sabotage caught) but ABAB x5 gives paste5k −0.133 s
+  (−0.96%, 5/5) and paste8k +0.467 s (0/5, rejected group still pays flag-on overhead); phys_footprint +599 MiB (OFF 14.16,
+  ON 14.74 GiB). The −0.43 s DERIVED estimate didn't materialise; ~1% for +0.6 GB is not worth it. Evidence 2c1f9921;
+  source at agent/prefill-800-p2 390d756 (flag default off). Reopen only with a scratch-free merge design.
