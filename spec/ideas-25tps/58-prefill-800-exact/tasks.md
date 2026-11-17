@@ -35,5 +35,5 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   resolution). Notes under 'T16'.
 - [x] T10 R9 one chunk per command: REJECTED (identity: paste5k md5 9d4568c0 ≠ ref). Next: R9b merged expert tiling (T10b).
 - [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise.
-- [ ] T17 (R16) hardware ceiling re-examination: pipeline peaks, dual issue, exact spare-pipeline schemes. Research only.
+- [x] T17 (R16) DONE f36ea32f: matrix path = FP32 ALUs (7.74 TFLOPS), no exact spare pipe; ceiling confirmed.
 - [ ] T18 (R17) MoE kernels on native expert layout, no repack pass. After T10b/T11.

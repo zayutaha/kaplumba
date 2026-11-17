@@ -642,3 +642,14 @@ Caveat: the mixed kernels add one workload's ops to the other's; their individua
   Use named scalars via macros; check `metal-objdump -d` for `alloca`/`lifetime.start`.
 - `pgrep` patterns: the gpujob process shows as `Python`, not `python3`; match `[g]pujob.py t17`.
 - Model lock starvation: flock re-acquired by a loop of `t7m` runs blocked the T17 jobs for ~1 h (coordinator fixed in 925c6b64).
+
+## Coordinator: T17 verdict (2026-11-17 07:10)
+- T17 (f36ea32f): simdgroup matrix 7.74 TFLOPS, FP32 vector FMA 7.59, FP16 FMA 7.82, int MAD ~2 TOPS. 20 cores x 128 lanes x 2 x
+  ~1.51 GHz = 7.73 TFLOPS: the "matrix" path IS the FP32 ALU array (its 8x8x8 MAC is bitwise a sequential fp32 fma over k),
+  not a separate unit; FP16 is not 2x. The only pipe that overlaps (integer, 0.89-0.99) cannot reproduce fp32 rounding and runs
+  at ~2 TOPS. The prototype's +7% came from a naive matrix kernel at 3.8 TFLOPS, not spare hardware: production dense kernels
+  already run at 90-94% of 7.74.
+- Conclusion: exact-capable arithmetic ceiling on this M4 Pro = ~7.7 TFLOPS. Live matrix work after all exact reductions
+  ≈ 54 TFLOP (agy r3) → ≥ 7.0 s matrix + ≥ ~2.5 s non-matrix ≈ 9.5 s floor (~500 tok/s). 800 tok/s needs ~15.7 TFLOPS = 2x
+  this chip. No exact route exists; remaining work (T10b, T11, T18, T7, T13, T12) pushes toward the floor.
+- No T19 (hybrid matrix+FP32 kernel): same ALUs, no headroom.
