@@ -105,3 +105,11 @@
   immediately (that would be a correctness bug in today's engine, so report before any fix);
   (c) a gather/page-mapping difference. Report with path:line. Commit the diagnostics only behind a flag, with the
   flag-off md5 checked. STOP.
+- [ ] T4h5 Compare the dispatch for the 5-row and 2048-row calls before any more stage dumps (T4h4, d0759650): log the
+  complete plan and kernel variant each call actually runs: pipeline name/function constants, the RowsPerTile,
+  Tokens-per-step (N) and Blocks template values, Located vs not, list vs no list, splits, the per_split/begin/end
+  step partition, first_position/active_rows per tile, dense paged_attention_tile vs sparse_attention_tile. Coordinator's
+  reading of sparse_attention_tile.h:245-300: row 0's online-softmax result is fixed by the step partition (N tokens
+  per step, starting at `begin`), so if N, Blocks or the variant changes with the call's row count, the max/rescale
+  sequence changes and so does the rounding. Find the first plan field that differs, make it call-independent under
+  SPLASH_SPLIT_INVARIANT=1, and run gate 1. Run gates 2-6 only if gate 1 passes. STOP.
