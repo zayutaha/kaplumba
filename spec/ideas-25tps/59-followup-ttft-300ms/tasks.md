@@ -17,7 +17,7 @@
 - [ ] T3b Engine/server support for prefill-only partial requests (only if T3a shows gaps).
 - [ ] T3c splash-chat sends partials while typing (raw-mode line editor), behind a flag.
 - [ ] T3d Harness typing simulation + gate.
-- [ ] T3b0 (after T3a negative) Engine+server PREFILL-ONLY request behind SPLASH_TYPEAHEAD=1 (default off): prefills a
+- [x] T3b0 DONE (evidence/t3b0/t3b0_table.md; split-invariance: only d=32 matches S0 x3; d=64/96/128/37/382 change the answer; sabotage crashed the engine (503), not a clean identity fail; root cause only code-level candidates, no logits/token ids captured). Flag-off md5 == reference 082f22fa. Original text: Engine+server PREFILL-ONLY request behind SPLASH_TYPEAHEAD=1 (default off): prefills a
   prompt prefix into the kept lane, emits and commits NO token, is not added to history, and keeps lane state at its
   end (no rewind to a 32-token page). Then SPLIT-INVARIANCE experiment: follow-up answer with type-ahead (partial
   prefill ending at offsets k*64 and k*32 tokens from where the follow-up prefill starts, and at an arbitrary offset)
