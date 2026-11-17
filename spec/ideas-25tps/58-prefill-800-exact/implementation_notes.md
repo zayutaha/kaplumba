@@ -997,3 +997,17 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
   409M; shexp gate/up 3.3M x 48 = 157M. qkv+gate = 1508/2074 = 73% of 2.65 s = 1.93 s.
 - Ceiling: 1.93 s x 0.305 (last chunk) = 0.59 s for qkv+gate; qkv only 943M/2074 = 45% -> 1.21 s x 0.305 = 0.37 s.
   The 0.34 s / 0.21 s figures above are WRONG (42% factor was applied to the already-filtered 2.65 s).
+
+### T19 (agent), round 3: op trace slack (step 2 DONE; step 3 gate MET; build NOT started)
+- Scratch build: engine wt `~/.kaplumba/dev/wt-58-optrace` at fb5cdf6 + the op-trace diagnostic (saved as the worktree diff of MetalBackend.mm, not committed). Built via gpujob (build/splash, exit 0). `wt-58-cpu` restored to HEAD (MetalBackend.mm leftover removed; .orig matched HEAD).
+- bench/op_trace.diff does NOT apply to fb5cdf6; the equivalent diff was regenerated against fb5cdf6.
+- Trace needs BOTH `SPLASH_GPU_OP_TIMES=1` and `SPLASH_GPU_OP_TRACE=<file>` (plus `SPLASH_GPU_LABELS=1`). First run without OP_TIMES wrote an empty file.
+- Run: paste5k, one rep, `evidence/t19/agent/optrace/job2.log` (RUN TRACE 1: TTFT 12.2 s, fp_peak 15.02 GB, idle 14.17 GB). Trace `evidence/t19/agent/optrace/trace.txt` (13003 lines). Prefill session = 7641 runs, busy 11.78 s.
+- Layer/chunk identity: 144 `moe_route_select_f32_e512` = 48 layers x 3 chunks, in encoding order. Per layer: mixers of chunks 0,1,2 (each ends with routing), then subset loads, then experts per chunk (last op `moe_combine`).
+- Slack per layer = end of layer L-1 chunk-2 `moe_combine` -> end of layer L chunk-1 routing (i.e. chunk 0+1 mixers). Script `evidence/t19/agent/optrace/slack.py`.
+  Results (47 layers measured, layer 0 included in the first list): median 89.0 ms, range 86-104 ms (the one 125 ms outlier at layer 0). 47/47 layers >= 60 ms.
+  Chunk-2 consumer (first y=160 or y=96 projection after chunk-1 routing) starts ~1.6 ms after that (the chunk-2 hc chain): median 90.6 ms.
+- Chunk-2 projection GPU time (grid x=11 = last chunk; qkv y=160 + gate y=96): 391.6 + 149.4 = 541 ms per paste5k (x=13, the 2048-row chunks: 949 + 363 ms). Inferred from grid, not from labels; the ceiling is ~0.54-0.59 s.
+- CPU need per GDN layer for chunk-2 qkv+gate (M=603, K=2560, N=16384): 2*603*2560*16384 = 50.6 GF, about 21 ms at 2.4 TFLOPS. Fits the 86-104 ms slack with margin.
+- Gate (step 3 condition, slack >= 60 ms on most layers): MET.
+- NOT done: the hoist of chunk-2 hc chain to layer L-1 end, the gpuSignal/gpuWait placement, the CPU listener, the scratch from the lend, and the gate. Integration needs edits in MetalBackend.* (owned by wt-58-conc) and in QwenTarget.hpp / Qwen4ExpTarget.cpp. Waiting for the coordinator to assign the MetalBackend part or clear the file ownership.
