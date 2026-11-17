@@ -28,3 +28,4 @@
   (4) follow-up TTFT for turns 2-3 x3;
   (5) phys_footprint peak median of 3 per arm, not higher.
   Also try variant (b) on (3) only if (a) makes paste TTFT slower beyond the spread. STOP and report.
+- [~] T6c STOPPED at OFF identity check: paste5k e1600d... vs spec 58 reference 47452f... (hash convention or real mismatch, unresolved). ON identity, timing, footprint and Part 3 variants NOT RUN. See t6c-combined-gate.md.

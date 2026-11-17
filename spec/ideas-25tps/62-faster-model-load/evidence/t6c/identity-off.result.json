@@ -1,0 +1,160 @@
+{
+  "tag": "identity-off",
+  "mode": "identity",
+  "engine_env_removed": [],
+  "environment": {
+    "SPLASH_WARMUP_ALLOC_ONLY": null,
+    "SPLASH_SKIP_COMPOSITE_WARMUP": null,
+    "SPLASH_LOAD_TRACE": "1"
+  },
+  "sampling": {
+    "preset": "greedy",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "seed_fixed": true,
+    "identity_max_tokens": 48,
+    "full_max_tokens": 8192
+  },
+  "launch_to_ready_ms": 16067.014041,
+  "launch_to_first_token_ms": 17637.108166,
+  "rows": [
+    {
+      "name": "short",
+      "ttft_ms": 1569.860875,
+      "first_token_ns": 17679141166,
+      "chars": 146,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "033a6fd1b6c66621c917de2d2f8dbfb9",
+      "identity_md5": "6da908628e8e94c681eeb7d13b395863"
+    },
+    {
+      "name": "chat4_turn1",
+      "ttft_ms": 1781.742917,
+      "first_token_ns": 22256825208,
+      "chars": 240,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "db8569f36917742734e7400f306ba1a5",
+      "identity_md5": "4072c1e2be9ad67d31e4e0277be4a25e"
+    },
+    {
+      "name": "chat4_turn2",
+      "ttft_ms": 1353.692167,
+      "first_token_ns": 27095692708,
+      "chars": 254,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "2e1922616bb4bf175bd52b36fbd8d6b4",
+      "identity_md5": "ff86b392ae84d0b42206df91554c2287"
+    },
+    {
+      "name": "chat4_turn3",
+      "ttft_ms": 1472.750167,
+      "first_token_ns": 31435636458,
+      "chars": 42,
+      "tokens": 14,
+      "finish_reason": "stop",
+      "raw_md5": "2f1bd8d82f4fe5fee7cf0fc77d091e22",
+      "identity_md5": "c99a1ea04fae1bedaeaaa28880ec9cf8"
+    },
+    {
+      "name": "chat4_turn4",
+      "ttft_ms": 1261.318125,
+      "first_token_ns": 33791772125,
+      "chars": 142,
+      "tokens": 35,
+      "finish_reason": "stop",
+      "raw_md5": "5308e1fe196da84daef3866f0407821f",
+      "identity_md5": "1d77d55917e1897d4be41023210b3cc0"
+    },
+    {
+      "name": "mid",
+      "ttft_ms": 6139.972,
+      "first_token_ns": 42007107833,
+      "chars": 212,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "16df17d84b33b4969409446ff2a5430a",
+      "identity_md5": "f9ffc9b414f9eae148f9dff3ea6fa8a1"
+    },
+    {
+      "name": "paste5k",
+      "ttft_ms": 12239.623333,
+      "first_token_ns": 58006389291,
+      "chars": 279,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "e6acaf92993fab7745e090eb50369142",
+      "identity_md5": "e1600d888e6fe7486e61bd36738790a5"
+    },
+    {
+      "name": "paste8k",
+      "ttft_ms": 21653.415875,
+      "first_token_ns": 83651292875,
+      "chars": 263,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "cbb2e0a56f6c87d467bb55a44c1c9dcf",
+      "identity_md5": "f03625d79d5a38d9b3cb7458d840f362"
+    },
+    {
+      "name": "followup_turn1",
+      "ttft_ms": 6232.717542,
+      "first_token_ns": 93570761500,
+      "chars": 198,
+      "tokens": 48,
+      "finish_reason": "length",
+      "raw_md5": "0a56030264f5c1070d8811771d4d44d8",
+      "identity_md5": "289dbb8dd179c430265eaf75a1e05805"
+    },
+    {
+      "name": "followup_turn2",
+      "ttft_ms": 2252.678625,
+      "first_token_ns": 100424657666,
+      "chars": 158,
+      "tokens": 24,
+      "finish_reason": "length",
+      "raw_md5": "a45a7749ff3b577d74119d5a5a24b08d",
+      "identity_md5": "7faa042e54b6e38e080d0fff74a3111c"
+    },
+    {
+      "name": "followup_turn3",
+      "ttft_ms": 1923.011,
+      "first_token_ns": 103893854916,
+      "chars": 76,
+      "tokens": 24,
+      "finish_reason": "length",
+      "raw_md5": "74b6470acbdcdf0e21f372afacd3dc77",
+      "identity_md5": "682c959ef77219c93c099e4ad7358fba"
+    },
+    {
+      "name": "identity_md5",
+      "hashes": {
+        "short": "6da908628e8e94c681eeb7d13b395863",
+        "chat4": "c351f25aec70024bfccf3b8a4b4fe762",
+        "mid": "f9ffc9b414f9eae148f9dff3ea6fa8a1",
+        "paste5k": "e1600d888e6fe7486e61bd36738790a5",
+        "paste8k": "f03625d79d5a38d9b3cb7458d840f362",
+        "followup": "a81769ce2c0b1d2788c0544f9f969510"
+      }
+    }
+  ],
+  "answers": {
+    "short": "The eight planets in our solar system, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **Venus**\n3. **Earth**\n4. **Mars**\n",
+    "chat4": [
+      "A Log-Structured Merge Tree (LSM-Tree) is a data structure optimized for high write throughput by buffering incoming data in an in-memory component called a memtable, which is periodically flushed to disk as immutable, sorted files known as",
+      "Unlike B-trees, which perform in-place updates that can cause random I/O and fragmentation, LSM-trees optimize for write-heavy workloads by appending sequential writes to disk and merging them in the background. This design trades off higher read latency",
+      "```rust\nstruct KvStore {\n    memtable: std",
+      "1. **Crash during flush**: Simulate a process crash while the memtable is being written to disk to ensure no data is lost and the WAL (Write-A"
+    ],
+    "mid": "No\n\n1.  **Defines the `Interrupted` exception class**: This creates a final class named `Interrupted` that inherits from `std::runtime_error`. It uses the `using` declaration to inherit the constructors from `std",
+    "paste5k": "No\n\nThese excerpts define C++ classes and functions for managing spilled key-value cache reads, expert routing oracles, and SSD read task scheduling within a machine learning inference system. They also include utility functions for thread-safe stderr logging and data structures",
+    "paste8k": "The code excerpts do not compile.\n\nThese excerpts define various components of a C++ engine for managing Mac thermal states, loading GGUF model weights, and handling expert candidate selection within the `splash` namespace. The code includes class definitions for",
+    "followup": [
+      "No\n\n*   The code excerpt is truncated mid-declaration (`WriteBe`), resulting in a syntax error.\n*   The `settle` function relies on `PersistStatus` being an enum class with specific values (`Durable",
+      "The truncated declaration is the critical issue because it causes an immediate compilation failure, preventing the application from building or running at all",
+      "Consider a scenario where `waiting_.front().due` is `100.5` and `cache_.disk"
+    ]
+  }
+}
