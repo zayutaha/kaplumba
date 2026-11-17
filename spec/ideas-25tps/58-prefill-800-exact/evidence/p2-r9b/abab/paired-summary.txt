@@ -1,0 +1,16 @@
+== paste5k: ON vs OFF, n=5, ON faster in 5/5
+  rep1: OFF=11.939s ON=11.825s diff=-0.115s (-1.0%)
+  rep2: OFF=12.034s ON=11.901s diff=-0.133s (-1.1%)
+  rep3: OFF=11.445s ON=11.344s diff=-0.102s (-0.9%)
+  rep4: OFF=12.186s ON=12.003s diff=-0.183s (-1.5%)
+  rep5: OFF=11.312s ON=11.160s diff=-0.153s (-1.3%)
+  median OFF=11.939s ON=11.825s median paired diff=-0.133s (-0.96%)
+  fp_peak median OFF=14.159 GiB ON=14.744 GiB delta=+599.0 MiB
+== paste8k: ON vs OFF, n=5, ON faster in 0/5
+  rep1: OFF=21.168s ON=21.708s diff=+0.539s (+2.5%)
+  rep2: OFF=22.116s ON=22.480s diff=+0.364s (+1.6%)
+  rep3: OFF=21.103s ON=21.634s diff=+0.530s (+2.5%)
+  rep4: OFF=23.105s ON=23.529s diff=+0.423s (+1.8%)
+  rep5: OFF=23.217s ON=23.684s diff=+0.467s (+2.0%)
+  median OFF=22.116s ON=22.480s median paired diff=+0.467s (+1.65%)
+  fp_peak median OFF=14.159 GiB ON=14.744 GiB delta=+599.0 MiB
