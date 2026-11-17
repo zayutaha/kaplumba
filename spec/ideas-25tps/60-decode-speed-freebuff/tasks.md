@@ -5,7 +5,7 @@
   at QD4 for 704 KB reads (35% gap, T2). Find why (read sizes/alignment, F_NOCACHE, reader thread wakeups, per-read
   syscalls, page-cache copies, ordering) from code + one traced run; try at most 2 exact fixes behind a flag (default
   off); measure decode tok/s ABAB x5 (sampled, per project convention) and greedy identity x3. STOP and report.
-- [ ] T4 (user approved 2026-11-17) Idea 1 / spec 48 arm C: turn the SSD chat-state cache tier off (--max-cache-disk 0)
+- [x] T4 (gate 2 FAILED, not applied; see ideas.md T4 result, commit 58cf7d3f) (user approved 2026-11-17) Idea 1 / spec 48 arm C: turn the SSD chat-state cache tier off (--max-cache-disk 0)
   and give the freed qwen-state-staging bytes (~113-119 MB) to expert slots (floor 58 + extra -> ~4296 slots, spec 48
   evidence/tableC58.txt). Trade-off accepted by the user: returning to an older chat after using another one
   re-prefills instead of reloading from SSD; same-chat follow-ups unaffected. Gate: greedy identity x3, sampled decode
