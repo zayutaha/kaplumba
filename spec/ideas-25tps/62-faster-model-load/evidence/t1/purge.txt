@@ -1,0 +1,3 @@
+Command (through gpujob): /usr/sbin/purge
+Result: Unable to purge disk buffers: Operation not permitted
+No sudo was used. This was not a true cold-cache run.

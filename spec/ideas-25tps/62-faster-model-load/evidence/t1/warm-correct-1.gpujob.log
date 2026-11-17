@@ -1,0 +1,5 @@
+gpujob: queued (3 ahead); waiting for the GPU runner
+SPLASH_LOAD_TRACE phase=process_exec ts_ms=3.238 ms=3.236
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t1/warm-correct-1.server.log) ...SPLASH_LOAD_TRACE phase=first_prefill ts_ms=19077.024 ms=3018.323
+ ready in 16s[0m
+SPLASH_T1_RESULT {"first_text": "Sun", "launch_to_first_token_ms": 19076.899291, "launch_to_ready_ms": 16058.340541, "ready_to_first_token_ms": 3018.55875, "request_to_first_token_ms": 3018.322916}

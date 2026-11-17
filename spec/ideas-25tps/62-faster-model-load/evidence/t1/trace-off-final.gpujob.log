@@ -1,0 +1,3 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+[2mloading model (log: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t1/trace-off-final.server.log) ... ready in 16s[0m
+SPLASH_T1_RESULT {"first_text": "Sun", "launch_to_first_token_ms": 18976.014167, "launch_to_ready_ms": 16052.999375, "ready_to_first_token_ms": 2923.014792, "request_to_first_token_ms": 2922.728667}

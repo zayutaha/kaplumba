@@ -1,0 +1,7 @@
+Warm median reconciliation check:
+PASS: phase sum 19041.095 ms vs total 19010.504 ms; gap 30.591 ms (0.16%) is within 5%
+
+Sabotage: temporarily increased the metal_pipeline_compile phase value from 40.957 ms to 1240.957 ms in the checker input.
+FAIL: phase sum 20241.095 ms vs total 19010.504 ms; gap 1230.591 ms (6.47%) exceeds 5%
+
+Reverted the phase value and reran the normal check; it passed with the result above.
