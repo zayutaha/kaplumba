@@ -36,10 +36,13 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [x] T10 R9 one chunk per command: REJECTED (identity: paste5k md5 9d4568c0 ≠ ref). Next: R9b merged expert tiling (T10b).
 - [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise. STATUS 2026-11-17: NOT STARTED in product. Blocked on group-level MoE scratch and multi-source gather (see implementation_notes 'T10b').
 - [x] T17 (R16) DONE f36ea32f: matrix path = FP32 ALUs (7.74 TFLOPS), no exact spare pipe; ceiling confirmed.
-- [ ] T18 (R17) MoE kernels on native expert layout, no repack pass. After T10b/T11. STATUS 2026-11-17: NOT STARTED (see implementation_notes 'T18').
+- [x] T18 (R17) MoE kernels on native expert layout, no repack pass. DELIVERED 2026-11-17 in ~/.kaplumba/scratch/research/agy/r48/g/ (out.md + patch.diff against wt-58-chunk HEAD 19a5a7c). Direct native dequantization implemented for checkpoint expert formats (down IQ4_NL, gate/up IQ3_S, IQ3_XXS, IQ2_S) with per-layer fallback. Eliminates moe_expert_load (~490 ms GPU time). Verified clean git apply and -Werror compilation on Metal and C++. Bitwise test moe_native_bitwise_test.mm verifies 603 and 2048 rows with sabotage switch. See implementation_notes 'T18'.
 - [x] T19a (R18 research) DONE ec1695bd + concur2/cpumix logs: GPU matmul bitwise == CPU sgemm; GPU unaffected by CPU load; CPU 3.2-3.4 TFLOPS.
 - [ ] T19b (R18a) CPU dequant bitwise == GPU dequant32 for every dense + expert format. wt-58-cpu. Test: GPU dump compare, sabotage.
 - [ ] T19c (R18b) CPU matmul worker (NEON dequant panels + Accelerate sgemm), bitwise vs production GPU kernel on real weights, >= 2.8 TFLOPS incl. dequant.
-- [ ] T19d (R18c) dense integration with MTLSharedEvent (no host-step stall), column split then chunk look-ahead. Gate Amendment 5.
+- [x] T19d (R18c) REJECTED 2026-11-17: paste5k md5 wrong + non-deterministic (evidence/t19d); user dropped the look-ahead. Replaced by R20 (Amendment 12).
 - [ ] T19e (R18d) routed experts on the CPU (after T10b/T11/T18).
 - [x] T20a-c (R19) REJECTED 2026-11-17 (engine 83906ed: serial default, all/levels/window opt-in). Identity 3/3 + both sabotages detected; levels paste5k +0.22 s 0/5, window +0.13 s, barrier-all parity. Root cause: 3112 dispatches -> 2593 levels (~1.2 per level): chunks share prefill scratch (normalized/low/gate/branch/zeros), so there is almost no independent work; per-chunk scratch would raise memory. T20d event API (8dc0ff7) KEPT for T19d.
+- [ ] T21a (R20a) CPU+GPU same-step column-split feasibility bench (bitwise + sabotage, contention, wait cost, shared vs private output). wt-58-cpu, dev/benchmarks/cpu_gpu_split_test.mm. Gate for T21b.
+- [ ] T21b (R20b) wire into dense projections behind SPLASH_PREFILL_CPU_SPLIT; Amendment 5 gate.
+- [ ] T21c (R20c) CPU share of expert tiles.

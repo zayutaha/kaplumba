@@ -109,3 +109,14 @@ R0→T0, R1→T1, R2→T2, R3→T3, R4→T4, R5→T5, acceptance 2→T6.
   bench_common/gpujob.py. The manager checks the evidence files itself before reporting a task accepted/rejected.
 - Order: T19d (h patch, verified + compiles) -> T18 (g) -> T10b (i) -> pre-GPU (f) -> T6 integration of all accepted
   commits + final ABAB x3 vs build-ref.
+
+## Amendment 12 plan (R20)
+- **Worktree:** wt-58-cpu (agent/prefill-58-cpu, fb5cdf6), which has CpuDequant/CpuMatmul and the event API.
+- **T21a** is a new standalone bench, dev/benchmarks/cpu_gpu_split_test.mm, plus its Makefile entry.
+  - It loads real tensors the way cpu_real_tensor_test.mm does.
+  - It runs the production GPU dense kernel on a column sub-range (as a narrowed N, or with an offset on the output
+    pointer), and runs the CPU worker on the remaining columns.
+  - Synchronisation uses gpuSignal/gpuWait and SharedEvent::notify/signal, as in gpu_cpu_event_test.mm.
+  - It sweeps c over {N·0.70, 0.75, 0.80}.
+  - It is run only via gpujob.
+- **One agent (Haiku), narrow scope:** T21a only. It reports the three numbers and a pass/fail, then stops.

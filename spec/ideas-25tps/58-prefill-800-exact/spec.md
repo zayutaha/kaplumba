@@ -195,3 +195,26 @@ GDN state chain, KV pages and expert slots (QwenTarget.hpp addPrefillLayers).
 - Decode / verify commands unchanged (serial encoder) unless a later amendment says otherwise.
 - First step is a measurement: the same prefill with a concurrent encoder and a barrier after EVERY dispatch (serial
   semantics) must be no slower than today; then levelized.
+
+## Amendment 12 (2026-11-17 12:10, coordinator; user: "go ahead, do CPU + GPU")
+R18c (look-ahead) is withdrawn: T19d failed identity (paste5k output wrong and different on every run); the user dropped it.
+It is replaced by **R20: CPU+GPU same-step column split**. Within ONE dense projection dispatch, the GPU computes columns
+[0, c) and the CPU (SME + NEON, T19b/T19c pieces) computes columns [c, N) of the SAME output, from the same input, into
+disjoint column ranges. There is no hoisting across layers or chunks and no data handed between steps: one gpuSignal after
+the input producer and one gpuWait before the first consumer. The same rules as before apply: bitwise identical, memory
+not higher, no new hardware.
+- **R20a — feasibility microbench (gate before any model change).** It runs standalone on real weights of the biggest
+  projection (GDN attn_qkv, q8_0, K=2560, N≈16384, M=1664 and 1460). It answers three questions; if any one fails, R20 is
+  rejected:
+  1. **Bitwise:** the combined GPU+CPU output == the GPU-only output, 0 differing bits, including the sign of zero.
+     Sabotage: the CPU writes column c shifted by one, and the test must fail.
+  2. **Contention:** the GPU kernel time for columns [0,c) while the CPU runs is within 5% of its time alone. The CPU's
+     rate is measured while the GPU runs.
+  3. **Wait cost:** the median gpuSignal → CPU-wakeup → CPU-signal → gpuWait-release overhead per step is < 0.5 ms.
+     Combined wall time at the best c must be faster than GPU-only by ≥ 15% on that projection.
+  It also answers whether the CPU can write the output buffer: the output must be in shared storage. It measures the GPU
+  kernel cost of a shared vs a private output buffer.
+- **R20b (only if R20a passes):** wire it into the dense projections in the model behind `SPLASH_PREFILL_CPU_SPLIT`
+  (default off until gated), then the Amendment 5 gate.
+- **R20c (only if R20b passes):** the CPU takes a share of the expert tiles in the same way (the per-layer MoE stage, with
+  disjoint expert tiles and one wait before moe_combine).
