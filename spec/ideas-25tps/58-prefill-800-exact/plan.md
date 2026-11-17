@@ -91,3 +91,13 @@ R0→T0, R1→T1, R2→T2, R3→T3, R4→T4, R5→T5, acceptance 2→T6.
   audit every kernel that dereferences device pointers it did not get as a bound buffer (grep `device` pointer casts from
   ulong / `as_type<device`), and treat their bound tables as written.
 - R19 → T20a-c.
+
+## Amendment 10 plan (2026-11-17 09:30, coordinator; user: "a Sonnet manages all agy instances, they report to it")
+- One Sonnet "agy manager" agent owns every agy (Gemini CLI) job for spec 58: launches them (max 2 at once, retry on 503),
+  reads their output, verifies claims against the code (file:line), sends follow-ups until the deliverable is correct,
+  checks patches with `git apply --check` in a scratch worktree and compiles them ONLY via bench_common/gpujob.py
+  (never loads the model, never runs a GPU job except a build through the runner). It reports verified deliverables
+  to the coordinator; implementers (Haiku) then gate them.
+- Jobs: (h) T19d CPU look-ahead patch (prompt ~/.kaplumba/scratch/research/agy/r48/h.prompt), (g) T18 native-layout
+  expert kernels (g.prompt), (f) pre-GPU host-time fix (f.prompt), (i) T10b cross-chunk merged expert tiling design + patch.
+- Manager writes its log to `agy_manager.md` in this folder; it does not edit tasks.md.
