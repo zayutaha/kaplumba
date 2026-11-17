@@ -1,0 +1,5 @@
+# P3 tasks (each one Codex run under a Haiku coordinator; GPU via gpujob)
+- [ ] P3.1 T21b + T21b2 integration (worktree wt-800-p3a, files: runtime/ops/CpuColumnSplit*, CpuMatmul*, projection hooks)
+- [ ] P3.2 Pre-size prefill arena / remove pools-resized stall (worktree wt-800-p3b, files: lend/arena code in Runtime*/ExpertStore lend path only)
+- [ ] P3.3 Layer-47 Q-row pruning (after checking T7)
+- [ ] P3.4 R1 MoE-CPU microbenchmark (after P2)
