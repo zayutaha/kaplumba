@@ -23,3 +23,7 @@ Written review with evidence and numerical checks; coordinator resolves discrepa
 
 ## Open questions
 No scope questions. Feasibility and source/evidence uncertainties are the research output, not permission to weaken constraints.
+
+
+## Scope amendment (2026-11-17)
+The user authorized preparation of implementation specs based on the coordinator's reviewed PLAN.md. This review folder remains a documentation-only evidence review; its completion now includes correcting the acceptance status and source citations identified during reconciliation. Product implementation, builds, model loads, fresh benchmarks, and deployment are out of scope for this review agent. The implementation work is separately specified under `spec/prefill-800-implementation/` and must follow its ordered gates.
