@@ -1,0 +1,20 @@
+[lend] pools resized: arena=6949027840 dropped=0 ms=257.5
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.5
+[lend] scratch 1453539328 planned 515522560: lent 1156087808
+[cpu-col-split] jobs 36, host 385.2 ms total, scratch 28.4 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=282.1
+[lend] pools resized: arena=7677280256 dropped=519 ms=285.4
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=16.2
+[lend] scratch 725729280 planned 515522560: lent 427835392
+[cpu-col-split] jobs 72, host 515.8 ms total, scratch 11.2 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=283.1
+12:23:51 Done · input 523 · cached 0 · output 48 · TTFT 6.1s · 11.0 tok/s · 4.0 tok/cycle
+12:23:51 Kept lane: released (mismatch)
+[lend] pools resized: arena=6394216448 dropped=1132 ms=240.8
+[lend] staging 80 -> 320 places (+660602880 bytes) ms=17.4
+[lend] scratch 2008039424 planned 515522560: lent 1710899200
+[cpu-col-split] jobs 108, host 851.1 ms total, scratch 24.0 MB
+[cpu-col-split] jobs 144, host 1176.5 ms total, scratch 24.0 MB
+[cpu-col-split] jobs 180, host 1496.3 ms total, scratch 24.0 MB
+[lend] pools resized: arena=8765718528 dropped=0 ms=327.4
+12:24:10 Done · input 4,788 · cached 0 · output 48 · TTFT 12.5s · 7.9 tok/s · 2.2 tok/cycle
