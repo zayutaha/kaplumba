@@ -1,0 +1,301 @@
+--- a/runtime/ops/MoE.cpp
++++ b/runtime/ops/MoE.cpp
+@@ -6,10 +6,15 @@
+ #include "ops/BufferExtent.hpp"
+ #include "ops/MoeTrace.hpp"
+ 
++#include <CommonCrypto/CommonDigest.h>
++#include <array>
+ #include <cstddef>
+ #include <atomic>
+ #include <cstdio>
+ #include <cstdlib>
++#include <filesystem>
++#include <iomanip>
++#include <sstream>
+ #include <stdexcept>
+ #include <string>
+ #include <string_view>
+@@ -33,6 +38,144 @@
+ std::shared_ptr<MoePredictionTrace> moePredictionTrace() {
+   static std::shared_ptr<MoePredictionTrace> trace = MoePredictionTrace::fromEnvironment();
+   return trace;
++}
++
++const char *moeDivergenceDirectory() noexcept {
++  const char *path = std::getenv("SPLASH_MOE_DIVERGE_DUMP");
++  return path && *path ? path : nullptr;
++}
++
++std::string moeMd5(const void *bytes, size_t length) {
++  std::array<unsigned char, CC_MD5_DIGEST_LENGTH> digest{};
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wdeprecated-declarations"
++  CC_MD5(bytes, static_cast<CC_LONG>(length), digest.data());
++#pragma clang diagnostic pop
++  std::ostringstream text;
++  text << std::hex << std::setfill('0');
++  for (unsigned char byte : digest) text << std::setw(2) << static_cast<unsigned>(byte);
++  return text.str();
++}
++
++void moeDumpBytes(FILE *manifest, const std::filesystem::path &directory, std::string_view prefix,
++                  std::string_view name, const void *bytes, size_t length, bool writeBytes = false) {
++  if (!bytes) {
++    std::fprintf(manifest, "%.*s unavailable\n", static_cast<int>(name.size()), name.data());
++    return;
++  }
++  std::fprintf(manifest, "%.*s bytes=%zu md5=%s\n", static_cast<int>(name.size()), name.data(), length,
++               moeMd5(bytes, length).c_str());
++  if (writeBytes) {
++    const std::filesystem::path path = directory / (std::string(prefix) + "." + std::string(name) + ".bin");
++    if (FILE *file = std::fopen(path.c_str(), "wb")) {
++      std::fwrite(bytes, 1, length, file);
++      std::fclose(file);
++    }
++  }
++}
++
++void moeDumpRoutes(std::filesystem::path directory, uint32_t layer, uint32_t rows, MoeShape shape,
++                   MoeScratch scratch, uint32_t firstRow, uint32_t chunk, std::vector<uint32_t> offsets,
++                   std::string stage, bool includeRouteTensors, bool includeTileData,
++                   metal::MetalBuffer tileList = {}, metal::MetalBuffer tileGrid = {}) {
++  static std::atomic<uint64_t> serial{0};
++  const uint64_t id = serial.fetch_add(1, std::memory_order_relaxed);
++  std::filesystem::create_directories(directory);
++  std::ostringstream stem;
++  stem << "layer-" << std::setw(3) << std::setfill('0') << layer << "-" << stage << "-" << std::setw(6) << id;
++  const std::string prefix = stem.str();
++  const std::filesystem::path manifestPath = directory / (prefix + ".txt");
++  FILE *manifest = std::fopen(manifestPath.c_str(), "w");
++  if (!manifest) return;
++  const uint32_t routes = shape.routesPerToken();
++  std::fprintf(manifest, "layer=%u stage=%s rows=%u chunk=%u chunk_first_row=%u routes_per_row=%u offsets=",
++               layer, stage.c_str(), rows, chunk, firstRow, routes);
++  for (uint32_t offset : offsets) std::fprintf(manifest, "%u,", offset);
++  std::fprintf(manifest, "\n");
++  const auto *selected = static_cast<const uint32_t *>(scratch.selectedExperts.contents());
++  if (selected && uint64_t{firstRow + rows} * routes * sizeof(uint32_t) <= scratch.selectedExperts.sizeBytes()) {
++    const uint32_t *chunkSelected = selected + uint64_t{firstRow} * routes;
++    moeDumpBytes(manifest, directory, prefix, "route-select-indices", chunkSelected,
++                 uint64_t{rows} * routes * sizeof(uint32_t), includeRouteTensors);
++    std::vector<uint32_t> counts(shape.experts + shape.sharedSlices, 0);
++    for (uint64_t i = 0; i < uint64_t{rows} * routes; ++i)
++      if (chunkSelected[i] < counts.size()) ++counts[chunkSelected[i]];
++    std::fprintf(manifest, "per-expert-route-counts=");
++    for (uint32_t expert = 0; expert < counts.size(); ++expert)
++      std::fprintf(manifest, "%u:%u%s", expert, counts[expert], expert + 1 == counts.size() ? "\n" : ",");
++  } else {
++    std::fprintf(manifest, "route-select-indices unavailable\n");
++  }
++  const auto *count = static_cast<const MoeTileCount *>(scratch.tileCount.contents());
++  const auto *descriptors = static_cast<const MoeTileDescriptor *>(scratch.tileDescriptors.contents());
++  if (count && descriptors) {
++    std::fprintf(manifest, "tile-count=%u\n", count->tiles);
++    std::vector<uint32_t> rowsPerExpert(shape.experts + shape.sharedSlices, 0);
++    for (uint32_t tile = 0; tile < count->tiles; ++tile)
++      if (descriptors[tile].expert < rowsPerExpert.size())
++        rowsPerExpert[descriptors[tile].expert] += descriptors[tile].rows;
++    std::fprintf(manifest, "per-expert-grouped-rows=");
++    for (uint32_t expert = 0; expert < rowsPerExpert.size(); ++expert)
++      std::fprintf(manifest, "%u:%u%s", expert, rowsPerExpert[expert], expert + 1 == rowsPerExpert.size() ? "\n" : ",");
++    const auto *grouped = static_cast<const uint16_t *>(scratch.groupedInput.contents());
++    const auto *expertIntermediate = static_cast<const uint16_t *>(scratch.expertIntermediate.contents());
++    const auto *expertOutput = static_cast<const uint16_t *>(scratch.expertOutput.contents());
++    const auto *listed = static_cast<const uint32_t *>(tileList.contents());
++    const auto *grid = static_cast<const uint32_t *>(tileGrid.contents());
++    const uint32_t activeTiles = includeTileData && listed && grid ? std::min(grid[0], count->tiles) : 0;
++    for (uint32_t at = 0; at < (includeTileData ? activeTiles : count->tiles); ++at) {
++      const uint32_t tile = includeTileData ? listed[at] : at;
++      if (tile >= count->tiles) continue;
++      const MoeTileDescriptor &descriptor = descriptors[tile];
++      const size_t rowBytes = size_t{shape.hiddenSize} * sizeof(uint16_t);
++      std::fprintf(manifest, "tile=%u expert=%u rows=%u\n", tile, descriptor.expert, descriptor.rows);
++      if (includeTileData && grouped)
++        for (uint32_t row = 0; row < descriptor.rows; ++row) {
++          const uint64_t groupedRow = uint64_t{tile} * 32 + row;
++          const uint16_t *data = grouped + groupedRow * shape.hiddenSize;
++          const uint16_t *intermediate = expertIntermediate
++                                             ? expertIntermediate + groupedRow * shape.expertIntermediateSize
++                                             : nullptr;
++          const uint16_t *output = expertOutput ? expertOutput + groupedRow * shape.hiddenSize : nullptr;
++          std::fprintf(manifest,
++                       "gathered-row tile=%u row=%u expert=%u input_md5=%s gateup_md5=%s down_md5=%s\n",
++                       tile, row, descriptor.expert, moeMd5(data, rowBytes).c_str(),
++                       intermediate ? moeMd5(intermediate, size_t{shape.expertIntermediateSize} * sizeof(uint16_t)).c_str()
++                                    : "unavailable",
++                       output ? moeMd5(output, rowBytes).c_str() : "unavailable");
++        }
++      if (includeTileData && expertOutput && descriptor.rows) {
++        const uint16_t *data = expertOutput + uint64_t{tile} * 32 * shape.hiddenSize;
++        const size_t outputBytes = size_t{descriptor.rows} * rowBytes;
++        std::ostringstream name;
++        name << "expert-tile-output-expert-" << descriptor.expert << "-tile-" << tile;
++        moeDumpBytes(manifest, directory, prefix, name.str(), data, outputBytes);
++      }
++    }
++    const uint64_t groupedRows = uint64_t{count->tiles} * 32;
++    if (includeRouteTensors) {
++      moeDumpBytes(manifest, directory, prefix, "grouped-route-indices", scratch.groupedRoutes.contents(),
++                   groupedRows * sizeof(uint32_t), true);
++      moeDumpBytes(manifest, directory, prefix, "route-row-indices", scratch.routeRows.contents(),
++                   groupedRows * sizeof(uint32_t), true);
++    }
++  }
++  std::fclose(manifest);
++}
++
++void moeDumpCombined(const std::filesystem::path &directory, uint32_t layer, uint32_t rows, MoeShape shape,
++                     metal::MetalBuffer output, uint32_t routeRowOffset) {
++  static std::atomic<uint64_t> serial{0};
++  const uint64_t id = serial.fetch_add(1, std::memory_order_relaxed);
++  std::filesystem::create_directories(directory);
++  std::ostringstream stem;
++  stem << "layer-" << std::setw(3) << std::setfill('0') << layer << "-combined-" << std::setw(6) << id;
++  FILE *manifest = std::fopen((directory / (stem.str() + ".txt")).c_str(), "w");
++  if (!manifest) return;
++  std::fprintf(manifest, "rows=%u route_row_offset=%u\n", rows, routeRowOffset);
++  moeDumpBytes(manifest, directory, stem.str(), "combined-output", output.contents(),
++               uint64_t{rows} * shape.hiddenSize * sizeof(uint16_t));
++  std::fclose(manifest);
+ }
+ 
+ // A GGUF tensor of output x input weights, and the planes of its GGUF_FMT_*
+@@ -484,6 +627,13 @@
+   graph.add(routingKernel(verified ? "moe_group_routes_verified" : "moe_group_routes", shape,
+                           &CompiledMoeRouting::slicesSuffix),
+             std::move(grouping), params, {1, 1, 1}, {shape.routerWidth(), 1, 1});
++  if (const char *directory = moeDivergenceDirectory(); directory && plan.phase() == MoePhase::Prefill) {
++    const std::filesystem::path path(directory);
++    const uint32_t layer = weights.streamBlock;
++    graph.host([path, layer, rows, shape, scratch] {
++      moeDumpRoutes(path, layer, rows, shape, scratch, 0, 0, {}, "chunk-routes", true, false);
++    });
++  }
+ }
+ 
+ void MoE::addRouted(metal::CommandGraph &graph, const MoeBuffers &buffers,
+@@ -595,6 +745,12 @@
+              buffers.residual, buffers.output},
+             MoeCombineParams{rows, shape.hiddenSize, shape.routesPerToken(), 0},
+             {rows, shape.hiddenSize / 256, 1});
++  if (const char *directory = moeDivergenceDirectory(); directory && plan.phase() == MoePhase::Prefill) {
++    const std::filesystem::path path(directory);
++    const uint32_t layer = weights.streamBlock;
++    const metal::MetalBuffer output = buffers.output;
++    graph.host([path, layer, rows, shape, output] { moeDumpCombined(path, layer, rows, shape, output, 0); });
++  }
+ }
+ 
+ uint32_t MoE::listedPassMode(const MoePlan &plan) {
+@@ -623,9 +779,20 @@
+             {plan.maximumTiles(), shape.hiddenSize / 256, 1}, metal::IndirectGrid{gatherGrid, 0}, {256, 1, 1});
+   if (passList && passGrid && listedPassMode(plan)) {
+     addExpertsListed(graph, buffers.scratch, weights, plan, *passList, *passGrid);
+-    return;
+-  }
+-  addExperts(graph, buffers.scratch, weights, plan, groupParams(plan), MoeTileExecutionSubsetBase + subset);
++  } else {
++    addExperts(graph, buffers.scratch, weights, plan, groupParams(plan), MoeTileExecutionSubsetBase + subset);
++  }
++  if (const char *directory = moeDivergenceDirectory(); directory && plan.phase() == MoePhase::Prefill) {
++    const std::filesystem::path path(directory);
++    const uint32_t layer = weights.streamBlock;
++    const uint32_t rows = plan.rows();
++    const MoeShape shape = plan.shape();
++    const MoeScratch scratch = buffers.scratch;
++    graph.host([path, layer, rows, shape, scratch, subset, gatherList, gatherGrid] {
++      moeDumpRoutes(path, layer, rows, shape, scratch, 0, subset, {}, "chunk-subset", false, true,
++                    gatherList, gatherGrid);
++    });
++  }
+ }
+ 
+ void MoE::addRoutedSubsetMerged(metal::CommandGraph &graph, std::span<const metal::MetalBuffer> chunkInputs,
+@@ -667,18 +834,38 @@
+             {plan.maximumTiles(), shape.hiddenSize / 256, 1}, metal::IndirectGrid{gatherGrid, 0}, {256, 1, 1});
+   if (passList && passGrid && listedPassMode(plan)) {
+     addExpertsListed(graph, scratch, weights, plan, *passList, *passGrid);
+-    return;
+-  }
+-  addExperts(graph, scratch, weights, plan, groupParams(plan), MoeTileExecutionSubsetBase + subset);
++  } else {
++    addExperts(graph, scratch, weights, plan, groupParams(plan), MoeTileExecutionSubsetBase + subset);
++  }
++  if (const char *directory = moeDivergenceDirectory()) {
++    const std::filesystem::path path(directory);
++    const uint32_t layer = weights.streamBlock;
++    const uint32_t rows = plan.rows();
++    const MoeShape shape = plan.shape();
++    const std::vector<uint32_t> offsets(chunkOffsets.begin(), chunkOffsets.end());
++    graph.host([path, layer, rows, shape, scratch, offsets, subset, gatherList, gatherGrid] {
++      moeDumpRoutes(path, layer, rows, shape, scratch, 0, subset, offsets, "merged-subset", false, true,
++                    gatherList, gatherGrid);
++    });
++  }
+ }
+ 
+ void MoE::addCombine(metal::CommandGraph &graph, const MoeBuffers &buffers, const MoePlan &plan,
+-                     uint32_t routeRowOffset) {
++                     uint32_t routeRowOffset, uint32_t layer) {
+   const MoeScratch &scratch = buffers.scratch;
++  const MoeShape shape = plan.shape();
++  const uint32_t rows = plan.rows();
+   graph.add("moe_combine",
+             {scratch.expertOutput, scratch.routeRows, scratch.routingWeights, buffers.residual, buffers.output},
+-            MoeCombineParams{plan.rows(), plan.shape().hiddenSize, plan.shape().routesPerToken(), routeRowOffset},
+-            {plan.rows(), plan.shape().hiddenSize / 256, 1});
++            MoeCombineParams{rows, shape.hiddenSize, shape.routesPerToken(), routeRowOffset},
++            {rows, shape.hiddenSize / 256, 1});
++  if (const char *directory = moeDivergenceDirectory(); directory && plan.phase() == MoePhase::Prefill) {
++    const std::filesystem::path path(directory);
++    const metal::MetalBuffer output = buffers.output;
++    graph.host([path, layer, rows, shape, output, routeRowOffset] {
++      moeDumpCombined(path, layer, rows, shape, output, routeRowOffset);
++    });
++  }
+ }
+ 
+ void MoE::addRoutingMerged(metal::CommandGraph &graph, std::span<const MoeBuffers> chunks,
+@@ -713,6 +900,19 @@
+                                            scratch.groupedRoutes, scratch.routeRows, weights.slotTable};
+   graph.add(routingKernel("moe_group_routes", shape, &CompiledMoeRouting::slicesSuffix),
+             std::move(grouping), groupParams(groupPlan), {1, 1, 1}, {shape.routerWidth(), 1, 1});
++  if (const char *directory = moeDivergenceDirectory()) {
++    const std::filesystem::path path(directory);
++    const uint32_t layer = weights.streamBlock;
++    std::vector<uint32_t> offsets(chunkOffsets.begin(), chunkOffsets.end());
++    for (size_t chunk = 0; chunk < chunks.size(); ++chunk) {
++      const uint32_t rows = chunkOffsets[chunk + 1] - chunkOffsets[chunk];
++      const uint32_t firstRow = chunkOffsets[chunk];
++      graph.host([path, layer, rows, shape, scratch, firstRow, chunk, offsets] {
++        moeDumpRoutes(path, layer, rows, shape, scratch, firstRow, static_cast<uint32_t>(chunk), offsets,
++                      "merged-routes", true, false);
++      });
++    }
++  }
+ }
+ 
+ void MoE::addRoutedResident(metal::CommandGraph &graph, const MoeBuffers &buffers,
+--- a/runtime/ops/MoE.hpp
++++ b/runtime/ops/MoE.hpp
+@@ -543,7 +543,7 @@
+   // tile (moe_expert_gguf_m32l_*). Only plans on the staged 32-row tile take a list: 0 for every other plan.
+   [[nodiscard]] static uint32_t listedPassMode(const MoePlan &plan);
+   static void addCombine(metal::CommandGraph &graph, const MoeBuffers &buffers, const MoePlan &plan,
+-                         uint32_t routeRowOffset = 0);
++                         uint32_t routeRowOffset = 0, uint32_t layer = 0);
+   // The gather and the resident expert tiles of a streamed MoE part. The
+   // ExpertStore inserts this in the deferred-read interval; missing tiles and
+   // the ordered combine remain in addRouted after the reads and repacks.
+--- a/runtime/model/Qwen4ExpTarget.cpp
++++ b/runtime/model/Qwen4ExpTarget.cpp
+@@ -304,7 +304,7 @@
+ void Qwen4ExpTarget::addPrefillExperts(PrefillStep &step, uint32_t index) const {
+   const Qwen4Scratch &h = step.scratch;
+   if (step.routedDone)
+-    ops::MoE::addCombine(step.graph, step.ffn, *step.moe, step.moeRouteRowOffset);
++    ops::MoE::addCombine(step.graph, step.ffn, *step.moe, step.moeRouteRowOffset, index);
+   else ops::MoE::addRouted(step.graph, step.ffn, weights_.layers[index].ffn, *step.moe);
+   addPrefillCombine(step, step.liveRows && index + 1 == geometry_.layers && tailOnly(step.sequences, step.rows));
+   forEachPrefillCapture(step, index, [&](uint32_t slot, uint32_t source, uint32_t destination, uint32_t rows) {

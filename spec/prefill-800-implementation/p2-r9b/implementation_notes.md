@@ -222,3 +222,31 @@ The first mismatch is transformer layer 0 at combine. Layer-0 route-select indic
 The small-row staged tile suspicion (`runtime/ops/LinearGguf.cpp:353-357`, threshold 32) is not the first divergence: all layer-0 per-expert counts match between arms chunk by chunk and in merged totals, and all expert outputs match row-for-row. For example, expert 2 is OFF and ON `[16, 7, 52]`, merged total `75`; expert 5 is `[32, 7, 31]`, merged total `70`. Full 513 expert/shared-slice counts are in `.../evidence/p2-r9b/div/layer-000-expert-rows.tsv`.
 
 Evidence: `.../evidence/p2-r9b/div/layer-000-comparison.txt`; `.../div/layer-0-1-dumps.tar.gz` (OFF/ON detailed layer 0 and 1 dumps); model outputs and server logs in `off-detail-model/`, `on-detail-model/`, and `sabotage-model/`. The full dump archive was trimmed to the first two layers after confirming later layers only propagate the established divergence.
+
+
+## T3 combine offset fix (2026-11-18)
+
+Changed the merged-path Qwen4Exp combine call to pass `step.moeRouteRowOffset`, the start row stored when the merged route rows are constructed. Chunk 0 remains offset 0; later chunks now read their corresponding merged route rows. The fixed-budget cap remains enabled only when `SPLASH_MOE_MERGE_CHUNKS=1`; the flag-OFF path retains its prior sizing and row behavior. `SPLASH_MOE_TILE=staged` was used for all explicit ON and timing arms.
+
+The required gpujob build passed. All three ON identity runs matched every reference:
+
+| Run | short | chat4 | mid | paste5k | paste8k | followup |
+|---|---|---|---|---|---|---|
+| on-1 | `6da908628e8e94c681eeb7d13b395863` | `c351f25aec70024bfccf3b8a4b4fe762` | `f9ffc9b414f9eae148f9dff3ea6fa8a1` | `47452f3071195907d4b76af5ab70ec7e` | `8b3c0854a2df352fc430ac78fe9479fb` | `a81769ce2c0b1d2788c0544f9f969510` |
+| on-2 | `6da908628e8e94c681eeb7d13b395863` | `c351f25aec70024bfccf3b8a4b4fe762` | `f9ffc9b414f9eae148f9dff3ea6fa8a1` | `47452f3071195907d4b76af5ab70ec7e` | `8b3c0854a2df352fc430ac78fe9479fb` | `a81769ce2c0b1d2788c0544f9f969510` |
+| on-3 | `6da908628e8e94c681eeb7d13b395863` | `c351f25aec70024bfccf3b8a4b4fe762` | `f9ffc9b414f9eae148f9dff3ea6fa8a1` | `47452f3071195907d4b76af5ab70ec7e` | `8b3c0854a2df352fc430ac78fe9479fb` | `a81769ce2c0b1d2788c0544f9f969510` |
+
+Sabotage (`paste5k`, merge ON) changed the hash to `fcc3d7489d15ef49dbbf735234234cf7`. Plain flag-OFF `paste5k` returned `47452f3071195907d4b76af5ab70ec7e`.
+
+No additional Step C host edit was needed: the eligible merged branch already emits `addRoutingMerged` once, calls `addSubsetLoads` with the merged plan plus separate chunk input buffers and offsets, and then calls combines per original chunk buffer. The route offset is now passed into those combines. The arena is sized once for the merged row count and its group scratch is shared through the steps. These are the requested route-pass, chunk input/load mapping, and group-scratch behaviors in `runtime/model/QwenTarget.hpp` and `runtime/model/Runtime.cpp`/`RuntimeArenas.*`.
+
+Interleaved `paste5k_ttft` values (all outputs retained the reference hash): OFF-1 **12.094630125 s**, ON-1 **12.041631791 s**, OFF-2 **12.106063709 s**, ON-2 **11.912859084 s**. No footprint delta was measured in this task.
+
+Commit preparation is split as follows:
+
+- Piece 1 (source): `runtime/model/Qwen4ExpTarget.cpp`, `runtime/model/QwenTarget.hpp`, `runtime/model/Runtime.cpp`, `runtime/model/RuntimeArenas.cpp`, `runtime/model/RuntimeArenas.hpp`, `runtime/ops/MoE.hpp`.
+- Piece 2 (default-off dump hooks): `runtime/ops/MoE.cpp`, `runtime/ops/MoE.hpp`, `runtime/model/Qwen4ExpTarget.cpp`, captured in `evidence/p2-r9b/combine/dump-hooks.patch`. `git apply --check` passed against a scratch copy of Piece 1. The Piece 2 hooks were present but unset during the plain flag-OFF identity run, which returned `47452f3071195907d4b76af5ab70ec7e`.
+
+Evidence outputs are under `evidence/p2-r9b/combine/` (`on-1`, `on-2`, `on-3`, `sabotage`, `off`, and the four `timing-*` directories).
+
+Final source state after separating Piece 2 from the worktree passed the required gpujob build; `git diff --check` also passed. The dump-hook patch still passes `git apply --check` on the Piece 1 scratch copy.

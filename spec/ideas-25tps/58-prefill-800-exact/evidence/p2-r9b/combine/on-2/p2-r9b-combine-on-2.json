@@ -1,0 +1,37 @@
+{
+ "short": "The eight planets in our solar system, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **Venus**\n3. **Earth**\n4. **Mars**\n",
+ "chat4": [
+  "A Log-Structured Merge Tree (LSM-Tree) is a data structure optimized for high write throughput by buffering incoming data in an in-memory component called a memtable, which is periodically flushed to disk as immutable, sorted files known as",
+  "Unlike B-trees, which perform in-place updates that can cause random I/O and fragmentation, LSM-trees optimize for write-heavy workloads by appending sequential writes to disk and merging them in the background. This design trades off higher read latency",
+  "```rust\nstruct KvStore {\n    memtable: std",
+  "1. **Crash during flush**: Simulate a process crash while the memtable is being written to disk to ensure no data is lost and the WAL (Write-A"
+ ],
+ "mid": "No\n\n1.  **Defines the `Interrupted` exception class**: This creates a final class named `Interrupted` that inherits from `std::runtime_error`. It uses the `using` declaration to inherit the constructors from `std",
+ "paste5k": "No\n\nThese excerpts define C++ classes and functions for managing spilled key-value cache reads, expert routing oracles, and SSD read task scheduling within a high-performance inference engine. They also include utility functions for thread-safe stderr logging and data structures",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "total_tokens": 4836,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 12.277071749999998,
+ "paste8k": "No",
+ "followup": [
+  "No\n\n*   The code excerpt is truncated mid-declaration (`WriteBe`), resulting in a syntax error.\n*   The `settle` function relies on `PersistStatus` being an enum class with specific values (`Durable",
+  "The truncated declaration is the critical issue because it causes an immediate compilation failure, preventing the application from building or running at all",
+  "Consider a scenario where `waiting_.front().due` is `100.5` and `cache_.disk"
+ ],
+ "md5": {
+  "short": "6da908628e8e94c681eeb7d13b395863",
+  "chat4": "c351f25aec70024bfccf3b8a4b4fe762",
+  "mid": "f9ffc9b414f9eae148f9dff3ea6fa8a1",
+  "paste5k": "47452f3071195907d4b76af5ab70ec7e",
+  "paste8k": "8b3c0854a2df352fc430ac78fe9479fb",
+  "followup": "a81769ce2c0b1d2788c0544f9f969510"
+ }
+}
