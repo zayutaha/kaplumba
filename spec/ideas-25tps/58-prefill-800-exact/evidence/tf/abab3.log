@@ -1,0 +1,7 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+RUN REF 1 [('fu_turn1', 465, 6.66), ('fu_turn2', 549, 2.23), ('fu_turn3', 609, 2.09), ('paste5k', 4699, 12.17), ('paste8k', 7179, 18.27)] fp_peak_GB 15.2 idle 14.17
+RUN NEW 1 [('fu_turn1', 465, 8.02), ('fu_turn2', 549, 2.09), ('fu_turn3', 609, 1.96), ('paste5k', 4699, 12.63), ('paste8k', 7179, 18.43)] fp_peak_GB 15.41 idle 14.17
+RUN REF 2 [('fu_turn1', 433, 6.3), ('fu_turn2', 517, 2.26), ('fu_turn3', 577, 2.03), ('paste5k', 4750, 12.27), ('paste8k', 7663, 19.21)] fp_peak_GB 15.06 idle 14.17
+RUN NEW 2 [('fu_turn1', 433, 7.87), ('fu_turn2', 517, 2.26), ('fu_turn3', 577, 1.95), ('paste5k', 4750, 12.56), ('paste8k', 7663, 19.24)] fp_peak_GB 15.16 idle 14.17
+RUN REF 3 [('fu_turn1', 432, 6.55), ('fu_turn2', 516, 2.28), ('fu_turn3', 576, 2.1), ('paste5k', 4547, 11.71), ('paste8k', 7434, 18.91)] fp_peak_GB 15.45 idle 14.17
+RUN NEW 3 [('fu_turn1', 432, 7.92), ('fu_turn2', 516, 2.3), ('fu_turn3', 576, 2.0), ('paste5k', 4547, 12.15), ('paste8k', 7434, 19.1)] fp_peak_GB 15.39 idle 14.17

@@ -16,7 +16,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   old path on a captured layer, then gate.
 - [ ] T4 Indexer score + router tiles (R4). T4a router 64-row tile ACCEPTED (engine 5a40b27; paste5k median -0.09 s, 4/5 faster; see notes 'T4a'). T4b indexer 16-row tile REJECTED (paste5k median +0.03 s, 2/5 faster; reverted; notes 'T4b'). Test: bitwise vs old, then gate.
 - [x] T5 ANE feasibility report (R5). NO-GO (4fc20a6a): ANE fp16 10.9 TFLOPS at 2560x6144 with GPU unaffected, but not exact (56% bit-identical, rms floor ~5e-4, 5.6% rel. error on small-scale layers), Q8_0 block-32 scales fall back to CPU, K-quants not representable, fp16 weights +0.94 B/param memory. Projected TTFT 10-11 s at best.
-- [ ] T6 Final ABAB ×3 build-ref vs final; summary numbers.
+- [x] T6 integration ACCEPTED 2026-11-17: branch agent/prefill-58-int 681fb7b (T2,T4a,T16,T11 + T7), identity x3 = ref; ABAB x3 vs build-ref paste5k -0.81 s (3/3, 12.61/12.89/12.22 -> 11.80/12.01/11.41), paste8k -0.86 s (2/3), followup -0.05..-0.18 s, fp_peak not higher. evidence/t6. T21b (wt-58-cpu 8619e52) still to be merged in.
 - [x] T7 (R6) Last layer: ACCEPTED 2026-11-17, commit 37b4ead (merged 314c0ae). Paste5k median -0.132 s, 4/5 faster; paste8k median -0.232 s 4/5; fp_peak median not above; identity 4/4. OPEN CAVEAT: sabotage left paste5k md5 unchanged although T7 runs on paste5k (notes "T7 last-layer rows").
   last row; K/V and indexer keys keep all rows. Gate as T1-T4.
 - [ ] T8 (R8) 24-row MoE step. Gate as T1-T4.
@@ -34,9 +34,9 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   (identity v2 + unit test). FLAG for coordinator: fp_peak paired median +0.005 GB (5/10 pairs above, at 0.01 GB
   resolution). Notes under 'T16'.
 - [x] T10 R9 one chunk per command: REJECTED (identity: paste5k md5 9d4568c0 ≠ ref). Next: R9b merged expert tiling (T10b).
-- [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise. STATUS 2026-11-17: NOT STARTED in product. Blocked on group-level MoE scratch and multi-source gather (see implementation_notes 'T10b').
+- [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise. STATUS 2026-11-17: NOT STARTED in product. Blocked on group-level MoE scratch and multi-source gather (see implementation_notes 'T10b'). STATUS 2026-11-17: agy patch is design-only (not wired in); the bitwise probe hit the 120 s first-submit timeout 8/8. Not accepted. r48/i.
 - [x] T17 (R16) DONE f36ea32f: matrix path = FP32 ALUs (7.74 TFLOPS), no exact spare pipe; ceiling confirmed.
-- [x] T18 (R17) MoE kernels on native expert layout, no repack pass. DELIVERED 2026-11-17 in ~/.kaplumba/scratch/research/agy/r48/g/ (out.md + patch.diff against wt-58-chunk HEAD 19a5a7c). Direct native dequantization implemented for checkpoint expert formats (down IQ4_NL, gate/up IQ3_S, IQ3_XXS, IQ2_S) with per-layer fallback. Eliminates moe_expert_load (~490 ms GPU time). Verified clean git apply and -Werror compilation on Metal and C++. Bitwise test moe_native_bitwise_test.mm verifies 603 and 2048 rows with sabotage switch. See implementation_notes 'T18'.
+- [x] T18 (R17) REJECTED 2026-11-17 after 3 agy rounds: in-process bitwise test passes, but the model gives mid 1b7c4cce and paste5k d8b03581 (wrong); round 3 also drops resident experts at every decode<->prefill switch. evidence/t18b, r48/g.
 - [x] T19a (R18 research) DONE ec1695bd + concur2/cpumix logs: GPU matmul bitwise == CPU sgemm; GPU unaffected by CPU load; CPU 3.2-3.4 TFLOPS.
 - [ ] T19b (R18a) CPU dequant bitwise == GPU dequant32 for every dense + expert format. wt-58-cpu. Test: GPU dump compare, sabotage.
 - [ ] T19c (R18b) CPU matmul worker (NEON dequant panels + Accelerate sgemm), bitwise vs production GPU kernel on real weights, >= 2.8 TFLOPS incl. dequant.
@@ -47,3 +47,4 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [x] T21b (R20b) ACCEPTED 2026-11-17 under Amendment 5 (bitwise; microbench -15% at T21a; model not slower): engine 8619e52 (wt-58-cpu, SPLASH_PREFILL_CPU_SPLIT). Identity x3 = ref, sabotage detected. ABAB x5: paste5k -0.20 s median (3/5), paste8k -0.29 s (5/5), followup unchanged; fp_peak median 15.00 -> 14.91 GB. Spec 343be946.
 - [ ] T21b2 (R20b) extend the split to the remaining large dense projections (GDN attn_gate, attention q/k/v, attention and GDN output projections, shared expert), each with its own balance point; identity x3, sabotage, ABAB x5 vs flag off.
 - [ ] T21c (R20c) CPU share of expert tiles.
+- [x] Tf pre-GPU host-time patch (agy r48/f) REJECTED 2026-11-17: identity 3/3, but paste5k +0.29..+0.46 s slower and followup turn 1 ~+1.4 s; it stopped preserving cached experts on lend. evidence/tf.
