@@ -120,7 +120,7 @@
   production does. (2) List-stride test: force both arms to the same global list stride, and/or test a [block][tile]
   (column-major) list layout where the stride matters even for tile 0. Fix only if a layout or stride difference is proven
   and it is correctness-relevant; then gate 1 (0 mismatches at all splits, sabotage). Gates 2-6 only if gate 1 passes. STOP.
-- [ ] T4h7 Decide which arm is CORRECT before chasing the difference further (T4h6, 0f34cff9: row-0 diffs up to 2x
+- [~] T4h7 STOP (correctness question, evidence/t4h7/t4h7_table.md, 2026-11-18): BOTH production-shaped arms (exact 5-row call and unsplit 2048-row chunks) differ from the fp32 CPU reference by max abs ~0.013, max rel ~10, ~34k elements >1e-2 rel (5-row exact: 19,608). Reference self-check with BF16 probabilities: max abs 4.2e-5, max rel 0.032, 1,475 elements. Synthetic fixture only; test has no sinks, scale 0.0625. Rescale flag ordering is correct (clear 312 -> barrier 313; set 205 -> barrier 372; read 382; barrier 391). Not fixed. Original text: Decide which arm is CORRECT before chasing the difference further (T4h6, 0f34cff9: row-0 diffs up to 2x
   relative and 30k ULP, so the arms compute different things, not different rounding). Add an fp32 CPU reference
   attention (same Q, K, V, prefix, causal mask, block list and scale) for rows 0-7 and a few later rows. Report each arm's
   max relative error against it: 5-row, 323-row, 2048-row and unsplit-repeat. If a production-shaped arm (the 2048-row
