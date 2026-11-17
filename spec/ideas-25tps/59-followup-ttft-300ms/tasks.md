@@ -60,3 +60,10 @@
   layer code (e.g. QwenTarget layer 3 only, two calls vs one) rather than skipping. Same sabotage rule (float GEMM
   mutation must show up and revert to zero). Files: dev/tests/engine/prefill_split_invariance_test.mm, evidence/t4f/.
   Goal: find the op whose split changes the d=64 model result (T4a2: divergence after layer 3). STOP and report.
+- [ ] T4g Confirm the attention finding from T4f (fe6a33f4), then pin the d=64 cause. (1) Check the T4f attention test
+  itself: run the same unsplit call twice and expect 0 mismatches (determinism). Explain why EVERY row differs, including
+  row 0 of the first piece. With causal masking row 0 should not depend on later rows, so the cause is either the
+  dispatch plan depending on total M (PagedAttention.cpp:236 tile/split plan) or a test bug (KV prefix/positions).
+  Fix the test if it is wrong. (2) Run layer 3 through the real model code with production masks (indexer-selected),
+  two calls (split 64) vs one, and dump the per-op outputs to find the first op that differs. Name the op, the path:line
+  and the plan choice that depends on M. No fix yet; STOP and report.
