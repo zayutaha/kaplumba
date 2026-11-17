@@ -23,3 +23,9 @@
   prefill ending at offsets k*64 and k*32 tokens from where the follow-up prefill starts, and at an arbitrary offset)
   vs no type-ahead; greedy tokens + first-token logits bitwise compare, x3, sabotage. Find which split points (if any)
   give identical output and why (GDN chunk grid, attention query tiles, MoE tiles, page snapshots). STOP and report.
+- [ ] T4a (Amendment 2) Isolate split-dependent ops: dump per-layer outputs (hidden state after each layer, first-token
+  logits) for S0 (no split) vs d=64 and d=382 splits; find the first layer/op that differs; confirm against the code
+  candidates (GDN 16-row blocks from local offset 0, gdn.metal:6,112-120; attention tile counts per call,
+  PagedAttention.cpp:574-596; MoE tile choice per call, MoE.hpp:389-396; anything else). STOP and report with a fix plan.
+- [ ] T4b Fix each split-dependent op so results depend only on absolute token positions, not call boundaries.
+- [ ] T4c Gate: S0 vs all splits bitwise equal (x3, sabotage), cold full prompt vs cached follow-up equal, ABAB prefill/decode not slower.

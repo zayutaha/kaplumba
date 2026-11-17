@@ -56,3 +56,15 @@ prefilled before the first token.
   are reported separately; they get no head start and are not required to meet 300 ms.
 - Memory: not higher than the reference unless the user approves a specific amount.
 - Open: Q2 typing rate / send policy defaults; Q3 how often to send partials (every word vs. pause ≥300 ms).
+
+## Amendment 2 (user, 2026-11-17): make prefill split-invariant
+
+T3b0 showed type-ahead TTFT 706 ms (prefill all but the last word) but a different answer: prefill output depends on
+where a prompt is split into prefill calls (rounding). The user chose to make the math split-proof.
+- R8 Split invariance: for the same conversation tokens, the greedy answer (and first-token logits, bitwise) must be
+  identical however the prefill is split across calls: one cold call, cached prefix + follow-up, any type-ahead split.
+- New reference: because today's build is split-dependent, outputs may shift ONCE versus the old reference (user
+  approved). The new reference is the split-invariant build's own output; all later gates compare to it, and every
+  split variant must equal it bitwise.
+- No quality loss beyond that one rounding-level shift; memory not higher; decode and cold prefill not slower (prefill-800
+  work must be re-gated against the new reference when merged).
