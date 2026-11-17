@@ -934,3 +934,25 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
   exempt-wait (same with a real Wait) refused at 601 > 512 (control).
 - Commit 8dc0ff7 also contains T20a (concurrent barrier-all encoding); split was not done, so T20a's speed gate is still open.
 - Still open: T20a ABAB x5 (parity speed gate), T20a sabotage, T20b hazard levels, T20c gate.
+
+### T19d feasibility (agent, after the event-API cherry-pick): NOT INTEGRATED; ceiling measured on paper, recommend stop
+- Cherry-pick: engine `fb5cdf6` (= 8dc0ff7 T20d event API, applied cleanly onto f8d0291 in wt-58-cpu). NOTE: the
+  coordinator said it carries T20a; it does (`Command::concurrent`, `Runtime.cpp prefillAsync` setConcurrent >= 512 rows).
+- Where hc-down runs: `Qwen4ExpTarget::addPrefillMix` (Qwen4ExpTarget.cpp ~l.188): `linear.addPrefill(normalized, hyper.down,
+  low, rows)` -> `addLow` -> `linear.addPrefill(low, hyper.up, gate)` -> `addMix`. 2 calls per layer x 48 layers.
+- The BF16 hc tensors are NOT on the quantized tile: they are FLOAT segments (`isFloat`), run by `addGgufFloat`
+  (kernels/shared/gguf_float.metal): fp32 operands, simdgroup 8x8 MMA (`sgmatrix::mma_acc`), fp32 output (FloatOutput).
+  The CPU path so far produces bf16 (quantized-tile semantics). Bitwise equality to this kernel is UNVERIFIED (would need an
+  fp32-output CPU variant and a compare against the float kernel; T17 says the 8x8x8 MMA is bitwise sequential fma, so
+  likely, not proven).
+- Work volume per prompt (paste5k, 4788 rows): hc-down = 2 x 4788 x 320 x 10240 x 2 flop = 31.4 GF per call, x 96 calls
+  = 3.0 TF. GPU spends 408 ms on it (T0 table). CPU at 2.40 TFLOPS (incl. dequant; bf16 needs no dequant, so probably a
+  bit more) would need ~1.25 s for ALL of it, i.e. 3x slower than the GPU.
+- Best split (GPU share x, CPU 1-x, perfect overlap): T = max(0.408 x, 1.25 (1-x)) -> x = 0.75, T = 0.31 s, saving
+  ~0.10 s = ~0.8% of a ~12.5 s TTFT, before the event/latency costs of 96 waits, the fp32-output proof, scratch and the
+  model gate. Upper bound only; not worth the integration risk as the first target.
+- Conclusion for the coordinator: the hc-down offload cannot pay. The GPU is already near its 7.7 TF exact floor on this
+  work (2.1 ms per hc-down call vs 1.7 ms ideal). A CPU target has to take a large projection share (MoE or dense gate/up/down
+  at ~30% of total matmul time) and do it off the critical path (look-ahead chunks), which the current dependency chain
+  (layer L+1 needs layer L's output) makes hard inside one prompt.
+- Not done: op-trace GPU idle at waits (no integration to trace); ABAB gate (no integration).
