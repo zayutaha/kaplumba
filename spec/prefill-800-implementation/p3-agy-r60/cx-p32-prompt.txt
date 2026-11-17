@@ -1,0 +1,44 @@
+Read WORKER-RULES.md first.
+
+Task P3.2 (spec: /Users/zayaantaha/coding/kaplumba/spec/prefill-800-implementation/p3-agy-r60/ — read implementation_notes.md "P3.2 finding" first).
+Worktree: ~/.kaplumba/dev/wt-800-p3b (branch agent/prefill-800-p3b, base deaa890). Build dir: build-p3b. Edit only runtime/model/ExpertStore.cpp, ExpertStore.hpp, and the prefill lend/restore code in runtime/model/Runtime.cpp (sizePrefill, restoreLentSlots, shrinkExpertArena, prefillAsync/decodeAsync restore call sites). Do NOT edit CPU split files (CpuColumnSplit*, CpuMatmul*, projection hooks) or MoE kernel/ops files; another agent owns them. If the design needs a change there, stop and report.
+
+The worktree currently has an uncommitted diagnostic edit to runtime/model/Runtime.cpp from an earlier attempt. Run `git diff` first. Keep it only if it is behind SPLASH_EXPERT_GROW_LOG and needed for step 0; otherwise revert it.
+
+GOAL: remove the 240-285 ms whole-arena lend copy and the ~283 ms restore copy before the first token, without raising memory and without lowering decode tok/s.
+
+USER DECISION (binding): the in-place lend applies ONLY to big prompts: a command whose NEW prompt tokens (input tokens minus cached tokens) are MORE than 1000. Any command with 1000 or fewer new prompt tokens must take exactly today's code path (the flag-off path: same lend/restore calls, same copies, same log lines). Log the choice once per command when SPLASH_EXPERT_GROW_LOG is set, e.g. "[lend-inplace] path=inplace new=N" or "path=old new=N reason=short|flag-off".
+
+FINDING (already written): ExpertStore::resizePools allocates a new arena MTLBuffer and copies every kept slot (~7-9 GB). The copy cost is proportional to the arena, not the bytes freed. Restore (Runtime::decodeAsync -> restoreLentSlots) copies it back before the first decode batch.
+
+STEP 0 (measurement first): confirm the restore is on the TTFT path.
+ a. Build the unchanged deaa890 tree (no code changes yet): make -j8 BUILD=build-p3b build-p3b/splash build-p3b/splash.metallib, through gpujob:
+    python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py p3b --timeout 3600 -- <cmd>
+ b. Diagnostic timestamps behind SPLASH_EXPERT_GROW_LOG (ms, monotonic): prefill start, shrink end, prefill end, restore start/end, first decode batch start, first token emitted.
+ c. One cold paste5k (~5k-token prompt, 2 output tokens) and one follow-up with the diagnostic on. Report the timeline: is the restore between prefill end and first token, and how many ms. Keep the diagnostic only behind the env flag.
+
+STEP 1 (feasibility, write the result into implementation_notes.md before coding): keep the one arena buffer and lend its TAIL to prefill scratch with no copy. The arena is plane-major today: each projection/plane region holds all slots of that plane contiguously (regions[z][plane], stride planes[plane] per slot). Freeing the tail slots of each plane leaves NINE separate holes, not one contiguous tail. Check whether that is true and what the minimum change is:
+ (a) slot-major layout (kernel ABI, probably in MoE files you may not touch), or
+ (b) scratch bound as several (buffer, offset) ranges (PrefillArena change).
+If the only workable change touches files outside the allowed set, STOP after writing the feasibility result and report BLOCKED. Do not implement.
+
+STEP 2 (only if feasible inside the allowed files), behind SPLASH_LEND_INPLACE=1 (default off), and only for commands with more than 1000 new prompt tokens:
+ - Lend: no new arena buffer. Scratch uses the freed range. Experts resident in the freed range are relocated into free head slots (copy only those slots) or dropped (they reload from SSD). Measure both if cheap; keep the one with decode tok/s not lower.
+ - Restore: when prefill ends the freed range is given back with NO copy; those slots are empty and refill normally.
+ - Memory delta about 0 (cap +300 MB). Report the delta.
+ - With SPLASH_LEND_INPLACE unset, or for commands of 1000 or fewer new tokens, the code path must be the old path byte-for-byte.
+
+TESTS (required, through gpujob, one job at a time):
+ - Exactness: real-shape check that the in-place scratch path produces output identical to the old path on a big prompt.
+ - Sabotage: break the in-place path (e.g. alias scratch onto a live expert slot) and show identity or check fails with a diagnosable message. Record the message, then revert the sabotage.
+ - Identity x3 on short / chat4 / mid / paste5k / paste8k and followup, flag on. md5 of output must equal reference md5s from the reference build ~/.kaplumba/dev/wt-800-impl/build-800 (commit deaa890). Find the md5s in spec 58 evidence or regenerate them from that binary through gpujob. Use a copy of spec 58's bench/run.py at spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/run.py (do NOT edit bench/run.py) with --bin pointing to your build.
+ - Short-path check: a ~500-token follow-up with the flag on must log the old path (path=old reason=short) and behave like flag-off: same [lend] log lines and copy/allocation counts, and paired TTFT and decode within noise of flag-off. Report both runs.
+ - ABAB x5 paste5k, paste8k AND followup, flag on vs flag off, same binary. Report per-scenario paired median difference (on minus off) of TTFT and n/5 wins.
+ - Decode tok/s: measure right after a cold prefill AND on a follow-up turn. Must not be lower with the flag on (paired median).
+ - OS phys_footprint (peak during prefill and idle) via /usr/bin/time -l on the server, flag on vs off. Delta must be <= +300 MB.
+
+OUTPUT:
+ - Evidence under spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/ (append-only; gpujob logs at ~/.kaplumba/gpujobs/logs/ are fine).
+ - Append a P3.2 section to spec/prefill-800-implementation/p3-agy-r60/implementation_notes.md in the MAIN repo (/Users/zayaantaha/coding/kaplumba) with: step-0 timeline, feasibility result, design taken, every number, sabotage message, verdict. Do NOT edit tasks.md.
+ - Do NOT git commit or git add. The coordinator commits. Do not touch other worktrees.
+ - Final message: short report (verdict ACCEPT/REJECT/BLOCKED, TTFT timeline, paired medians n/5, decode, footprint delta, files changed).

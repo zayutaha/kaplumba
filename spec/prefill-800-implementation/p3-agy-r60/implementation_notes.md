@@ -45,6 +45,12 @@ decode (task rule); exact output.
 Status: P3.2 as specified (pre-size behind SPLASH_PREFILL_PRESIZE=1, memory <= +300 MB, decode not lower) is infeasible by
 arithmetic. No code written. Decision needed from the user: (1) accept a decode cost or a larger memory cap, or (2) drop P3.2.
 
+## P3.2 feasibility check (2026-11-17)
+
+Step 0 baseline: `make -j8 BUILD=build-p3b build-p3b/splash build-p3b/splash.metallib` completed through gpujob on the unchanged `deaa890` tree. Diagnostic evidence is `spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/diagnostic/DIAG_1/server.log` and `result.json` (cold paste5k, 4,699 input tokens; then cached follow-up turns). For paste5k, prefill started at 37268045.755 ms, shrink ended at 37268045.767 ms, and prefill finished at 37280099.797 ms. Runtime marked the first token at 37280099.842 ms. Restore began at 37280100.073 ms and ended at 37280408.445 ms (308.372 ms); the first decode batch began at 37280408.451 ms. The harness measured 12.07 s TTFT. Thus restore is before the first decode batch and inside the externally measured TTFT, although the internal first-token selection marker precedes restore by 0.231 ms. The first decode batch follows restore by 0.006 ms. The cached follow-up (input 549, cached 510; 39 new tokens) had no lend/restore copy and measured 2.18 s TTFT.
+
+Step 1 feasibility: confirmed the arena is plane-major. For each pool, its three projections each have three contiguous plane regions, with each plane laid out as all slots at `slot * planeBytes`. Shrinking slot count from S to K leaves nine disjoint tail ranges (`[region + K*planeBytes, region + S*planeBytes)`) per pool, not one contiguous range. `PrefillArena` in `runtime/model/RuntimeArenas.hpp` currently allocates one contiguous base buffer and creates tensor views from that base; a scratch tensor cannot span those separate holes through its current interface. Supporting the holes requires changing `PrefillArena` to bind scratch across multiple `(buffer, offset)` ranges, or changing the expert kernel ABI/layout to slot-major. Both require files outside this task's allowed set. Therefore implementation is BLOCKED at step 1; no in-place lending, sabotage, or performance tests were run. Diagnostic code in `Runtime.cpp` is gated by `SPLASH_EXPERT_GROW_LOG`.
+
 ## P3.1 T21b + T21b2 CPU column split (2026-11-17, coordinator-verified)
 
 Source: worktree ~/.kaplumba/dev/wt-800-p3a, branch agent/prefill-800-p3a, commit 5d37493. Build dir build-p3a.
