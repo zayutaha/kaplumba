@@ -60,7 +60,7 @@
   layer code (e.g. QwenTarget layer 3 only, two calls vs one) rather than skipping. Same sabotage rule (float GEMM
   mutation must show up and revert to zero). Files: dev/tests/engine/prefill_split_invariance_test.mm, evidence/t4f/.
   Goal: find the op whose split changes the d=64 model result (T4a2: divergence after layer 3). STOP and report.
-- [ ] T4g Confirm the attention finding from T4f (fe6a33f4), then pin the d=64 cause. (1) Check the T4f attention test
+- [x] T4g DONE (evidence/t4g/t4g_table.md, 2026-11-17): attention test deterministic (0 mismatches on repeat); row-0 change is from PagedAttention split-K plan (PagedAttention.cpp:236-243 prefillSplits(tiles), 249-255). Original 415-prefix d=64 run: first differing op = layer-3 attention output row 0 col 0. Long prefix (2364, QSA active): first differing op = sparse indexer score (BlockIndexer.cpp:117-127). Flag-off md5 of the dump-hook change NOT verified. Original text: Confirm the attention finding from T4f (fe6a33f4), then pin the d=64 cause. (1) Check the T4f attention test
   itself: run the same unsplit call twice and expect 0 mismatches (determinism). Explain why EVERY row differs, including
   row 0 of the first piece. With causal masking row 0 should not depend on later rows, so the cause is either the
   dispatch plan depending on total M (PagedAttention.cpp:236 tile/split plan) or a test bug (KV prefix/positions).
