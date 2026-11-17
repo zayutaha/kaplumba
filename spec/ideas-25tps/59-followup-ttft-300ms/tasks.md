@@ -105,7 +105,7 @@
   immediately (that would be a correctness bug in today's engine, so report before any fix);
   (c) a gather/page-mapping difference. Report with path:line. Commit the diagnostics only behind a flag, with the
   flag-off md5 checked. STOP.
-- [ ] T4h5 Compare the dispatch for the 5-row and 2048-row calls before any more stage dumps (T4h4, d0759650): log the
+- [~] T4h5 DONE, gate 1 FAILED, no fix (evidence/t4h5/t4h5_table.md, 2026-11-18): kernel variant, N=16, Blocks=4, RowsPerTile=8, split count and tile-0 step partition (18 entries, [0,18)) are identical for 5 and 2048 rows. First differing fields are the input rows and plan.tiles (1 vs 256, workspace/grid only). Global list stride differs (18 vs 528) but tile-0 list count and block IDs match: NOT yet shown to matter. Candidate to test next: whether the kernel indexes tile 0 with listStride. Gates 2-6 not run. Original text: Compare the dispatch for the 5-row and 2048-row calls before any more stage dumps (T4h4, d0759650): log the
   complete plan and kernel variant each call actually runs: pipeline name/function constants, the RowsPerTile,
   Tokens-per-step (N) and Blocks template values, Located vs not, list vs no list, splits, the per_split/begin/end
   step partition, first_position/active_rows per tile, dense paged_attention_tile vs sparse_attention_tile. Coordinator's
