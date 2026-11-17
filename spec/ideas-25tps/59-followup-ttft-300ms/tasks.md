@@ -128,7 +128,7 @@
   correctness bug in today's engine. Otherwise the wrong arm is a test artefact; fix the test and re-run gate 1. Also
   check how the rescale flag (sparse_attention_tile.h:382) is cleared between steps: is the reset ordered by a barrier
   against every thread's read? Report what you find. STOP.
-- [ ] T4h8 Settle whether today's attention is wrong (T4h7, bd02f80b: both arms are ~0.013 abs from an fp32 reference,
+- [~] T4h8 STOP per rule, but reference UNVALIDATED (evidence/t4h8/t4h8_table.md, 2026-11-18): real layer-3 (prefix 415, S2 split, 387 rows) engine vs corrected fp32 reference: per-head normalised error max 6.64 (row 483, head 16), median 3.05; BF16 reference noise max 0.0043. Normalised error >1 means the engine output is unrelated to the reference, which conflicts with coherent model answers: suspect the reference (indexing, INT8 dequant, token-to-page map) until checked against a known-good path. Reference was edited mid-run (local-current-row indexing fix); synthetic final matrix not rerun. Original text: Settle whether today's attention is wrong (T4h7, bd02f80b: both arms are ~0.013 abs from an fp32 reference,
   ~300x the reference's own bf16 rounding; relative error is not meaningful on near-zero outputs, so report the error
   divided by each row's output norm instead). (1) Make the reference match the kernel's real semantics: KV cache element
   type and its key/value scales (INT8?), attention sinks, the output gate, block-granular visibility,

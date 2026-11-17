@@ -1,0 +1,3 @@
+real_layer=3 prompt_rows=802 prefix_rows=415 followup_rows=387 kv_cache=int8 per_token_head_symmetric scale=max_abs/127 qwen_kv_heads=2 query_heads=24 head_dim=256
+engine_vs_corrected_fp32 per_row_head_max=6.63836 median=3.0544 max_at=483,16 noise_at_engine_max=0.00210844 per_whole_row_max=3.71242 median=3.02006 max_at=591 noise_at_engine_max=0.00201997
+bf16_P_output_noise_vs_fp32 per_row_head_max=0.00427451 median=0.00190927 per_whole_row_max=0.00222992 median=0.00194994
