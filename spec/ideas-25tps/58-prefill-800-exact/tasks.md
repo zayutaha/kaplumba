@@ -37,3 +37,8 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
 - [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise.
 - [x] T17 (R16) DONE f36ea32f: matrix path = FP32 ALUs (7.74 TFLOPS), no exact spare pipe; ceiling confirmed.
 - [ ] T18 (R17) MoE kernels on native expert layout, no repack pass. After T10b/T11.
+- [x] T19a (R18 research) DONE ec1695bd + concur2/cpumix logs: GPU matmul bitwise == CPU sgemm; GPU unaffected by CPU load; CPU 3.2-3.4 TFLOPS.
+- [ ] T19b (R18a) CPU dequant bitwise == GPU dequant32 for every dense + expert format. wt-58-cpu. Test: GPU dump compare, sabotage.
+- [ ] T19c (R18b) CPU matmul worker (NEON dequant panels + Accelerate sgemm), bitwise vs production GPU kernel on real weights, >= 2.8 TFLOPS incl. dequant.
+- [ ] T19d (R18c) dense integration with MTLSharedEvent (no host-step stall), column split then chunk look-ahead. Gate Amendment 5.
+- [ ] T19e (R18d) routed experts on the CPU (after T10b/T11/T18).

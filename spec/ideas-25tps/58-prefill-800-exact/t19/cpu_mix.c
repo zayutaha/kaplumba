@@ -39,10 +39,10 @@ static void *neon_worker(void *arg) {
   neon_flops[id] = flops + C[id % 96] * 0;
   return NULL;
 }
-static double sme_flops;
+static double sme_flops, esme_flops;
 static void *sme_worker(void *arg) {
-  (void)arg;
-  pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+  const int ecore = arg != NULL;
+  pthread_set_qos_class_self_np(ecore ? QOS_CLASS_BACKGROUND : QOS_CLASS_USER_INTERACTIVE, 0);
   const int M = 2048, N = 2560, K = 6144;
   float *a = malloc(sizeof(float) * M * K), *b = malloc(sizeof(float) * N * K), *c = malloc(sizeof(float) * M * N);
   for (long i = 0; i < (long)M * K; ++i) a[i] = (float)(i % 17) * 0.01f;
@@ -52,22 +52,24 @@ static void *sme_worker(void *arg) {
     cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, M, N, K, 1.f, a, K, b, K, 0.f, c, N);
     f += 2.0 * M * N * K;
   }
-  sme_flops = f;
+  if (ecore) esme_flops = f; else sme_flops = f;
   return NULL;
 }
 int main(int argc, char **argv) {
-  int S = atoi(argv[1]), V = atoi(argv[2]); double secs = atof(argv[3]);
-  pthread_t ts, tv[16];
+  int S = atoi(argv[1]), V = atoi(argv[2]); double secs = atof(argv[3]); int E = argc > 4 ? atoi(argv[4]) : 0;
+  pthread_t ts, te, tv[16];
   double t0 = now();
   if (S) pthread_create(&ts, NULL, sme_worker, NULL);
+  if (E) pthread_create(&te, NULL, sme_worker, (void *)1);
   for (long i = 0; i < V; ++i) pthread_create(&tv[i], NULL, neon_worker, (void *)i);
   struct timespec d = {(time_t)secs, (long)((secs - (time_t)secs) * 1e9)}; nanosleep(&d, NULL);
   atomic_store(&stop_flag, 1);
   if (S) pthread_join(ts, NULL);
+  if (E) pthread_join(te, NULL);
   for (int i = 0; i < V; ++i) pthread_join(tv[i], NULL);
   double el = now() - t0, nf = 0;
   for (int i = 0; i < V; ++i) nf += neon_flops[i];
-  printf("cpu-mix sgemm_threads=%d neon_threads=%d %.1fs: SME %.2f TFLOPS, NEON %.2f TFLOPS (%.0f GFLOPS/thread), total %.2f\n", S, V, el,
-         sme_flops / el / 1e12, nf / el / 1e12, V ? nf / el / 1e9 / V : 0, (sme_flops + nf) / el / 1e12);
+  printf("cpu-mix sgemm_threads=%d neon_threads=%d %.1fs: SME %.2f TFLOPS, NEON %.2f TFLOPS (%.0f GFLOPS/thread), E-SME %.2f, total %.2f\n", S, V, el,
+         sme_flops / el / 1e12, nf / el / 1e12, V ? nf / el / 1e9 / V : 0, esme_flops / el / 1e12, (sme_flops + nf + esme_flops) / el / 1e12);
   return 0;
 }

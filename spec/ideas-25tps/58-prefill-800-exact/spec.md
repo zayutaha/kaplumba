@@ -139,3 +139,38 @@ R9 is rejected; R9b (cross-chunk merged expert tiling, chunk boundaries kept for
   arena copy disappear; dequant happens in the expert kernel. Exact (same values). Memory may go DOWN (no repacked arena
   copy needed during prefill). Owner: MoE kernel agent after R9b/T11.
 - T7 completes (sabotage + ABAB), then T13, T12 as before.
+
+## Amendment 8 (2026-11-17 07:50, coordinator; user goal "get it to 800 t/s", "do the math in parallel", "use the P-cores")
+T17 closed the GPU side (exact ceiling 7.7 TFLOPS). The "CPU/SME split = dead end" line above is WITHDRAWN: spec 52 T6 shows
+the earlier split lost to its own design (GPU-side dequant 1.61 s + GPU idle 1.13 s waiting for the CPU), not to hardware.
+New measurements (evidence/t19, implementation_notes 'T19 research'):
+- Bitwise: the production MPP matmul2d (bf16 A × half B → fp32, 32×64 tile, KS=64 over K) == sequential fp32 fma over k ==
+  Accelerate cblas_sgemm on exact fp32 conversions, 262144/262144 at K=2560 and K=6144; sabotage detected.
+- Concurrency (60 s): GPU 7.60-7.67 TFLOPS with the CPU flat out (alone 7.52-7.66); CPU SME 2 threads 3.23, SME + 8 NEON
+  fp32-fma threads 3.40 (NEON alone 8 threads 0.95). Aggregate exact ≈ 11.0 TFLOPS (+44%).
+Budget at 800 tok/s (paste5k 6.0 s): matrix 57 TFLOP split GPU/CPU so both finish together + non-matrix GPU work ≤ 1.5 s +
+pre-GPU ≈ 0 s. That is the edge of feasibility; everything below is required, not optional.
+- R18 CPU co-compute of prefill matmuls, **bitwise identical to the GPU path** (so identity holds by construction):
+  - R18a CPU dequant from the engine's resident plane layout (gguf_repack.metal planes, the F::load/loadMeta/dequant32 logic of
+    kernels/common/gguf_staged.h + quant_formats.h) to the SAME half values dequant32 produces, for every format a dense
+    projection or routed expert uses in this model (q8_0, q6_K, q5_K, q4_K, iq4_xs, iq4_nl, iq3_xxs, iq3_s, iq2_s, bf16).
+    Proof: bitwise compare vs a GPU kernel that dumps dequant32 output, on real tensors of ≥ 3 layers per format; sabotage.
+  - R18b CPU matmul worker: bf16 input rows read from the shared Metal buffer, dequantized weight panels (NEON worker threads,
+    double-buffered) feeding Accelerate sgemm (2 threads = both SME units), output written with the GPU epilogue's exact
+    rounding (fp32→bf16 RNE as Metal's bfloat conversion; plain / residual add only — epilogues with transcendentals
+    (silu, exp) stay on the GPU: the CPU writes the pre-activation where needed). Proof: bitwise vs the production GPU kernel
+    on real weights at real shapes (rows 1460/1664/2048); throughput incl. dequant ≥ 2.8 TFLOPS sustained.
+  - R18c Dense integration: for prefill projections with rows ≥ 512, the CPU computes a column slice (trailing columns) or a
+    whole projection of a later chunk of the group (look-ahead: at layer L every chunk's input is ready once layer L-1 is
+    done, so the CPU can compute chunk c+1's input projections while the GPU runs chunk c's mixer). The GPU never waits on a
+    host step: consumers wait on an MTLSharedEvent the CPU signals; the split ratio is chosen so the CPU finishes first.
+    Default ON only after the gate passes; env `SPLASH_PREFILL_CPU=0` turns it off.
+  - R18d MoE integration (after T10b/T11/T18 land; coordinate with the MoE agent): the CPU computes whole routed experts
+    (gate/up matmuls → GPU or bitwise-equal silu epilogue; down matmul) for a subset of each layer's experts; the GPU the rest;
+    the combine waits on the CPU's event.
+  - Memory: CPU scratch (weight panels, fp32 activation panels) bounded and independent of context length, carved from lent
+    expert slots / existing prefill scratch, mmap'd and released (spec 51: malloc'd large blocks are not returned). fp_peak and
+    idle footprint not above the previous accepted build.
+  - Decode untouched (prefill-only); follow-up turns (rows < 512) unchanged.
+Gate: Amendment 5 when R18a/b are proven bitwise (identity 4/4 + sabotage + ABAB ×5 paired, paste5k median faster ≥ 4/5,
+paste8k not slower, fp_peak not above).

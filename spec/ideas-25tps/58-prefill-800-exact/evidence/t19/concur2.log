@@ -1,0 +1,27 @@
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/REF_5 07:41:28; waiting
+== GPU alone 07:43:51
+sg_fma: median 7.61 TFLOPS (min 7.35 max 7.79) over 160 rounds
+mpp_fma: median 7.66 TFLOPS (min 7.20 max 7.69) over 160 rounds
+real 37.42
+user 0.02
+sys 0.04
+== GPU + CPU(SME+8 NEON) 07:44:29
+sg_fma: median 7.60 TFLOPS (min 7.30 max 7.79) over 160 rounds
+mpp_fma: median 7.67 TFLOPS (min 7.41 max 7.68) over 160 rounds
+real 37.32
+user 0.04
+sys 0.05
+cpu-mix sgemm_threads=1 neon_threads=8 60.0s: SME 2.62 TFLOPS, NEON 0.78 TFLOPS (98 GFLOPS/thread), total 3.40
+== GPU + CPU(SME only) 07:45:29
+sg_fma: median 7.67 TFLOPS (min 7.42 max 7.79) over 160 rounds
+mpp_fma: median 7.39 TFLOPS (min 6.53 max 7.69) over 160 rounds
+real 38.29
+user 0.02
+sys 0.03
+cpu-mix sgemm_threads=1 neon_threads=0 60.0s: SME 3.23 TFLOPS, NEON 0.00 TFLOPS (0 GFLOPS/thread), total 3.23
+== GPU alone 07:46:29
+sg_fma: median 7.52 TFLOPS (min 7.24 max 7.69) over 160 rounds
+mpp_fma: median 7.41 TFLOPS (min 7.18 max 7.65) over 160 rounds
+real 38.14
+user 0.02
+sys 0.03

@@ -1,0 +1,8 @@
+model lock held by: pid 50170 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/t13/abab5/NEW_4 07:39:17; waiting
+cpu-mix sgemm_threads=1 neon_threads=0 8.0s: SME 3.16 TFLOPS, NEON 0.00 TFLOPS (0 GFLOPS/thread), total 3.16
+cpu-mix sgemm_threads=0 neon_threads=1 6.0s: SME 0.00 TFLOPS, NEON 0.12 TFLOPS (125 GFLOPS/thread), total 0.12
+cpu-mix sgemm_threads=0 neon_threads=8 8.0s: SME 0.00 TFLOPS, NEON 0.95 TFLOPS (119 GFLOPS/thread), total 0.95
+cpu-mix sgemm_threads=0 neon_threads=12 8.0s: SME 0.00 TFLOPS, NEON 1.20 TFLOPS (100 GFLOPS/thread), total 1.20
+cpu-mix sgemm_threads=1 neon_threads=8 10.0s: SME 2.92 TFLOPS, NEON 0.87 TFLOPS (108 GFLOPS/thread), total 3.79
+cpu-mix sgemm_threads=1 neon_threads=12 10.0s: SME 2.28 TFLOPS, NEON 1.03 TFLOPS (86 GFLOPS/thread), total 3.31
+cpu-mix sgemm_threads=1 neon_threads=4 10.0s: SME 3.08 TFLOPS, NEON 0.45 TFLOPS (113 GFLOPS/thread), total 3.53

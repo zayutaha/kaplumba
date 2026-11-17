@@ -64,3 +64,19 @@ R0→T0, R1→T1, R2→T2, R3→T3, R4→T4, R5→T5, acceptance 2→T6.
   varying one factor at a time; record negative results.
 - R6 touchpoints: Qwen4ExpTarget.cpp (`addPrefillLayer` mixer/combine/ffnHyper for the last layer, `addPrefillEnd`),
   attention/indexer ops that take a query row range. K/V/indexer-key stores keep all rows.
+
+## Amendment 8 plan (R18 CPU co-compute)
+- Worktree `~/.kaplumba/dev/wt-58-cpu`, branch `agent/prefill-58-cpu` from agent/prefill-58 HEAD (5b98b36: T2, T4a, T16);
+  own `build*/` dirs. New files owned by the R18 agent: `runtime/ops/CpuDequant.{hpp,cpp}`, `runtime/ops/CpuMatmul.{hpp,cpp}`,
+  a dequant-dump kernel `runtime/metal/kernels/shared/cpu_dequant_ref.metal` (test-only entry), tests under `dev/benchmarks/`
+  or `engine-tests/`. Integration touches `runtime/ops/LinearGguf.cpp` (dense prefill dispatch) and the prefill step encoding
+  (QwenTarget.hpp addPrefillLayers / Qwen4ExpTarget.cpp) — no other agent edits these now (MoE agent: moe_gguf.metal, MoE.*;
+  attention agent: sparse_attention, hyper_connection, gdn). R18d touches MoE.* → only after the MoE agent is done.
+- Reference prototype to mine (do not merge as is): spec 51 `wt-prefill` commit 82d2daa (CpuPrefillSplit: Accelerate
+  sgemm, bf16 conversion, mmap scratch, hostDeferred/resume — the resume() host step is what idled the GPU 1.13 s; replace it
+  with MTLSharedEvent signal/wait) and spec 51/52 notes (memory: Malloc Large not returned → mmap).
+- Order: T19b (dequant, bitwise) → T19c (matmul worker, bitwise + throughput) → T19d (dense integration, column split; then
+  look-ahead) → T19e (MoE, later). Measure after T19d: GPU idle time before CPU-fed consumers must be ≈ 0 (op trace).
+- Risks: CPU threads compete with the PLE reader pool / SSD readers (measure SSD read rate during prefill); event-wait
+  granularity (each wait splits a command buffer — batch per layer); E-cores unsuitable for SME (cpumix2 pending).
+- R18 → T19a-e.
