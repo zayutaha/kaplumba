@@ -923,3 +923,14 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
 - Next (measure before building): remove the un-overlapped first panel per row block; check dequant/sgemm core contention
   (8 dequant workers + 2 sgemm on the P-cores: sample with `top -l 1 -stats pid,command,cpu` during the sweep); a 3-stage
   pipeline with sgemm split over 2 threads each on its own column half.
+- T20d event API (engine commit 8dc0ff7, wt-58-conc, branch agent/prefill-58-conc). Header excerpt for T19d:
+  `CommandGraph::gpuSignal(SharedEvent, uint64_t)` / `gpuWait(SharedEvent, uint64_t)` (CommandGraph.hpp):
+  GPU-side encodeSignalEvent / encodeWaitForEvent inside the current command buffer; no split, 0 buffers counted,
+  host-only exemption kept. CPU side unchanged: `SharedEvent::notify(value, cb)` (listener queue),
+  `SharedEvent::signal(value)` (setSignaledValue). One event per prefill session, values increasing.
+  Test `dev/benchmarks/gpu_cpu_event_test.mm` (kernels `gpu_cpu_event_ref.metal`; link libsplash.a; the test metallib needs
+  residency.metal too): wait -> consumer read 42 = CPU value (PASS); sabotage-nowait -> read 0 (FAIL, detected);
+  signal -> CPU listener read 7 (PASS); exempt (600 host steps + gpuWait) accepted and completed (PASS);
+  exempt-wait (same with a real Wait) refused at 601 > 512 (control).
+- Commit 8dc0ff7 also contains T20a (concurrent barrier-all encoding); split was not done, so T20a's speed gate is still open.
+- Still open: T20a ABAB x5 (parity speed gate), T20a sabotage, T20b hazard levels, T20c gate.
