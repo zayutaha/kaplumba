@@ -33,3 +33,7 @@ fp_peak not above; followup unchanged. Rejected tasks are recorded with numbers 
   median -0.31 s, 10/10 faster; paste8k -0.50 s, 10/10 faster; followup within spread; identity 4/4; sabotage fails
   (identity v2 + unit test). FLAG for coordinator: fp_peak paired median +0.005 GB (5/10 pairs above, at 0.01 GB
   resolution). Notes under 'T16'.
+- [x] T10 R9 one chunk per command: REJECTED (identity: paste5k md5 9d4568c0 ≠ ref). Next: R9b merged expert tiling (T10b).
+- [ ] T10b (R9b) cross-chunk merged expert tiling, chunk boundaries unchanged otherwise. wt-58-chunk. Amendment 5 gate if bitwise.
+- [ ] T17 (R16) hardware ceiling re-examination: pipeline peaks, dual issue, exact spare-pipeline schemes. Research only.
+- [ ] T18 (R17) MoE kernels on native expert layout, no repack pass. After T10b/T11.

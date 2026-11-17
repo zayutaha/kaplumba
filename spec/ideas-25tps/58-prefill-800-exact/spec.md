@@ -122,3 +122,20 @@ pool has kSsdReaders = 32. T2b (overlap behind the GPU) failed twice; R15 instea
   stage reads not throttled by the scheduled-read budget, dedupe across the command's chunks, reads issued for all chunks
   at once, offset-sorted submission). Same bytes staged → exact; no new memory (working memory bounded as today).
   Target: ≤ 250 ms for paste5k's PLE staging.
+
+## Amendment 7 (2026-11-17 06:40, coordinator; user: "optimize the math, write a new kernel, figure something out, use agy")
+Status: T10 (one chunk per command) FAILS identity (paste5k md5 9d4568c0… ≠ 47452f30…): chunk boundaries change the math, so
+R9 is rejected; R9b (cross-chunk merged expert tiling, chunk boundaries kept for everything else) is next. T7 identity PASS
+(sabotage/ABAB pending).
+- R16 Hardware ceiling, re-examined (research, microbenchmarks only). Every floor so far assumes the 7.78 TFLOPS simdgroup
+  half×half→float peak. Measure on this M4 Pro: (a) FP32-FMA, FP16-FMA, int16/int32 multiply-add peaks alone; (b) whether
+  the FP16 and FP32 (and integer) pipelines dual-issue (two simdgroups/kernels, one FP16-pipe heavy, one FP32-pipe heavy,
+  concurrently; total > either alone?); (c) simdgroup_matrix half-accumulate vs float-accumulate rates; (d) GPU clock under
+  sustained load (powermetrics if available without sudo, otherwise infer from FMA rate). Output: the real exact-capable
+  throughput ceiling and any EXACT scheme that uses spare pipelines (e.g. integer-pipe dot products of integer weight codes
+  with exactly-representable activation pieces, error-free splits) with a microbenchmark proving bitwise equality vs the
+  current kernel's float accumulation (or token-identity plan). No product change.
+- R17 MoE kernels read experts in their native (packed-file) layout so moe_expert_load's repack pass (486 ms GPU) and its
+  arena copy disappear; dequant happens in the expert kernel. Exact (same values). Memory may go DOWN (no repacked arena
+  copy needed during prefill). Owner: MoE kernel agent after R9b/T11.
+- T7 completes (sabotage + ABAB), then T13, T12 as before.
