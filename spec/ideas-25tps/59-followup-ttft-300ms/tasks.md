@@ -113,3 +113,10 @@
   per step, starting at `begin`), so if N, Blocks or the variant changes with the call's row count, the max/rescale
   sequence changes and so does the rounding. Find the first plan field that differs, make it call-independent under
   SPLASH_SPLIT_INVARIANT=1, and run gate 1. Run gates 2-6 only if gate 1 passes. STOP.
+- [ ] T4h6 Find the input/layout mismatch behind the attention matrix failure (T4h5, e8ec8fb1). Gate 1 fails with 6,136 of
+  6,144 columns differing for row 0, so the difference is probably not last-bit rounding. (0) Size of the row-0 differences:
+  max abs, max relative, ULP distance, for 5-row vs 2048-row. (1) Dump the Q bytes the kernel reads for row 0 in each arm;
+  check whether the query layout is head-major with an M-dependent stride, and whether the test packs it the same way
+  production does. (2) List-stride test: force both arms to the same global list stride, and/or test a [block][tile]
+  (column-major) list layout where the stride matters even for tile 0. Fix only if a layout or stride difference is proven
+  and it is correctness-relevant; then gate 1 (0 mismatches at all splits, sabotage). Gates 2-6 only if gate 1 passes. STOP.
