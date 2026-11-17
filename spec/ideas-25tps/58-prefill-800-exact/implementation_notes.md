@@ -990,3 +990,10 @@ deviation to note for the coordinator. Logs: `evidence/t19/agent/`.
 - (2) Op-trace slack per layer: NOT measured (needs scratch build with bench/op_trace.diff and a model run under the lock).
 - (4) Hoist + gpuSignal/gpuWait + CPU listener + gate: NOT built. Decision rule from the coordinator: build only if slack
   >= 60 ms per layer on most layers; slack is unmeasured, so the rule cannot be applied yet.
+
+### CORRECTION to the look-ahead ceiling (coordinator, supersedes the 0.34 s figure above)
+- The 2.65 s non-q80 trace time already is the non-q80 set only (qkv, gate, attn q/k/v, shexp gate/up). q80 (ssm_out,
+  attn_output, hc, shexp down) is separate. Non-q80 MACs/token: GDN qkv+gate 41.9M x 36 = 1508M; attn q/k/v ~34.1M x 12 =
+  409M; shexp gate/up 3.3M x 48 = 157M. qkv+gate = 1508/2074 = 73% of 2.65 s = 1.93 s.
+- Ceiling: 1.93 s x 0.305 (last chunk) = 0.59 s for qkv+gate; qkv only 943M/2074 = 45% -> 1.21 s x 0.305 = 0.37 s.
+  The 0.34 s / 0.21 s figures above are WRONG (42% factor was applied to the already-filtered 2.65 s).
