@@ -8,4 +8,4 @@
 - Added ideal overlap capacity condition `W <= G*(T-H-N) + C*(T-H)`. Scenario with W=54.24 TFLOP, G=7.7, H=0.15 s, N=1.5 s gives minimum ~6.06 s at C=3.4 TFLOP/s; it is an optimistic lower bound, not an impossibility proof.
 - Evidence distinction: 54.24 TFLOP is an agy estimate after proposed exact reductions (notes lines 571-572), not audited current measured work. 57 TFLOP is not derivationally sourced in Amendment 8. Keep unresolved.
 - Source check: spec 58 handover says integrated paste5k 11.8 s/~405 tok/s and T21b still unmerged/default-off. Notes disclose that raw logs and agy work model were not reconstructed.
-- No product sources edited. Final task commit hash will be entered in `tasks.md` after commit.
+- No product sources edited. Report commit: `5840299d1cc44b0d9215663e5a04505b8df6330f`.
