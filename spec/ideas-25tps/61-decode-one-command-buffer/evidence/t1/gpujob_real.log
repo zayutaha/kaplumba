@@ -1,0 +1,4 @@
+device=Apple M4 Pro dispatches=48 cycles=200
+V1 boundaries=9400 median_us=125.250 p10_us=112.458 p90_us=144.125 checksum_total=67200
+V1 dispatch_busy_mean_us=3.085 (used to subtract busy work from V2 whole-buffer span)
+V2 aggregate-idle-proxy boundaries=9400 median_us=3.381 p10_us=2.742 p90_us=6.649 checksum_total=67200

@@ -1,0 +1,28 @@
+T1 benchmark outputs (raw gpujob logs copied beside this file)
+
+REAL RUN
+Source: dev/benchmarks/cb_event_wait.mm (copy: cb_event_wait.mm)
+Command: python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py d61 --timeout 3600 -- ./build-61/cb_event_wait
+GPU job log: /Users/zayaantaha/.kaplumba/gpujobs/logs/1794930106772-81991-d61.log
+Output:
+device=Apple M4 Pro dispatches=48 cycles=200
+V1 boundaries=9400 median_us=125.250 p10_us=112.458 p90_us=144.125 checksum_total=67200
+V1 dispatch_busy_mean_us=3.085 (used to subtract busy work from V2 whole-buffer span)
+V2 aggregate-idle-proxy boundaries=9400 median_us=3.381 p10_us=2.742 p90_us=6.649 checksum_total=67200
+
+SABOTAGE: SKIP HOST EVENT SIGNAL
+GPU job log: /Users/zayaantaha/.kaplumba/gpujobs/logs/1794930071983-81726-d61.log
+Output:
+device=Apple M4 Pro dispatches=48 cycles=200
+SABOTAGE skipped event signal: V2 command stalled at boundary 11 (status=2); releasing event for cleanup
+V2 sabotage boundaries=9400 median_us=12.529 p10_us=10.673 p90_us=14.303 checksum_total=67200
+
+SABOTAGE: WRONG KERNEL RESULT
+GPU job log: /Users/zayaantaha/.kaplumba/gpujobs/logs/1794930088132-81843-d61.log
+Output:
+ERROR: V2 checksum failed
+device=Apple M4 Pro dispatches=48 cycles=200
+SABOTAGE checksum detected: expected 336, got 384
+
+MEASUREMENT LIMIT
+Metal reported compute stage-boundary sampling unsupported on this M4 Pro. Blit-boundary sampling was not advertised by supportsCounterSampling. The V2 idle statistic is therefore an aggregate per-cycle proxy, not a direct median of 9,400 individual GPU timestamp intervals. The first timestamp-sampling attempt's GPU job log: /Users/zayaantaha/.kaplumba/gpujobs/logs/1794929923350-79854-d61.log
