@@ -7,3 +7,15 @@
   and first-answer md5 with it changed (ABAB x3 warm, existing env flag or a new default-off one). Time the exec
   remainder directly (splash-chat start, server spawn, venv/interpreter start, port wait/poll interval). No
   optimisation kept yet; STOP and report a ranked list with MEASURED savings.
+- [ ] T3 "Maximum prefill" warmup (6.5 s, T2): break it down. Time its sub-parts: buffer/arena allocation and growth,
+  Metal pipeline creation, page-in of weights/experts, and the GPU compute itself. Say what the first answer actually
+  needs from it. Try at most 2 variants behind default-off flags:
+  (a) allocate the same buffers directly without running the dummy prefill;
+  (b) run the warmup after the server reports ready / after the first token, in the background, with requests waiting
+  on it only if they need it.
+  Gates per variant: first-answer md5 and paste5k/paste8k md5 match flag-off; launch->first token ABAB x3; paste5k TTFT
+  not slower (x2); peak phys_footprint not higher. STOP and report.
+- [ ] T4 Composite-skip check (SPLASH_SKIP_COMPOSITE_WARMUP=1 from T2): follow-up TTFT for turns 2-3 (cached-state
+  restore path) ON vs OFF x3, md5s, footprint. Explain the extra ~1.3 s (launcher 2 s readiness poll?). STOP.
+- [ ] T5 (agy, splash-chat side; Codex must not edit splash-chat) Readiness poll interval 2 s -> 100 ms in
+  ~/.kaplumba/bin/splash-chat, if T4 confirms the poll quantisation.
