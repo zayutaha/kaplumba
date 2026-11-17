@@ -1132,3 +1132,25 @@ Why it fails: the CPU is ~5x slower per column than the GPU at this shape (CPU 1
 
 Not run: the old cpu_real_tensor_test regression after the CpuMatmul signature change (defaults keep the old call). Not run: an identity test on the model.
 Gotchas: `gpujob` build of the Makefile target runs the engine's config stale checks at parse time; fine, but it's slow. zsh treats a `=====` line in a heredoc as a command, so use plain separators when printing sections.
+
+## T21a follow-up (agent): CPU rate root cause, balance-point rerun, coordinator verdict rule
+Engine: bench commit (see git log, branch agent/prefill-58-cpu). Log: `evidence/t21a/run2_balance.log` (gpujob t21, one run, rowBlock = whole M, c = 83.75 / 86.9 / 90.0 %).
+(1) ROOT CAUSE of the CPU rate (1.27-1.35 TFLOPS in run1 vs 2.40 in T19c):
+- Config, not the kernel. `cpuMatmulBf16` default rowBlock = 512, so each call re-dequantizes every panel once per 512 rows: 4 dequant passes at M=1664, 3 at M=1460. T19c's 2.40 was rowBlock 2048 (`sweep_final.log`).
+- Dequant itself is cheap: one pass over [c,N) = 0.26-0.41 ms. Passes x 0.41 ms is 1.6 ms of the 15.6 ms call at rowBlock 512, so most of the gap is smaller sgemm blocks, not dequant.
+- Thread config unchanged from T19c: 8 dequant workers and 2 sgemm workers on the user-interactive global queue, Accelerate default threads. Not sampled with top, so the SME thread count is not verified.
+- Remaining gap to 2.40: different shape (K=2560, CPU columns 1024-1664 only). Rate with rowBlock = M, CPU alone: c=83.75% 1.39 TF, 86.9% 1.75 TF, 90% 1.82 TF; while the GPU runs 1.31-1.44 TF.
+- Config fix in the bench: `rowBlock` arg, default whole M. Product implication: rowBlock = M means fp32 A of M x K (17 MB at M=1664, 84 MB at M=2048 K=10240). That memory question must be decided before any product version.
+(2) BALANCE POINTS (rowBlock = M), median per step, GPU-only full N = 12.47 ms (M=1664), 11.26 ms (M=1460):
+- M=1664 c=83.75%: combined 10.80 ms, +15.4%; wait median 0.252 ms (p90 1.71); bitwise 0 mismatches; sabotage detected.
+- M=1664 c=86.9%: combined 10.92 ms, +14.1%; wait median 2.23 ms.
+- M=1664 c=90%: combined 11.28 ms, +10.7%; wait median 4.02 ms.
+- M=1460 c=83.75%: combined 9.56 ms, +17.8%; wait median 1.23 ms (p90 2.37).
+- M=1460 c=86.9%: combined 9.82 ms, +14.8%; wait median 2.46 ms.
+- M=1460 c=90%: combined 10.16 ms, +10.8%; wait median 4.15 ms.
+- Bitwise: 0 mismatches at all six points; sabotage detected at all six. Contention ratio 0.999-1.005.
+CAVEAT on the wait metric: release = consumer end minus CPU signal. The consumer is a separate command buffer behind the dense command buffer on the same queue, so when the CPU finishes first the "release" includes GPU work still in flight. The wait figures are therefore upper bounds on the handshake cost, and the c-dependence (0.25 to 4 ms) is largely this queue effect. A clean measurement needs the wait encoded in the same command buffer as the dense work.
+VERDICT (coordinator rule: PASS if best c >= 8% faster with median wait < 0.6 ms):
+- M=1664: PASS (best c 83.75%: +15.4%, wait 0.252 ms, subject to the caveat above).
+- M=1460: FAIL on the wait (best c 83.75%: +17.8% but wait 1.23 ms; the next c fails both at 14.8% / 2.46 ms).
+- Overall, requiring both M values as R20a asks: FAIL.
