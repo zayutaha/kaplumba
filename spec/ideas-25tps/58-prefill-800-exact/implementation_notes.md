@@ -1079,3 +1079,33 @@ Planned change list (NOT done):
 5. Gates: identity x3 (`bench/ident.py`), sabotage (CPU chunk-2 columns shifted by one, must change the output), ABAB x5
    (`bench/run.py`, arms `SPLASH_PREFILL_CPU=0` vs default), op trace (GPU idle at waits) via gpujob.
 Status: plan verified against code; no code written this round; no GPU job run this round.
+- T20a/T20b ABAB x5, `evidence/t20b/abab/` (run.py, arms REF = build-t20b SPLASH_PREFILL_CONCURRENT=0 serial, ALL = same binary barrier-all, LEV = same binary default levels), paired deltas vs REF:
+  - ALL paste5k: +0.045 median (deltas +0.045, -0.011, +0.227, -0.047, +0.164), faster 2/5. paste8k: -0.003 median (+0.026, -0.003, +0.105, -0.065, -0.113), faster 3/5.
+    Verdict: parity within spread on paste8k; paste5k median is +0.045 s with a wide spread, so "not slower" is NOT cleanly shown. Open.
+  - LEV paste5k: +0.224 median (+0.224, +0.209, +0.283, +0.139, +0.352), faster 0/5. paste8k: +0.202 median, faster 0/5. LEV is SLOWER on every pair.
+  - fp_peak GB medians: REF 15.377, ALL 15.341, LEV 15.309. No rise in any arm.
+  - Identity of LEV was 3/3 above (same binary). Correct but slower: the gate (Amendment 5) fails for levels as built.
+- Stale `build-t20a` removed (3 build-* dirs limit).
+- T20b sabotage (drop the GDN state-chain hazard: accesses cleared for `prefill_gdn_scan` dispatches in hazardLevels; scratch
+  patch, restored, `build-sab-t20b`, levels mode), `evidence/t20b/sab-gdn/sab-gdn.json`: short 6da90862 (= ref), chat4 c351f25a (= ref),
+  mid a5534e98 (ref f9ffc9b4: DIFFERS), paste5k 22c5d35c (ref 47452f30: DIFFERS). Detected by the long prompts; the short
+  prompts do not exercise the state chain. Detection PASS.
+
+### T20c result (Haiku, 2026-11-17): GATE NOT MET for levels or window; barrier-all parity inside spread; default = serial
+- Level structure (`evidence/t20b/levstats/`, SPLASH_PREFILL_LEVEL_STATS=1, paste5k, 28 segments): e.g. 3112 dispatches -> 2593 levels,
+  widest level 3-4. ~1.3 dispatches per level, so levelization creates almost no real overlap; it adds barriers.
+- Variant (a) window (`build-win`, original order, barrier only on a conflict since the last barrier, `windowBarriers`):
+  identity 4/4 (`evidence/t20c/win/ident/ident.json`). ABAB (`evidence/t20c/win/abab`): 4 valid pairs (REF rep 4 failed with
+  HTTP 503 from the server, `RUN FAILED`): paste5k deltas +0.087, +0.172, +0.264, -0.989 (median +0.13 s, 1/4 faster);
+  paste8k +0.15, +0.19, +0.32, -0.61 (median +0.17 s, 1/4 faster). Slower. fp_peak medians REF 15.354, WIN 15.33 (not above).
+  Verdict: NOT faster. Window has FEWER barriers than barrier-all yet is slower, so barrier count is not the cause.
+- Variant (b) (same-weight adjacency): NOT attempted. Reason: window (in-order, no reordering at all) is already slower, so the
+  reordering is not the root cause; the (b) rule would not remove the slowdown.
+- Root cause status: NOT proven. Leading suspect: host-side hazard analysis cost at encode time (hazardLevels / windowBarriers run
+  per dispatch on the CPU; hazardLevels scans all KV-family spans per dispatch, O(k^2) per segment). Not measured. Next step if
+  revived: time the encode of one prefill on the CPU with the analysis off vs on (instrumented build), before any further variant.
+- Default changed: unset SPLASH_PREFILL_CONCURRENT now = Serial (today's encoder). `all`, `levels`, `window` are opt-in only.
+  Default identity check: `evidence/t20c/default/ident/ident.json` (run with no env var, build-win).
+- Status: T20a barrier-all identity 3/3 + sabotage detected; ABAB paste5k median +0.045 (2/5 faster), paste8k -0.003 (3/5): parity
+  within spread, not cleanly proven. Opt-in only. T20b identity 3/3, GDN sabotage detected (mid/paste5k md5 differ). Levels slower
+  (+0.22 s paste5k, 0/5 faster): NOT adopted. T20c gate: NOT MET for any concurrent mode.
