@@ -146,7 +146,7 @@
   scale, sinks and gate.
   If the reference agrees with decode and the hand case while the prefill output disagrees, report it as a confirmed
   production bug with numbers and STOP. Otherwise fix the reference, re-run T4h7/T4h8 and gate 1, and report. STOP.
-- [ ] T4h10 Validate the Q and KV captures against what the kernel really reads (T4h9, b1cb5c3e: decode and prefill both
+- [~] T4h10 PARTIAL (evidence/t4h10/t4h10_table.md, 2026-11-18): synthetic arms only; real S2 row-483 kernel bytes NOT captured, so Parts 1-2 on real data not done (hard cap not reached). Q byte-equal. Visible K (0..64) byte-equal 5 vs 2048. FIRST differing stage (5 vs 2048) is V of token 64, row 0 own token (visible): -115 vs -113, value scale 0.003814 vs 0.003875, so the two arms store different V for the same token. Gathered K at absolute 69 differs (masked for row 0, not causal). Host V reference also differs from staged V at token 0 (28 vs -87). Next: check which arm matches the host source V for tokens 0 and 64 (fixture packing bug vs token-major store with chunk stride, PagedAttention.cpp:459-475). Original text: Validate the Q and KV captures against what the kernel really reads (T4h9, b1cb5c3e: decode and prefill both
   disagree with the reference on real data; the capture is the suspect). (1) Read the kernel's own staged Q, K and V back
   from inside the kernel under a default-off dump flag (not host-side copies), for the real S2 row 483 and the synthetic
   arms. (2) Recompute the reference from exactly those bytes and compare to decode and prefill. (3) HARD CAP: if decode,
