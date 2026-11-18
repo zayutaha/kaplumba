@@ -169,3 +169,8 @@
   V and with which index (path:line). (3) Gate 1 with SPLASH_SPLIT_INVARIANT off (original row-count split plan) and on
   (splits=1). (4) If on passes and off fails, run the real-model layer-3 two-calls-vs-one check (T4g method, real dumps, not
   the cache capture) with the flag on. Report whether splits=1 really fixes attention. STOP.
+- [ ] T4h13 Real-model check only (synthetic attention hunt stopped: the fixture is not trusted for attention). Using the
+  T4g method (real prompt, prefix 415, follow-up split at 64 vs one call, the production layer-3 per-op dumps, NOT the cache
+  capture): run with SPLASH_SPLIT_INVARIANT off and on. Report per layer-3 op whether two-call equals one-call, and the first
+  differing op for each setting. If flag-on makes layer-3 attention match, report the first differing layer/op beyond layer 3
+  with the flag on. Commit the T4h12 fixture fix separately as test-only, with its sabotage evidence. STOP and report.
