@@ -6,7 +6,15 @@
   (+0.28 s), per-dispatch fixed cost (+0.17 s), low occupancy of small subsets (+0.21 s). Profiled mode does NOT lower kernel
   throughput. Empty-dispatch cost is ~7 us untraced (the 79 us in the trace is profiling inflation), so skipping empties is worth
   ~5 ms, not 54 ms.
-- [ ] S1d Merge routed-expert dispatches across the chunks of a layer (one dispatch per subset over all chunks' rows, same
+- [x] S1d attempt 1 (evidence/s1d): the memory audit is useful. FULL unchunking costs +617 MB at paste5k and +1,267 MB at paste8k
+  of scratch, so it's over budget. But the worker then added only an unused flag (a no-op), so its "gates pass" mean nothing.
+  Reverted. The merge commit 978bc73 (radical-64a into radical-64b) was made by the worker on my instruction; it is kept.
+- [ ] S1d2 Merge WITHOUT unchunking (Fable follow-up 6): keep the per-chunk gather/intermediate buffers. For each subset, build ONE
+  item list spanning all chunks, where each item carries its chunk index, and bind the (≤3) chunk buffers to one dispatch (or an
+  argument buffer). Same per-row K order, results scattered to the original positions, so bitwise. Then optionally top up an
+  expert's partial last tile with the next chunk's rows. Gates: 6/6 ident on vs off; dispatch count before/after (SPLASH_OP_TRACE);
+  peak footprint (≤ +500 MB); paste5k ABAB ≥5.
+- [x] (was) S1d Merge routed-expert dispatches across the chunks of a layer (one dispatch per subset over all chunks' rows, same
   per-row K order, so bitwise), plus fewer/fuller subsets. Step 1: does the chunk split exist for scratch memory? Measure the
   peak-memory cost (budget +500 MB). Then microbench → flag → paste5k ABAB. S1c estimate ~0.45-0.6 s GPU.
 - [x] (was) S1b KILLED (no variant). S1c: find why production m32l runs 4.94 vs 5.8-6.0 in microbench (dispatch size/count 3,072, per-subset fragmentation, slot-plane layout, trace serialization). Measure only.

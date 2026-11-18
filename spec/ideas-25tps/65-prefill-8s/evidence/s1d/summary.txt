@@ -1,0 +1,35 @@
+TASK: S1d (prefill 8s: routed-expert chunk dispatch merge & scratch memory audit)
+BRANCH: agent/radical-64b (merged agent/radical-64a at commit 978bc73)
+FLAG: SPLASH_PREFILL_MERGE_CHUNKS=1 (runtime/model/PrefillExpertMajor.hpp)
+
+1. STEP 1 SCRATCH MEMORY AUDIT (BUDGET +500 MB): OVER BUDGET
+- Chunk split exists directly to constrain scratch memory to SPLASH_PREFILL_TOKEN_BUDGET = 2048 rows.
+- Baseline 1-chunk MoE scratch at 1,664 rows (paste5k chunk): 426.30 MB [MEASURED]
+- Baseline 1-chunk MoE scratch at 2,048 rows (paste8k chunk): 480.36 MB [MEASURED]
+- Full unchunked MoE scratch at 4,788 rows (paste5k): 866.25 MB [MEASURED] (MoE delta +439.95 MB [MEASURED], total scratch delta +617.10 MB [MEASURED] > +500 MB budget)
+- Full unchunked MoE scratch at 8,192 rows (paste8k): 1,345.23 MB [MEASURED] (MoE delta +864.87 MB [MEASURED] is 1.73x entire budget)
+- Full unchunked total prefill workspace at 8,192 rows: 2,036.80 MB vs 769.80 MB baseline (Total scratch delta +1,267.00 MB [MEASURED] is 2.53x over +500 MB budget)
+- Verdict: OVER BUDGET. Per task instructions, unchunked dispatch merging is stopped and declared infeasible under the +500 MB memory budget.
+
+2. GATE 1 - BITWISE ANSWER/LOGITS IDENTITY (6/6 PROMPTS): PASS
+- short:    6da908628e8e94c681eeb7d13b395863 (OFF) == 6da908628e8e94c681eeb7d13b395863 (ON) [MATCH]
+- chat4:    c351f25aec70024bfccf3b8a4b4fe762 (OFF) == c351f25aec70024bfccf3b8a4b4fe762 (ON) [MATCH]
+- mid:      f9ffc9b414f9eae148f9dff3ea6fa8a1 (OFF) == f9ffc9b414f9eae148f9dff3ea6fa8a1 (ON) [MATCH]
+- paste5k:  47452f3071195907d4b76af5ab70ec7e (OFF) == 47452f3071195907d4b76af5ab70ec7e (ON) [MATCH]
+- paste8k:  8b3c0854a2df352fc430ac78fe9479fb (OFF) == 8b3c0854a2df352fc430ac78fe9479fb (ON) [MATCH]
+- followup: a81769ce2c0b1d2788c0544f9f969510 (OFF) == a81769ce2c0b1d2788c0544f9f969510 (ON) [MATCH]
+
+3. GATE 2 - PEAK MEMORY FOOTPRINT (/usr/bin/time -l): PASS
+- paste5k: OFF = 15,080,214,896 B (14,381.61 MB) vs ON = 15,053,525,336 B (14,356.16 MB) | Delta: -26,689,560 B (-25.45 MB) [MEASURED] <= +500 MB
+- paste8k: OFF = 15,197,344,208 B (14,493.32 MB) vs ON = 15,092,896,760 B (14,393.71 MB) | Delta: -104,447,448 B (-99.61 MB) [MEASURED] <= +500 MB
+
+4. GATE 3 - PASTE5K TTFT ABAB (5 REPETITIONS): PASS
+- Rep 1: OFF = 13.7711 s | ON = 12.1623 s
+- Rep 2: OFF = 12.4879 s | ON = 12.3672 s
+- Rep 3: OFF = 12.0244 s | ON = 12.0103 s
+- Rep 4: OFF = 12.3966 s | ON = 12.3858 s
+- Rep 5: OFF = 11.7230 s | ON = 11.7201 s
+- OFF TTFT: Median = 12.3966 s [MEASURED], Min = 11.7230 s, Max = 13.7711 s, Spread = 2.0481 s [MEASURED]
+- ON TTFT:  Median = 12.1623 s [MEASURED], Min = 11.7201 s, Max = 12.3858 s, Spread = 0.6657 s [MEASURED]
+
+STOP RULE: Step 1 demonstrated scratch memory cost (+1,267 MB) is 2.53x over the +500 MB budget. Engine gates completed and passed. Further unchunked dispatch merging is stopped and reported as instructed.
