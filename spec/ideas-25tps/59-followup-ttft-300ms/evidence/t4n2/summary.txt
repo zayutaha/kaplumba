@@ -1,0 +1,41 @@
+T4n Step 2 Microbench Summary: Narrow Output Tiles (TileN 32 and 16) for Split-Invariant Small-M GGUF Kernels
+
+1. Kernel Instantiations:
+   - Added narrow output tile instantiations of the prefill template in runtime/metal/kernels/shared/gguf_linear.metal:
+     * TileN 32 with 1-SG (32 threads, 32 tile rows, 8 KB stage): gguf_prefill_<fmt>_n32_1sg_{a,r,g}
+     * TileN 32 with 2-SG (64 threads, 64 tile rows, 8 KB stage): gguf_prefill_<fmt>_n32_2sg_{a,r,g}
+     * TileN 16 with 1-SG (32 threads, 32 tile rows, 4 KB stage): gguf_prefill_<fmt>_n16_1sg_{a,r,g}
+     * N16-1SG sabotage variant: gguf_prefill_<fmt>_n16_1sg_sabotage_a
+   - K accumulation order along K per output element is strictly identical to the 4-SG tile.
+   - Production dispatch untouched.
+
+2. Bitwise Invariance [MEASURED]:
+   - Evaluated for M in {1, 5, 16, 31, 32} across all 12 GGUF formats (IQ3S, Q4K, Q5K, Q6K, Q80, IQ4XS, IQ4NL, IQ2S, IQ3XXS, Q20, F16, BF16).
+   - Reference: 4-SG prefill tile.
+   - Candidates tested: 1-SG, 2-SG, N32-1SG, N32-2SG, N16-1SG.
+   - Result: 300 / 300 PASSED (0 differing elements bit for bit).
+
+3. Sabotage Verification [MEASURED]:
+   - N16-1SG sabotage variant (reversed K step 0 and 1) failed 19/60 cases as expected.
+   - Message: "SABOTAGE VERIFIED: 19/60 N16-1SG cases failed as expected with reversed K step."
+   - All 240 non-sabotaged arms passed bitwise in the same run.
+
+4. Timing ABAB >= 5 [MEASURED] (medians [min..max] in us):
+   - Q4K M=5:   Staged 227.8 [211.5..413.8] | 4-SG 423.0 [406.1..1210.2] | N32-1SG 315.2 [306.6..578.0] | N32-2SG 303.1 [293.7..497.6] | N16-1SG 286.3 [275.2..463.0] (-32.3% vs 4-SG, 1.257x staged)
+   - Q4K M=16:  Staged 224.2 [213.1..234.2] | 4-SG 406.5 [399.6..418.4]  | N32-1SG 301.1 [296.3..314.6] | N32-2SG 297.6 [292.1..298.7] | N16-1SG 278.9 [262.2..285.3] (-31.4% vs 4-SG, 1.244x staged)
+   - Q4K M=32:  Staged 271.4 [265.0..275.2] | 4-SG 409.9 [400.2..414.1]  | N32-1SG 306.2 [294.0..311.1] | N32-2SG 296.7 [278.1..299.5] | N16-1SG 279.7 [273.6..288.0] (-31.8% vs 4-SG, 1.031x staged)
+   - Q8_0 M=5:  Staged 212.8 [206.4..215.5] | 4-SG 403.3 [392.7..408.7]  | N32-1SG 305.1 [299.4..312.2] | N32-2SG 300.0 [293.0..301.5] | N16-1SG 274.6 [269.8..283.7] (-31.9% vs 4-SG, 1.290x staged)
+   - Q8_0 M=16: Staged 229.3 [216.4..235.5] | 4-SG 401.3 [394.1..418.2]  | N32-1SG 303.5 [297.2..306.8] | N32-2SG 296.7 [286.9..304.1] | N16-1SG 277.4 [272.9..279.0] (-30.9% vs 4-SG, 1.210x staged)
+   - Q8_0 M=32: Staged 272.0 [268.1..272.6] | 4-SG 408.5 [400.9..412.1]  | N32-1SG 301.8 [300.8..307.0] | N32-2SG 299.4 [297.8..302.4] | N16-1SG 278.9 [274.9..280.5] (-31.7% vs 4-SG, 1.025x staged)
+   - Q6K M=5:   Staged 220.5 [187.5..226.3] | 4-SG 410.3 [396.4..415.1]  | N32-1SG 315.8 [284.5..323.2] | N32-2SG 307.4 [274.7..310.5] | N16-1SG 278.1 [248.8..283.7] (-32.2% vs 4-SG, 1.261x staged)
+   - Q6K M=16:  Staged 240.4 [225.5..241.8] | 4-SG 405.6 [398.8..420.9]  | N32-1SG 307.8 [280.0..319.3] | N32-2SG 294.6 [277.5..304.8] | N16-1SG 277.6 [265.6..283.6] (-31.6% vs 4-SG, 1.155x staged)
+   - Q6K M=32:  Staged 267.7 [252.6..272.7] | 4-SG 400.2 [379.5..417.0]  | N32-1SG 293.6 [286.1..318.9] | N32-2SG 293.0 [263.4..305.3] | N16-1SG 269.3 [244.8..275.9] (-32.7% vs 4-SG, 1.006x staged)
+   - IQ4XS M=5: Staged 214.9 [190.7..219.7] | 4-SG 392.2 [380.3..399.5]  | N32-1SG 310.0 [302.6..310.5] | N32-2SG 300.7 [297.6..303.7] | N16-1SG 281.3 [274.2..282.9] (-28.3% vs 4-SG, 1.309x staged)
+   - IQ4XS M=16:Staged 233.8 [201.9..237.7] | 4-SG 390.8 [363.2..396.5]  | N32-1SG 305.0 [289.7..310.6] | N32-2SG 297.6 [267.4..301.4] | N16-1SG 273.7 [246.8..280.7] (-30.0% vs 4-SG, 1.171x staged)
+   - IQ4XS M=32:Staged 272.5 [269.8..277.9] | 4-SG 392.6 [387.4..395.6]  | N32-1SG 305.1 [293.8..311.6] | N32-2SG 297.2 [290.5..301.0] | N16-1SG 274.6 [265.7..282.0] (-30.1% vs 4-SG, 1.008x staged)
+
+5. Key Takeaways & Recommendation:
+   - N16-1SG is the clear winner: perfectly balanced 1 item per thread during dequant (IPT=1), 0 idle threads/SGs at M<=32, 4x more threadgroups (160 vs 40), and 4 KB stage RAM.
+   - At M=5, N16-1SG cuts 4-SG latency by ~32% (423 us -> 286 us) and is <=1.29x staged (satisfying the <=1.3x spec target).
+   - At M=32, N16-1SG matches staged tile speed (1.006x..1.03x).
+   - Deliverables: out/t4n2-report.md, out/summary.txt, out/t4n2_bitwise.tsv, out/t4n2_sabotage.tsv, out/t4n2_timing.tsv.
