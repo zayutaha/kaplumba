@@ -21,3 +21,25 @@
 - agy shells run at nice 5 → E-cores. Any CPU benchmark it starts directly must set QOS_CLASS_USER_INTERACTIVE.
 - Disk cleaned 2026-11-18 (68 GB free). ~/.kaplumba/scratch was wiped; the E3 probe source was lost (results are
   recovered in spec 63 evidence/e3).
+
+## Fable follow-up 6 answer (2026-11-18 evening; prompt spec/prefill-800-implementation/fable-followup-6.md)
+- **Planning target (GUESS):** ~11.7 s if S1d works; 11.3-11.5 s with dense wins too. No evidence yet for 2 s more.
+  ~10.3 s needs another ~1 s from somewhere new; the best candidate is exposed repack time (S3a).
+- **Why 3 chunks:** the 2,048-row expert-major scratch limit (RuntimeArenas.hpp:172, Runtime.cpp:653): ceil(4788/2048)=3,
+  balanced to 1,664+1,664+1,460. Scratch above the reservation borrows from the expert arenas.
+- **S1d guidance:**
+  - Keep the chunks for the rest of the layer; merge only the routed work. The loader already takes the union
+    (QwenTarget.hpp:683, ExpertStore.cpp:4204).
+  - Saving launches = concatenate the three tile lists.
+  - Recovering padding = fill an expert's last partial tile with rows from the next chunk; scatter results back to
+    the original token/route position so the combine order is unchanged.
+  - Zero extra weight slots if the subset plan is kept. An index array is ~191 KB; the peak depends on reusing the
+    gather/intermediate buffers.
+- **Subsets:** the minimum nonempty count is ceil(R/S)+ceil(M/C) (ExpertStore.cpp:3543, :4176), and the planner
+  already packs to it, so reordering can't reduce it.
+- **Dense:**
+  - b2 (gguf_staged_tile.h:138) is the best exact candidate. All 128 threads must hit the barriers. 4 stage slots may
+    lower occupancy, so a neutral result is plausible.
+  - Shared-input fusion: 0-0.15 s.
+  - HC fusions: conditionally exact; credit 0 until each wins alone.
+  - q8_0 is already at 7.07 TFLOPS; integer accumulation and split-K are NOT bitwise.
