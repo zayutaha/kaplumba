@@ -1,0 +1,11 @@
+label,arm,rep,skip_repack,client_ttft_ms,server_prefill_wall_ms,server_prefill_gpu_ms,server_prefill_wait_ms,prefill_disk_read_bytes,prompt_tokens,completion_tokens,text_md5
+A1,A,1,False,11.5732,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+B1,B,1,True,13.0817,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+A2,A,2,False,14.9919,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+B2,B,2,True,15.1707,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+A3,A,3,False,8.5609,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+B3,B,3,True,12.6604,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+A4,A,4,False,12.1663,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+B4,B,4,True,13.3751,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+A5,A,5,False,14.8672,None,None,None,0,4788,48,47452f3071195907d4b76af5ab70ec7e
+B5,B,5,True,11.9408,None,None,None,20480,4788,48,47452f3071195907d4b76af5ab70ec7e
