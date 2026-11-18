@@ -4,4 +4,5 @@
   (4 MiB, 64 threads, F_NOCACHE, 57 GB). All 3 Fable gates FAIL: (3.25+49.951/1.009)/7.71 = 6.84 s. Caveats: one run
   per config (not 5), no ri_diskio confirmation in the standalone tool (57 GB > 24 GiB RAM, F_NOCACHE). Uncompressed
   46.3 GB / 7.71 = 6.01 s > 5.985 s, so storage alone rules out 800 for a fresh paste5k under current rules.
-- [ ] X2 whole-job CPU/GPU concurrency (agy) -- spec details before launch
+- [ ] X2 whole-job CPU/GPU concurrency (agy via cxjob, worktree wt-64b from 5d37493 + E2 harness diff)
+- [ ] X3 per-kernel-class trace (Copilot via cxjob, worktree wt-64a from agent/fable-63a)

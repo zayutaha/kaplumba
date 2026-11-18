@@ -38,11 +38,39 @@ reply). They decide whether a compressed-storage + whole-job CPU/GPU pipeline is
    (Here c is the measured expert compression ratio and S the measured read GB/s, both with the decoder running.)
 Deliverable: evidence/x1/ + x1-report.md.
 
-## X2 Whole-job CPU/GPU concurrency (after X1; separate task)
-Measure useful TFLOPS of the production routed-expert GEMM kernels on the GPU (real quant types, a real per-expert
-row histogram from one paste5k layer), alone vs while the CPU runs whole independent exact jobs (the shared-expert
-gate/up/down for the same rows), and the CPU's TFLOPS alone vs alongside. Gate: the joint G+C, and Fable's
-normalized compute window ≤ 6.509 s (A) / ≤ 5.925 s (B). Details are written before launch.
+## User goal update (2026-11-18)
+X1 showed storage alone rules out 800 (46.3 GB / 7.71 GB/s = 6.01 s). The new target is **paste5k TTFT ≤ 6.8 s
+(≈700 tok/s)** under the same rules. Storage (≈6.0 s) fits only if the GPU+CPU math fully overlaps the reads, so
+the math must fall from 10.9 s to ≈6.5 s. X2 and X3 measure whether that's plausible.
+
+## X2 Whole-job CPU/GPU concurrency (microbenchmark, no model load)
+- Measure the useful TFLOPS of the **production routed-expert GEMM kernels** (gate, up, down; real IQ3_XXS/IQ2_S
+  gate/up and IQ4_NL down weights, read from one layer of the real GGUF) at 2048 rows with top-10-of-512 routing.
+  Use two routing cases: (i) uniform random; (ii) the real per-expert row counts from X3's histogram once it
+  exists, otherwise a skewed GUESS case, labelled as such.
+- Run: (a) GPU expert GEMMs alone; (b) the CPU (exact CpuMatmul / CPU split code) running whole independent jobs
+  alone, namely the shared-expert gate/up/down for the same 2048 rows and one GDN qkv projection 2048×2560→10240;
+  (c) (a) and (b) concurrently.
+- Report: G = GPU useful TFLOPS concurrent, C = CPU useful TFLOPS concurrent, each alone too. Use ABAB ≥5 with
+  medians and spread. The CPU outputs must be bitwise equal to the GPU reference, plus a sabotage that fails.
+- DERIVED verdict: Fable's window T = (56.653 + G·U)/(G + C) + 0.15 with U = 0.70 s, compared against 6.8 s. Also
+  state the expert-kernel useful TFLOPS against the dense 7.0-7.2.
+
+## X3 Per-kernel-class GPU time trace for paste5k (instrumentation, default off)
+- Port the spec 58 op-trace diagnostic (spec/ideas-25tps/58-prefill-800-exact/bench/op_trace.diff: per-dispatch
+  kernel name, grid, GPU µs) to the installed load-62 build, behind a flag (e.g. SPLASH_OP_TRACE=path).
+- Add per routed-expert dispatch: the stage (gate/up/down or fused), the quant type, the live rows vs executed
+  (padded) rows, N, K and the expert count. Add per layer and chunk: the per-expert row histogram (SPLASH_MOE_TRACE
+  may already provide routes).
+- Run paste5k once traced and once untraced via gpujob, and report the perturbation.
+- Emit one sorted table: class + quant + M-bucket → dispatches, GPU time sum, useful TFLOP, executed-tile TFLOP,
+  useful/tile TFLOPS, padding fraction. Cover all classes in Fable's partition (routed expert stages, shared
+  expert, router, GDN qkv/gate/out/alpha-beta/conv/recurrence, attention q/kv/out/scores, indexer, HC
+  down/up/inject/norm-mix, PLE, norms/elementwise, head, copies/other). Also give the time outside any kernel
+  (GPU idle within the prefill window).
+- The flag-off paste5k md5 must equal 47452f3071195907d4b76af5ab70ec7e. Sum of class times + idle ≈ TTFT within 5%.
+- Answers: the routed-expert total (Fable predicts ~4.2 s), the padding fraction, the HC times, and the GPU idle
+  time.
 
 ## Acceptance
 Short reports with numbers and evidence paths; the verdict lines answered.
