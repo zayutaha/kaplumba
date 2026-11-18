@@ -1,0 +1,12 @@
+40a41
+>     "SPLASH_WARMUP_ALLOC_ONLY": "1", "SPLASH_SKIP_COMPOSITE_WARMUP": "1",
+74a76
+>     last_dot = t0
+80,81c82,85
+<         print(".", end="", flush=True)
+<         time.sleep(2)
+---
+>         if time.time() - last_dot >= 2:
+>             print(".", end="", flush=True)
+>             last_dot = time.time()
+>         time.sleep(0.1)
