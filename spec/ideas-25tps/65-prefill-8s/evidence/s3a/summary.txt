@@ -1,0 +1,9 @@
+Task S3a (Repack overlap feasibility) completed:
+- Isolated trace baseline (spec 64 X3): moe_expert_load takes 651.70 ms GPU time over 512 dispatches (357 non-empty: 585.20 ms; 155 empty: 66.50 ms) during paste5k prefill.
+- Untraced A/B measurement (wt-65s3, 5 alternating fresh-server pairs A1..B5):
+  - Arm A (Baseline): median prefill wall 11,734.72 ms (spread 68.53 ms), median GPU compute 11,733.74 ms (spread 68.66 ms), TTFT 12.4s. MD5: 47452f3071195907d4b76af5ab70ec7e (exact bitwise match).
+  - Arm B (Skip-repack dispatch): median prefill wall 11,096.49 ms (spread 217.84 ms), median GPU compute 11,095.64 ms (spread 218.02 ms), TTFT 11.7s. MD5: 9d4568c009d203ab10e33ea9953a0264 (sabotage caught).
+  - Delta (A - B): median prefill wall -638.23 ms (-0.638 s); median GPU compute -638.10 ms (-0.638 s).
+- Exposed share: 638.10 ms / 651.70 ms = 97.91% (DERIVED). The repack is 100% on the critical path with zero overlap in the current sequential engine.
+- Architecture design: Designed separate-queue option overlapping subset k+1 repack with subset k routed GEMMs using partitioned slot allocation and MTLSharedEvent sync points around ExpertStore.cpp:1617 generation checks and :4200 subset dispatches to reclaim ~0.64 s toward the 8 s prefill goal.
+- Artifacts: ./out/s3a-report.md, ./out/s3a_raw_timings.csv, ./out/s3a_harness.py, ./out/*-result.json, ./out/*-server.log.

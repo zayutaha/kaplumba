@@ -19,7 +19,12 @@
 - [ ] S3 slot copy / conversions
 - [ ] S4 scale check
 - [x] R1 DONE (256e462 on agent/radical-64a; evidence/r1). Only 0.21 GB re-read (all slot evictions; 0 speculative waste). Unique-expert floor 45.3 GB request / ~46.1 GB physical; ≤40 GB UNATTAINABLE by caching. 800 storage lane stays at ~6.0 s best case. Re-read audit (measure only, for 800 stretch): physical ranges read twice in paste5k; savable bytes within the slot budget. Target ~40 GB.
-- [ ] S3a Repack overlap feasibility (agy, wt-65s3, measure only): in the paste5k timeline, is moe_expert_load (0.65 s)
+- [x] S3a DONE (0ad27df; evidence/s3a). Repack is 98% exposed: skipping its dispatch (not exact) cut paste5k prefill 11.73→11.10 s
+  (ABAB x5), so up to ~0.64 s is recoverable by overlap. A separate-queue design is in the report.
+- [ ] S3b Implement the repack overlap behind SPLASH_REPACK_OVERLAP=1: repack subset k+1 on a second queue while subset k's routed
+  GEMMs run (MTLSharedEvent sync; generation check ExpertStore.cpp:1617; subset dispatch :4200). Gates: 6/6 ident bitwise on vs
+  off, paste5k ABAB ≥5, peak footprint on vs off (≤ +500 MB), decode unchanged.
+- [x] (was) S3a Repack overlap feasibility (agy, wt-65s3, measure only): in the paste5k timeline, is moe_expert_load (0.65 s)
   already overlapped or on the critical path? Use SPLASH_OP_TRACE (serialised) plus an untraced A/B of a build that skips the
   repack's GPU time cost (e.g. replay the same slots twice) to estimate the exposed share. Design the separate-queue option with
   sync points (ExpertStore.cpp:1617 generation check, :4200 subset dispatch).
