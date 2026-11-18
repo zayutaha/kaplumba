@@ -5,4 +5,4 @@
   per config (not 5), no ri_diskio confirmation in the standalone tool (57 GB > 24 GiB RAM, F_NOCACHE). Uncompressed
   46.3 GB / 7.71 = 6.01 s > 5.985 s, so storage alone rules out 800 for a fresh paste5k under current rules.
 - [ ] X2 whole-job CPU/GPU concurrency (agy via cxjob, worktree wt-64b from 5d37493 + E2 harness diff)
-- [ ] X3 per-kernel-class trace (Copilot via cxjob, worktree wt-64a from agent/fable-63a)
+- [x] X3 per-kernel trace (Copilot wrote code; coordinator fixed build + ran; wt 35a5ac7). evidence/x3/kernel-time-summary.md: routed experts 4.48 s @4.94 TFLOPS, dense 4.95 s, slot copy 0.65 s, attention 0.61, GDN 0.39, HC 0.39. Copilot could not run gpujob (approval prompt).

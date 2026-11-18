@@ -1,0 +1,18 @@
+X3 SUMMARY
+MEASURED route_records=41472
+MEASURED rows=294912
+MEASURED selected_entries=3244032
+MEASURED shared_expert_512=294912
+MEASURED routed_selections=2949120
+MEASURED routed_experts=512
+DERIVED class_rows=7
+DERIVED class_1=gate_up=IQ2_S;down=IQ4_NL layers=15 routed_selections=921600
+DERIVED class_2=gate_up=IQ3_XXS;down=IQ4_NL layers=14 routed_selections=860160
+DERIVED class_3=gate_up=IQ3_S;down=IQ4_NL layers=9 routed_selections=552960
+DERIVED class_4=gate_up=IQ2_S;down=Q2_0 layers=5 routed_selections=307200
+DERIVED class_5=gate_up=IQ3_XXS;down=Q2_0 layers=3 routed_selections=184320
+DERIVED class_6=gate_up=IQ3_S;down=Q2_0 layers=1 routed_selections=61440
+DERIVED class_7=gate_up=IQ4_XS;down=IQ4_NL layers=1 routed_selections=61440
+No engine source changes; no timing claim.
+
+X3B BLOCKED GPU trace: SPLASH_OP_TRACE source implementation added; gpujob/paste5k not run because gpujob requires unavailable interactive approval.
