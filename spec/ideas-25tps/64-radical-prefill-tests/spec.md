@@ -74,3 +74,10 @@ the math must fall from 10.9 s to ≈6.5 s. X2 and X3 measure whether that's pla
 
 ## Acceptance
 Short reports with numbers and evidence paths; the verdict lines answered.
+
+## User requirement (2026-11-18): scale check
+If any build reaches paste5k ≤ 6.8 s (≈700 tok/s), also measure, with the same build and an interleaved baseline:
+paste8k, a ~16k-token paste (≤ max context 16,384 including generation; the largest that fits), and the other
+ident.py prompts (short, chat4, mid, followup). Report tok/s for each (executed and payload), against the baseline,
+and say whether ~700 tok/s holds at 8k and 16k. Expect attention cost to grow with context; report where it bends.
+Output identity on all of them is required, as always.
