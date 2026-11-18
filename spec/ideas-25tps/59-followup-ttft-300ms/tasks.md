@@ -202,3 +202,7 @@
   (a) the final small prefill call of a warm follow-up, remainder 1, 5, 20, 32, 64 tokens (time to first token);
   (b) paste5k TTFT; (c) decode tok/s. If (a) adds more than ~50 ms, design a cheaper small-M kernel with the same
   per-output K order as the prefill tile (next task). STOP after measuring.
+- [ ] T4n Fast split-invariant small-M kernel (after T4m, if T4m shows >50 ms): the existing prefill template with ONE
+  simdgroup (RowsPerSG 32, TileN 64, KS 64, same epilogue; table init with 32 threads), one group per 64 columns, plus a
+  2-group variant. Bitwise vs the prefill tile at M=1-32; timing vs staged and vs today's flag-on prefill tile. Do NOT
+  use the 8x8 register kernel (different primitive + chain seeds). Source: spec 65 implementation_notes, Fable follow-up 5.
