@@ -1,0 +1,547 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba
+model: gpt-6.2-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: low
+reasoning summaries: none
+session id: 01a1ef11-d25d-7be2-a09a-c31043b36d1d
+--------
+user
+Thanks. Read-only again, under 700 words. Pushback:
+
+- Idea 3's ceiling is the 16.7 ms MoE GPU bucket, so it can't hide 20 ms. Treat it as ≤8 ms unless you show otherwise.
+- At 5%, the plan isn't strong enough. I want the levers with the BIGGEST ceilings, judged on their ceilings first.
+  Please evaluate these four against the code and the evidence (cite the spec folders), and add any I've missed:
+  A. **Bigger reads.** Demand reads are ~704 KB pieces at ~4.5 GB/s; 4 MiB reads reach 7.7 GB/s (spec 64 x1). A
+     co-activation disk layout: a second packed file ordering experts so the experts one token typically needs are
+     contiguous, giving fewer, larger reads. Disk space is OK (68 GB free). See spec 08-hot-core-layout and
+     31-direct-arena-reads for what was tried. What's the ceiling in ms/cycle, given the route traces?
+  B. **A better drafter** (a fine-tune of the same-size drafter is approved by the user, if ≥+30% tok/s). What
+     acceptance length is realistic? Use spec 43/44 and the 1.88 tokens/cycle today.
+  C. **Tree/multi-candidate verification,** where the routes' union shares reads across rows. Does a byte-per-token
+     curve vs verify width exist in the evidence (30-verify-rows-sweep)?
+  D. **More cache from the same memory** (34-memory-split, 24-memory-overhead-audit, 47-cache-99-bound): is there a
+     measured hit-rate vs cache-size curve (22-cache-size-curve), and how many MB could move to the expert cache?
+- For each: the ceiling (ms/cycle or tokens/cycle) with arithmetic from MEASURED numbers, what killed it before (if
+  anything), and the cheapest offline replay that bounds it.
+- Then give the combination with the highest probability of reaching 30 tok/s, and the probability.
+codex
+I’ll check which ceilings the saved traces actually support, including whether the verify-width sweep measured bytes per emitted token.
+exec
+/bin/zsh -lc 'for d in spec/ideas-25tps/{08-,22-,24-,30-,31-,34-,43-,44-,47-,64-}*; do echo "$d"; ls "$d"; done' in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+spec/ideas-25tps/08-hot-core-layout
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/22-cache-size-curve
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/24-memory-overhead-audit
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/30-verify-rows-sweep
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/31-direct-arena-reads
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/34-memory-split
+bench
+evidence
+evidence-r1.log
+evidence-r2.log
+evidence-r3.log
+evidence-r4.log
+evidence-r5.log
+evidence-r6.log
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/43-dflash-8bit-multiturn
+bench
+contaminated
+evidence
+evidence-mt.log
+evidence-r1-aborted.log
+evidence-r1-aborted2.log
+evidence-r1.log
+evidence-r1b.log
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/44-residency-biased-drafter
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+spec/ideas-25tps/47-cache-99-bound
+evidence
+spec.md
+spec/ideas-25tps/64-radical-prefill-tests
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+x1-report.md
+
+exec
+/bin/zsh -lc 'for n in 08 22 24 30 31; do d=$(ls -d spec/ideas-25tps/$n-*); echo "$d"; ls "$d/evidence" 2>/dev/null | head -18; f="$d/implementation_notes.md"; [[ -f "$f" ]] || f="$d/spec.md"; rg -n -i '"'verdict|ceiling|result|fixed[1234]|MB/token|tok/cycle|tau|GiB|salvage|conclusion|not run|killed' \""'$f" | tail -24; done' in /Users/zayaantaha/coding/kaplumba
+exec
+/bin/zsh -lc 'for n in 34 43 44 47 64; do d=$(ls -d spec/ideas-25tps/$n-*); echo "$d"; ls "$d/evidence" 2>/dev/null | head -18; f="$d/implementation_notes.md"; [[ -f "$f" ]] || f="$d/spec.md"; rg -n -i '"'verdict|ceiling|result|fixed[1234]|MB/token|tok/cycle|tau|GiB|salvage|conclusion|not run|killed' \""'$f" | tail -24; done' in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+spec/ideas-25tps/08-hot-core-layout
+spec/ideas-25tps/22-cache-size-curve
+curve.tsv
+sweep-116.stderr
+sweep-116.tsv
+sweep-140.stderr
+sweep-140.tsv
+sweep-163.stderr
+sweep-163.tsv
+sweep-186.stderr
+sweep-186.tsv
+sweep-233.stderr
+sweep-233.tsv
+sweep-93.stderr
+sweep-93.tsv
+5:- MB/token = MB/decode_cycle / 2.46 (tokens per cycle, assumed from draft-ft full_run.log, same as spec 17).
+8:- Results: evidence/curve.tsv (summary), evidence/sweep-*.tsv + .stderr (raw). Sim rows: 1,013,398 scored accesses per run.
+spec/ideas-25tps/24-memory-overhead-audit
+footprint-engine-after.txt
+footprint-engine-idle.txt
+footprint-server-after.txt
+footprint-server-idle.txt
+ps-after-1-request.txt
+ps-idle-loaded.txt
+server.log
+status-after-1-request.json
+status-idle-loaded.json
+vmmap-engine-after.txt
+vmmap-engine-idle.txt
+5:shards 00001+00002 (what ~/.kaplumba/models/splash-iq3 symlinks to). GGUF v3, arch qwen4exp, total tensor bytes 78.09 GiB.
+6:- Routed experts 46.84 GiB (IQ4_NL 17.14, IQ3_XXS 10.17, IQ2_S 10.01, IQ3_S 6.71, IQ4_XS 0.83, unknown ggml type 42 1.98
+8:- per_layer_token_embd [160, 320001536] IQ4_NL = 26.82 GiB (PLE table; engine uses --ple-memory 24 MiB, so not resident).
+9:- Dense (non-expert, non-PLE) 4.43 GiB: per-layer misc BF16 1.39 (hc_* hyper-connection mats 4x0.29, ffn_gate_inp,
+11:  shared-expert ~0.15. Quantized-dense only (excl. BF16/F32 norms and hc): projections at q6_K 3.78 GiB / q5_K 3.17 GiB.
+12:  NOTE: a first-pass table had PLE inside "dense" (42.9 GiB at q6_K) -- wrong, corrected here.
+21:Dense = non-expert, non-PLE tensors (4.43 GiB as stored). Quantized-dense part projected by element count:
+22:q6_K 3.78 GiB, q5_K 3.17 GiB, q4_K 2.59 GiB (saving vs q6_K: q5_K -0.61 GiB, q4_K -1.19 GiB). The BF16 hc_*/router
+23:(1.39 GiB) and F32 norms are not requantized in this projection.
+spec/ideas-25tps/30-verify-rows-sweep
+harness
+summary-per-run.txt
+sweep.md
+11:  No process was killed; no other model runs were touched.
+15:  The binary accepts `fixed1/2/3` (`runtime/engine/NativeArguments.cpp:84-86`), but the server rejects them before loading.
+16:  To measure fixed2/fixed3 one needs a direct binary run (no server) or a server option change. Not done: settings-only spec.
+18:- `all` is 2.0x cycle time for +0.45 tau (cycle 237 ms vs 112 ms; tau 2.38 vs 1.93). tg/s 9.02 vs 14.63.
+19:- The spec 29 tau projection (~2.6 at 3 drafts) overstated sampled acceptance: rows 8 measured tau 2.38.
+26:- fixed2 and fixed3 through the server: rejected at argument parsing (no model load, no GPU use).
+spec/ideas-25tps/31-direct-arena-reads
+24:Conclusion: for every format the arena bytes differ from the native GGUF bytes, both in per-group bit content and in tile-major order. There is no format for which the repack is a layout identity.
+
+ succeeded in 0ms:
+spec/ideas-25tps/34-memory-split
+r1-free
+r2-free
+r3-abab
+r4-prod
+r5-ident
+r6-sabotage
+14:### Results (all evidence under evidence/, logs evidence-r{1..6}.log; analysis: bench/analyze.py)
+30:  tau(sampled, tokens/cycle = out/(out-accepted))  base 1.733  i8 1.733  split 1.695   (per-run range 1.66-1.78 for base alone: sampling noise > effect)
+31:  demand MB/token (decode)  base 85.9  i8 91.1  split 89.1 (single-digit-% noise)
+33:Greedy identity r5 (2 prompts x 256 tok, i8 vs base): PASS. tau greedy: prose 1.969 -> 1.939 (-1.5%), long 3.200 -> 3.507 (+9.6%), pooled 2.438 -> 2.498 (+2.5%).
+35:output STILL identical to base (so identity is vacuous for any draft-only change - it cannot catch a broken draft) but tau collapses 1.969->1.020 prose, 3.200->1.004 long
+36:(accept 0.01). So only the tau measurement covers C2 correctness; it fails loudly. Kernel restored after the test (git clean at dbfa39a).
+37:Ideas not built: int4 codebook rows (another ~125 MB; ~12% element noise, would need tau gate); C3 hunt (footprint has 173 MB "Malloc Large" + 102 MB unmapped graphics
+39:VERDICT: KILL the split as specified (gate was footprint -250 MB; achievable total is -79 MB because C1 was already on; returning half leaves -15 MB, tg/s within noise but
+40:point estimate lower). i8-only is a safe pure-memory option (-125 MB Metal, -79 MB footprint, tau unchanged, exact output) but is not deployed: caller decides.
+spec/ideas-25tps/43-dflash-8bit-multiturn
+mt
+r1
+r1b
+spec/ideas-25tps/44-residency-biased-drafter
+ub_layers.py
+8:Candidate tokens are not in any capture joined with routes (draft-dump-topk is Nov 7, different run, no residency), so a per-beta tau/miss sweep is not computable from captures. Instead a hard UPPER BOUND on what ANY TokenExpertTable-based bias can avoid: the table only covers the first few layers (SPLASH_EXPERT_TOKEN_TABLE=<layers>; default off, NOT in production env), since only those route on the token alone. From r38 cap4/cap5 precise.bin (rows>=1 = draft rows, misses vs live residency bitmap, evidence/ub_layers.py):
+10:Even a perfect bias that made EVERY draft candidate's covered-layer experts resident (impossible: only a 16-candidate choice, and acceptance drops) removes <=8.8% of draft misses (3 layers). Draft rows are ~74% of demand misses (agy r44/m1, hypothesis) -> <=6.5% of bytes ceiling, realistically a third of that (~2%) before the acceptance loss. Below the +3% keep bar, with noise ~ the same size. agy's +5-8% needs residency in ALL 48 layers per candidate, which a token-only table cannot predict (adjacent-position routes share <1 expert; deeper layers depend on hidden state).
+12:Dead end recorded: no kernel/host code written, no model run, no footprint measured (nothing changes by construction). Not tested live: this is a bound argument, not a measured tg/s result.
+spec/ideas-25tps/47-cache-99-bound
+bel-140.txt
+bel-186.txt
+bel-256.txt
+bel-350.txt
+bel-450.txt
+bel-93.txt
+dedup.c
+lrfu.c
+rows1.txt
+rows2.txt
+rows3.txt
+sel-87.txt
+tiles-120.txt
+tiles-87.txt
+tiles-93.txt
+4:Result: NOT reachable. The 87-88% Belady (perfect-future) ceiling is a property of the model's routing at this capacity,
+38:=> online eviction cannot approach the ceiling; capacity (spec 48) is the surest remaining lever.
+spec/ideas-25tps/64-radical-prefill-tests
+x1
+x2
+x3
+
+exec
+/bin/zsh -lc 'for f in 08*/implementation_notes.md 22*/evidence/curve.tsv 24*/implementation_notes.md 30*/evidence/sweep.md 43*/implementation_notes.md 47*/spec.md 64*/x1-report.md 48*/implementation_notes.md; do :; done
+cd spec/ideas-25tps
+for f in 08*/implementation_notes.md 22*/evidence/curve.tsv 24*/implementation_notes.md 30*/evidence/sweep.md 43*/implementation_notes.md 47*/spec.md 64*/x1-report.md 48*/implementation_notes.md; do echo "$f"; cat -n "$f" | head -45; done' in /Users/zayaantaha/coding/kaplumba
+ exited 1 in 0ms:
+zsh:1: no matches found: 08*/implementation_notes.md
+
+exec
+/bin/zsh -lc 'cd spec/ideas-25tps
+for f in 08*/implementation_notes.md 22*/evidence/curve.tsv 24*/implementation_notes.md 30*/evidence/sweep.md 43*/implementation_notes.md 47*/spec.md 64*/x1-report.md 48*/implementation_notes.md; do echo "$f"; cat -n "$f" | head -45; done' in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+08-hot-core-layout/implementation_notes.md
+     1	# implementation notes
+22-cache-size-curve/evidence/curve.tsv
+     1	slots_per_layer	extra_GB	LRU_hit_pct	LRU_MB_per_token	cycle_ms_model	projected_tgs_LRU	Belady_hit_pct
+     2	93	0.00	75.0	458.3	100.00	24.6	87.6
+     3	116	2.30	81.1	346.3	87.78	28.0	91.3
+     4	140	4.70	85.9	258.2	78.17	31.5	93.9
+     5	163	6.99	89.5	193.2	71.08	34.6	95.6
+     6	186	9.29	92.2	143.1	65.61	37.5	96.7
+     7	233	13.99	95.8	77.1	58.41	42.1	98.2
+24-memory-overhead-audit/implementation_notes.md
+     1	# implementation notes
+     2	
+     3	## T1 GGUF tensor table (offline, done)
+     4	Reader: ~/.kaplumba/scratch/mem-audit/gguf_table.py (stdlib only, outside repo). Input: splash-iq3-abliterated/IQ3_S
+     5	shards 00001+00002 (what ~/.kaplumba/models/splash-iq3 symlinks to). GGUF v3, arch qwen4exp, total tensor bytes 78.09 GiB.
+     6	- Routed experts 46.84 GiB (IQ4_NL 17.14, IQ3_XXS 10.17, IQ2_S 10.01, IQ3_S 6.71, IQ4_XS 0.83, unknown ggml type 42 1.98
+     7	  = blk.*.ffn_down_exps for 9 layers; sized by offset delta, type 42 not in our table).
+     8	- per_layer_token_embd [160, 320001536] IQ4_NL = 26.82 GiB (PLE table; engine uses --ple-memory 24 MiB, so not resident).
+     9	- Dense (non-expert, non-PLE) 4.43 GiB: per-layer misc BF16 1.39 (hc_* hyper-connection mats 4x0.29, ffn_gate_inp,
+    10	  ple_*), attn/ssm Q6_K 0.75 + Q8_0 0.75 + Q5_K 0.27 + IQ4_XS 0.14 + Q4_K 0.13 + BF16/F32 0.02, embed/lm_head 0.81,
+    11	  shared-expert ~0.15. Quantized-dense only (excl. BF16/F32 norms and hc): projections at q6_K 3.78 GiB / q5_K 3.17 GiB.
+    12	  NOTE: a first-pass table had PLE inside "dense" (42.9 GiB at q6_K) -- wrong, corrected here.
+    13	- Splash-iq3-packed experts (~/.kaplumba/models/splash-iq3-packed/experts) are a separate on-disk copy used by SPLASH_EXPERT_PACKED.
+    14	
+    15	## Rule change (coordinator): no engine/server start while drafter training runs
+    16	One audit run was launched before the rule arrived. It loaded the engine and served one request, then was stopped by
+    17	SIGTERM to its own process group (audit_run PID 2128, lockf 2130, server 2131, engine 2140). Lock verified free.
+    18	The drafter job (PID 78627, refine_train.py, ~0.8 GB RSS at check time, earlier 5.9 GB) was untouched.
+    19	
+    20	## T3 requant projections (offline)
+    21	Dense = non-expert, non-PLE tensors (4.43 GiB as stored). Quantized-dense part projected by element count:
+    22	q6_K 3.78 GiB, q5_K 3.17 GiB, q4_K 2.59 GiB (saving vs q6_K: q5_K -0.61 GiB, q4_K -1.19 GiB). The BF16 hc_*/router
+    23	(1.39 GiB) and F32 norms are not requantized in this projection.
+    24	
+    25	## Python server import RSS
+    26	Known from coordinator: 69 MB footprint at import (not re-measured; no server start).
+30-verify-rows-sweep/evidence/sweep.md
+     1	# Spec 30 evidence: verify-rows sweep
+     2	
+     3	Model: Qwen3.8-Flash-Next IQ3_S (MoE target), binary `~/.kaplumba/dev/wt-rc29/build/splash`,
+     4	production env from `rc29-harness/splash_rc29.ENGINE_ENV` (includes `SPLASH_VERIFY_ADAPTIVE_SAMPLED=1`).
+     5	Prompt: printing-press essay, 1200 max tokens, nothink sampling preset (T0.7 top_p 0.8 top_k 20 presence 1.5).
+     6	Traces on for every run (`SPLASH_TAIL_TRACE/BLOCK_TRACE/READ_TRACE=1`, ~1% cost, same for all arms).
+     7	Driver: `harness/rc30_run.py` (outside repo copy in `harness/`). Metrics: `harness/summarize.py`.
+     8	Per-run lines: `summary-per-run.txt`. Raw server logs and client streams are in `~/.kaplumba/dev/rc30-harness/runs/` (not committed; 15 MB each).
+     9	
+    10	Metric definitions
+    11	- tg/s: client, completion tokens / send-to-last-chunk wall (same as spec 29).
+    12	- tau: mean tokens committed per decode cycle (CYC `committed=`, first decode cycle excluded). Equals 1 + accepted drafts.
+    13	- rows/cyc: mean CYC `verify_rows=` (target rows verified per cycle).
+    14	- cycle ms: median and mean of consecutive `finalize_end` stamp differences.
+    15	- demand MB/cyc: mean RD `demand_bytes` per decode cycle (SSD read demand, not footprint).
+    16	
+    17	## T1: screen (one run per arm, sequential)
+    18	
+    19	| arm | setting | client tg/s | tau | rows/cyc | cycle ms (median) | demand MB/cyc |
+    20	|---|---|---|---|---|---|---|
+    21	| s0 prod | `--verify-rows auto` | **14.63** | 1.93 | 2.28 | 112.4 | 179.8 |
+    22	| s1 cap3 | auto + `SPLASH_VERIFY_SAMPLED_MAX_ROWS=3` | 14.05 | 1.84 | 2.18 | 115.4 | 171.3 |
+    23	| s2 cap5 | auto + cap 5 | 14.31 | 1.88 | 2.26 | 110.9 | 174.6 |
+    24	| s3 cap6 | auto + cap 6 | 14.26 | 1.90 | 2.32 | 114.1 | 183.1 |
+    25	| s4 cap8 | auto + cap 8 | 14.10 | 1.88 | 2.28 | 110.5 | 187.6 |
+    26	| s5 all | `--verify-rows all` | 9.02 | 2.38 | 7.97 | 237.3 | 616.4 |
+    27	| s6 fixed2 | `--verify-rows fixed2` | not run | | | | |
+    28	| s7 fixed3 | `--verify-rows fixed3` | not run | | | | |
+    29	| s8 fixed_high | auto + `SPLASH_VERIFY_PRIOR=fixed_high` | 14.36 | 1.88 | 2.20 | 110.8 | 172.7 |
+    30	
+    31	fixed2 and fixed3 are rejected by the server before any model load:
+    32	`server.py: error: argument --verify-rows: invalid choice: 'fixed2' (choose from auto, all)`.
+    33	The server's option (`server/serve_options.py`, `choices=("auto", "all")`) hides the binary's
+    34	`fixed1/2/3` (`runtime/engine/NativeArguments.cpp:84-86`). They are reachable only by running the
+    35	binary without the server. Not done: out of scope (settings-only spec, no server edits).
+    36	SPLASH_VERIFY_PRIOR `dflash` and `wide` were not run (only `fixed_high` was asked for in the spec's arm list).
+    37	
+    38	Note: cap 3, 5, 6, 8 barely change the mean rows per cycle (2.18-2.32). The cap binds only on
+    39	the rare lanes where the budget wants more rows than the cap, so the budget's own choice sets the rows.
+    40	
+    41	## T2: ABAB of the best non-production arm against production
+    42	
+    43	Best non-production screen arm by tg/s was s8 fixed_high (s2 cap5 was next at 14.31). Three ABAB pairs:
+    44	
+    45	| pair | prod tg/s | fixed_high tg/s |
+43-dflash-8bit-multiturn/implementation_notes.md
+     1	# implementation notes — 43
+47-cache-99-bound/spec.md
+     1	# 47 — Can the expert cache reach 99% hits on current memory? (investigation, 2026-11-15)
+     2	
+     3	User goal: >=99% of routed expert uses served from memory, current memory, exact weights, no quality loss, no new hardware.
+     4	Result: NOT reachable. The 87-88% Belady (perfect-future) ceiling is a property of the model's routing at this capacity,
+     5	and every capacity/stream loophole measured is <=4% each.
+     6	
+     7	## Measurements (all reproducible from evidence/)
+     8	Belady vs capacity, trace-b0, per-layer cache, held-out half (sim37.rb):
+     9	| slots/layer | ~GB | Belady | LRU+protect |
+    10	|---|---|---|---|
+    11	| 93 (today ~87-93) | 9 | 87.5 | 76.7 |
+    12	| 140 | 14 | 93.8 | 86.5 |
+    13	| 186 | 19 | 96.7 | 92.4 |
+    14	| 256 | 26 | 98.8 | 97.0 |
+    15	| 350 | 36 | 99.7 | 99.3 |
+    16	99% needs ~3-4x the expert memory even with perfect future knowledge.
+    17	
+    18	Loopholes tested:
+    19	- Stream pollution (agy r46 a/b/c: sim fed 8 padded rows, engine executes verify_rows=3): Belady on executed tiles at 87
+    20	  slots = 87.3% vs 86.3% on padded `selected`; at 93 = 88.3%. Rate unchanged (bytes double-counted, rate not).
+    21	- Fewer verified rows: Belady 87.7 (1 row) / 87.3 (2) / 87.2 (3) at 87 slots. Routing-intrinsic.
+    22	- Byte dedup (evidence/dedup.c, 2.1 GB sampled): duplicates only all-zero padding 1.5-1.8%; 64 KB: 0 dups. agy r46/a: 0.0000% non-zero dups.
+    23	- Lossless compression, 256 MB sample: zstd -19 --long=27 saves 3.9%, xz -9e 3.5%. Packed layout shows no block period; ~7.83 bits/byte.
+    24	- Non-expert memory (live server /status + footprint, 2026-11-15 22:32): 13.4 GB GPU = 8.36 GB arena + ~3.9 GB target weights used
+    25	  every token (attn_qkv 678, ssm_out 574, output 497, hc_* 1200, attn_gate 362, attn_q 250, attn_output 191 MiB...) + 0.5 GB drafter
+    26	  + ~0.6 GB buffers. agy r46/c claims ~538 MB harvestable (staging, state staging, codebook int8, GDN double buffer) => +~258 slots
+    27	  => Belady ~+1.5 pt. Unverified item by item.
+    28	## Best achievable at current memory
+    29	Belady ~88-89% (with every harvest). Online today ~80-81% live. Realistic target: close part of the 80->88 gap.
+    30	## Side leads (speed, not hit rate)
+    31	- Staged verify: anchor-only pass first, verify draft rows only if needed (agy r46/b I1, r46/a). Overlaps prior "2-phase verify"
+    32	  dismissal (tried-ledger.md:55) — needs re-check before any spec.
+    33	
+    34	## Addendum: draft-row down-weighting (coordinator C sim, evidence/lrfu.c, per-access incl. within-record repeats, 87 slots)
+    35	Belady 90.2% per-access. LRFU best 82.3% (half-life 8-16 cycles, all rows weight 1). Down-weighting draft-row (rows 1-2)
+    36	accesses lowers kept-hit at every half-life (W=0: 79.2-81.6%). Draft-row experts are reused; do not deprioritize them. KILL.
+    37	Horizon-limited Belady (agy r45/m1, cap4, 87 slots): H=1 80.9, H=8 84.2, H=inf 87.0; real 1-cycle predictor 80.5.
+    38	=> online eviction cannot approach the ceiling; capacity (spec 48) is the surest remaining lever.
+64-radical-prefill-tests/x1-report.md
+     1	# X1 storage assay
+     2	
+     3	**Model (MEASURED):** `splash-chat` selects `Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S`; the two GGUF shards are the files listed in `tensor_selection.csv`. The assay sampled 1,610,612,736 bytes from every fourth layer and found all required expert quant types: IQ2_S, IQ3_XXS, and IQ4_NL. Full routed-expert tensor headers give the byte mixture IQ4_NL 18,402,508,800 (62.9%), IQ3_XXS 10,918,297,600 (37.3%), IQ2_S 537,395,200 (1.84%); these counts and the selected sample are recorded in `tensor_selection.csv`.
+     4	
+     5	**Entropy (MEASURED):** Per-field order-0 byte entropy is in `entropy.csv`. Across the sampled tensors, the base fp16-scale fields were 5.96–6.63 bits/byte, grid/code fields 7.68–7.93 bits/byte, and IQ2_S high/scale fields 7.68–7.78 bits/byte. The field split is reversible byte-plane/block-field separation, and `codecs.csv` records every case.
+     6	
+     7	**Compression (MEASURED):** Apple Compression Framework was exercised at 64 KiB, 256 KiB, and 1 MiB, both raw and reversible byte-shuffled. All 216 cases round-tripped bitwise; all 216 one-byte sabotage cases were detected (`roundtrip=True`, `sabotage_caught=True`). At 1 MiB after shuffle, the best tested codec per type was zlib: IQ4_NL 1.0108x, IQ3_XXS 1.0052x, IQ2_S 1.0302x. The routed-byte-weighted estimate is **c = 1.0091x (DERIVED)**. LZFSE was also measured as the second practical codec; its weighted ratio was 1.0007x.
+     8	
+     9	**Read ceiling (MEASURED):** `ssd.csv` used `F_NOCACHE` and fresh non-overlapping regions, 64 KiB–4 MiB requests and 1–64 worker threads, totaling over 20 GB per pass. The best decoder-running result was 4 MiB, 64 threads, 57,176,752,128 bytes in 7.417 s: **S = 7.7087 GB/s (DERIVED)**. The concurrent CPU load repeatedly decoded a 1 MiB LZFSE buffer using Apple Compression. No `ri_diskio_bytesread` counter was available to this standalone assay, so physical-I/O confirmation is not claimed.
+    10	
+    11	The measured compression ratio is effectively unity; therefore the compression design does not approach the required storage reduction. The evidence files are `entropy.csv`, `codecs.csv`, `ssd.csv`, `tensor_selection.csv`, and `assay.json`.
+    12	
+    13	Design A: (3.25 + 49.951/1.0091)/7.7087 = 6.843 s > 5.61 s — **FAIL**
+    14	Design B/C: (3.25 + 49.951/1.0091)/7.7087 = 6.843 s > 5.21 s — **FAIL**
+    15	Raw-only: 7.7087 GB/s < 8.3 GB/s — **FAIL**
+48-harvest-buffers-into-slots/implementation_notes.md
+     1	# Implementation notes (48)
+     2	
+     3	## T0 inventory (2026-11-15) — evidence/t0 (production env), evidence/t0b (--max-cache-disk 0)
+     4	Worktree ~/.kaplumba/dev/wt-harvest, branch agent/harvest from agent/ttft eb38354; build `make -j6 build/splash`. Uncommitted-in-spec engine diagnostic: SPLASH_LOG_ALLOCS=<MB> in MetalBackend.mm newBuffer logs `[alloc] MB storage label` to stderr (server.log).
+     5	Harness bench/r95.py (copy of spec 46; PORT 19021, BIN wt-harvest; env R95_ARGS adds server args). NOTE: `pgrep -f r95.py` inside a shell matches the shell itself; use `pgrep -f '[r]95.py'`.
+     6	Live allocs >=8 MB, production env (steady = resident during decode):
+     7	- experts/arena-0..47: 8359 MiB (the slots). experts/staging 210 MB, constant, 80 places (stagingCycleRows=1 lane*8 rows*10). ExpertStore.cpp:502 stagingOf; roundPlaces :933: a decode load with routable<=places runs in ONE round, else half the places per round. Verdict NEEDED: shrinking makes cycles of >4 verify rows take 2 SSD rounds (decode slowdown). Not idle.
+     8	- target/head.bin 509, target/layer-* weights, draft/model.bin 260.5 (draft weights; codebook int8 forbidden), kv-extent-0 103.5 (KV for 16K ctx), qwen-shared-decode 65.6, qwen4-decode-scratch 15: needed.
+     9	- qwen-state-lane-0-gdn-0/-gdn-1 110.4 each: current + parity (double-buffered recurrent state; verify writes the other parity so a rejected draft rolls back). Needed for speculative verify. qwen-state-lane-0-draft 40: needed.
+    10	- qwen-state-cache-gdn-0 110.4: the in-memory cached snapshot cell; still allocated with the disk tier off. Single cell, backs prefix snapshot reuse; not removed.
+    11	- qwen-state-staging 113.2 (QwenState.cpp:267): only exists when the SSD cache tier is on. REMOVED by --max-cache-disk 0 (no code). Cost: disk tier off = no SSD prefix/state cache across lane eviction (KEEP_LANE in-memory resume unaffected; 16K ctx KV is in memory anyway). t0b: steady footprint 14,356,516,920 -> 14,222,987,368 (-133.5 MB) peak 15,259,865,144 -> 14,856,294,648 (-403 MB; single run, peak noisy).  Candidate #1, needs user OK since it drops a feature.
+    12	- Prefill: qwen-shared-prefill 389.7 + qwen4-prefill-scratch 101.9 = 491.6 MB, allocated at each request's prefill, freed after (alloc log repeats per request; 4 at startup = plan/probe). PEAK only, not steady. Sized for 128-row alignment although spec-42 prefill uses 5 rows/command (prefillScratchRows rounds to 128, RuntimeArenas.hpp:122). Shrinking would lower PEAK but not steady, so by the spec's own steady+peak rule it cannot fund slots (slots are permanent).
+    13	- load/rows, target/draft layer buffers: load-time transients, freed.
+    14	Summary: no item is truly idle except the state-staging 113 MB (only by dropping the SSD cache tier). 
+    15	
+    16	## T5 round 1 (evidence/t5, t5.log, bench/agg.py): optimal vs coordinator byte-aware table (floor 40)
+    17	Engine rejects slot count < 40 ("SPLASH_EXPERT_SLOTS_BY_LAYER slot count for layer 31 is out of range (38, min 40, max 512)"; evidence/t5-aborted). Table used = evidence/table40.txt (layer31 38->40, layer0 148->146; sum 4240). Production env, 4 turns x 384 tok sampled, fresh server per rep, ABAB x3. NOTE the r95 `tgs` field is 0 on this build (decode_wall_ms metric absent); tg/s here = per-turn "t65" (tokens after 64, from stream timing).
+    18	 opt: kept 74.88% [73.94-75.11] ready 81.74% [80.96-81.86] t65 tg/s 15.70 [15.43-15.71] TTFT t1 4.05 t4 5.10 s  fp steady 14.36 GB peak 15.26 GB; arena 8359 MiB 4187 slots
+    19	 tbl40: kept 75.10% [74.93-76.31] ready 82.03% [81.91-82.98] t65 15.83 [15.59-16.02] TTFT t1 4.88 t4 6.27 s  fp steady 14.34 GB peak 15.22 GB; arena 8339 MiB 4240 slots
+    20	 => kept +0.2 pt median (+1.2 in rep1, noisy), ready +0.3 pt, tg/s +0.8% (inside spread), TTFT +20..23% (prefill rows 5 -> 3). Footprint not higher. Not a win as is.
+    21	Fix: floor 58 (keeps 5 prefill rows). knap2.rb = knap.rb with FLOOR and EXTRA(bytes) env: floor 58 same budget -> 4238 slots (-2 vs floor-40 sim), table evidence/tableB58.txt; floor 58 + 118,751,232 B (state-staging, freed by --max-cache-disk 0) -> 4296 slots, evidence/tableC58.txt. 
+    22	Disk-tier-off evidence (t0b): --max-cache-disk 0 drops qwen-state-staging 113.2 MB, steady footprint -133.5 MB (single run).
+    23	
+    24	## Guard false-positive fix (separate commit de2a4f3 in ~/.kaplumba/dev/wt-harvest, branch agent/harvest)
+    25	Symptom: "fatal: model process footprint guard tripped: sample stale" killed runs A_3 (t5b, 15 min stall) and B_3 under swap/compressor pressure. Cause (runtime/engine/ProcessFootprintGuard.hpp): monitor() checked lastSampleNs_ staleness BEFORE sampling with kMaximumGapNs = 250 ms and a 100 ms period, so a descheduled monitor thread tripped on its own lateness without measuring memory.
+    26	Fix: monitor() always samples and enforces the 18 GiB limit first, then updates lastSampleNs_; the watchdog still catches a stuck sampler, with kMaximumGapNs 250 ms -> 5 s. Limit enforcement unchanged; guard stays mandatory.
+    27	Tests (dev/tests/engine/process_footprint_guard_test.cpp): testSlowSchedulingDoesNotTrip (sampler stalls 1 s once: must NOT trip), testStuckSamplerTrips (sampler stuck 6 s: MUST trip within 5.8 s), existing over-limit / sample-failure / real-growth tests kept. Passed: "process footprint guard tests passed".
+    28	Sabotage (restored the old pre-sample stale check and 250 ms gap): the new test failed with "guard tripped on a 1 s scheduling gap". Reverted with git checkout; the binary was rebuilt from the fixed source.
+    29	Build/run of the unit test (no Makefile target): `xcrun clang++ -std=c++20 -O1 -Iruntime -Idev/tests/engine dev/tests/engine/process_footprint_guard_test.cpp -o build/gt/pfg`, then run it with `nohup ... < /dev/null &` (the tool harness hangs if the child inherits stdout).
+    30	SPLASH_LOG_ALLOCS diagnostic committed separately as 39b4c0e.
+    31	
+    32	## tg/s metric (tgs=0)
+    33	r95.py's `tgs` is decode_output_tokens/decode_wall_ms from /status metrics; this build does not report decode_wall_ms, so it is always 0. bench/agg.py now reports (a) server tg/s and tok/cycle (tau) parsed from the server's own "Done · ... N tok/s · M tok/cycle" log lines, (b) "t65" = tg/s after token 64 from SSE timestamps, (c) kept/ready/TTFT/footprint. The two tg/s sources agree within about 0.1 tok/s on t5b A_1. The MB/token field mb_tok is in KB, so divide by 1000.
+    34	
+    35	## Why kept/ready here (~74/81%) differ from spec 38 (81.1/86.5%)
+    36	Same definitions (resident_hits/routed and (resident_hits+source_ready_hits)/routed, /status streamed_experts.decode deltas). Spec 38's numbers come from one 1024-token sampled request, seed 42, on a cold server. This harness runs 4 turns x 384 tokens with different topics, and per-turn deltas are averaged unweighted. Per-turn kept in A_1: 76.7, 75.0, 73.0, 73.6. Prefill is not in these counters. The workload difference is the likely cause; I did not run spec 38's exact request to confirm it.
+    37	
+    38	## T5 interim (old binary, partial; superseded by the t5f rerun on the fixed binary)
+    39	t5b (floor-58 tables, 2 complete pairs, rep 3 killed by the guard bug): A kept 74.35 ready 81.37; B kept 75.05 ready 81.95; C kept 74.79 ready 81.69. Server tg/s A 15.64, B 15.55, C 15.77 (spread about +-0.2). Arena: A 8359 MiB 4187 slots, B 8336 MiB 4238 slots, C 8451 MiB 4296 slots. Footprint steady A 14.36 GB, B 14.33, C 14.32; peak about 15.2 GB for all. TTFT is the same as A for floor 58 (turn 1 about 4.0 s) but +20% for floor 40 (4.9 s), because prefill rows per command drop from 5 to 3.
+    40	Arm D (verify rows fixed2): server package copied to ~/.kaplumba/dev/harvest-server-copy with "fixed2" added to --verify-rows choices (wt-stack untouched); bench/r95.py takes per-arm R95_PYROOT and R95_VERIFY.
+    41	Final numbers: evidence/t5f (arms A B C D, 3 interleaved reps, same fixed binary).
+    42	
+    43	## Real root cause of the "sample stale" kills: whole-machine sleep (2026-11-16)
+    44	The guard fix (de2a4f3) did not stop B_1 dying in t5f (04:17:12). `pmset -g log` shows the Mac in 15-minute "Maintenance Sleep" cycles (sleep 04:02:12 -> DarkWake 04:17:12 -> sleep 04:17:33 ...); the death timestamps (00:51:04 A_3, 01:07:00 B_3, 04:17:12 B_1) coincide with DarkWake, and the 15-min stalls inside runs are the sleep. Machine sleep stalls both guard threads and the clock jump makes the watchdog see a >5 s gap; no gap constant can tell sleep from a stuck sampler. The 5 s fix still stands (separate false positive from scheduling under pressure), but benchmarks must prevent sleep: runs now wrapped in `caffeinate -ims` (evidence/t5g). t5f aborted (evidence/t5f-sleep-aborted*). Possible follow-up for the guard: measure gaps with CLOCK_UPTIME_RAW (excludes sleep); not done, not in scope.
+    45	
+
+exec
+/bin/zsh -lc "cd spec/ideas-25tps
+cat -n 43*/tasks.md | tail -16
+tail -15 43*/evidence-mt.log
+cat -n 08*/spec.md | head -24
+rg -n -i 'fine.tun|distill' ../*draft*/implementation_notes.md | tail -20
+ls 64*/evidence/x1
+tail -15 48*/implementation_notes.md" in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+     1	- [ ] R1 Q8 drafter + bytes saved
+     2	- [ ] R2 draft GPU ms + tau
+     3	- [ ] R3 identity + sabotage
+     4	- [ ] R4 multi-turn ABAB
+     5	- [ ] verdict
+[22:11:32] Starting server for arm=c ...
+[22:13:12] Server ready, executing workload...
+[22:15:17] Stopping server (pid 24380)...
+[22:15:19] Server stopped cleanly.
+RUN base 1 tgs 15.39 turns [16.55, 15.26, 16.56, 13.59] ttft [5.32, 5.68, 6.35, 7.6] tau 2.276 mb_tok 249.8 hit 0.742 fp_steady 14354640904.0 fp_peak 15236222888
+[22:15:19] Starting server for arm=c ...
+[22:16:32] Server ready, executing workload...
+[22:18:36] Stopping server (pid 26493)...
+[22:18:38] Server stopped cleanly.
+RUN q8 1 tgs 15.7 turns [16.7, 15.75, 15.99, 14.52] ttft [5.49, 5.68, 6.39, 7.51] tau 2.349 mb_tok 248.2 hit 0.746 fp_steady 14521118896.0 fp_peak 15399522432
+     1	# 08 hot-core-layout — put the parts that travel together next to each other on disk
+     2	## Goal
+     3	Effective read rate is 1.65 GB/s vs a 4.4 GB/s ceiling: we are latency-bound on many small reads (8 parts per
+     4	layer scattered across the layer's region). If hot parts are contiguous, one larger read fetches several. Target
+     5	66 ms wait → ~45 ms, ~+15%. Not the old "packed experts" (which only grouped by layer) and not reader-count.
+     6	## Restrictions
+     7	Exact (byte-identical weights, only reordered); no memory increase; microbenchmark gate before any engine change.
+     8	## Requirements
+     9	R1 Per-layer hot order from real routing logs. R2 Replay microbenchmark on both layouts, no model, 5 runs each.
+    10	R3 Loader flag for the remapped file. R4 ABAB tg/s.
+    11	## Acceptance
+    12	Microbench ≥20% faster, then tg/s ≥+8% ABAB; else written kill with numbers.
+../splash-draft-finetune/implementation_notes.md:2:- 2026-11-07: spec created after the user approved lifting "don't touch the draft model" for a fine-tune of the same architecture. Success bar is ≥ +30% tok/s.
+../splash-draft-finetune/implementation_notes.md:80:- Orchestrator note (2026-11-07): the T5 result is "fine-tuned 0.068 vs baseline 2.058 tok/cycle (−97%)". I treat it as a pipeline BUG, not a real NO-GO. A fine-tune on in-distribution data cannot collapse acceptance to almost zero. Sent T5b (sanity ladder: zero-step identity, same-object eval, overfit test, loss/metric consistency). T4b parity PASSED: candidate agreement 99.21%, mean abs logit diff 0.0186, sabotage caught.
+../splash-draft-finetune/implementation_notes.md:91:- T5 pilot fine-tune & memory guard (agy, 2026-11-07).
+../splash-draft-finetune/implementation_notes.md:107:    - Ladder 2 (Same-object check): Baseline weights evaluated through fine-tuned pipeline and exported weights through base pipeline matched identically.
+../splash-draft-finetune/implementation_notes.md:109:    - Ladder 4 (Loss vs metric consistency): Identified root cause of prior T5 training collapse (0.068 tok/cycle, -97%). Distillation loss in `loss.py` computed soft cross-entropy over the 151,936 full vocab without $T^2$ scaling against temperature-sharpened target distributions, causing huge gradients (initial loss 11.67 vs CE 9.59) that blew out LoRA adapter weights at lr=2e-4. Furthermore, prefill samples had zeroed target top-k probabilities, creating gradient scale mismatch against decode cycles.
+../splash-draft-finetune/implementation_notes.md:113:    - Fine-Tuned (reloaded safetensors): $\tau(R=3) = 2.3749$ ($\alpha_1 = 0.8098, \alpha_2 = 0.6196$, CE loss 3.1222).
+../splash-draft-finetune/implementation_notes.md:117:    - Conclusion: The pre-trained DFlash2 draft model is already near-optimal for this target model architecture on the domain distribution. In-distribution fine-tuning on ~20k tokens overfits training token bigrams and fails to generalize to held-out requests.
+../splash-draft-finetune/implementation_notes.md:118:    - Action: Drafter fine-tuning track terminated per gate criterion. Keep pre-trained draft model intact (603M parameters, 81 tensors); zero extra memory allocated at inference.
+assay.json
+codecs.csv
+entropy.csv
+ssd.csv
+summary.txt
+tensor_selection.csv
+tools
+x1.log
+The guard fix (de2a4f3) did not stop B_1 dying in t5f (04:17:12). `pmset -g log` shows the Mac in 15-minute "Maintenance Sleep" cycles (sleep 04:02:12 -> DarkWake 04:17:12 -> sleep 04:17:33 ...); the death timestamps (00:51:04 A_3, 01:07:00 B_3, 04:17:12 B_1) coincide with DarkWake, and the 15-min stalls inside runs are the sleep. Machine sleep stalls both guard threads and the clock jump makes the watchdog see a >5 s gap; no gap constant can tell sleep from a stuck sampler. The 5 s fix still stands (separate false positive from scheduling under pressure), but benchmarks must prevent sleep: runs now wrapped in `caffeinate -ims` (evidence/t5g). t5f aborted (evidence/t5f-sleep-aborted*). Possible follow-up for the guard: measure gaps with CLOCK_UPTIME_RAW (excludes sleep); not done, not in scope.
+
+## T5 final (evidence/t5g, fixed binary 39b4c0e build, caffeinate, ABAB x3 fresh server per rep; no guard kills)
+Metric sources: server "Done" lines (tg/s, tok/cycle) and SSE t65; kept/ready from /status decode counters; fp = footprint -f bytes (steady median of last 6 samples, peak).
+| arm | slots / arena | kept % med [range] | ready % | server tg/s med [range] | tau tok/cycle | TTFT t1 / t4 s | fp steady / peak GB |
+| A optimal | 4187 / 8359 MiB | 74.49 [73.64-75.10] | 81.43 [80.78-81.91] | 15.25 [15.22-15.38] | 2.35 | 4.02 / 4.90 | 14.36 / 15.26 |
+| B byte-aware floor58 | 4238 / 8336 | 74.60 [74.54-75.69] | 81.44 [81.39-82.42] | 15.50 [15.50-15.55] | 2.45 | 4.17 / 5.34 | 14.34 / 15.24 |
+| C B + --max-cache-disk 0 + 58 extra slots | 4296 / 8451 | 74.99 [74.92-75.10] | 81.85 [81.83-81.89] | 16.02 [15.68-16.07] | 2.40 | 4.15 / 5.19 | 14.32 / 15.22 |
+| D fixed2 verify rows (A tables) | 4187 | 76.15 (3 runs, identical kept) | 83.16 | 14.22 [14.00-14.35] | 1.80 | 4.13 / 5.09 | 14.36 / 15.26 |
+C vs A: +5.1% tg/s median, ranges do not overlap; kept +0.5 pt, ready +0.4 pt; footprint steady -40 MB, peak -40 MB (14.36->14.32 GB steady). B vs A: +1.6% tg/s (inside spread), kept +0.1 pt. D (fixed2): -6.8% tg/s, tau 1.80 vs 2.35, kept/ready higher only because fewer rows route fewer experts per token; not a win. Spec-48 acceptance (kept +1 pt) NOT met by B or C; coordinator's gate (tg/s >= +2%, footprint not higher, identity) is met by C pending identity.
+
+## T5g partial result (coordinator, 2026-11-16 05:16; agent stopped by user redirect before D_3 + identity)
+Server tg/s median [range], 3 reps (D 2 reps): A optimal 15.25 [15.22-15.38]; B floor-58 byte-aware 15.50 [15.50-15.55] (+1.6%, within noise);
+C = B + --max-cache-disk 0 + extra slots 16.02 [15.68-16.07] (+5.0%); D fixed2 verify 14.29 [14.22-14.35] (-6%, ready 83.1% but tau 1.8).
+Kept/ready: A .745/.814, B .746/.814, C .750/.819, D .762/.831. C needs user OK (disables SSD chat-state cache). Not deployed; parked by user ("leave that").
+
+exec
+/bin/zsh -lc "cd spec/ideas-25tps
+rg -n -i 'co.activ|adjacen|contigu' 60*/ideas.md 08*/* 67*/discussion/01-codex-answer.md | head -30
+head -4 64*/evidence/x1/ssd.csv
+sed -n '110,115p' ../splash-draft-finetune/implementation_notes.md
+ls ../ | rg 'tree|branch|free-rider'" in /Users/zayaantaha/coding/kaplumba
+ exited 1 in 0ms:
+08-hot-core-layout/plan.md:2:Offline: from routing logs (data200k dumps or token-table counters) compute per-layer expert access frequency and co-access; reorder experts inside each layer's packed region so the hottest ~32 are contiguous; pack a second file variant. Disk microbenchmark first (no model): replay a real step's read set against both layouts, measure wall time. Only if ≥20% faster, wire the remapped layout into the packed-file loader behind a flag.
+08-hot-core-layout/spec.md:4:layer scattered across the layer's region). If hot parts are contiguous, one larger read fetches several. Target
+60-decode-speed-freebuff/ideas.md:150:| smarter eviction (EWMA, TinyLFU, co-activation, hazard) | sim gains +0.4-0.5 pt at best; sim→live transfer failed once | SESSION insights, spec 37 |
+request_bytes,threads,bytes,seconds,GBps,decoder
+65536,1,894763008,1.469685209000005,0.6088126916707625,no
+65536,4,3579052032,2.509020917000001,1.4264735729184035,no
+65536,8,7158104064,3.1276597499999994,2.2886453886168407,no
+    - Ladder 5 (Stability & Tuning): Stable CE training with conservative learning rate ($lr=5\times 10^{-5}$, rank 32 LoRA) converged steadily on train split (train CE dropped 4.61 -> 3.58).
+  - Final Held-Out Gate Evaluation (200 eval samples across disjoint eval requests 37–46):
+    - Baseline: $\tau(R=3) = 2.3809$ ($\alpha_1 = 0.8189, \alpha_2 = 0.6089$, CE loss 3.0673).
+    - Fine-Tuned (reloaded safetensors): $\tau(R=3) = 2.3749$ ($\alpha_1 = 0.8098, \alpha_2 = 0.6196$, CE loss 3.1222).
+    - Relative Gain: $-0.26\%$.
+    - Gate Threshold: $\tau(R=3) \ge 2.40$ (relative gain $\ge +15\%$).
+
+exec
+/bin/zsh -lc "rg -n '"'^4194304.*yes'"' spec/ideas-25tps/64*/evidence/x1/ssd.csv
+rg -n -i 'free.rider|tree verify' spec/ideas-25tps/README.md
+rg -n '93|finish' /Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/SsdReaders.cpp | head" in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+44:4194304,1,893386752,0.19021975000001135,4.696603544058631,yes
+45:4194304,4,3573547008,0.5552112500000135,6.43637355691174,yes
+46:4194304,8,7147094016,1.1096292080000012,6.44097502523563,yes
+47:4194304,16,14294188032,2.357541208000015,6.063176322642632,yes
+48:4194304,32,28588376064,4.135090250000019,6.9136038963115425,yes
+49:4194304,64,57176752128,7.417148042000008,7.708724674798656,yes
+29:predictor (79% recall only at 128 candidates, spec/splash-expert-cache-99-research), unconditional tree verify,
+30:free-rider branches (+1–5%), page-cache double-copy (engine already uses F_NOCACHE, ExpertStore.cpp:270).
+316:void SsdReaders::finish(Batch &batch) {
+330:        finishScheduledWithCaller(batch);
+464:void SsdReaders::finishScheduledWithCaller(Batch &batch) {
+510:    finishScheduled(batch, index, failure);
+636:void SsdReaders::finishScheduled(const std::shared_ptr<Batch> &batch, size_t index, std::exception_ptr) {
+
+codex
+**My bet is A+B: cluster reads for experts that miss together, and improve the same-size drafter. GUESS: 3% probability of reaching 30 sampled tok/s on ordinary chat.** A has the largest unresolved timing ceiling. B can raise yield, but the strongest held-out fine-tune result was flat. I withdraw my earlier 20 ms overlap estimate and would budget **GUESS ≤8 ms**, credited only against stalls remaining after A.
+
+**A. Bigger reads.** **MEASURED:** 65.80 ms demand wait per cycle. **DERIVED:** 179.12 MB across 49 host steps averages **3.66 MB per step**. That is less than one 4 MiB request. Spec 64’s **MEASURED** 4 MiB rates were **4.70 GB/s with one reader** and **7.71 with 64**. At unchanged bytes, replacing the entire wait with ideal transfer saves **DERIVED 27.7 ms at 4.70 GB/s**, or **42.6 ms at 7.71**. Both assume zero overread and zero setup. If only transfer speed improves from 4.53 to 4.70, the saving is just **DERIVED 1.4 ms**. Eliminating per-layer queue drains matters more than request size alone. [Cycle ledger:19–45](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L19) · [SSD assay:44–49](spec/ideas-25tps/64-radical-prefill-tests/evidence/x1/ssd.csv#L44)
+
+Spec 08 proposed co-access ordering but recorded no replay result. Spec 31 killed direct-to-arena reads because weights require repacking. **Cheapest bound:** learn an ordering from training misses, then replay held-out *demand misses* layer by layer. First give each layer perfect contiguity, then charge the actual layout for gaps, overread and available concurrency. Preserve packed weight bytes and existing staging capacity. A route-constrained saving remains unmeasured. [08 plan:2](spec/ideas-25tps/08-hot-core-layout/plan.md#L2) · [31 notes:24](spec/ideas-25tps/31-direct-arena-reads/implementation_notes.md#L24) · [ExpertStore.cpp:305](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/ExpertStore.cpp:305>)
+
+**B. Better drafter.** **DERIVED:** today’s mean **2.164 verified rows caps yield at 2.164 emitted tokens/cycle** even with perfect acceptance, only **15% above 1.881**. The approved 30% speed gate needs **2.45 at unchanged cycle time**, hence wider verification. **GUESS realistic:** 1.9–2.1 at today’s width. **MEASURED offline:** corrected fine-tuning moved held-out yield **2.3809→2.3749**. Spec 43 changed drafter precision, and spec 44 bounded token-table bias to early layers. **Cheapest bound:** replay held-out target/proposal distributions with exact rejection sampling and charge observed width-specific cycle times before training. [Runtime.cpp:3030](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/Runtime.cpp:3030>) · [Fine-tune:110–118](spec/splash-draft-finetune/implementation_notes.md#L110) · [43 multi-turn:5](spec/ideas-25tps/43-dflash-8bit-multiturn/evidence-mt.log#L5) · [44 notes:8–12](spec/ideas-25tps/44-residency-biased-drafter/implementation_notes.md#L8)
+
+**C. Trees.** Spec 30 gives a **chain-width** curve. **DERIVED demand MB/emitted token:** auto **179.8/1.93 = 93** versus all **616.4/2.38 = 259**. **MEASURED:** median cycles grew **112→237 ms**. A sibling can rescue an alternative token, but additional siblings at the same depth cannot extend the longest verified path. **Cheapest bound:** replay the exact target sample through an oracle candidate tree in the existing row budget. Count matched depth plus the correction/bonus and initially price sibling reads at zero. Existing free-rider branches reported only **1–5%**; spec 30 contains no sibling-route byte curve. [30 sweep:19–38](spec/ideas-25tps/30-verify-rows-sweep/evidence/sweep.md#L19) · [Prior tree work:28–30](spec/ideas-25tps/README.md#L28)
+
+**D. More cache.** **MEASURED in trace replay:** +2.30 GB raised LRU hits **75.0→81.1%**. **MEASURED live:** reclaiming **113 MiB** of state staging by disabling disk chat-state caching, plus reallocating slots, gave **15.25→16.02 tok/s**. Identity verification remained pending. No comparable feature-preserving reserve was demonstrated. Spec 34’s **79 MB** requires a quantization change. Cheapest bound: replay misses at the exact affordable slot count. [22 curve:2–4](spec/ideas-25tps/22-cache-size-curve/evidence/curve.tsv#L2) · [24 audit:8–13](spec/ideas-25tps/24-memory-overhead-audit/implementation_notes.md#L8) · [34 notes:39–40](spec/ideas-25tps/34-memory-split/implementation_notes.md#L39) · [47 bound:18–29](spec/ideas-25tps/47-cache-99-bound/spec.md#L18) · [48 live results:46–59](spec/ideas-25tps/48-harvest-buffers-into-slots/implementation_notes.md#L46)
+
+**Decision:** run A’s held-out replay first. Even granting its optimistic single-reader saving, **DERIVED:** 123.41−27.7 = **95.7 ms**, requiring **2.87 emitted tokens/cycle before charging for wider verification**. That gap drives my low probability.
+tokens used
+45,862
+**My bet is A+B: cluster reads for experts that miss together, and improve the same-size drafter. GUESS: 3% probability of reaching 30 sampled tok/s on ordinary chat.** A has the largest unresolved timing ceiling. B can raise yield, but the strongest held-out fine-tune result was flat. I withdraw my earlier 20 ms overlap estimate and would budget **GUESS ≤8 ms**, credited only against stalls remaining after A.
+
+**A. Bigger reads.** **MEASURED:** 65.80 ms demand wait per cycle. **DERIVED:** 179.12 MB across 49 host steps averages **3.66 MB per step**. That is less than one 4 MiB request. Spec 64’s **MEASURED** 4 MiB rates were **4.70 GB/s with one reader** and **7.71 with 64**. At unchanged bytes, replacing the entire wait with ideal transfer saves **DERIVED 27.7 ms at 4.70 GB/s**, or **42.6 ms at 7.71**. Both assume zero overread and zero setup. If only transfer speed improves from 4.53 to 4.70, the saving is just **DERIVED 1.4 ms**. Eliminating per-layer queue drains matters more than request size alone. [Cycle ledger:19–45](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L19) · [SSD assay:44–49](spec/ideas-25tps/64-radical-prefill-tests/evidence/x1/ssd.csv#L44)
+
+Spec 08 proposed co-access ordering but recorded no replay result. Spec 31 killed direct-to-arena reads because weights require repacking. **Cheapest bound:** learn an ordering from training misses, then replay held-out *demand misses* layer by layer. First give each layer perfect contiguity, then charge the actual layout for gaps, overread and available concurrency. Preserve packed weight bytes and existing staging capacity. A route-constrained saving remains unmeasured. [08 plan:2](spec/ideas-25tps/08-hot-core-layout/plan.md#L2) · [31 notes:24](spec/ideas-25tps/31-direct-arena-reads/implementation_notes.md#L24) · [ExpertStore.cpp:305](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/ExpertStore.cpp:305>)
+
+**B. Better drafter.** **DERIVED:** today’s mean **2.164 verified rows caps yield at 2.164 emitted tokens/cycle** even with perfect acceptance, only **15% above 1.881**. The approved 30% speed gate needs **2.45 at unchanged cycle time**, hence wider verification. **GUESS realistic:** 1.9–2.1 at today’s width. **MEASURED offline:** corrected fine-tuning moved held-out yield **2.3809→2.3749**. Spec 43 changed drafter precision, and spec 44 bounded token-table bias to early layers. **Cheapest bound:** replay held-out target/proposal distributions with exact rejection sampling and charge observed width-specific cycle times before training. [Runtime.cpp:3030](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/Runtime.cpp:3030>) · [Fine-tune:110–118](spec/splash-draft-finetune/implementation_notes.md#L110) · [43 multi-turn:5](spec/ideas-25tps/43-dflash-8bit-multiturn/evidence-mt.log#L5) · [44 notes:8–12](spec/ideas-25tps/44-residency-biased-drafter/implementation_notes.md#L8)
+
+**C. Trees.** Spec 30 gives a **chain-width** curve. **DERIVED demand MB/emitted token:** auto **179.8/1.93 = 93** versus all **616.4/2.38 = 259**. **MEASURED:** median cycles grew **112→237 ms**. A sibling can rescue an alternative token, but additional siblings at the same depth cannot extend the longest verified path. **Cheapest bound:** replay the exact target sample through an oracle candidate tree in the existing row budget. Count matched depth plus the correction/bonus and initially price sibling reads at zero. Existing free-rider branches reported only **1–5%**; spec 30 contains no sibling-route byte curve. [30 sweep:19–38](spec/ideas-25tps/30-verify-rows-sweep/evidence/sweep.md#L19) · [Prior tree work:28–30](spec/ideas-25tps/README.md#L28)
+
+**D. More cache.** **MEASURED in trace replay:** +2.30 GB raised LRU hits **75.0→81.1%**. **MEASURED live:** reclaiming **113 MiB** of state staging by disabling disk chat-state caching, plus reallocating slots, gave **15.25→16.02 tok/s**. Identity verification remained pending. No comparable feature-preserving reserve was demonstrated. Spec 34’s **79 MB** requires a quantization change. Cheapest bound: replay misses at the exact affordable slot count. [22 curve:2–4](spec/ideas-25tps/22-cache-size-curve/evidence/curve.tsv#L2) · [24 audit:8–13](spec/ideas-25tps/24-memory-overhead-audit/implementation_notes.md#L8) · [34 notes:39–40](spec/ideas-25tps/34-memory-split/implementation_notes.md#L39) · [47 bound:18–29](spec/ideas-25tps/47-cache-99-bound/spec.md#L18) · [48 live results:46–59](spec/ideas-25tps/48-harvest-buffers-into-slots/implementation_notes.md#L46)
+
+**Decision:** run A’s held-out replay first. Even granting its optimistic single-reader saving, **DERIVED:** 123.41−27.7 = **95.7 ms**, requiring **2.87 emitted tokens/cycle before charging for wider verification**. That gap drives my low probability.
