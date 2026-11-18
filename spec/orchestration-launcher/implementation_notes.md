@@ -25,3 +25,45 @@
 - Summary cap: body truncated to 58 lines + STATUS line = 60 max (tested in T3).
 - Manual check (scratch): --expect hi.txt OK; --check failing -> CHECKS_FAILED with check FAIL line; worker commit -> flag;
   gpujob rc=3 in window -> FAILED line with log path.
+
+## T3 (tests + sabotage)
+- Suite: `cd spec/ideas-25tps/bench_common && python3 -m unittest test_cxjob` -> 46 tests, all pass, ~8 s.
+  Test file: spec/ideas-25tps/bench_common/test_cxjob.py. Workers are --worker-cmd stubs; no codex/copilot/agy/GPU.
+- Sabotage method: copy bench_common to a scratch dir, apply ONE break to cxjob.py, run the suite there, record the failing
+  tests. The real tree is never edited. Script: /private/tmp/claude-501/cxjob-sab/sabotage.py (scratch, not committed).
+
+Sabotage results (failing tests named; "none" = gap):
+| # | break | caught by |
+|---|---|---|
+| S1 | rules-file pre-flight off | test_refuses_missing_rules_file, test_refused_exit_code_2, test_refusal_leaves_summary_and_meta_in_job_dir, test_status_lists_recent_jobs |
+| S2 | forbidden-phrase refusal off | test_refuses_forbidden_phrase, test_refuses_forbidden_phrase_in_other_case |
+| S3 | empty-task refusal off | test_refuses_empty_task_file |
+| S4 | missing-task refusal off | test_refuses_missing_task_file (error: missing file reaches open()) |
+| S5 | D-not-dir refusal off | test_refuses_dir_not_a_directory |
+| S6 | preamble doubled | test_preamble_not_doubled |
+| S7 | timeout: leader-only SIGTERM alone | none (see note A) |
+| S7b | timeout: group SIGKILL removed alone | none (see note A) |
+| S7c | timeout: leader-only SIGTERM AND no group SIGKILL | test_timeout_kills_worker_and_child ("background child must be dead") |
+| S8 | staged-change flag off | test_staged_change_is_flagged |
+| S9 | new-commit flag off | test_new_commit_is_flagged |
+| S10 | dirty-at-start counted as changed | test_pre_existing_dirty_file_not_reported_as_worker_change |
+| S11 | empty --expect accepted | test_expect_empty_fails_checks |
+| S12 | gpujob rc!=0 not listed | test_nonzero_gpujob_listed_with_log_path, test_gpujob_rc_failure_does_not_change_status |
+| S13 | gpujob window ignored | test_gpujob_started_before_window_not_counted |
+| S14 | summary cap removed | test_summary_capped_at_60_lines_with_status_last |
+| S15 | failing check counted as pass | test_failing_check_fails_and_shows_tail, test_status_line_exact_and_exit_code_only_ok_is_zero, test_summary_capped_at_60_lines_with_status_last |
+| S16 | worker-log tail returns head | test_worker_log_tail_is_last_15_lines, test_failing_check_fails_and_shows_tail, test_status_lists_recent_jobs |
+| S17 | exit 0 for every status | test_worker_failure_is_worker_failed, test_timeout_kills_worker_and_child, test_expect_missing_fails_checks, test_worker_cannot_start_is_worker_failed, test_failing_check_fails_and_shows_tail, test_status_line_exact_and_exit_code_only_ok_is_zero |
+| S18 | refusal returns 1 not 2 | test_refused_exit_code_2, test_refuses_* (7 tests) |
+| S19 | status ignores live pid | test_status_shows_running_job |
+| S20 | copilot --no-ask-user dropped | test_worker_argv_forms |
+| S21 | codex bypass flag dropped | test_worker_argv_forms |
+| S22 | worker failure ignored in status | test_worker_failure_is_worker_failed, test_status_line_exact_and_exit_code_only_ok_is_zero, test_worker_failure_takes_priority_over_failed_checks |
+| S23 | --expect existence not enforced | test_expect_missing_fails_checks, test_expect_empty_fails_checks |
+
+- Note A (S7 / S7b): the group kill is two steps (SIGTERM to group, SIGKILL to group). Removing either one alone is masked by
+  the other, so no test can fail on them alone; only removing both (S7c) exposes it, and then the test fails with
+  "background child must be dead". This is a redundancy, not a test gap in the sense that the behaviour is protected.
+- Not sabotaged: the stdin=/dev/null setting for the worker (no test checks it), and the exact codex `-C` placement beyond
+  the argv equality test.
+- Known limitation kept on purpose: flags do not change STATUS (see T2 notes).
