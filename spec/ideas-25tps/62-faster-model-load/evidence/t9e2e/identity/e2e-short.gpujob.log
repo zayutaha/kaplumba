@@ -1,0 +1,2 @@
+gpujob invocation: python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py l62 --timeout 3600 -- python3 -I /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/evidence/p2-r9b/model/ident.py /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t9e2e/identity e2e-short --bin /Users/zayaantaha/.kaplumba/bin/stack/splash --scen short --verify all --ntok 48
+Result: e2e-short {'short': '6da908628e8e94c681eeb7d13b395863'}

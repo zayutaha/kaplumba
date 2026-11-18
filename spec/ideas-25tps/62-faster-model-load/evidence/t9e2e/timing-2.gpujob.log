@@ -1,0 +1,1 @@
+gpujob invocation: python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py l62 --timeout 3600 -- env SPLASH_T9_OUT="/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t9e2e" SPLASH_T9_TAG=timing-2 python3 -I "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/62-faster-model-load/evidence/t9e2e/harness.py"

@@ -17,7 +17,7 @@
   not slower (x2); peak phys_footprint not higher. STOP and report.
 - [ ] T4 Composite-skip check (SPLASH_SKIP_COMPOSITE_WARMUP=1 from T2): follow-up TTFT for turns 2-3 (cached-state
   restore path) ON vs OFF x3, md5s, footprint. Explain the extra ~1.3 s (launcher 2 s readiness poll?). STOP.
-- [ ] T5 (agy, splash-chat side; Codex must not edit splash-chat) Readiness poll interval 2 s -> 100 ms in
+- [x] T5 DONE (splash-chat, agy side, outside repo: 0.1 s readiness poll; backup ~/.kaplumba/bin/splash-chat.bak-20261118; verified by T9 E2E) (agy, splash-chat side; Codex must not edit splash-chat) Readiness poll interval 2 s -> 100 ms in
   ~/.kaplumba/bin/splash-chat, if T4 confirms the poll quantisation.
 - [~] T6 rerun (t6b) STOPPED at sampling check: OFF full-length paste5k nondeterministic under greedy (separate engine bug); verification passed (ON ready 9,053 vs OFF 16,089 ms). Earlier: (ON arm had no flags: gpujob drops caller env; rerun needed, see t6-combined-gate.md) Combined gate for SPLASH_WARMUP_ALLOC_ONLY=1 (T3 variant a, preferred: no background GPU work) +
   SPLASH_SKIP_COMPOSITE_WARMUP=1 (T2); this replaces T4. Each run starts a fresh server. Flags off vs both on:
@@ -46,7 +46,7 @@
   full chunk size for ~1/4 of the cost. Gates as in T7 plus launch->first token. Report the trade table: launch->first
   token, first paste5k/8k TTFT, and paste-first session totals for OFF / alloc-only / one-chunk. STOP.
 - User approved (2026-11-18): switch faster start-up on in splash-chat (accepting the first-big-paste +0.2-0.9 s).
-- [~] T9 engine side PASS (build 8d0524c; identity x2 ON = refs; flags verified). Installed into bin/stack (backup stack.bak-20261118). Pending: agy splash-chat edit + end-to-end check. Install: build agent/load-62 HEAD (681fb7b + deaa890 GPU lock + spec 62 flags; trace code default off) as a
+- [x] T9 DONE (engine commit 26d83e81; install into bin/stack with backup stack.bak-20261118; E2E t9-e2e.md: launch->first token median 10,520 ms (10,424/10,520/11,417), warmup trace confirmed, short md5 6da90862 = fixed-verify ON ref) engine side PASS (build 8d0524c; identity x2 ON = refs; flags verified). Installed into bin/stack (backup stack.bak-20261118). Pending: agy splash-chat edit + end-to-end check. Install: build agent/load-62 HEAD (681fb7b + deaa890 GPU lock + spec 62 flags; trace code default off) as a
   clean release build; identity via ident.py, 6 prompts x2 with both flags ON, against the deaa890 refs. Back up
   ~/.kaplumba/bin/stack/ to stack.bak-20261118, then copy splash + splash.metallib + host-step.metallib in. splash-chat
   side (agy only): add SPLASH_WARMUP_ALLOC_ONLY=1 and SPLASH_SKIP_COMPOSITE_WARMUP=1 to ENGINE_ENV, plus the T5 0.1 s
