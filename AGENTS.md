@@ -209,8 +209,10 @@ when the session is being abandoned.
 - **Prefer external worker CLIs over the coordinator's own subagents**, for research as well as implementation:
   - **agy** and **GitHub Copilot CLI**: the default workers.
   - **freebuff**: driven by a Haiku keeper in tmux (the only case that still uses a Haiku coordinator).
-  - **Codex CLI** (gpt-6-luna): **only when the user specifically asks for Codex** on that task.
-  - Own subagents (Haiku/Sonnet) only when no worker CLI fits, or the user asks for them.
+  - **Codex CLI** (gpt-6-luna): **only when the user says so** for that task. Older instructions that named Codex
+    don't count; use Copilot or agy until the user asks again.
+  - **Fallback:** if agy's and Copilot's quotas are used up (or they fail to start), go back to the coordinator's own
+    subagents (Haiku/Sonnet) as before. Also use them when no worker CLI fits, or the user asks for them.
 - **Launch agy, Copilot and Codex through the launcher**, not through a Haiku coordinator:
 
   ```bash
