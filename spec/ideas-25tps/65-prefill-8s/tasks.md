@@ -11,7 +11,13 @@
   peak-memory cost (budget +500 MB). Then microbench → flag → paste5k ABAB. S1c estimate ~0.45-0.6 s GPU.
 - [x] (was) S1b KILLED (no variant). S1c: find why production m32l runs 4.94 vs 5.8-6.0 in microbench (dispatch size/count 3,072, per-subset fragmentation, slot-plane layout, trace serialization). Measure only.
 - [ ] (old) S1b integrate behind flag
-- [ ] S2a CPU shared-expert branch, step 1 (agy, wt-65s2, from P3.1 5d37493): a whole-job CPU entry point that computes one
+- [x] S2a DONE (48033e6 on agent/prefill8s-s2; evidence/s2a). The CPU shared expert is bitwise equal to the GPU fused path (35M elements, 0
+  mismatches; sabotage caught) at M=2048/4788. CPU 28-30 ms per 4788-row layer (1.56-1.65 TFLOPS); GPU unaffected (+0.1-0.2%).
+- [ ] S2b Wire it into prefill behind SPLASH_CPU_SHARED_EXPERT=1: the CPU computes each chunk's shared expert while the GPU runs routed
+  experts; the GPU skips the shared tiles and waits on an event before combine (Fable follow-up 5 §3). Gates: 6/6 ident bitwise,
+  paste5k ABAB ≥5, peak footprint, decode unchanged. NOTE: this branch is from P3.1 (5d37493); S1d/S3b are on agent/radical-64a,
+  so a merge comes later.
+- [x] (was) S2a CPU shared-expert branch, step 1 (agy, wt-65s2, from P3.1 5d37493): a whole-job CPU entry point that computes one
   chunk's shared expert (gate+up → the same rounded SiLU·product → down, as moe_gguf.metal:634) with the CpuColumnSplit event
   handoff (Fable follow-up 5 §3). Gates: bitwise vs the GPU fused shared path on real layer-0/2 inputs at 2048 and 4788 rows;
   a sabotage run; timing CPU-alone vs concurrent with GPU experts. No engine dispatch change yet.

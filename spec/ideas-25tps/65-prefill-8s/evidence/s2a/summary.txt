@@ -1,0 +1,33 @@
+Requirement S2a Summary: Whole-Job CPU Shared Expert Entry Point & Concurrency Microbench
+==========================================================================================
+Date:       2026-11-18
+Worktree:   ~/.kaplumba/dev/wt-65s2 (branch: agent/prefill8s-s2)
+GGUF Model: /Users/zayaantaha/.kaplumba/models/splash-iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+Metallib:   build-wt-65s2/cpu-split-bench/moe_split.metallib
+
+GATE EVALUATION:
+- Gate 1: Bitwise identity vs GPU fused shared path:
+    Layer 0 (M=2048):  0 /  5,242,880 mismatches -> PASS
+    Layer 0 (M=4788):  0 / 12,257,280 mismatches -> PASS
+    Layer 2 (M=2048):  0 /  5,242,880 mismatches -> PASS
+    Layer 2 (M=4788):  0 / 12,257,280 mismatches -> PASS
+    Total elements verified: 35,014,400 (Intermediate & Final outputs). Exact 0 mismatches.
+- Gate 2: Sabotage perturbation detection:
+    Layer 0 (M=2048):  5,238,447 /  5,242,880 mismatches detected -> PASS
+    Layer 0 (M=4788): 12,246,846 / 12,257,280 mismatches detected -> PASS
+    Layer 2 (M=2048):  5,238,420 /  5,242,880 mismatches detected -> PASS
+    Layer 2 (M=4788): 12,247,172 / 12,257,280 mismatches detected -> PASS
+- Gate 3: ABAB >= 5 Concurrency Timing & Swap Growth:
+    Layer 0 (M=2048): GPU Alone 36.17 ms | GPU Conc 36.43 ms (+0.71%) | CPU Conc 15.43 ms (1.30 TFLOPS) | Wall 37.16 ms
+    Layer 0 (M=4788): GPU Alone 82.02 ms | GPU Conc 82.10 ms (+0.10%) | CPU Conc 30.12 ms (1.56 TFLOPS) | Wall 82.80 ms
+    Layer 2 (M=2048): GPU Alone 36.55 ms | GPU Conc 36.53 ms (-0.04%) | CPU Conc 15.17 ms (1.33 TFLOPS) | Wall 37.29 ms
+    Layer 2 (M=4788): GPU Alone 82.38 ms | GPU Conc 82.56 ms (+0.22%) | CPU Conc 28.53 ms (1.65 TFLOPS) | Wall 83.37 ms
+    Swap Usage: 2918.00M start -> 2918.00M end (0.00M growth) -> PASS
+- Gate 4: Engine Dispatch:
+    No engine dispatch change yet (step 1 only).
+    Entry points `beginSharedExpert` and `computeSharedExpert` integrated into runtime/ops/CpuColumnSplit.hpp/.cpp.
+    Exact Apple GPU fast::exp2 splash_silu lookup table integrated into runtime/ops/CpuSiluTable.hpp/.cpp.
+    Engine library and executable build cleanly with 0 warnings/errors.
+
+ALL GATES PASSED.
+Task S2a COMPLETE.
