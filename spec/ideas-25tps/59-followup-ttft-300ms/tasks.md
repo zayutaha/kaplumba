@@ -146,3 +146,11 @@
   scale, sinks and gate.
   If the reference agrees with decode and the hand case while the prefill output disagrees, report it as a confirmed
   production bug with numbers and STOP. Otherwise fix the reference, re-run T4h7/T4h8 and gate 1, and report. STOP.
+- [ ] T4h10 Validate the Q and KV captures against what the kernel really reads (T4h9, b1cb5c3e: decode and prefill both
+  disagree with the reference on real data; the capture is the suspect). (1) Read the kernel's own staged Q, K and V back
+  from inside the kernel under a default-off dump flag (not host-side copies), for the real S2 row 483 and the synthetic
+  arms. (2) Recompute the reference from exactly those bytes and compare to decode and prefill. (3) HARD CAP: if decode,
+  prefill and the reference still disagree after (1)-(2), stop the correctness hunt, write up exactly what is known, and
+  return to the original goal. ORIGINAL GOAL: the 5-row vs 2048-row difference. Compare the two prefill calls against each
+  other using the kernel's own staged inputs and find the first stage where they differ (Q stage, K stage, V stage, score,
+  running max/sum, P*V, final normalise). STOP and report.
