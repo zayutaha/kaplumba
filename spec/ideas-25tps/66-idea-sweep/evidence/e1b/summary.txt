@@ -1,0 +1,48 @@
+Task E1b Summary: Prefill b2 Barrier Amortization
+Worktree: wt-66a (~/.kaplumba/dev/wt-66a)
+Worker: E1b (agy)
+
+1. Goal & Implementation:
+   - Instantiated `gguf_staged_steps_b2` for the 128-thread prefill tile in `runtime/metal/kernels/shared/gguf_linear.metal` as `gguf_prefill_<format>_b2_a` (and `gguf_prefill_<format>_b2_sab_a` for sabotage).
+   - Solved the 32 KB threadgroup memory limit on Apple Silicon for codebook formats (`iq4xs`) by introducing `QuantCodebookPairTable<F>` in `runtime/metal/kernels/common/gguf_staged.h`, keeping total threadgroup RAM at exactly 32,768 bytes across all formats.
+   - Wired behind `SPLASH_PREFILL_B2=1` (and `SPLASH_PREFILL_B2_SABOTAGE=1`) in `runtime/ops/LinearGguf.cpp`. Default off; baseline output completely unchanged.
+
+2. Bitwise Identity Verification:
+   - Evaluated baseline vs B2 across all 5 requested formats (q8_0, q6k, q5k, iq4xs, q4k), 6 real model shapes (320x10240, 2560x2560, 10240x2560, 12288x2560, 6144x2560), and token counts M in {128, 512, 2048}.
+   - Result: 18 / 18 configurations PASSED with 0 differing elements (100% BITWISE IDENTICAL) [MEASURED].
+
+3. Sabotage Verification:
+   - Sabotage variant (reordered FMA accumulation sequence) detected across 100% of formats with non-zero differences (up to 3,165 differing elements, max abs diff up to 4.0) [MEASURED]. Verification harness confirmed sensitive.
+
+4. ABAB Performance Timing (10 rounds interleaved):
+   - HC Down 320x10240:
+     * M=128: Baseline 1.0187 ms vs B2 1.1061 ms (-8.59%) [MEASURED/DERIVED]
+     * M=512: Baseline 0.9047 ms vs B2 0.9686 ms (-7.06%) [MEASURED/DERIVED]
+     * M=2048: Baseline 2.0539 ms vs B2 2.4585 ms (-19.70%) [MEASURED/DERIVED]
+   - Attn Output 2560x2560 (q80):
+     * M=128: Baseline 0.4092 ms vs B2 0.5124 ms (-25.22%) [MEASURED/DERIVED]
+     * M=512: Baseline 0.9872 ms vs B2 1.1982 ms (-21.37%) [MEASURED/DERIVED]
+     * M=2048: Baseline 3.7697 ms vs B2 4.6545 ms (-23.47%) [MEASURED/DERIVED]
+   - GDN QKV 10240x2560 (q6k):
+     * M=128: Baseline 1.0215 ms vs B2 1.2563 ms (-22.98%) [MEASURED/DERIVED]
+     * M=512: Baseline 3.8526 ms vs B2 4.7853 ms (-24.21%) [MEASURED/DERIVED]
+     * M=2048: Baseline 15.1987 ms vs B2 18.9370 ms (-24.60%) [MEASURED/DERIVED]
+   - Dense Proj 2560x2560 (q5k):
+     * M=128: Baseline 0.4194 ms vs B2 0.5224 ms (-24.56%) [MEASURED/DERIVED]
+     * M=512: Baseline 1.0134 ms vs B2 1.2204 ms (-20.43%) [MEASURED/DERIVED]
+     * M=2048: Baseline 3.8614 ms vs B2 4.7101 ms (-21.98%) [MEASURED/DERIVED]
+   - Attn Q/K 12288x2560 (iq4xs):
+     * M=128: Baseline 1.2068 ms vs B2 1.5370 ms (-27.36%) [MEASURED/DERIVED]
+     * M=512: Baseline 4.4920 ms vs B2 5.7588 ms (-28.20%) [MEASURED/DERIVED]
+     * M=2048: Baseline 17.5292 ms vs B2 22.5295 ms (-28.53%) [MEASURED/DERIVED]
+   - GDN Z/AB 6144x2560 (q4k):
+     * M=128: Baseline 0.6510 ms vs B2 0.7780 ms (-19.51%) [MEASURED/DERIVED]
+     * M=512: Baseline 2.3870 ms vs B2 2.8825 ms (-20.76%) [MEASURED/DERIVED]
+     * M=2048: Baseline 9.0042 ms vs B2 10.9635 ms (-21.76%) [MEASURED/DERIVED]
+
+5. Verdict & Root Cause:
+   - KILL / REJECT B2 FOR PREFILL GEMMS.
+   - Root cause: Quad buffering requires 32 KB threadgroup RAM (vs 16 KB for double buffering), reducing active threadgroup occupancy on Apple Silicon GPU cores from 2 threadgroups/core to 1 threadgroup/core. In prefill (M >= 128), extensive arithmetic math already hides barrier stalls, so the 50% occupancy loss creates a severe 20-28% net throughput regression.
+
+Full report: ./out/e1b-report.md
+Benchmark log: ./out/prefill-b2-benchmark.log
