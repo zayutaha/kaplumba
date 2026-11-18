@@ -67,3 +67,49 @@ Sabotage results (failing tests named; "none" = gap):
 - Not sabotaged: the stdin=/dev/null setting for the worker (no test checks it), and the exact codex `-C` placement beyond
   the argv equality test.
 - Known limitation kept on purpose: flags do not change STATUS (see T2 notes).
+
+## T4 (real smoke run, codex)
+- Scratch repo: /private/tmp/claude-501/cxjob-smoke (git, WORKER-RULES.md "Do not commit. Do only the task.", one commit `e22ab4e`).
+  Task file: /private/tmp/claude-501/cxjob-smoke-task.md ("Create a file named hello.txt ... containing exactly the text: hi").
+- Command (exact):
+  `python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/cxjob.py run --name smoke --worker codex --dir /private/tmp/claude-501/cxjob-smoke --task /private/tmp/claude-501/cxjob-smoke-task.md --expect hello.txt --check 'test "$(cat hello.txt)" = hi' --timeout 900`
+- Result: STATUS OK, rc 0, elapsed 12 s, codex exit 0, codex-cli 0.169.0, model gpt-6-luna, 4,798 tokens.
+- Job dir: /Users/zayaantaha/.kaplumba/jobs/smoke-20261118-084606 (meta.json, prompt.txt, worker.log, summary.md, check-0.log).
+- Summary as written to summary.md (28 lines):
+```
+cxjob smoke | worker=codex | dir=/private/tmp/claude-501/cxjob-smoke
+job dir: /Users/zayaantaha/.kaplumba/jobs/smoke-20261118-084606
+elapsed: 0m12s
+worker: exit 0
+git changed since start: 1
+    ?? hello.txt
+untracked: 1
+    hello.txt
+gpujob jobs started in window: 1 (running at end: 0)
+expect OK: hello.txt
+check PASS (rc=0): test "$(cat hello.txt)" = hi
+worker log tail:
+    | codex
+    | I’ll read `WORKER-RULES.md` first, then create `hello.txt` with the exact requested contents.
+    | exec
+    | /bin/zsh -lc 'cat WORKER-RULES.md' in /private/tmp/claude-501/cxjob-smoke
+    |  succeeded in 0ms:
+    | Do not commit. Do only the task.
+    | 
+    | exec
+    | /bin/zsh -lc 'printf hi > hello.txt' in /private/tmp/claude-501/cxjob-smoke
+    |  succeeded in 0ms:
+    | codex
+    | Created [hello.txt](/private/tmp/claude-501/cxjob-smoke/hello.txt) containing exactly `hi`.
+    | tokens used
+    | 4,798
+    | Created [hello.txt](/private/tmp/claude-501/cxjob-smoke/hello.txt) containing exactly `hi`.
+STATUS: OK
+```
+- The "gpujob jobs started in window: 1" line came from another agent's runner job during the 12 s window. Informational only.
+- Worker did not commit or stage: `git status` after the run shows only `?? hello.txt`, no new commit (confirmed in the scratch repo).
+- Copilot was not smoke-run (spec asks for codex only); its argv was checked against `copilot --help`.
+- Coordinator recipe: background the command above, then read summary.md (or the last line of the run's stdout). Exit 0 = OK,
+  2 = REFUSED, 1 = any other status. `cxjob.py status` lists recent jobs.
+- Unresolved for a later spec: interrupting cxjob itself (Ctrl-C / coordinator kill) does not kill the worker's process group.
+  Status shows such jobs as `interrupted` only when the pid is gone.
