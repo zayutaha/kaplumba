@@ -113,3 +113,10 @@ STATUS: OK
   2 = REFUSED, 1 = any other status. `cxjob.py status` lists recent jobs.
 - Unresolved for a later spec: interrupting cxjob itself (Ctrl-C / coordinator kill) does not kill the worker's process group.
   Status shows such jobs as `interrupted` only when the pid is gone.
+
+## Coordinator change (after T4)
+- A staged or committed change by the worker now makes STATUS `CHECKS_FAILED` (exit 1), not just a FLAG line, so a
+  coordinator reading only STATUS can't miss it. Tests updated. Sabotage: dropping `git_broken` from the status
+  decision → test_staged_change_is_flagged and test_new_commit_is_flagged both fail (`'STATUS: OK' != 'STATUS:
+  CHECKS_FAILED'`); restored → 46/46 OK.
+- Known gap: killing cxjob itself doesn't kill the worker's process group.

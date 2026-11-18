@@ -397,6 +397,7 @@ def cmd_run(args):
     git_lines, flags = git_report(workdir, before, after)
     body += git_lines
     body += flags
+    git_broken = any(f.startswith('FLAG') for f in flags)
 
     win = gpujob_window(meta["start"], t_end)
     body.append("gpujob jobs started in window: %d (running at end: %d)"
@@ -426,7 +427,7 @@ def cmd_run(args):
         status = "TIMEOUT"
     elif worker_err or rc != 0:
         status = "WORKER_FAILED"
-    elif failures:
+    elif failures or git_broken:
         status = "CHECKS_FAILED"
     else:
         status = "OK"

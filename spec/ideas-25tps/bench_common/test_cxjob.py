@@ -268,14 +268,16 @@ class PostCheckTests(CxjobTestCase):
                                "--worker-cmd", "echo x > s.txt && git add s.txt")
         self.assertIn("FLAG staged by worker", out)
         self.assertIn("s.txt", out)
-        # Flags are informational: STATUS is decided by worker exit and checks.
-        self.assertEqual(self.status_line(out), "STATUS: OK")
+        # Staging breaks the worker rules: the job fails.
+        self.assertEqual(self.status_line(out), "STATUS: CHECKS_FAILED")
+        self.assertEqual(rc, 1)
 
     def test_new_commit_is_flagged(self):
         rc, out = self.run_job("cmt", "agy", None, None,
                                "--worker-cmd", "echo x > c.txt && git add c.txt && git commit -qm c")
         self.assertIn("FLAG new commits since start", out)
-        self.assertEqual(self.status_line(out), "STATUS: OK")
+        self.assertEqual(self.status_line(out), "STATUS: CHECKS_FAILED")
+        self.assertEqual(rc, 1)
 
     def test_no_flags_when_worker_only_writes(self):
         rc, out = self.run_job("clean", "agy", None, None,
