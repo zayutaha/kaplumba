@@ -193,3 +193,8 @@
   per-output K order as the regular tile (re-test the stashed T4b1 change first). Gates: the T4k matrix all-equal x2,
   the 6 ident.py prompts flag-on vs new reference, decode tok/s and small-call timing not slower beyond the spread,
   plus a sabotage. STOP.
+- Coordinator note on T4k rep 1: d≤32 (a first piece of ≤32 rows) gives a different answer. d=33-382 match, including
+  d=382, whose FINAL piece is only 5 rows. An equal answer md5 does not prove bitwise equality: a small rounding change
+  in the last rows may simply not flip a greedy token. From T4i on, every split gate must ALSO compare, bitwise, the
+  final prefill logits (full-vector hash) and the carried state (KV + GDN state hash) against the unsplit run, not only
+  the answer md5.
