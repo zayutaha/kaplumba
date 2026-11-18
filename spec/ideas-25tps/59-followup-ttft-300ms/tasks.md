@@ -174,3 +174,10 @@
   capture): run with SPLASH_SPLIT_INVARIANT off and on. Report per layer-3 op whether two-call equals one-call, and the first
   differing op for each setting. If flag-on makes layer-3 attention match, report the first differing layer/op beyond layer 3
   with the flag on. Commit the T4h12 fixture fix separately as test-only, with its sabotage evidence. STOP and report.
+- [ ] T4h14 Valid flag-on re-run (T4h12/T4h13 flag-on results were invalid: gpujob drops env set outside the job command).
+  Workaround verified 2026-11-18: `gpujob.py fb59 -- env SPLASH_SPLIT_INVARIANT=1 <cmd>` prints 1 in the job. Disk: 33 GiB free
+  (no cleanup needed). (1) Re-run the fixed fixture's sabotage (row-major V must fail the matrix), flag unset. (2) Gate 1
+  matrix with the flag off and on (flag on via the env workaround; confirm the value read by printing it in the output).
+  (3) Real-model layer-3 one-call vs two-call (prefix 415, split 64, T4g method, production layer-3 dumps) with the flag
+  on, confirmed in the server log or a printed flag value. If layer-3 attention matches with the flag on, find the first
+  differing layer/op beyond layer 3. STOP and report.
