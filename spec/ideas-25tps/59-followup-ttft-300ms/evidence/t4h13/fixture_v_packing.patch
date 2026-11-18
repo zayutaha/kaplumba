@@ -1,0 +1,20 @@
+--- a/dev/tests/engine/prefill_split_invariance_test.mm
++++ b/dev/tests/engine/prefill_split_invariance_test.mm
+@@ -533,7 +533,7 @@
+       auto *kp=static_cast<uint16_t*>(keys.contents()); auto *vp=static_cast<uint16_t*>(values.contents());
+       for(uint32_t h=0;h<kvHeads;++h) for(uint32_t r=0;r<count;++r) for(uint32_t d=0;d<dim;++d) {
+         kp[(uint64_t{h}*stride+r)*dim+d]=k[(uint64_t{start+r}*kvHeads+h)*dim+d];
+-        vp[(uint64_t{h}*stride+r)*dim+d]=v[(uint64_t{start+r}*kvHeads+h)*dim+d];
++        vp[(uint64_t{h}*dim+d)*stride+r]=v[(uint64_t{start+r}*kvHeads+h)*dim+d];
+       }
+       CommandGraph graph;
+       const auto params=ops::PagedAttention::prefillParams(position,count,stride,pageEntries);
+@@ -554,7 +554,7 @@
+       auto *kp=static_cast<uint16_t*>(keyStage.contents()); auto *vp=static_cast<uint16_t*>(valueStage.contents());
+       for(uint32_t h=0;h<kvHeads;++h) for(uint32_t r=0;r<count;++r) for(uint32_t d=0;d<dim;++d) {
+         kp[(uint64_t{h}*stride+r)*dim+d]=k[(uint64_t{begin+r}*kvHeads+h)*dim+d];
+-        vp[(uint64_t{h}*stride+r)*dim+d]=v[(uint64_t{begin+r}*kvHeads+h)*dim+d];
++        vp[(uint64_t{h}*dim+d)*stride+r]=v[(uint64_t{begin+r}*kvHeads+h)*dim+d];
+       }
+       auto out=alloc(backend,uint64_t{kvHeads}*queryRows*group*dim*2,"attention output");
+       const auto plan=ops::PagedAttention::prefillPlan(count,queryHeads,layout);

@@ -1,0 +1,5 @@
+T4h13 fixture sabotage (row-major V staging)
+
+Command: SPLASH_SPLIT_INVARIANT=1 python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py fb59 --timeout 3600 -- build-59/engine-tests/prefill-split-invariance build-59/splash.metallib /private/tmp/claude-501/t4h13/sabotage.tsv
+
+The gpujob environment did not preserve SPLASH_SPLIT_INVARIANT (binary reports split_invariant_flag=unset). This is only the fixture sabotage check, not used for conclusions. Matrix output: synthetic paged_attention failed broadly: M=4699 mismatches all rows at splits 5/32/64/323; M=387 all rows at 5/32/64/323; M=64 all rows at 5/32; M=5 offsets skipped. (The generic matrix also reports unrelated ops.) This establishes that restoring row-major V makes the attention matrix fail; synthetic matrix is not used as attention evidence.

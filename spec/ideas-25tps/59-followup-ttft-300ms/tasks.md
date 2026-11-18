@@ -169,7 +169,7 @@
   V and with which index (path:line). (3) Gate 1 with SPLASH_SPLIT_INVARIANT off (original row-count split plan) and on
   (splits=1). (4) If on passes and off fails, run the real-model layer-3 two-calls-vs-one check (T4g method, real dumps, not
   the cache capture) with the flag on. Report whether splits=1 really fixes attention. STOP.
-- [ ] T4h13 Real-model check only (synthetic attention hunt stopped: the fixture is not trusted for attention). Using the
+- [~] T4h13 PARTIAL, results INVALID for flag-on (evidence/t4h13/t4h13_table.md, 2026-11-18). BLOCKER: gpujob does NOT pass env vars set on the gpujob.py command line (verified: SPLASH_SPLIT_INVARIANT=1 gpujob ... -> job prints unset). Every earlier flag-on gpujob run (T4h2 onward) ran with the flag UNSET, so "splits=1 does not fix attention" (T4h12) is not established. Flag-off results stand. Flag-on answer md5s equal flag-off (082f22... / 127f80...), consistent with unset. Fixture fix committed separately (test only): V staged dim-major at both store and attend sites; the attend site was missed in T4h12. Step 2 not run. Original text: Real-model check only (synthetic attention hunt stopped: the fixture is not trusted for attention). Using the
   T4g method (real prompt, prefix 415, follow-up split at 64 vs one call, the production layer-3 per-op dumps, NOT the cache
   capture): run with SPLASH_SPLIT_INVARIANT off and on. Report per layer-3 op whether two-call equals one-call, and the first
   differing op for each setting. If flag-on makes layer-3 attention match, report the first differing layer/op beyond layer 3
