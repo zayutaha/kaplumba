@@ -1,0 +1,48 @@
+Spec 68 Draft Proofreader Task T3 Summary
+=========================================
+Date: 2026-11-19
+Worktree: ~/.kaplumba/dev/wt-68 (branch agent/draft-dump)
+Dataset Location: ~/.kaplumba/data/draft-proofreader
+Probe Model: ~/.kaplumba/data/draft-proofreader/proofreader_probe.pt (5.36 MB, 1,403,810 params)
+
+1. T3 Rescoring of Positions 1-7 Against Full Continuation (3,154 cycles, 6,269 decode tokens):
+- Position 1: Reached 3,154, Acc 69.91% [MEASURED]. When rej: Top-2 39.2%, Top-4 63.8%, Top-8 78.3%, Top-16 86.0% [MEASURED]
+- Position 2: Reached 2,203, Acc 58.87% [MEASURED]. When rej: Top-2 29.2%, Top-4 48.7%, Top-8 63.8%, Top-16 75.5% [MEASURED]
+- Position 3: Reached 1,291, Acc 56.86% [MEASURED]. When rej: Top-2 26.2%, Top-4 43.8%, Top-8 60.0%, Top-16 72.9% [MEASURED]
+- Position 4: Reached 730,   Acc 58.22% [MEASURED]. When rej: Top-2 23.0%, Top-4 41.3%, Top-8 60.3%, Top-16 71.8% [MEASURED]
+- Position 5: Reached 422,   Acc 67.54% [MEASURED]. When rej: Top-2 26.3%, Top-4 43.8%, Top-8 57.7%, Top-16 65.7% [MEASURED]
+- Position 6: Reached 284,   Acc 60.92% [MEASURED]. When rej: Top-2 20.7%, Top-4 36.0%, Top-8 61.3%, Top-16 70.3% [MEASURED]
+- Position 7: Reached 173,   Acc 64.16% [MEASURED]. When rej: Top-2 25.8%, Top-4 41.9%, Top-8 58.1%, Top-16 69.4% [MEASURED]
+(Resolves T2 auto-width truncation caveat: positions 5-7 successfully scored against committed continuation).
+
+2. Rescored Oracle Proofreader Bounds (Full Dataset, 3,154 cycles):
+- (a) Drafter as-is:    W2=1.699 (15.99 t/s) | W3=2.110 (16.46 t/s) | W5=2.478 (14.40 t/s) | W8=2.658 (11.17 t/s) [DERIVED]
+- (b) Oracle top-2:     W2=1.817 (17.10 t/s) | W3=2.371 (18.49 t/s) | W5=2.937 (17.07 t/s) | W8=3.243 (13.63 t/s) [DERIVED]
+- (b) Oracle top-4:     W2=1.891 (17.80 t/s) | W3=2.558 (19.96 t/s) | W5=3.312 (19.24 t/s) | W8=3.752 (15.77 t/s) [DERIVED]
+- (b) Oracle top-8:     W2=1.935 (18.21 t/s) | W3=2.691 (20.99 t/s) | W5=3.641 (21.15 t/s) | W8=4.234 (17.79 t/s) [DERIVED]
+- (b) Oracle top-16:    W2=1.958 (18.43 t/s) | W3=2.776 (21.65 t/s) | W5=3.901 (22.67 t/s) | W8=4.679 (19.66 t/s) [DERIVED]
+- (c) Full oracle ceil: W2=2.000 (18.82 t/s) | W3=2.999 (23.39 t/s) | W5=4.987 (28.98 t/s) | W8=7.945 (33.39 t/s) [DERIVED]
+
+3. Learned Proofreader Probe (Trained on 80% req 1-15, Tested on 20% held-out req 16-19, 644 cycles):
+- Probe Architecture: PyTorch/MPS neural re-ranker (1.40M params, 5.36 MB checkpoint).
+  Inputs: target anchor hidden states (layer 4, 2560-dim) + drafter candidate logits (16) + rank/margin features + candidate token embeddings + previous token context.
+- Held-out candidate accuracy: 51.17% [MEASURED]. Overfitting gap: Train 99.99% vs Val 46.60%-51.17% [MEASURED].
+- Held-out speculative decoding throughput (cost model T(W) = 62.35 + 21.95 * W ms):
+  - W=2: tau = 1.719 -> 16.18 tok/s (vs As-is 1.724 -> 16.22 tok/s) [DERIVED]
+  - W=3: tau = 2.134 -> 16.64 tok/s (vs As-is 2.155 -> 16.81 tok/s) [DERIVED]
+  - W=5: tau = 2.484 -> 14.44 tok/s (vs As-is 2.539 -> 14.75 tok/s) [DERIVED]
+  - W=8: tau = 2.637 -> 11.08 tok/s (vs As-is 2.717 -> 11.42 tok/s) [DERIVED]
+- Held-out peak throughput: 16.64 tok/s at W=3 (Relative gain vs as-is best 16.81 tok/s: -1.01%; vs live 15.20 tok/s: +9.47%) [DERIVED].
+
+4. Root Cause of Probe Bottleneck:
+- When candidate 0 is proposed by the drafter, its base accuracy is high (~50-70%).
+- While alternates (cands 1..15) contain the true token 25-35% of the time, that probability mass is spread thinly across 15 tokens.
+- On held-out data, probe switching precision is only 5.6% - 8.5% (measured across threshold sweep theta in 0..10).
+- In sequential speculative verification, any erroneous switch at position k terminates the entire block prematurely, destroying downstream yield. Conservative thresholding at best recovers the as-is baseline (16.81 tok/s) but cannot exceed it.
+
+5. T3 Gate & Verdict:
+- Criterion: "GO for engine work only if held-out >= +30% tok/s."
+- Held-out +30% target: >= 21.85 tok/s (vs held-out as-is) / >= 19.76 tok/s (vs live auto).
+- Actual held-out probe yield: 16.64 tok/s (-1.01% / +9.47%).
+- VERDICT: NO-GO for engine work (Task T4).
+- STOPPED per rules. Offline analysis complete.

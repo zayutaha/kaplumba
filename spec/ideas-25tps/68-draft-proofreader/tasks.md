@@ -10,9 +10,9 @@
   - CAVEAT: the live auto width capped verification at ≤4 rows, so the analysis only scored positions 1-4. W5 and W8 bounds
     are therefore truncated (W5 = W8 in the table). Positions 5-7 need scoring against the committed tokens (T3).
   - CAVEAT: the oracle knows the realised sample. A learned proofreader gets a fraction of the oracle gap.
-- [ ] T3 (offline, no GPU) Rescore positions 5-7 using the committed continuation (the drafter's 7x16 candidates exist for all 7
+- [x] T3 (offline, no GPU) Rescore positions 5-7 using the committed continuation (the drafter's 7x16 candidates exist for all 7
   positions); recompute bounds at W5-8. Then a CHEAP learned-proofreader probe: a tiny model (e.g. a re-ranker over the drafter's
   top-16 at each position, input = drafter logits + candidate tokens of earlier positions + target features at the anchor)
   trained on 80% of the requests, tested on 20% held-out. Report the held-out τ at W2-8 and the tok/s through the cost model.
-  GO for engine work only if held-out ≥ +30% tok/s.
+  GO for engine work only if held-out ≥ +30% tok/s. Verdict NO-GO (-1.0% vs as-is best, +9.5% vs live; switching precision 5.6-8.5% cannot overcome cand 0 base rate in sequential verify). Stop: no T4.
 - [ ] T4 Engine design (only after T3 GO): Metal re-ranker, memory proof, exact q accounting in the verifier.
