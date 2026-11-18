@@ -7,5 +7,5 @@
 - [ ] S2 whole CPU jobs
 - [ ] S3 slot copy / conversions
 - [ ] S4 scale check
-- [ ] R1 Re-read audit (measure only, for 800 stretch): physical ranges read twice in paste5k; savable bytes within the slot budget. Target ~40 GB.
+- [x] R1 DONE (256e462 on agent/radical-64a; evidence/r1). Only 0.21 GB re-read (all slot evictions; 0 speculative waste). Unique-expert floor 45.3 GB request / ~46.1 GB physical; ≤40 GB UNATTAINABLE by caching. 800 storage lane stays at ~6.0 s best case. Re-read audit (measure only, for 800 stretch): physical ranges read twice in paste5k; savable bytes within the slot budget. Target ~40 GB.
 - [ ] S3 options: (a) repack on a separate queue overlapping the next subset; (b) pre-repacked plane bytes on disk.

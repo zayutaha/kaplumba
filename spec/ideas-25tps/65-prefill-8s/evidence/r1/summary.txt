@@ -1,0 +1,25 @@
+Task R1 Summary: Re-read Byte and Slot-Budget Audit (paste5k)
+
+1. Total physical bytes:
+   - Run 1: 46.334 GB (46,334,148,608 B) [MEASURED]
+   - Run 2: 46.331 GB (46,331,060,224 B) [MEASURED]
+   - Repeatability: <0.01% delta. Matches E1's 46.337 GB median.
+
+2. Bytes read more than once (split by reason):
+   - Run 1 total re-reads: 212.01 MB (212,008,960 B; 0.466% of request traffic) [MEASURED]
+   - Run 2 total re-reads: 208.85 MB (208,846,848 B; 0.459% of request traffic) [MEASURED]
+   - Split by reason (Run 1 / Run 2):
+     * Speculative read discarded then re-read: 0 B / 0 B (0.0%) [MEASURED]
+     * Slot evicted then re-read: 212,008,960 B (0.212 GB) / 208,846,848 B (0.209 GB) (100.0%) [MEASURED]
+     * Overlapping requests: 0 B / 0 B (0.0%) [MEASURED]
+
+3. Savable re-read bytes within current budget and resulting total:
+   - Compulsory cold-read floor: 45.306 GB (21,903 unique routed experts out of 24,576 total; avg 456.3/layer) [MEASURED]
+   - Maximum savable re-read bytes (ideal 100% elimination): 0.212 GB [DERIVED]
+   - Resulting request bytes: 45.306 GB [DERIVED]
+   - Resulting physical disk bytes: 46.122 GB [DERIVED]
+   - Target of interest (<= 40 GB): UNATTAINABLE by caching alone. Compulsory unique expert traffic alone exceeds 40 GB by 5.306 GB.
+
+Identity:
+   - Baseline flag-off MD5: 47452f3071195907d4b76af5ab70ec7e (spec 58 match)
+   - Sabotage test failed with: AssertionError: Sabotage verification: MD5 mismatch detected
