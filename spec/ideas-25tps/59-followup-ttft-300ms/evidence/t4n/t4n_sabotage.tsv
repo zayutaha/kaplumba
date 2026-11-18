@@ -1,0 +1,126 @@
+gguf_header architecture=qwen4exp hidden=2560 experts=512 top_k=10 expert_intermediate=640
+split_invariant_flag=unset
+=== T4n Step 1 Bitwise Microbench: 1-SG and 2-SG vs 4-SG Prefill Tile ===
+MODE: SABOTAGE (1-SG kernel with reversed K step 0 & 1)
+t4n_bitwise format=iq3s     M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3s     M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3s     M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3s     M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3s     M=16 variant=1-SG status=FAIL diff_rows=1/16 first_row=13 first_col=2480
+t4n_bitwise format=iq3s     M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3s     M=31 variant=1-SG status=FAIL diff_rows=1/31 first_row=13 first_col=2480
+t4n_bitwise format=iq3s     M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3s     M=32 variant=1-SG status=FAIL diff_rows=1/32 first_row=13 first_col=2480
+t4n_bitwise format=iq3s     M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M=31 variant=1-SG status=FAIL diff_rows=1/31 first_row=28 first_col=2420
+t4n_bitwise format=q4k      M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q4k      M=32 variant=1-SG status=FAIL diff_rows=1/32 first_row=28 first_col=2420
+t4n_bitwise format=q4k      M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q5k      M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q5k      M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q5k      M= 5 variant=1-SG status=FAIL diff_rows=1/5 first_row=1 first_col=2347
+t4n_bitwise format=q5k      M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q5k      M=16 variant=1-SG status=FAIL diff_rows=3/16 first_row=1 first_col=2347
+t4n_bitwise format=q5k      M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q5k      M=31 variant=1-SG status=FAIL diff_rows=5/31 first_row=1 first_col=2347
+t4n_bitwise format=q5k      M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q5k      M=32 variant=1-SG status=FAIL diff_rows=5/32 first_row=1 first_col=2347
+t4n_bitwise format=q5k      M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M=31 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M=32 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q6k      M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M=31 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M=32 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q80      M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M=16 variant=1-SG status=FAIL diff_rows=1/16 first_row=6 first_col=2121
+t4n_bitwise format=iq4xs    M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M=31 variant=1-SG status=FAIL diff_rows=2/31 first_row=6 first_col=2121
+t4n_bitwise format=iq4xs    M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4xs    M=32 variant=1-SG status=FAIL diff_rows=2/32 first_row=6 first_col=2121
+t4n_bitwise format=iq4xs    M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M=31 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M=32 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq4nl    M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M=31 variant=1-SG status=FAIL diff_rows=1/31 first_row=28 first_col=598
+t4n_bitwise format=iq2s     M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq2s     M=32 variant=1-SG status=FAIL diff_rows=1/32 first_row=28 first_col=598
+t4n_bitwise format=iq2s     M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M=31 variant=1-SG status=FAIL diff_rows=1/31 first_row=19 first_col=1505
+t4n_bitwise format=iq3xxs   M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=iq3xxs   M=32 variant=1-SG status=FAIL diff_rows=1/32 first_row=19 first_col=1505
+t4n_bitwise format=iq3xxs   M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M=31 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M=32 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=q20      M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M=16 variant=1-SG status=FAIL diff_rows=1/16 first_row=12 first_col=2022
+t4n_bitwise format=f16      M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M=31 variant=1-SG status=FAIL diff_rows=2/31 first_row=12 first_col=2022
+t4n_bitwise format=f16      M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=f16      M=32 variant=1-SG status=FAIL diff_rows=2/32 first_row=12 first_col=2022
+t4n_bitwise format=f16      M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M= 1 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M= 1 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M= 5 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M= 5 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M=16 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M=16 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M=31 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M=31 variant=2-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M=32 variant=1-SG status=PASS (bitwise equal, 0 diff)
+t4n_bitwise format=bf16     M=32 variant=2-SG status=PASS (bitwise equal, 0 diff)
+T4n bitwise summary: 101/120 passed, 19 failed
+SABOTAGE OBSERVED: 19 cases failed.

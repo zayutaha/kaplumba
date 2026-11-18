@@ -1,0 +1,15 @@
+gguf_header architecture=qwen4exp hidden=2560 experts=512 top_k=10 expert_intermediate=640
+split_invariant_flag=unset
+=== T4n Timing Microbench: ABAB x 5 (Staged vs 4-SG Prefill vs 1-SG vs 2-SG) ===
+timing format=q4k    M= 5 | Staged:  244.8 us [196.2..356.0] | 4-SG:  459.1 us [393.5..1264.1] | 1-SG:  488.7 us [431.8..1345.0] | 2-SG:  414.3 us [388.1..1135.8]
+timing format=q4k    M=16 | Staged:  225.3 us [210.0..429.0] | 4-SG:  393.4 us [388.2..477.5] | 1-SG:  449.9 us [440.2..462.8] | 2-SG:  408.3 us [403.4..413.6]
+timing format=q4k    M=32 | Staged:  252.1 us [249.0..431.0] | 4-SG:  391.6 us [381.8..403.0] | 1-SG:  447.6 us [430.8..453.0] | 2-SG:  406.2 us [394.8..418.5]
+timing format=q80    M= 5 | Staged:  203.3 us [195.2..333.0] | 4-SG:  396.1 us [393.0..652.1] | 1-SG:  459.8 us [453.8..469.3] | 2-SG:  422.5 us [415.2..426.6]
+timing format=q80    M=16 | Staged:  225.7 us [209.6..319.7] | 4-SG:  395.4 us [384.6..546.5] | 1-SG:  462.4 us [452.9..466.6] | 2-SG:  425.0 us [422.0..435.5]
+timing format=q80    M=32 | Staged:  265.6 us [259.5..666.2] | 4-SG:  396.6 us [387.7..403.0] | 1-SG:  461.9 us [454.9..472.8] | 2-SG:  420.6 us [409.0..442.9]
+timing format=q6k    M= 5 | Staged:  216.8 us [202.7..353.6] | 4-SG:  399.7 us [394.9..532.9] | 1-SG:  522.2 us [506.7..535.1] | 2-SG:  427.4 us [403.0..430.9]
+timing format=q6k    M=16 | Staged:  230.5 us [219.6..458.9] | 4-SG:  402.0 us [397.4..439.0] | 1-SG:  530.4 us [525.7..531.8] | 2-SG:  420.4 us [407.2..429.7]
+timing format=q6k    M=32 | Staged:  267.7 us [253.6..630.5] | 4-SG:  399.0 us [388.6..405.4] | 1-SG:  527.7 us [515.3..536.4] | 2-SG:  420.3 us [416.1..424.5]
+timing format=iq4xs  M= 5 | Staged:  206.3 us [200.2..349.8] | 4-SG:  393.7 us [384.8..661.6] | 1-SG:  449.0 us [423.9..452.4] | 2-SG:  393.8 us [391.8..405.5]
+timing format=iq4xs  M=16 | Staged:  214.6 us [208.0..425.7] | 4-SG:  388.7 us [382.8..446.7] | 1-SG:  438.0 us [433.5..443.7] | 2-SG:  389.7 us [381.3..402.8]
+timing format=iq4xs  M=32 | Staged:  264.9 us [252.1..692.3] | 4-SG:  393.2 us [388.5..441.4] | 1-SG:  440.9 us [438.8..447.0] | 2-SG:  395.8 us [384.4..406.6]

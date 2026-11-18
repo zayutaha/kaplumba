@@ -202,7 +202,13 @@
   (a) the final small prefill call of a warm follow-up, remainder 1, 5, 20, 32, 64 tokens (time to first token);
   (b) paste5k TTFT; (c) decode tok/s. If (a) adds more than ~50 ms, design a cheaper small-M kernel with the same
   per-output K order as the prefill tile (next task). STOP after measuring.
-- [ ] T4n Fast split-invariant small-M kernel (triggered by T4m). STEP 1 = microbench only: the existing prefill template with ONE
+- [x] T4n step 1 NEGATIVE (dbd7d5c on agent/followup-59-t4i; evidence/t4n). 1-SG and 2-SG instantiations are bitwise equal
+  to the 4-SG tile (120/120; sabotage 19/60 caught) but NOT faster: Q4K M=5 staged 245 us, 4-SG 459, 2-SG 414, 1-SG 489.
+  Cause: fewer simdgroups means serial dequant; staged wins via split-K parallelism, which changes the K order.
+- [ ] T4n step 2: more parallelism over N instead of K: the prefill tile with TileN 32 (and 16), so 2-4x more threadgroups,
+  each output keeping the identical K chain. Microbench as step 1 (bitwise vs 4-SG, ABAB vs staged). If still >1.3x staged,
+  stop and accept ~+0.1 s or rethink.
+- [ ] T4n (original) Fast split-invariant small-M kernel (triggered by T4m). STEP 1 = microbench only: the existing prefill template with ONE
   simdgroup (RowsPerSG 32, TileN 64, KS 64, same epilogue; table init with 32 threads), one group per 64 columns, plus a
   2-group variant. Bitwise vs the prefill tile at M=1-32; timing vs staged and vs today's flag-on prefill tile. Do NOT
   use the 8x8 register kernel (different primitive + chain seeds). Source: spec 65 implementation_notes, Fable follow-up 5.
