@@ -1,0 +1,31 @@
+Spec 66 Task I1 Summary: Top 3 GPU-Side Prefill Optimization Ideas
+Worktree: wt-66a (~/.kaplumba/dev/wt-66a)
+Worker: I1 (GPU Side)
+
+Top 3 Ranked Ideas (ranked by expected seconds saved = seconds saved * probability):
+
+1. Pipelined Asynchronous Expert Repack Overlapped with Dense Math
+   - Mechanism: Dispatch expert slot repacking (`moe_expert_load`, 0.652 s GPU busy) on a secondary concurrent compute queue during the preceding dense layer math (`addPrefillLayer`, 4.945 s total, ~103 ms/layer). While dense GEMMs run at ~7 TFLOPS, repacking runs in parallel using spare DRAM bandwidth, hiding repack latency before expert GEMMs.
+   - Code Location: runtime/model/QwenTarget.hpp:660-691, runtime/metal/kernels/shared/gguf_repack.metal:1-60
+   - Saving: 0.522 s [DERIVED] (0.652 s * 0.80 overlap) | Probability: 0.85 | Expected: 0.444 s
+   - Peak Memory: +30 MB (one double-buffered subset slot plane) | Risk: Low (minor DRAM contention)
+   - Experiment (<=1-day): Add concurrent compute queue for `moe_expert_load` signaled via MTLSharedEvent; verify ABAB >= 5 paste5k TTFT via gpujob.
+
+2. Direct Register-Accumulator Int8 Kernel for Q8_0 Prefill (Bypassing FP16 Threadgroup Dequantization)
+   - Mechanism: Q8_0 accounts for 2.093 s of GPU time (42.3% of dense projections). Currently, `gguf_prefill_tile` dequantizes int8 to FP16 in software, writes 16 KB to threadgroup RAM, syncs at a barrier, and calls `matmul2d`. Adopting decode's direct register MMA approach (`linear_gguf_sgmatrix.metal`) eliminates threadgroup staging, barriers, and int8->half conversions, increasing Q8_0 arithmetic throughput from 7.07 TFLOPS toward 8.8+ TFLOPS.
+   - Code Location: runtime/metal/kernels/shared/gguf_linear.metal:235-265, runtime/metal/kernels/decode/linear_gguf_sgmatrix.metal:1-120
+   - Saving: 0.411 s [DERIVED] (14.8 TFLOP / 7.07 TFLOPS - 14.8 TFLOP / 8.8 TFLOPS) | Probability: 0.65 | Expected: 0.267 s
+   - Peak Memory: 0 MB (saves 16 KB threadgroup RAM/TG) | Risk: Medium (bit-exact rounding vs matmul2d)
+   - Experiment (<=1-day): Benchmark direct register Q8_0 prefill vs staged matmul2d on 2560x2560 and 10240x320 tensors; verify bitwise equality.
+
+3. Quad-Buffered Barrier Amortization (`gguf_staged_steps_b2`) in Prefill GEMMs
+   - Mechanism: In `gguf_staged_tile.h:138-230`, `gguf_staged_steps_b2` provides a 2-step barrier amortization loop with 4 stage slots (quad buffering) to eliminate WAR hazards. This is currently only active for decode (`Threads == 32`). Prefill GEMMs (`Threads == 128`, 4 simdgroups) use double buffering and execute a `threadgroup_barrier` on every single 64-input K-step (40 to 160 barriers per tile across 1,051 dispatches). Porting `b2` to 128-thread prefill cuts barrier count by 50%.
+   - Code Location: runtime/metal/kernels/common/gguf_staged_tile.h:138-230, runtime/metal/kernels/shared/gguf_linear.metal:235-265
+   - Saving: 0.247 s [DERIVED] (4.945 s * 0.05 barrier stall reduction) | Probability: 0.85 | Expected: 0.210 s
+   - Peak Memory: 0 MB (threadgroup RAM increases from 16 KB to 32 KB per TG, within Apple9/10 hardware limits) | Risk: Low
+   - Experiment (<=1-day): Enable `gguf_staged_steps_b2` in `gguf_prefill_tile` behind SPLASH_PREFILL_B2=1; benchmark Q8_0/Q6_K/Q5_K prefill shapes for speedup and bitwise match.
+
+Combined Top 3 Gross Saving: 1.180 s [DERIVED]
+Combined Top 3 Expected Saving: 0.921 s [DERIVED]
+Cumulative Top 8 Gross Saving: 1.906 s [DERIVED]
+Full Report: ./out/ideas-report.md
