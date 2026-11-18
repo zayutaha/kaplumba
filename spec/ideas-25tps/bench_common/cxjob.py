@@ -104,7 +104,11 @@ def worker_argv(worker, workdir, prompt, worker_cmd):
         return ["agy", "--dangerously-skip-permissions", "-p", prompt]
     if worker == "copilot":
         return ["copilot", "-p", prompt, "--allow-all-tools",
-                "--no-ask-user", "--add-dir", workdir]
+                "--no-ask-user", "--add-dir", workdir,
+                # gpujob.py and its queue live outside the worktree; without these
+                # Copilot's path check rejects every GPU job (spec 64 X3b, spec 59 T4p).
+                "--add-dir", os.path.dirname(os.path.abspath(__file__)),
+                "--add-dir", os.path.expanduser("~/.kaplumba")]
     raise ValueError("unknown worker: %s" % worker)
 
 

@@ -181,7 +181,9 @@ class PromptTests(CxjobTestCase):
                          ["agy", "--dangerously-skip-permissions", "-p", p])
         self.assertEqual(cxjob.worker_argv("copilot", "/d", p, None),
                          ["copilot", "-p", p, "--allow-all-tools",
-                          "--no-ask-user", "--add-dir", "/d"])
+                          "--no-ask-user", "--add-dir", "/d",
+                          "--add-dir", os.path.dirname(os.path.abspath(cxjob.__file__)),
+                          "--add-dir", os.path.expanduser("~/.kaplumba")])
         self.assertEqual(cxjob.worker_argv("codex", "/d", p, "echo hi"),
                          ["bash", "-c", "echo hi"])
 
