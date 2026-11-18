@@ -162,3 +162,10 @@
   the KV cache content split-dependent, which is the likely cause of the d=64 model difference. Report the scale formula
   with path:line, which arm is correct, and the smallest call-independent fix as a default-off flag. Do NOT implement the
   fix. STOP and report.
+- [ ] T4h12 Confirm or refute the fixture-packing diagnosis and test whether splits=1 really fixes attention (T4h11,
+  4b81ed8a: fixture writes chunk values [head][row][dim] at prefill_split_invariance_test.mm:673-675; the store reads
+  [head][dim][row] at paged_store_row.h:38-41). (1) Fix the fixture's V packing to dim-major (test only). Sabotage-check
+  that a wrong V layout makes the matrix fail. (2) Check the production producer's V layout: who writes the current chunk's
+  V and with which index (path:line). (3) Gate 1 with SPLASH_SPLIT_INVARIANT off (original row-count split plan) and on
+  (splits=1). (4) If on passes and off fails, run the real-model layer-3 two-calls-vs-one check (T4g method, real dumps, not
+  the cache capture) with the flag on. Report whether splits=1 really fixes attention. STOP.
