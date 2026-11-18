@@ -204,6 +204,27 @@ when the session is being abandoned.
 
 ---
 
+### 6.2 Which workers to use, and how to launch them (user directive 2026-11-18)
+
+- **Prefer external worker CLIs over the coordinator's own subagents**, for research as well as implementation:
+  - **agy** and **GitHub Copilot CLI**: the default workers.
+  - **freebuff**: driven by a Haiku keeper in tmux (the only case that still uses a Haiku coordinator).
+  - **Codex CLI** (gpt-6-luna): **only when the user specifically asks for Codex** on that task.
+  - Own subagents (Haiku/Sonnet) only when no worker CLI fits, or the user asks for them.
+- **Launch agy, Copilot and Codex through the launcher**, not through a Haiku coordinator:
+
+  ```bash
+  python3 spec/ideas-25tps/bench_common/cxjob.py run --name <name> --worker agy|copilot|codex \
+      --dir <worktree> --task <task.md> [--expect PATH]... [--check 'CMD']... [--timeout SEC]
+  ```
+
+  Run it in the background. It refuses to start without `<worktree>/WORKER-RULES.md`, starts the worker with stdin
+  from /dev/null, and prints ONE summary on exit (job dir `~/.kaplumba/jobs/`). The last line is
+  `STATUS: OK|WORKER_FAILED|TIMEOUT|CHECKS_FAILED|REFUSED`; a worker that stages or commits counts as
+  `CHECKS_FAILED`. `cxjob.py status` lists recent jobs. Spec: `spec/orchestration-launcher/`.
+- The coordinator writes the task file, verifies the result itself, and commits. Workers never commit. GPU/model
+  work inside a worker still goes only through `gpujob.py`, with env flags inside the command.
+
 ## 7. Reference material
 
 **Read the references before writing a kernel.** These projects have already solved
