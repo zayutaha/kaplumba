@@ -198,11 +198,11 @@
   in the last rows may simply not flip a greedy token. From T4i on, every split gate must ALSO compare, bitwise, the
   final prefill logits (full-vector hash) and the carried state (KV + GDN state hash) against the unsplit run, not only
   the answer md5.
-- [ ] T4m Cost of the split-invariant flag end to end (measure only): with SPLASH_SPLIT_INVARIANT=1 vs off, ABAB ≥5:
+- [x] T4m (agy; evidence/t4m). Flag adds +86..+156 ms to warm follow-up TTFT at remainder 5-64 (>50 ms trigger → T4n); remainder 1 was 316 ms FASTER with flag (unexplained); paste5k 12.50→12.26 s (noise); decode same. Swap grew 0.76→4.1 GB during run, so absolute TTFTs are inflated; deltas are ABAB. Cost of the split-invariant flag end to end (measure only): with SPLASH_SPLIT_INVARIANT=1 vs off, ABAB ≥5:
   (a) the final small prefill call of a warm follow-up, remainder 1, 5, 20, 32, 64 tokens (time to first token);
   (b) paste5k TTFT; (c) decode tok/s. If (a) adds more than ~50 ms, design a cheaper small-M kernel with the same
   per-output K order as the prefill tile (next task). STOP after measuring.
-- [ ] T4n Fast split-invariant small-M kernel (after T4m, if T4m shows >50 ms): the existing prefill template with ONE
+- [ ] T4n Fast split-invariant small-M kernel (triggered by T4m). STEP 1 = microbench only: the existing prefill template with ONE
   simdgroup (RowsPerSG 32, TileN 64, KS 64, same epilogue; table init with 32 threads), one group per 64 columns, plus a
   2-group variant. Bitwise vs the prefill tile at M=1-32; timing vs staged and vs today's flag-on prefill tile. Do NOT
   use the 8x8 register kernel (different primitive + chain seeds). Source: spec 65 implementation_notes, Fable follow-up 5.

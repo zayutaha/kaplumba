@@ -1,0 +1,45 @@
+Task: T4m (Cost of the split-invariant flag end to end)
+Status: COMPLETED (Measurement only: no engine changes)
+
+1. Warm Follow-up TTFT (a) (ABAB >= 5, prefix P0=415 tokens, prompt T=802 tokens)
+- What was timed: Client-measured TTFT in ms (HTTP request dispatch to receipt of first non-empty streamed delta chunk) after type-ahead partial prefill leaving exactly R tokens in the final prefill call.
+- Remainder 1 tok:
+  - Flag OFF: median 798.9 ms [714.7 .. 836.1] [MEASURED] (MD5: cff8a29e43fd348ea4d93797b3ee481c)
+  - Flag ON:  median 482.5 ms [467.3 .. 615.6] [MEASURED] (MD5: 082f22fad7840a996ef7e9937759e765 - S0 match)
+  - Delta:    -316.4 ms (-39.6%) [MEASURED]
+- Remainder 5 tok:
+  - Flag OFF: median 623.7 ms [572.3 .. 671.0] [MEASURED] (MD5: 3ef3242fed67e8160f381d04462e65dd)
+  - Flag ON:  median 779.2 ms [747.9 .. 833.0] [MEASURED] (MD5: 082f22fad7840a996ef7e9937759e765 - S0 match)
+  - Delta:    +155.5 ms (+24.9%) [MEASURED]
+- Remainder 20 tok:
+  - Flag OFF: median 1450.9 ms [1416.7 .. 1459.2] [MEASURED] (MD5: 39928603fae4594dafa439eb14e3ec45)
+  - Flag ON:  median 1562.7 ms [1524.4 .. 1575.9] [MEASURED] (MD5: 082f22fad7840a996ef7e9937759e765 - S0 match)
+  - Delta:    +111.8 ms (+7.7%) [MEASURED]
+- Remainder 32 tok:
+  - Flag OFF: median 2046.7 ms [1978.4 .. 2258.7] [MEASURED] (MD5: 39928603fae4594dafa439eb14e3ec45)
+  - Flag ON:  median 2141.0 ms [2065.5 .. 2154.9] [MEASURED] (MD5: 082f22fad7840a996ef7e9937759e765 - S0 match)
+  - Delta:    +94.3 ms (+4.6%) [MEASURED]
+- Remainder 64 tok:
+  - Flag OFF: median 3311.8 ms [3275.5 .. 3390.1] [MEASURED] (MD5: 39928603fae4594dafa439eb14e3ec45)
+  - Flag ON:  median 3397.6 ms [3262.0 .. 3661.7] [MEASURED] (MD5: 082f22fad7840a996ef7e9937759e765 - S0 match)
+  - Delta:    +85.8 ms (+2.6%) [MEASURED]
+
+2. paste5k TTFT (b) (ABAB >= 5, 4,788 executed prompt tokens)
+- Flag OFF: median 12.495 s (12495.3 ms) [12.059 .. 12.744 s] [MEASURED]
+- Flag ON:  median 12.263 s (12262.6 ms) [12.119 .. 12.733 s] [MEASURED]
+- Delta:    -232.7 ms (-1.86%) [MEASURED] (Spread completely overlaps; no regression)
+- Answer MD5: ae2ad5f55dff1130a3ea8f76b3dade06 across all 10 runs.
+
+3. Decode tok/s (c) (ABAB >= 5, re-used from T4i)
+- Flag OFF: median 12.10 [11.21 .. 13.41] tok/s [MEASURED]
+- Flag ON:  median 11.97 [9.83 .. 13.22] tok/s [MEASURED]
+- Delta:    -0.13 tok/s (-1.1%) [MEASURED] (Within noise / no regression)
+
+4. Kernel Design Trigger Assessment (tasks.md T4m):
+- Trigger rule: "If (a) adds more than ~50 ms, design a cheaper small-M kernel with the same per-output K order as the prefill tile (next task)."
+- Assessment: For remainders R in {5, 20, 32, 64}, the split-invariant flag adds +85.8 ms to +155.5 ms to warm follow-up TTFT.
+  This exceeds the ~50 ms threshold. Next task should design a cheaper small-M kernel with prefill tile per-output K order.
+
+5. Environment (Swap & Running Jobs):
+- Start (13:27:58 IST): swap used 755.50M / 2048.00M; GPU queue empty (gpurunner.py pid 63736 idle)
+- End   (14:21:05 IST): swap used 4144.19M / 5120.00M; GPU queue empty (gpurunner.py pid 63736 idle)
