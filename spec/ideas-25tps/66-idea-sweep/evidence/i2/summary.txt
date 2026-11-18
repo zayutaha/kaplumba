@@ -1,0 +1,16 @@
+Task I2 Top 3 Ideas Summary (System-Side Prefill Optimization)
+
+1. Async CPU Execution of Shared-Expert FFN Concurrently with GPU Routed Experts
+   - Saving: 0.55 s (DERIVED), Probability: 0.75, Expected: 0.413 s
+   - Mechanism: CPU runs exact cpuMatmulBf16 (1.65 TFLOPS sustained in X2 with zero GPU degradation) on the shared-expert SwiGLU in parallel with GPU routed-expert GEMMs, completely offloading 0.55 s of GPU compute.
+   - Code: runtime/model/QwenTarget.cpp:605, runtime/ops/MoE.cpp:634, runtime/model/CpuMatmul.cpp:39
+
+2. Decouple MoE Host-Step SSD Wait via hostDeferred Before Attention/GDN
+   - Saving: 0.45 s (DERIVED), Probability: 0.80, Expected: 0.360 s
+   - Mechanism: Trigger hostDeferred for Layer L+1 expert staging before Layer L combine and Layer L+1 Attention/GDN dense mixer (~103 ms GPU compute), hiding the ~14.3 ms/layer host-step wait and recovering ~65% of the 688 ms host-step gap.
+   - Code: runtime/model/QwenTarget.hpp:660, runtime/model/ExpertStore.cpp:4209, runtime/metal/CommandGraph.hpp:106
+
+3. Overlap Expert Repack (moe_expert_load) on Dedicated Metal Command Queue
+   - Saving: 0.45 s (DERIVED), Probability: 0.70, Expected: 0.315 s
+   - Mechanism: moe_expert_load is memory-bandwidth bound (0.652 s GPU serial time in X3) and uses zero matrix ALU units. Overlapping subset S+1 repack with subset S GEMMs on a secondary Metal queue hides ~70% of repack latency behind matrix execution.
+   - Code: runtime/model/ExpertStore.cpp:4214, runtime/ops/MoE.cpp:570, runtime/metal/MetalBackend.mm:1680
