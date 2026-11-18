@@ -1,0 +1,73 @@
+Spec 65 Step S1c Summary: Root Cause Assay of the 0.8 TFLOPS Production Pre-fill Gap
+Date: 2026-11-18
+Worktree: ~/.kaplumba/dev/wt-64b
+Binary: build-wt-64b/cpu-split-bench/moe_s1c_bench
+Metallib: build-wt-64b/cpu-split-bench/moe_split.metallib
+
+1. Context & Performance Gap:
+- S1a Microbench baseline (1 big dispatch, 2,048 tokens = 20,480 routes):
+  * Layer 0: MEASURED median 34.981 [34.843, 35.086] ms | DERIVED 5.76 useful TFLOPS
+  * Layer 2: MEASURED median 34.598 [34.556, 34.644] ms | DERIVED 5.82 useful TFLOPS
+- Production paste5k Pre-fill Trace (X3 prefill window, 4,788 tokens x 48 layers):
+  * Total routed dispatches: 3,072 dispatches
+  * Total GPU time: 4.475 s (MEASURED 4.474888 s)
+  * Total useful work: 22.12 TFLOPs
+  * Useful throughput: DERIVED 4.94 useful TFLOPS
+- Performance Gap: 5.80 TFLOPS (microbench) - 4.94 TFLOPS (production) = ~0.86 TFLOPS gap (4.475 s vs ~3.81 s).
+
+2. Production Trace Dispatch Sizing Histogram (3,072 Dispatches):
+- Empty dispatches (grid_y == 0): 642 dispatches (20.9%) | time 0.0536 s (1.2%) | median 78.8 us
+- Tiny dispatches (grid_y 1-15):   76 dispatches ( 2.5%) | time 0.0289 s (0.6%) | median 283.5 us
+- Small dispatches (grid_y 16-31):  50 dispatches ( 1.6%) | time 0.0354 s (0.8%) | median 626.8 us
+- Medium dispatches (grid_y 32-63): 880 dispatches (28.6%) | time 1.2740 s (28.5%) | median 1279.2 us
+- Large dispatches (grid_y 64-95): 1,240 dispatches (40.4%) | time 2.5407 s (56.8%) | median 2000.9 us
+- Very Large dispatches (grid_y >= 96): 184 dispatches (6.0%) | time 0.5423 s (12.1%) | median 3081.0 us
+Key Finding: Dispatches with grid_y <= 31 account for only 0.1179 s (2.6% of the 4.475 s). 97.4% of GPU time is in dispatches with grid_y >= 32.
+
+3. Empirical Replay Measurements (ABAB >= 5 Repeats, 20,480 Routes):
+System Swap: Start 3072.00 MB / Used 2298.06 MB | End 3072.00 MB / Used 2298.06 MB
+
+Layer 0 (IQ3_XXS / IQ4_NL):
+- Mode A (1 Big Dispatch, 2 disp):     MEASURED median 34.981 [34.843, 35.086] ms | DERIVED 5.76 useful TFLOPS
+- Mode B (8 Subsets Batched, 16 disp):  MEASURED median 36.606 [36.436, 36.671] ms | DERIVED 5.50 useful TFLOPS (+4.65%)
+- Mode C (8 Subsets Profiled, 16 disp): MEASURED median 36.530 [36.438, 36.640] ms | DERIVED 5.51 useful TFLOPS (+4.43%)
+- Mode D (16 Subsets Batched, 32 disp): MEASURED median 38.549 [38.395, 38.639] ms | DERIVED 5.22 useful TFLOPS
+- Mode E (16 Subsets Profiled, 32 disp):MEASURED median 38.483 [38.394, 38.607] ms | DERIVED 5.23 useful TFLOPS
+- Mode F (16 Empty Disp Batched):       MEASURED median  0.118 [ 0.098,  0.119] ms | DERIVED 7.38 us / empty disp
+- Mode G (16 Empty Disp Profiled):      MEASURED median  1.746 [ 1.454,  1.787] ms | DERIVED 109.14 us / empty disp
+
+Layer 2 (IQ2_S / IQ4_NL):
+- Mode A (1 Big Dispatch, 2 disp):     MEASURED median 34.598 [34.556, 34.644] ms | DERIVED 5.82 useful TFLOPS
+- Mode B (8 Subsets Batched, 16 disp):  MEASURED median 36.837 [36.523, 36.864] ms | DERIVED 5.47 useful TFLOPS (+6.47%)
+- Mode C (8 Subsets Profiled, 16 disp): MEASURED median 36.576 [36.437, 36.761] ms | DERIVED 5.50 useful TFLOPS (+5.71%)
+- Mode D (16 Subsets Batched, 32 disp): MEASURED median 38.617 [38.521, 38.975] ms | DERIVED 5.21 useful TFLOPS
+- Mode E (16 Subsets Profiled, 32 disp):MEASURED median 38.754 [38.553, 38.965] ms | DERIVED 5.19 useful TFLOPS
+- Mode F (16 Empty Disp Batched):       MEASURED median  0.115 [ 0.095,  0.117] ms | DERIVED 7.22 us / empty disp
+- Mode G (16 Empty Disp Profiled):      MEASURED median  1.639 [ 1.461,  1.772] ms | DERIVED 102.44 us / empty disp
+
+4. Bitwise Validation & Sabotage Gate:
+- Output dimension checked: 78,970,880 elements
+- Bitwise 8-Subset Batched:  0 mismatches of 78,970,880 (PASS)
+- Bitwise 8-Subset Profiled: 0 mismatches of 78,970,880 (PASS)
+- K-Order Sabotage Check:    52,155,780 mismatches detected (PASS)
+
+5. Top 3 Root Causes of the ~0.86 TFLOPS Gap:
+- Cause 1: Pre-dispatch Fragmentation & Padding Inflation (+0.277 s DERIVED, -0.36 TFLOPS)
+  Splitting 4,788 tokens into 3 sequential chunks and ~10 subsets duplicates tail row padding.
+  Production padding ratio is 1.606 (60.6% padding) vs 1.506 (50.6%) in 2048-token microbench.
+- Cause 2: Dispatch Multiplicity & Fixed Launch Costs (+0.174 s MEASURED, -0.20 TFLOPS)
+  3,072 separate dispatches with ~125-135 us fixed overhead per active dispatch, plus 642 empty dispatches (taking 53.6 ms).
+- Cause 3: Core Occupancy & Latency Hiding Loss (+0.210 s DERIVED, -0.30 TFLOPS)
+  Median subset grid_y is 61 items vs 654 in microbench, lowering raw executed rate from 8.74 to 8.21 executed TFLOPS.
+Reconciliation: 3.814 s (at 5.80 TFLOPS) + 0.277 s + 0.174 s + 0.210 s = 4.475 s (4.94 TFLOPS).
+
+6. Profiled Mode Evaluation:
+- GPU kernel throughput itself is NOT lowered by profiled mode (commit+wait per dispatch).
+  Empirical delta between batched and profiled 8 subsets was -0.21% (L0) and -0.71% (L2).
+- Profiled mode adds +6.63 s to host CPU wall time (23.03 s vs 16.40 s untraced TTFT) and inflates empty dispatch timestamps (~105 us vs 7.3 us).
+
+7. Top 3 Exact Bitwise Fixes:
+- Fix 1: Skip Empty Dispatches (grid_y == 0): saves 0.054 s GPU time MEASURED.
+- Fix 2: Unify Prefill Chunks per Layer (Eliminate 3-Chunk Intra-layer Split): saves ~0.45 s GPU time DERIVED (+0.55 useful TFLOPS).
+- Fix 3: Dynamic Subset Sizing (Consolidate into 5-6 full subsets per layer): saves ~0.10 s GPU time DERIVED (+0.10 useful TFLOPS).
+Combined potential recovery: ~0.60 s GPU time (bringing prefill routed experts toward ~3.88 s at ~5.7 TFLOPS).

@@ -2,7 +2,14 @@
 - [ ] S1a expert-kernel microbench variant (agy, wt-64b)
 - [x] S1a+S1a2 KILLED (4ab85e7 on agent/radical-64b; evidence/s1a). All 4 variants bitwise (sabotage caught) but best = 6.01 TFLOPS (tail 8/4/1, +0.3%); coop-M -13..16%; Fable quad -4..-12% despite 44-45% quad coverage on real skew. Baseline m32l in microbench = 5.8-6.0 TFLOPS vs 4.94 in production X3 → the production gap is NOT the kernel. Old: Fable "quad" design (implementation_notes "Fable follow-up 5"): descriptor census (singles/pairs/eligible
   quads, time-weighted) + down-only quad kernel benchmark replaying real lists, bitwise vs m32l. Run after S1a.
-- [ ] S1b KILLED (no variant). NEW S1c: find why production m32l runs 4.94 vs 5.8-6.0 in microbench (dispatch size/count 3,072, per-subset fragmentation, slot-plane layout, trace serialization). Measure only.
+- [x] S1c DONE (037a664; evidence/s1c). Gap 4.475 s vs 3.81 s at microbench rate: fragmentation/padding across 3 chunks × ~10 subsets
+  (+0.28 s), per-dispatch fixed cost (+0.17 s), low occupancy of small subsets (+0.21 s). Profiled mode does NOT lower kernel
+  throughput. Empty-dispatch cost is ~7 us untraced (the 79 us in the trace is profiling inflation), so skipping empties is worth
+  ~5 ms, not 54 ms.
+- [ ] S1d Merge routed-expert dispatches across the chunks of a layer (one dispatch per subset over all chunks' rows, same
+  per-row K order, so bitwise), plus fewer/fuller subsets. Step 1: does the chunk split exist for scratch memory? Measure the
+  peak-memory cost (budget +500 MB). Then microbench → flag → paste5k ABAB. S1c estimate ~0.45-0.6 s GPU.
+- [x] (was) S1b KILLED (no variant). S1c: find why production m32l runs 4.94 vs 5.8-6.0 in microbench (dispatch size/count 3,072, per-subset fragmentation, slot-plane layout, trace serialization). Measure only.
 - [ ] (old) S1b integrate behind flag
 - [ ] S2a CPU shared-expert branch, step 1 (agy, wt-65s2, from P3.1 5d37493): a whole-job CPU entry point that computes one
   chunk's shared expert (gate+up → the same rounded SiLU·product → down, as moe_gguf.metal:634) with the CpuColumnSplit event
