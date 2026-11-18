@@ -1,0 +1,299 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba
+model: gpt-6.2-astra
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: low
+reasoning summaries: none
+session id: 01a1ef11-d25d-7be2-a09a-c31043b36d1d
+--------
+user
+Read-only, under 600 words. The user has now RULED OUT: any drafter change or extra draft/candidate/tree rows (so the
+yield stays ~1.88 emitted/cycle), and any plan that depends on more SSD throughput or a new disk layout (A).
+
+So 2x = 61.7 ms/cycle at today's yield. Today: 65.8 ms demand wait, 41.0 GPU, 10.8 host, 3.5 pickup/signal, 2.3 submit.
+
+1. Is 61.7 ms reachable at all? It means hiding almost all demand wait AND host time behind the 41 ms GPU. Use the
+   evidence on prediction/prefetch: specs 05, 09, 11, 35, 36, 38, 46 ("95% ready"), and 14 (idle-turn prefetch). What
+   fraction of demanded bytes could be known early enough (one or more layers ahead), with what accuracy, and what does
+   over-prefetch cost in bandwidth? Give the best-case cycle with arithmetic.
+2. If 2x isn't reachable, what IS the best realistic target under these constraints (e.g. +30%, +50%)? Name the 2-3
+   changes that get there, each with its code location, why it's exact, its memory, ms/cycle, and the cheapest offline
+   replay that bounds it.
+Be blunt.
+codex
+I’ll check what the traces say about reads finishing on time, since a correct prediction can still leave the GPU waiting.
+exec
+/bin/zsh -lc 'cd spec/ideas-25tps
+for d in 35-* 36-* 38-* 46-* 14-*; do echo "$d"; ls "$d"; rg -n -i '"'ceiling|verdict|oracle|ready|precision|recall|ms/cyc|ABAB|late|bandwidth' \""'$d"/{spec,implementation_notes}.md | tail -18; done
+cat -n SESSION-2026-11-15-insights.md | sed -n '"'58,76p'" in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+35-late-prediction-rescue
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+35-late-prediction-rescue/implementation_notes.md:35:C. Demand batch (last-finishing read): queue p50 0.13 ms, service p50 1.08 ms, makespan p50 1.28 ms. Queue share of last-read latency 37.9%.
+35-late-prediction-rescue/implementation_notes.md:39:F. Per-batch last-read overrun past the consume time: 18,423 of 24,012 batches (76.7%) have one; sum = 14.7 ms/cycle.
+35-late-prediction-rescue/implementation_notes.md:40:   This is an UPPER BOUND on host stall from late speculative reads: the host only waits for pieces of routed experts,
+35-late-prediction-rescue/implementation_notes.md:44:   (queue = 65.6% of its latency). Last read finishes after the consume time in 76.7% of batches (on time 23.3%), overrun p50 0.41 ms, p90 0.60 ms.
+35-late-prediction-rescue/implementation_notes.md:46:Reading: the late speculative reads are not late because they were submitted late. They are submitted about 0.1 ms after the
+35-late-prediction-rescue/implementation_notes.md:48:because they queue (66% of the last read's latency is queue). The device is already at its ceiling (ssd-fill-gaps: 4.26 GB/s in waits).
+35-late-prediction-rescue/implementation_notes.md:50:Correct-but-late count in this run (summary.txt): 37,624 of 86,985 demand loads = 43.3%. The "27% / 23,630 of 88,906" figure in spec.md is the older
+35-late-prediction-rescue/implementation_notes.md:53:## T3 lever, ms/cycle estimate, verdict
+35-late-prediction-rescue/implementation_notes.md:54:Numbers (all from T2 unless marked): 39.7 spec batches/cycle (24,012 / 605); 76.7% of batches have a late last read; useful spec share 68% (summary.txt).
+35-late-prediction-rescue/implementation_notes.md:57:  Ceiling (EST, arithmetic): gain = sum over batches of min(delta, overrun). With delta = 0.1 ms: ~3.0 ms/cycle (all overrun routed)
+35-late-prediction-rescue/implementation_notes.md:58:  or ~2.1 ms/cycle with the 68% useful weighting. Break-even for the 5 ms/cycle bar: delta >= 0.16 ms (upper) or >= 0.24 ms (weighted).
+35-late-prediction-rescue/implementation_notes.md:60:Lever (b), prioritize speculative reads. Last spec read latency is 66% queue. Demand already has priority (SsdReaders.cpp:203, 603-615).
+35-late-prediction-rescue/implementation_notes.md:62:  Upper bound on the stall it could remove: 14.7 ms/cycle (~10 ms/cycle weighted, EST). Prior A/B in splash-ssd-fill-gaps:
+35-late-prediction-rescue/implementation_notes.md:64:Lever (c), nothing. Device is at its ceiling inside waits (ssd-fill-gaps: 4.26 GB/s), and late reads are queue-bound. Consistent with the data.
+35-late-prediction-rescue/implementation_notes.md:68:  2. Per-read expert id and a "consumed by a route" flag (readPiece 1709, stage() 1795-1960), to score ordering (b) and per-expert lateness.
+35-late-prediction-rescue/implementation_notes.md:71:VERDICT: KILL for this spec as scoped (no lever shows >= 5 ms/cycle on current evidence).
+35-late-prediction-rescue/implementation_notes.md:72:  (a) EST <= ~3 ms/cycle unless route(b) host time >= 0.24 ms (unmeasured). (b) unscored. (c) no lever.
+35-late-prediction-rescue/implementation_notes.md:74:  No model runs, no builds, no engine edits (per spec and user extras). The agy claim (submit late at ~1903) is wrong: early-ahead already ships.
+36-late-read-trace
+bench
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+36-late-read-trace/spec.md:1:# 36 late-read-trace — add the 3 trace fields spec 35 needs, capture one run, re-score the late-prediction levers
+36-late-read-trace/spec.md:2:Context: ideas-25tps/35 (KILL as scoped, parked): 43.3% of demand loads were correct-but-late predictions; last speculative
+36-late-read-trace/spec.md:3:read overruns consume time in 76.7% of batches (p50 0.41 ms); EST stall upper bound ~10 ms/cycle. Levers unscoreable because
+36-late-read-trace/spec.md:11:R4 Re-score with spec 35's script (~/.kaplumba/scratch/r35/lead.py, extended): (a) submit-earlier ceiling using real
+36-late-read-trace/spec.md:13:   unconsumed/later ones, how many ms/cycle of stall vanish (simulate reorder on the measured service times).
+36-late-read-trace/spec.md:14:   Go (→ implementation spec) only if a lever shows >= 5 ms/cycle.
+36-late-read-trace/implementation_notes.md:4:- Engine worktree ~/.kaplumba/dev/wt-latetrace (repo git dir ~/.kaplumba/dev/splash-exact/.git), branch agent/latetrace from agent/ssd-fill 7255791. Build: `make -j8` (~30 s).
+36-late-read-trace/implementation_notes.md:6:- T1b 6c43173 (coordinator addition: confidence): `Q` row per planned speculative group right after its `B,S` row: t0=rank in the first ranking that named the expert (UINT32_MAX = unscored, e.g. token-table seed), t1=score*1000 where score = sum over rows of (router weight + 100) (occurrences = floor(score/100), mean weight = (score-100*occ)/occ). Free: predictionSum already computed in rankedExperts; trace-only arrays traceScore/traceRank (2 x experts, allocated only when SPLASH_SSD_TRACE set). First ranking wins, so depth-1 score is kept over depth>=2. Source of idea: agy r42 turn4 #1/#2/#5.
+36-late-read-trace/implementation_notes.md:7:- Harness: bench/ssd_run.py = ssd-fill copy retargeted to wt-latetrace and PORT 18961 (stack_ab default 18947 is the memsplit agent's; sharing it would let wait_ready see THEIR server while we queue on the lock). bench/ident.py imports it.
+36-late-read-trace/implementation_notes.md:11:## Results (trace commits afccb88 + 6c43173 on agent/latetrace; traced run evidence/t3-run, trace evidence/t3-trace.csv.gz)
+36-late-read-trace/implementation_notes.md:14:- Measured now (not bounded): demand W,D wait 34.6 ms/cycle; DEFERRED in-flight wait W,F = 9.76 ms/cycle (36.8 waits/cycle, p50 0.235 ms). That is the true host stall from late speculative reads (spec 35's 14.7 upper bound was 50% too high).
+36-late-read-trace/implementation_notes.md:17:- Lever (a) submit at prediction-available (= start the next block's spec batch before the deferred wait): CEILING 8.22 ms/cycle = sum min(delta, W,F of consuming stage). Ceiling only: device is saturated inside waits (4.26 GB/s) and demand has priority, so earlier-submitted spec reads may just queue; realistic share unknown.
+36-late-read-trace/implementation_notes.md:18:- Lever (b) consumed-first reorder inside a batch (oracle, slot model): 1.72 ms/cycle. Ordering by real confidence (no oracle): -1.01 (worse).
+36-late-read-trace/implementation_notes.md:20:- Model caveat for (b)/(c): slot model keeps measured start slots and service times, ignores device contention changes; the (c) extra-demand cost is bytes/ceiling, not a re-simulation.
+36-late-read-trace/implementation_notes.md:23:## VERDICT: GO (conditional) for one cheap implementation spec; KILL (b) and (c).
+36-late-read-trace/implementation_notes.md:24:Single lever clears 5 ms/cycle only as a ceiling: (a) 8.2 ms/cycle (<= ~7% of the 110 ms cycle, ~+0.9 tg/s if fully realised). Proposed follow-up: move the early.want spec submit ahead of the deferred in-flight wait loop and A/B it (ABAB, 3+ reps); expect well under the ceiling.
+38-precise-prefetch-95
+bench
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+38-precise-prefetch-95/implementation_notes.md:21: resident(compute-ready) 81.1%, source-ready 5.4%, late-correct 7.9%, unpredicted 5.6%; no-wait (resident+source-ready) 86.5%.
+38-precise-prefetch-95/implementation_notes.md:22: issued spec experts/cycle ~159, precision 0.630, recall of nonresident-needed 0.704; MB/token demand 83.9 + spec 128.9 = 212.8 (unused spec 39.9).
+38-precise-prefetch-95/implementation_notes.md:25:Predictors (precision/recall of nonresident-needed, depth 1, held-out):
+38-precise-prefetch-95/implementation_notes.md:26:| predictor | issued/cyc | precision | recall | notes |
+38-precise-prefetch-95/implementation_notes.md:28:| softmax max-prob threshold only | 144 | 0.65 | 0.63 | WORSE recall than engine; thresholds alone do not help |
+38-precise-prefetch-95/implementation_notes.md:32:| logistic th .35 | 131 | 0.730 | 0.695 | same recall as engine, -36% waste |
+38-precise-prefetch-95/implementation_notes.md:37:Features that matter (GBM ablation @157/cyc): max-prob/sum-prob/rank/layer/recent each worth <1 pt; max-prob+position alone 0.60/0.68. Candidates in top-24 by max-prob cover 0.93 of needed nonresident (ceiling) vs 0.73-0.78 for router top-10 union.
+38-precise-prefetch-95/implementation_notes.md:39:Schedule simulator (sim.py, single-server SSD model) FAILED validation: it predicts 94-95% no-wait and ~100 MB/token versus live 86.5% / 213 MB/token. Cause: unmodelled live behaviour (reads for ~1/3 of demand bytes could not be attributed to needed experts: an5.py D_not_needed 35 of 108 GB; 38% of late predictions have no spec read in the lead window; 12% both a spec and a demand read). Not used for decisions; live ABAB is the arbiter.
+38-precise-prefetch-95/implementation_notes.md:40:Late-prediction anatomy (an4.py, cap4, layers 2-45): of class-2 (predicted, not ready) experts: 49% waited on an in-flight spec read (no demand read), 38% no spec read found in the lead window then demand read, 12% both. So lateness is mostly queueing/in-flight wait, duplication is minor (~12%).
+38-precise-prefetch-95/implementation_notes.md:42:## Live ABAB 1: logistic prefetch scorer (SPLASH_PREFETCH_SCORER=lr, evidence/abab1), sampled 1024 tok seed 42, 3 interleaved pairs, prod env
+38-precise-prefetch-95/implementation_notes.md:47:-3.2% / -2.7%, inside base spread (0.65) => NOT a win, no keep. Live capture with scorer th .35 (cap5): precision 0.741 recall 0.669 issued 140/cyc (offline predicted .730/.695/131), unused spec 39.9 -> 25.6 MB/token, total MB/token 212.8 -> 208.0, no-wait hit 86.5% -> 86.5% (unchanged), tg/s unchanged. Conclusion: wasted bytes are not what limits the decode cycle; confirms spec 36 lever (c) (confidence dropping net negative) with a better confidence model.
+38-precise-prefetch-95/implementation_notes.md:52:=> kept-hit headroom is in slow-decay frequency (+4 pt at half-life ~23 layer-cycles), not in router-score predictors. The engine already runs LRFU (half-life 128 'epochs' per SlotRecycler); live test of longer half-lives in ABAB 2.
+38-precise-prefetch-95/implementation_notes.md:54:## ABAB 2 (LRFU half-life, evidence/abab2) and ABAB 3 (scorer with more recall, evidence/abab3)
+38-precise-prefetch-95/implementation_notes.md:56:| base (abab2) | 15.46 (15.33-15.57) | 0.805 | | 218.1 |
+38-precise-prefetch-95/implementation_notes.md:59:| base (abab3) | 15.22 (15.09-15.53) | 0.805 | 0.861 | 219.7 |
+38-precise-prefetch-95/implementation_notes.md:62:(abab1: base 0.808/0.864/213.1; lr35 0.806/0.862/204.2; lr25 0.807/0.863/210.0.) Footprint unchanged (14,475 MB steady) in every arm; no memory change.
+38-precise-prefetch-95/implementation_notes.md:63:Reading: neither more precise (lr35), more complete (lr10 recall ~.85), nor differently-aged cache changes the live hit mix. Resident kept-hit stays 80-81%, no-wait 86%. The sim's +4 pt from slow-decay frequency does not transfer: live LRFU half-life 400/1200 is flat. Prediction accuracy is therefore NOT the binding constraint on the 95% target; the late-but-correct class (7.9%) is, and its lead time is bounded by when the router chain's data exists (one layer ahead).
+38-precise-prefetch-95/implementation_notes.md:65:Open leads (not tested): (1) earlier prediction info than the chain (token-conditioned TokenExpertTable intersection, agy rank-2); (2) per-read priority by consume time inside the SSD queue; (3) spec 39 early submit (other agent) which attacks the same lateness.
+46-ready-95-stack
+analysis
+bench
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+46-ready-95-stack/spec.md:21:R2 Flag SPLASH_PREFETCH_L0_FALLBACK=0 to drop the unscored layer-0 fallback if R1(b) holds. ABAB.
+46-ready-95-stack/spec.md:24:   per-layer LRFU. Flag SPLASH_EXPERT_GLOBAL_POOL_FLOOR=F; ABAB F=70 vs off.
+46-ready-95-stack/spec.md:25:R4 Late-read rescue chosen by R1(a)/(c): e.g. reserve readers / deadline order for next-layer predicted reads, or
+46-ready-95-stack/spec.md:26:   depth-2 prediction for high-confidence experts only. Flag-gated. ABAB.
+46-ready-95-stack/spec.md:27:R5 Stack all keepers; final ABAB vs deployed baseline.
+46-ready-95-stack/spec.md:30:Each piece kept only if ABAB median >= +2% non-overlapping (pieces), final stack >= +5% non-overlapping, footprint not
+46-ready-95-stack/spec.md:31:higher, identity PASS. Deploy final stack default-on with backup. Report ready% and kept% before/after.
+46-ready-95-stack/implementation_notes.md:3:- Worktree ~/.kaplumba/dev/wt-ready95, branch agent/ready95 from agent/ttft eb38354 (deployed). Build: `cd ~/.kaplumba/dev/wt-ready95 && make -j6 build/splash` (own build dir = worktree build/).
+46-ready-95-stack/implementation_notes.md:4:- Harness: spec/.../46-ready-95-stack/bench/r95.py (copy of spec 45 carry.py; production ENGINE_ENV from ~/.kaplumba/bin/splash-chat; port 19001; binary = wt-ready95 build; 4 turns x 384 tok sampled; prints tg/s, ready, kept, footprint). Usage: `python3 bench/r95.py evidence/<run> <pairs> "NAME:K=V;K=V" ...`.
+46-ready-95-stack/implementation_notes.md:5:- ready% = (resident_hits + source_ready_hits)/routed, kept% = resident_hits/routed, from /status streamed_experts.decode deltas per turn (ExpertStore.cpp:1388-1396 defines them). Prior notes' 86.5 / 81.1 use the same definitions.
+46-ready-95-stack/implementation_notes.md:8:(a) Queue order. CONFIRMED as code, but it is NOT what makes reads late.
+46-ready-95-stack/implementation_notes.md:11: - 32.8% of spec pieces (34.3% of bytes) finish after the route time; 99.4% of those had already STARTED before the route (only 371 of 63,804 never started). So lateness = reads still in flight when needed, not starvation by queue order. 75% of queue-wait time overlaps a demand read in flight (priority yielding, inherent), 25% has no demand read in flight (per-batch concurrency cap AHEAD_READERS=4, readers busy with the same batch).
+46-ready-95-stack/implementation_notes.md:12: - agy's "Spec 39 failed because of priority lockout" is consistent but incomplete: the bound is lead (1.26 ms) vs read time of ~3 pieces/expert on ~4.3 GB/s; moving submit earlier cannot create disk bandwidth that demand reads are using.
+46-ready-95-stack/implementation_notes.md:14:(c) Depth-2. Lead gain would be about one layer period (route-to-route p50 1.86 ms, mean 2.57 ms, from agy/precise.bin) i.e. 1.2-2x the current lead. But (i) cap4/cap5 contain only depth-1 predictions (P depth counts {1: 28527}); cap3 (depth 3) is an older record format ptparse cannot read (struct.error), so I could not recompute depth-2 precision; spec 38 reports depth-2 GBM @164/cyc precision 0.63 recall 0.64 (not recomputed), (ii) LIVE: spec splash-deep-lookahead-default T5 (tried-ledger.md:181-189) measured depth 2 = 12.25 vs depth 1 13.37 tok/s (-8%, +11 MB/token), because each extra depth runs a resident-only MoE on the GPU (~1.2 tok/s per depth). So "depth-2 for high-confidence experts only" still pays that GPU cost; dead as stated. A router-only depth-2 (no skipped-layer MoE) would use a stale hidden state; not exact-lookahead, unmeasured.
+46-ready-95-stack/implementation_notes.md:24:Best realistic gain over deployed = +0.17 pt (b0) / +0.04 pt (1k) = 0.8% / 0.2% fewer misses (misses are ~20% of uses) => at most ~+0.5% tg/s, far under the +2% keep gate and under ABAB noise. Sabotage (INVERT=1, evicts the best candidate): d=20 collapses to 71.28 (b0), so the sim's victim path is live. agy's "+7.9% tok/s" is overstated ~10x: it used the uniform-93 baseline (-11.7% misses) that production already beat with the table.
+46-ready-95-stack/implementation_notes.md:25:Engine reality check: with SPLASH_EXPERT_ISOLATE_BLOCKS=1 each block owns its own MTLBuffer arena (ExpertStore.cpp:540-640, `size.recycling` per block); a global pool needs one shared arena + victim hook (T1.1b of spec splash-iq3-sustained-42-47tps never integrated GlobalSlotPool.hpp; wt-stack has the CPU-only metadata model). Large refactor for <=0.5% => T3, T4 not started (KILL on offline evidence).
+46-ready-95-stack/implementation_notes.md:27:Another agent's model process (spec 43, wt-dflash8) relaunches within ~8 s of each exit, so r95.py's wait for "no other serve-native" never succeeded (waited ~10 min; a 3-way simultaneous start at 22:00 put memory in critical pressure, I killed mine). I killed my waiting harness rather than preempt their gaps. Ready to run when the coordinator grants a window:
+46-ready-95-stack/implementation_notes.md:28:`cd spec/ideas-25tps/46-ready-95-stack && python3 bench/r95.py evidence/t0 3 "l10:SPLASH_EXPERT_PREFETCH_LIMIT=10" "l4:SPLASH_EXPERT_PREFETCH_LIMIT=4" "l6:SPLASH_EXPERT_PREFETCH_LIMIT=6"` (binary ~/.kaplumba/dev/wt-ready95/build/splash is built from eb38354; port 19001; ~6 min/run + load). Drop the 30 s absence wait in start() if the window is granted explicitly.
+14-idle-turn-prefetch
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+14-idle-turn-prefetch/spec.md:10:R1 Idle-time reload of top-frequency parts. R2 Pinning through prefill. R3 Scripted 3-turn ABAB x3.
+    58	
+    59	## Prefetch timing
+    60	| item | result | where |
+    61	|---|---|---|
+    62	| Early-ahead | already ships; next block's spec batch submitted ~0.09 ms after demand | ideas-25tps/35 |
+    63	| Correct-but-late predictions | 43% of demand loads (older run said 27%) | 35 |
+    64	| Deferred wait for in-flight spec reads | 9.76 ms/cycle; demand wait 34.6 | ideas-25tps/36 |
+    65	| Spec submit sits after the deferred wait loop | lever (a) ceiling 8.2 ms/cycle → spec 39 | 36 |
+    66	| Order by confidence / drop low-confidence | −1.0 ms / net negative at every threshold | 36 |
+    67	| Trace fields P/C/W,F + expert id + Q confidence | agent/latetrace afccb88, 6c43173 | 36 |
+    68	| Never-started late predictions (38%) | already promoted to demand, no byte loss; ceiling 2 ms | ideas-25tps/41 |
+    69	| Duplicate reads | none (piece splits) | 41 |
+    70	| "50 MB/token unattributed" | prefill reads miscounted as decode | 41 |
+    71	| Expert size | 2.0 MB (not 1.4) → needed-bytes floor ~177 MB/token | 41 |
+    72	| Hit mix live | resident 80-81, source-ready 5.4, predicted-late 7.9 (49% in-flight, 38% never started, 12% both), unpredicted 5.6 | ideas-25tps/38 |
+    73	| Logistic prefetch scorer | precision .63→.73 at recall .70 live; tg/s flat (−3…+1%) | 38 (agent/precise 7b38449) |
+    74	| Schedule simulator | failed validation vs live (94% vs 86.5%) — do not trust | 38 |
+    75	| Early spec submit before deferred wait | built (agent/earlysub 42c5158, SPLASH_EARLY_SPEC_SUBMIT=1), identity PASS; ABAB running | ideas-25tps/39 — OPEN |
+    76	
+
+exec
+/bin/zsh -lc "cd spec/ideas-25tps
+cat -n 46*/implementation_notes.md | tail -13
+cat -n 39*/implementation_notes.md | tail -10
+cat -n SESSION*insights.md | head -42
+rg -n 'ms|staging' 60*/ideas.md | tail -17" in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+    16	## T3/T4 offline gate (analysis/sim46.rb = agy's sim40_s5.rb + policy global_lrfu_opt:d; data trace-b0/trace1k from ~/.kaplumba/scratch/r40-s5; outputs analysis/sim46-*.tsv)
+    17	agy's +0.97 pt compares global pooling to a UNIFORM 93/layer per-layer LRFU (78.5). Deployed is per-layer LRFU with the optimal per-layer table (SPLASH_EXPERT_SLOTS_BY_LAYER=optimal). global_lrfu_opt:d = floor_b = OPT_SLOTS[b]-d, shared tier 48*d slots (d=0 == deployed analogue). Held-out kept-hit %:
+    18	| policy | trace-b0 | trace1k |
+    19	| per-layer LRFU, optimal table (d=0, DEPLOYED analogue) | 79.46 | 79.44 |
+    20	| global LRFU, table floors, shared 960 (d=20) | 79.63 | 79.48 |
+    21	| global LRFU, table floors, shared 1920 (d=40) | 79.55 | - |
+    22	| global LRFU uniform F=70 (agy's pick) | 79.47 | 79.36 |
+    23	| per-layer LRFU uniform 93 (agy's baseline) | 78.45 | - |
+    24	Best realistic gain over deployed = +0.17 pt (b0) / +0.04 pt (1k) = 0.8% / 0.2% fewer misses (misses are ~20% of uses) => at most ~+0.5% tg/s, far under the +2% keep gate and under ABAB noise. Sabotage (INVERT=1, evicts the best candidate): d=20 collapses to 71.28 (b0), so the sim's victim path is live. agy's "+7.9% tok/s" is overstated ~10x: it used the uniform-93 baseline (-11.7% misses) that production already beat with the table.
+    25	Engine reality check: with SPLASH_EXPERT_ISOLATE_BLOCKS=1 each block owns its own MTLBuffer arena (ExpertStore.cpp:540-640, `size.recycling` per block); a global pool needs one shared arena + victim hook (T1.1b of spec splash-iq3-sustained-42-47tps never integrated GlobalSlotPool.hpp; wt-stack has the CPU-only metadata model). Large refactor for <=0.5% => T3, T4 not started (KILL on offline evidence).
+    26	## T0 status (2026-11-15 22:10): NOT RUN, GPU never free
+    27	Another agent's model process (spec 43, wt-dflash8) relaunches within ~8 s of each exit, so r95.py's wait for "no other serve-native" never succeeded (waited ~10 min; a 3-way simultaneous start at 22:00 put memory in critical pressure, I killed mine). I killed my waiting harness rather than preempt their gaps. Ready to run when the coordinator grants a window:
+    28	`cd spec/ideas-25tps/46-ready-95-stack && python3 bench/r95.py evidence/t0 3 "l10:SPLASH_EXPERT_PREFETCH_LIMIT=10" "l4:SPLASH_EXPERT_PREFETCH_LIMIT=4" "l6:SPLASH_EXPERT_PREFETCH_LIMIT=6"` (binary ~/.kaplumba/dev/wt-ready95/build/splash is built from eb38354; port 19001; ~6 min/run + load). Drop the 30 s absence wait in start() if the window is granted explicitly.
+     9	1. Closures: startAheadLocked tasks capture `owned` shared copy of Reads; no member ahead.reads indexing remains. OK.
+    10	2. taken[]: stage()'s first loop sets taken for every group not ended (routed-deferred and unrouted in-flight); ended ones are finished reads. Marking happens before the demand submit, so before submitEarly. OK by reading.
+    11	3. deepInFlight: detach clears old.deep flags and decrements once each; countAheadIn on old then sees flag 0, no second decrement. OK.
+    12	4. Retry `again`: loop uses src->reads.pieces, countAheadIn(*src), and ssdReadSucceeded(*batch,..) where batch is the old batch object (shared_ptr moved, same object). OK.
+    13	5. retireBatch(old) runs after the deferred loop and calls readers->stop(old.batch), which waits for in-flight pieces. OK.
+    14	Coverage caveat: taken[] sabotage not run; identity (greedy 2x256) + ABAB are the only runtime checks. Port 18983 (not 18971).
+    15	- 19:07 first ABAB base run died: 'fatal: model process footprint guard tripped: sample stale' at start (server started 18:52, EOF 19:07, load ~4, agy sims at nice 19); abab.py hung with no server 52 min (killed pid 26534). Evidence abab-failed-guard*. Restarted. Guard not disabled.
+    16	
+    17	## Verdict 2026-11-15 (coordinator)
+    18	ABAB 3x3: base median 15.23 (15.19-15.55), early median 15.15 (14.87-15.41) = -0.5%, ranges overlap. Memory flat (steady 14.476 GB both). KILL; not deployed. Branch agent/earlysub 42c5158 kept for reference.
+     1	# Session log 2026-11-15 — SSD, GPU, cache-hit research (all insights)
+     2	
+     3	Coordinator log of everything tried in this session. Numbers are measured unless marked EST. Detail lives in each spec's
+     4	implementation_notes.md; agy verdicts are also in ~/.kaplumba/scratch/research/agy/tried-ledger.md ("2026-11-15" / "r42"/"r43").
+     5	
+     6	## The picture that emerged
+     7	```text
+     8	cycle ~110 ms (≈1.9 tokens):  GPU kernels ~40 ms  +  host steps ~68 ms, mostly blocked on expert reads
+     9	disk during waits: already at its ceiling (~4.3 GB/s)
+    10	bytes/token live: 213 MB = ~177 MB really needed (2.0 MB/expert) + ~40 MB unused speculative
+    11	=> speed is set by bytes needed from disk = (1 - kept-hit) x routed experts x 2 MB
+    12	```
+    13	- Kept (resident) hit live ≈ 80-81% with production LRFU. Belady (perfect future) at same capacity: 87.5%.
+    14	- Ready-when-needed live ≈ 86% (resident + source-ready). Prefetch can raise "ready" but NOT bytes; only kept-hit cuts bytes.
+    15	- EST tg/s: 95% ready at low waste ≈ 22-25; + kept → 87% ≈ 30-35; GPU-only ceiling ≈ 47.
+    16	- User goal (2026-11-15): ≥95% ready AND kept pushed toward 87.5%; no memory increase; no quality loss; no rule relaxed.
+    17	
+    18	## SSD
+    19	| item | result | where |
+    20	|---|---|---|
+    21	| Raw SSD ceiling, experts.bin, F_NOCACHE, 0.7-32 MB, QD1-64, random+seq | ~4.8 GB/s max; 0.7 MB QD≥4 ≈4.5; QD1 0.7 MB 2.3 | splash-ssd-stall-rootcause/evidence/ssdsweep-20261115.txt |
+    22	| 6 GB/s | not reachable on this SSD; the 6.36 reading was page-cache contaminated | same |
+    23	| Old "1.65 GB/s" | derived (109 MB / 66 ms), never measured — wrong | splash-25tps-research-r2/report.md |
+    24	| Abliterated shard2 | 2.85 GB/s (fragmented aria2 download) | sweep |
+    25	| Disk 95% full (24 GiB free) | noted | — |
+    26	| Cap spec reads in flight (SPLASH_SSD_SPEC_DEPTH) | +0.3/+0.5% noise, kill | splash-ssd-fill-gaps |
+    27	| AHEAD_READERS=8 / PREFETCH_LIMIT 14 | −4.6% / +2.0% noise | same |
+    28	| Device idle 22% of cycle | only during GPU compute, when nothing is wanted | same |
+    29	| SPLASH_SSD_TRACE per-read ring | built, agent/ssd-fill 7255791 | same |
+    30	
+    31	## GPU / host
+    32	| item | result | where |
+    33	|---|---|---|
+    34	| Cycle breakdown | GPU-only 39.4 ms (MoE 16.7, dense 15.2, repack 2.6, rest <6); host-step window 67.7; pickup/signal/gap 5.8; closes to 0.03% | splash-gpu-step-diet |
+    35	| Dense dispatch fusion | already fused; headroom ≤4.6 ms | same |
+    36	| MoE tile variants | −2.5…+0.4% noise | same |
+    37	| Pre-read host staging (overlap D1) | 0.18 ms — dead | same |
+    38	| Earlier "77 ms GPU+host" framing | wrong; disk-bound host-step window dominates | — |
+    39	| GPU/expert overlap | already ships (SPLASH_EXPERT_EXECUTION=overlap); research kill | splash-overlap-expert-wait |
+    40	
+    41	## Verify / drafter
+    42	| item | result | where |
+177:               disk busy  74.9 ms  = 92% of the window (MEASURED union of read intervals)
+178:  host/GPU     ~47 ms outside the window (not traced)
+184:| median cycle | 127.7 ms (18.5 tok/s per-cycle, server 14.9 tok/s, client 15.1) | MEASURED |
+185:| read window per cycle | 80.5 ms | MEASURED (`window_ms`) |
+186:| disk busy inside window | 74.9 ms = 92% | MEASURED (`busy_ms`, `busy_frac`) |
+187:| idle inside window | 80.5 − 74.9 = 5.5 ms per cycle (~0.12 ms per host step, 45 steps) | DERIVED |
+191:| queue delay per piece | mean 0.68 ms, max 4.0 ms; max in flight 4 | MEASURED (`queue_mean_ms`, `queue_max_ms`, `qdepth_max`) |
+197:  ~5.5 ms per cycle idle (DERIVED), not the 26.4 ms ceiling in Idea 2. Realistic recovery drops from 6-10 ms to
+198:  ~2-4 ms/cycle (GUESS). Re-rank it below Idea 4 and Idea 5.
+204:  numbers do not transfer to the ledger above. `busy_ms` is the union of task intervals, so it is a lower bound on
+222:| 6 | issue gap / wakeup latency per host step | first byte 0.005-0.03 ms after submit, queue delay mean 0.68 ms per piece, disk busy 92% of the window | MEASURED (trace): ruled out |
+223:| 7 | per-piece service is slower than the sweep at the same depth | 1.0 ms per 600 KB task = 0.6 GB/s per read, which is the sweep's QD8 rate per read (4.50 ÷ 8) | DERIVED: the drive behaves as if ~8 requests are queued, i.e. demand + read-ahead |
+234:| read window per cycle | 80.5 ms | 85.6 ms | MEASURED |
+253:  row 6 shows there is no queueing left to remove (0.03 ms dispatch, 0.68 ms per piece including service).
+264:## T4 result (SSD state-cache tier off + freed staging to slots; keeper-verified)
+273:| 4a. same-chat turn-2 TTFT not slower | **PASS**. A median 3144 ms [3079-3155], C 3112 ms [3052-3212]. | MEASURED |
+274:| 4b. cross-chat TTFT (accepted cost) | +11%: A 6091 ms [6035-6192], C 6790 ms [6649-6842]. This is the re-prefill the user accepted. | MEASURED |
+
+exec
+/bin/zsh -lc "sed -n '264,279p' spec/ideas-25tps/60*/ideas.md
+ls -d spec/ideas-25tps/39*" in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+## T4 result (SSD state-cache tier off + freed staging to slots; keeper-verified)
+
+Arm A = production env (`SPLASH_EXPERT_SLOTS_BY_LAYER=optimal`, cache tier auto). Arm C = tableC58 slot list, `--max-cache-disk 0`. Same build-60 binary. Gpujobs: ident `1794926004701-48447-fb60`; ABAB x5 `1794926285940-50545-fb60` (all five pairs in that one log). Raw: `evidence/t4/`.
+
+| gate | result | label |
+|---|---|---|
+| 1. greedy identity x3, A vs C | 3 of 3 identical (`evidence/t4/ident/ident_summary.json`) | MEASURED |
+| 2. sampled tok/s, ABAB x5, C above A's range | **FAIL**. Server tg/s A median 14.20 [13.50-14.70], C 14.00 [13.10-14.80], C/A 0.986. Client A 14.74 [13.89-15.23], C 14.40 [13.76-15.43], C/A 0.977. Ranges overlap. Spec 48's +5% (16.02 vs 15.25) did not reproduce on this box. | MEASURED |
+| 3. footprint not higher | **PASS**. Steady A 14.557 GB, C 14.519 GB (−38 MB). Peak A 15.083 GB, C 15.061 GB (−22 MB). | MEASURED (`fp_steady`, `fp_peak`) |
+| 4a. same-chat turn-2 TTFT not slower | **PASS**. A median 3144 ms [3079-3155], C 3112 ms [3052-3212]. | MEASURED |
+| 4b. cross-chat TTFT (accepted cost) | +11%: A 6091 ms [6035-6192], C 6790 ms [6649-6842]. This is the re-prefill the user accepted. | MEASURED |
+
+Verdict: gates 1, 3, 4a pass; gate 2 (the speed gain that justified the trade) fails. Keeper does NOT recommend the
+splash-chat change. Cost paid (cross-chat +11% TTFT, returning to an older chat) buys about 38 MB and no measurable tok/s.
+Box state note: A's server tok/s here (14.2) is about 7% below the spec 48 measurement (15.25), so the box was
+slower across the board; the C/A ratio is the comparison, and it is ~1.0 to 0.98.
+spec/ideas-25tps/39-submit-before-deferred-wait
+
+codex
+**No credible path to 61.7 ms/cycle at today’s yield and useful read volume.** Even perfect predictions arrive too slowly if the SSD still has to deliver the same bytes. **GUESS:** I’d target **16 tok/s, about +5%**. **17 tok/s, about +12%, is a stretch.** The evidence does not support promising +30% or +50%.
+
+**The best-case arithmetic.** Looking only at demand gives a misleading floor. The **DERIVED 179 MB/cycle** excludes useful reads that prefetch already finished. A separate trace reports approximately **177 MB of necessary SSD traffic per emitted token**, plus roughly **40 MB/token of unused prefetch**. At the **MEASURED 4.53 GB/s** expert-read rate, zero waste, continuous reads and perfect CPU/GPU overlap give **DERIVED `max(41, 177 × 1.881 / 4.53) = 73.5 ms/cycle`, or 25.6 tok/s**. That is an optimistic cross-run estimate, not a same-trace physical bound. To reach 61.7 ms requires **≤149 useful MB/token**, a further **16% reduction** before allowing any idle time. My previous answer also overvalued the cache-harvest result: its reported speedup failed the later five-pair retest. [Traffic accounting:8–15](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L8) · [Read rate:39–45 and cache retest:264–277](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L264)
+
+**How much can be predicted?** The byte-weighted fraction of *demand* known before its deadline is unreported. By **routed-use count**, the measured split was 5.4 points prefetched on time, 7.9 predicted late and 5.6 unpredicted. Among nonresident uses, that gives **DERIVED 29% on time and 70% named in advance**. The independent byte measure in spec 46 has a different denominator: **MEASURED 34.3% of speculative bytes finished late**. One-layer scoring reached **73% precision at 70% recall** without improving speed. Two-layer scoring reported **63% precision at 64% recall**; live deeper lookahead added **11 MB/token** and slowed decode **8%**. Spec 36’s **DERIVED 8.22 ms** early-submit ceiling became **MEASURED −0.5% throughput** in spec 39. [35/38 trace summary:62–75](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L62) · [36 timing:14–20](spec/ideas-25tps/36-late-read-trace/implementation_notes.md#L14) · [39 retest:18](spec/ideas-25tps/39-submit-before-deferred-wait/implementation_notes.md#L18) · [46 depth and deadlines:8–14](spec/ideas-25tps/46-ready-95-stack/implementation_notes.md#L8)
+
+Spec 05’s shadow routing missed its early-layer accuracy gate. Spec 09 overprefetched **MEASURED +20% bytes** for flat speed. Spec 11’s token table was **70–90% precise** with flat speed. Spec 14’s idle-time pins lost **7.5 hit-rate points in replay**. **95% ready remains a goal**; spec 38’s simulator predicted 94% where live readiness was 86.5%. [Specs 05/09/11/14:8–18](spec/ideas-25tps/README.md#L8) · [Simulator validation:74](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L74)
+
+**Two changes I’d price into a 16 tok/s experiment:**
+
+- **Start cold-expert computation as each expert becomes ready. GUESS 2–5 ms/cycle; budget ceiling 8 ms.** Use existing slots and scratch, execute identical kernels and preserve final summation order. Cheapest bound: replay piece-completion timestamps against expert GPU durations, treating dispatch as free and excluding resident work already overlapped. [MoE.cpp:520](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/ops/MoE.cpp:520>)
+- **Start the longest demand piece first within each existing batch. GUESS 0–1 ms/cycle.** Reorder existing descriptors in place. Bytes, memory and arithmetic stay identical. Replay measured service times on the existing reader lanes and score the **combined** schedule with the first change to avoid counting one stall twice. [ExpertStore.cpp:1728](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/ExpertStore.cpp:1728>) · [Prior estimate:22](spec/ideas-25tps/67-decode-2x/discussion/00-fable-decode-answer.md#L22)
+
+**DERIVED:** saving 6 ms gives **1.881 / 0.1174 = 16.0 tok/s**. Even that target needs the overlap replay to come out favorably.
+tokens used
+59,765
+**No credible path to 61.7 ms/cycle at today’s yield and useful read volume.** Even perfect predictions arrive too slowly if the SSD still has to deliver the same bytes. **GUESS:** I’d target **16 tok/s, about +5%**. **17 tok/s, about +12%, is a stretch.** The evidence does not support promising +30% or +50%.
+
+**The best-case arithmetic.** Looking only at demand gives a misleading floor. The **DERIVED 179 MB/cycle** excludes useful reads that prefetch already finished. A separate trace reports approximately **177 MB of necessary SSD traffic per emitted token**, plus roughly **40 MB/token of unused prefetch**. At the **MEASURED 4.53 GB/s** expert-read rate, zero waste, continuous reads and perfect CPU/GPU overlap give **DERIVED `max(41, 177 × 1.881 / 4.53) = 73.5 ms/cycle`, or 25.6 tok/s**. That is an optimistic cross-run estimate, not a same-trace physical bound. To reach 61.7 ms requires **≤149 useful MB/token**, a further **16% reduction** before allowing any idle time. My previous answer also overvalued the cache-harvest result: its reported speedup failed the later five-pair retest. [Traffic accounting:8–15](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L8) · [Read rate:39–45 and cache retest:264–277](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L264)
+
+**How much can be predicted?** The byte-weighted fraction of *demand* known before its deadline is unreported. By **routed-use count**, the measured split was 5.4 points prefetched on time, 7.9 predicted late and 5.6 unpredicted. Among nonresident uses, that gives **DERIVED 29% on time and 70% named in advance**. The independent byte measure in spec 46 has a different denominator: **MEASURED 34.3% of speculative bytes finished late**. One-layer scoring reached **73% precision at 70% recall** without improving speed. Two-layer scoring reported **63% precision at 64% recall**; live deeper lookahead added **11 MB/token** and slowed decode **8%**. Spec 36’s **DERIVED 8.22 ms** early-submit ceiling became **MEASURED −0.5% throughput** in spec 39. [35/38 trace summary:62–75](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L62) · [36 timing:14–20](spec/ideas-25tps/36-late-read-trace/implementation_notes.md#L14) · [39 retest:18](spec/ideas-25tps/39-submit-before-deferred-wait/implementation_notes.md#L18) · [46 depth and deadlines:8–14](spec/ideas-25tps/46-ready-95-stack/implementation_notes.md#L8)
+
+Spec 05’s shadow routing missed its early-layer accuracy gate. Spec 09 overprefetched **MEASURED +20% bytes** for flat speed. Spec 11’s token table was **70–90% precise** with flat speed. Spec 14’s idle-time pins lost **7.5 hit-rate points in replay**. **95% ready remains a goal**; spec 38’s simulator predicted 94% where live readiness was 86.5%. [Specs 05/09/11/14:8–18](spec/ideas-25tps/README.md#L8) · [Simulator validation:74](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L74)
+
+**Two changes I’d price into a 16 tok/s experiment:**
+
+- **Start cold-expert computation as each expert becomes ready. GUESS 2–5 ms/cycle; budget ceiling 8 ms.** Use existing slots and scratch, execute identical kernels and preserve final summation order. Cheapest bound: replay piece-completion timestamps against expert GPU durations, treating dispatch as free and excluding resident work already overlapped. [MoE.cpp:520](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/ops/MoE.cpp:520>)
+- **Start the longest demand piece first within each existing batch. GUESS 0–1 ms/cycle.** Reorder existing descriptors in place. Bytes, memory and arithmetic stay identical. Replay measured service times on the existing reader lanes and score the **combined** schedule with the first change to avoid counting one stall twice. [ExpertStore.cpp:1728](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/ExpertStore.cpp:1728>) · [Prior estimate:22](spec/ideas-25tps/67-decode-2x/discussion/00-fable-decode-answer.md#L22)
+
+**DERIVED:** saving 6 ms gives **1.881 / 0.1174 = 16.0 tok/s**. Even that target needs the overlap replay to come out favorably.

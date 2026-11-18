@@ -1,0 +1,116 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba
+model: gpt-6.2-astra
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: low
+reasoning summaries: none
+session id: 01a1ef11-d25d-7be2-a09a-c31043b36d1d
+--------
+user
+Read-only, under 500 words. Your arithmetic says the only route to 2x is fewer SSD bytes per token: ≤149 useful
+MB/token vs ~177 today, and much lower for real margin. Without drafts, layouts or quantisation changes, the only lever
+for bytes is the cache's REPLACEMENT POLICY at the SAME size.
+1. What is the Belady/oracle-optimal hit rate at today's slot count, vs today's live policy (LRU ~75%? layer-aware
+   eviction?)? Check specs 07-layer-aware-eviction, 17-cache-policy-simulator, 22-cache-size-curve, 28-per-layer-slots,
+   37-cache-hit-rate, 47-cache-99-bound. Convert the gap into MB/token and ms/cycle.
+2. Which realisable (non-oracle) policies were tried, and how close did they get? Is there a learnable signal (routing
+   frequency, per-layer reuse distance, the token-table predictor) that could close, say, half the oracle gap? Name the
+   cheapest offline replay for it.
+3. Final answer: under ALL the constraints, the maximum exact decode speed-up you'd defend, and the single spec you'd
+   write.
+codex
+I’ll check which cache comparisons use the same trace and slot count before converting hit rates into bytes and cycle time.
+exec
+/bin/zsh -lc 'cd spec/ideas-25tps
+for d in 07-* 17-* 28-* 37-*; do echo "$d"; ls "$d"; rg -n -i '"'verdict|belady|held.out|gain|LRFU|kill' \""'$d"/*.md | tail -9; done
+cat -n 47*/spec.md | tail -10
+rg -n '"'177 MB|needed.*bytes' 41*/*.md | head -12" in /Users/zayaantaha/coding/kaplumba
+ succeeded in 0ms:
+07-layer-aware-eviction
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+17-cache-policy-simulator
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+tools
+17-cache-policy-simulator/implementation_notes.md:8:- Other logs found and not used: `scratch/bogus0/trace1k/routes.jsonl` (same format, older), `scratch/bogus0/trace3`, `scratch/pinning/*.rb` (earlier LRFU/pin replays, CAP=93 per layer, LRU-like decode hit 0.77 on an older trace), `splash-expert-cache-99-research/evidence/t1-*` (references a trace archive path that no longer exists).
+17-cache-policy-simulator/implementation_notes.md:15:- Policies: LRU; LFU (global lifetime count, tie LRU); layer-aware (evict the expert whose layer is farthest ahead of the current layer, tie LRU; scan-based); hot-pin (top-23 / top-46 by prefill count per layer, LRU over the rest); Belady (offline, next-use from full sequence, lazy min-heap).
+17-cache-policy-simulator/implementation_notes.md:26:| Belady | 87.6% | 227 | 89.0% | 202 |
+17-cache-policy-simulator/implementation_notes.md:29:- Layer-aware in per-layer pools is identical to LRU by construction (the layer distance is constant inside one pool). In the global pool it is -0.4 points, i.e. no gain.
+17-cache-policy-simulator/implementation_notes.md:31:- Belady headroom is +12.6 (layer) / +13.8 (global) points over LRU, but no realistic policy tested captures any of it.
+17-cache-policy-simulator/implementation_notes.md:33:- Sensitivity: +3 slots/layer (+144 slots, about 300 MB) gives LRU 75.0 -> 75.9% and Belady 87.6 -> 88.2%.
+17-cache-policy-simulator/implementation_notes.md:34:- Sabotage check (AGENTS.md section 3): inverting the Belady eviction order in a /tmp copy gives hit 0.03% and 4506 MB/cycle, against 87.6% for the control. The Belady code path can fail.
+17-cache-policy-simulator/implementation_notes.md:39:- Filters: `SCOPES=layer ONLY=lru,belady ruby sim17.rb <file> 96`
+17-cache-policy-simulator/plan.md:2:Build an offline simulator (Rust or C++, no Python per project rule; a one-off script is acceptable only inside spec/ evidence tooling) that replays the per-token routing logs (~/.kaplumba/scratch/draft-ft/data200k dumps or the token-table counters; add a routing-log flag to the engine if none exists) against cache policies at today's slot count: LRU (current), LFU, layer-aware (07), global-hot-pin + LRU, and Belady (optimal, offline). Output hit rate and MB/token for each. Belady is the ceiling: it tells how much ANY cache policy can give.
+28-per-layer-slots
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+tools
+28-per-layer-slots/implementation_notes.md:45:| estimate | MB ratio (greedy / uniform) | cycle ms | est tg/s | gain | >= +5% gate |
+28-per-layer-slots/implementation_notes.md:47:| held-out, vs uniform eval MB (primary) | 0.9577 | 97.89 | 18.08 | **+2.2%** | **FAIL** |
+28-per-layer-slots/implementation_notes.md:48:| held-out, vs uniform full-run MB | 0.9685 | 98.42 | 17.98 | +1.6% | FAIL |
+28-per-layer-slots/implementation_notes.md:52:- Held-out verdict (spec gate >= +5% held-out): **FAIL**. Per-layer reallocation at fixed total memory (93*48 slots) gives about +2% estimated tg/s, under the gate. It is not a 25 tg/s lever on its own.
+28-per-layer-slots/implementation_notes.md:55:- The spec's base rate and cycle model disagree. 17.7 tg/s with a 100 ms cycle implies 1.77 tokens per cycle. Spec 17 assumed 2.46 tokens per cycle (draft-ft full_run.log). The percentage gain above depends only on the cycle formula, not on tokens per cycle, so the verdict is unaffected. The absolute tg/s figures would move if the base rate changes.
+28-per-layer-slots/implementation_notes.md:56:- Only one trace (trace-b0, 468 decode cycles, 4 requests) was used. The held-out split is within one run. Other traces (`scratch/bogus0/trace1k`) were not checked.
+28-per-layer-slots/implementation_notes.md:62:- T3 inverted allocation: held-out hit 57.37% vs uniform 74.64% (R4 passes: the direction of the allocation matters).
+28-per-layer-slots/spec.md:8:R2 Greedy marginal-gain allocation with total fixed = 93*48; train on first half of decode cycles, evaluate on second half (no overfit). Also report in-sample.
+28-per-layer-slots/spec.md:13:evidence/results.tsv, implementation_notes.md with commands and verdict (gate >= +5% est tg/s held-out).
+37-cache-hit-rate
+evidence
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+37-cache-hit-rate/implementation_notes.md:62:- Gate (spec A3): held-out >= +2.5 pt over LRU on BOTH traces.
+37-cache-hit-rate/implementation_notes.md:66:- Verdict per spec A3: KILL as scoped (Phase B not started). The user may waive the 0.01 pt miss; that is their call.
+37-cache-hit-rate/implementation_notes.md:74:   the live baseline already includes most of the protection gain, and the sim's LRU would be the wrong comparator.
+37-cache-hit-rate/implementation_notes.md:80:5. Only two traces, and both are 4-request decode runs; the live engine's LRU hit is ~82% (sim17 note), so absolute gains may differ live.
+37-cache-hit-rate/implementation_notes.md:83:- `cd ~/.kaplumba/scratch/r37 && nice -n 19 ruby sim37.rb <routes.jsonl> 93 lru,lrup,hawk:2,hawk:4,hawk:8,wtl:0.2,reuse:0.25,belady`
+37-cache-hit-rate/implementation_notes.md:86:## Coordinator verdict (2026-11-15)
+37-cache-hit-rate/implementation_notes.md:90:- Real remaining gain of the winner (Hawkeye + protection) over the live-equivalent baseline: 77.17-76.74 = +0.43 pt
+37-cache-hit-rate/implementation_notes.md:91:  (trace-b0), 77.25-76.74 = +0.51 pt (trace1k) ≈ 2% fewer misses ≈ <1% tg/s. KILL; Phase B not started.
+37-cache-hit-rate/implementation_notes.md:92:- Conclusion: online eviction policy is exhausted on these traces (7 earlier + 4 here). The remaining 10+ pt to Belady needs
+    29	Belady ~88-89% (with every harvest). Online today ~80-81% live. Realistic target: close part of the 80->88 gap.
+    30	## Side leads (speed, not hit rate)
+    31	- Staged verify: anchor-only pass first, verify draft rows only if needed (agy r46/b I1, r46/a). Overlaps prior "2-phase verify"
+    32	  dismissal (tried-ledger.md:55) — needs re-check before any spec.
+    33	
+    34	## Addendum: draft-row down-weighting (coordinator C sim, evidence/lrfu.c, per-access incl. within-record repeats, 87 slots)
+    35	Belady 90.2% per-access. LRFU best 82.3% (half-life 8-16 cycles, all rows weight 1). Down-weighting draft-row (rows 1-2)
+    36	accesses lowers kept-hit at every half-life (W=0: 79.2-81.6%). Draft-row experts are reused; do not deprioritize them. KILL.
+    37	Horizon-limited Belady (agy r45/m1, cap4, 87 slots): H=1 80.9, H=8 84.2, H=inf 87.0; real 1-cycle predictor 80.5.
+    38	=> online eviction cannot approach the ceiling; capacity (spec 48) is the surest remaining lever.
+41-lost-and-duplicate-reads/implementation_notes.md:8:The "~120 MB/token floor" used 1.4 MB/expert; real expert = 2.0 MB (median demand-only unpredicted, p10-p90 1.56-2.34). Floor = ~150 needed-nonresident/cycle x 2.0 MB x 607/1024 = ~177 MB/token. Live total 213 - 177 = 36-40 = the unused speculative bytes (39.9). Nothing is unattributed in decode.
+
+codex
+**I’d defend at most about +1% sampled decode speed from replacement alone, and +5% overall as a stretch target if read/compute overlap also improves.** Neither is a measured production gain. The oracle can save enough bytes to clear the bandwidth threshold for 2×. No tested policy comes close to making those eviction decisions online.
+
+**1. The oracle gap.** Production uses **LRFU**—recent and frequently used experts stay longer—with per-layer slot budgets and protection for experts in the current batch. **MEASURED live:** about **80–81% resident hits** on the cited workload. The often-quoted **75.0%** was plain LRU in replay. At **93 slots/layer**, that replay gave **87.6% Belady**; spec 47 found **87.3–88.3%** on executed routes at **87–93 slots/layer**. The cleanest same-trace comparison, using a different counting convention that includes repeated accesses, was **82.3% LRFU versus 90.2% Belady**. [17 notes:15–34](spec/ideas-25tps/17-cache-policy-simulator/implementation_notes.md#L15) · [22 curve:2](spec/ideas-25tps/22-cache-size-curve/evidence/curve.tsv#L2) · [47 results:18–37](spec/ideas-25tps/47-cache-99-bound/spec.md#L18)
+
+**DERIVED, cross-run estimate:** using 80.5% live and 87.5% oracle, useful traffic falls from **177 to `177 × 12.5/19.5 ≈ 113 MB/token`**. The saving is **64 MB/token**, or **26.5 ms of SSD service/cycle** at 1.881 tokens/cycle and 4.53 GB/s. Half the gap gives **145 MB/token** and saves **13.2 ms of service/cycle**. Wall-time savings depend on which reads block execution. Half-gap traffic alone occupies **60.2 ms** of the **61.7 ms** target even with zero wasted reads. The estimate assumes avoided misses have average byte cost. [41 byte accounting:8](spec/ideas-25tps/41-lost-and-duplicate-reads/implementation_notes.md#L8)
+
+**2. What an online policy can learn.** Spec 07’s layer-distance rule ties every candidate inside a per-layer pool. Lifetime frequency, hot pinning, TinyLFU and reuse-distance prediction lost. Hawkeye gained **MEASURED in replay 0.43–0.51 percentage points** over protected LRU. Co-activation added little beyond decayed frequency, which production already uses. Spec 28’s per-layer resizing projected **+2.2% versus uniform allocation**. The strongest negative evidence is spec 47: **MEASURED in replay**, perfect knowledge one cycle ahead scored **80.9%**, eight cycles ahead **84.2%**, unlimited **87.0%**; the real one-cycle predictor scored **80.5%**. Half the gap appears to require several cycles of unusually accurate foresight. [17 notes:29](spec/ideas-25tps/17-cache-policy-simulator/implementation_notes.md#L29) · [28 notes:47–52](spec/ideas-25tps/28-per-layer-slots/implementation_notes.md#L47) · [37 verdict:86–92](spec/ideas-25tps/37-cache-hit-rate/implementation_notes.md#L86) · [Policy comparisons:78–94](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L78) · [47 horizon test:37](spec/ideas-25tps/47-cache-99-bound/spec.md#L37)
+
+**3. The single spec I’d write:** *Can a learned eviction tie-breaker save bytes over deployed LRFU?* Replay existing traces with production slot budgets and batch protection. Among near-tied victims, predict future reuse from past frequency, reuse intervals and token-table signals available **at eviction time**. Replace the existing per-slot score within the same memory budget. Train and test on separate requests; score **useful MB/token and exposed read milliseconds** against LRFU and Belady on identical accesses. **Proposed kill gate:** stop unless held-out savings exceed **1.2 exposed ms/cycle** across both traces—roughly the **DERIVED 1%** speedup needed to justify implementation.
+tokens used
+64,757
+**I’d defend at most about +1% sampled decode speed from replacement alone, and +5% overall as a stretch target if read/compute overlap also improves.** Neither is a measured production gain. The oracle can save enough bytes to clear the bandwidth threshold for 2×. No tested policy comes close to making those eviction decisions online.
+
+**1. The oracle gap.** Production uses **LRFU**—recent and frequently used experts stay longer—with per-layer slot budgets and protection for experts in the current batch. **MEASURED live:** about **80–81% resident hits** on the cited workload. The often-quoted **75.0%** was plain LRU in replay. At **93 slots/layer**, that replay gave **87.6% Belady**; spec 47 found **87.3–88.3%** on executed routes at **87–93 slots/layer**. The cleanest same-trace comparison, using a different counting convention that includes repeated accesses, was **82.3% LRFU versus 90.2% Belady**. [17 notes:15–34](spec/ideas-25tps/17-cache-policy-simulator/implementation_notes.md#L15) · [22 curve:2](spec/ideas-25tps/22-cache-size-curve/evidence/curve.tsv#L2) · [47 results:18–37](spec/ideas-25tps/47-cache-99-bound/spec.md#L18)
+
+**DERIVED, cross-run estimate:** using 80.5% live and 87.5% oracle, useful traffic falls from **177 to `177 × 12.5/19.5 ≈ 113 MB/token`**. The saving is **64 MB/token**, or **26.5 ms of SSD service/cycle** at 1.881 tokens/cycle and 4.53 GB/s. Half the gap gives **145 MB/token** and saves **13.2 ms of service/cycle**. Wall-time savings depend on which reads block execution. Half-gap traffic alone occupies **60.2 ms** of the **61.7 ms** target even with zero wasted reads. The estimate assumes avoided misses have average byte cost. [41 byte accounting:8](spec/ideas-25tps/41-lost-and-duplicate-reads/implementation_notes.md#L8)
+
+**2. What an online policy can learn.** Spec 07’s layer-distance rule ties every candidate inside a per-layer pool. Lifetime frequency, hot pinning, TinyLFU and reuse-distance prediction lost. Hawkeye gained **MEASURED in replay 0.43–0.51 percentage points** over protected LRU. Co-activation added little beyond decayed frequency, which production already uses. Spec 28’s per-layer resizing projected **+2.2% versus uniform allocation**. The strongest negative evidence is spec 47: **MEASURED in replay**, perfect knowledge one cycle ahead scored **80.9%**, eight cycles ahead **84.2%**, unlimited **87.0%**; the real one-cycle predictor scored **80.5%**. Half the gap appears to require several cycles of unusually accurate foresight. [17 notes:29](spec/ideas-25tps/17-cache-policy-simulator/implementation_notes.md#L29) · [28 notes:47–52](spec/ideas-25tps/28-per-layer-slots/implementation_notes.md#L47) · [37 verdict:86–92](spec/ideas-25tps/37-cache-hit-rate/implementation_notes.md#L86) · [Policy comparisons:78–94](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L78) · [47 horizon test:37](spec/ideas-25tps/47-cache-99-bound/spec.md#L37)
+
+**3. The single spec I’d write:** *Can a learned eviction tie-breaker save bytes over deployed LRFU?* Replay existing traces with production slot budgets and batch protection. Among near-tied victims, predict future reuse from past frequency, reuse intervals and token-table signals available **at eviction time**. Replace the existing per-slot score within the same memory budget. Train and test on separate requests; score **useful MB/token and exposed read milliseconds** against LRFU and Belady on identical accesses. **Proposed kill gate:** stop unless held-out savings exceed **1.2 exposed ms/cycle** across both traces—roughly the **DERIVED 1%** speedup needed to justify implementation.
