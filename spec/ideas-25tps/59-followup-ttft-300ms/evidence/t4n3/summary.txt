@@ -1,0 +1,44 @@
+Task: T4n step 3 (Route <=32-row prefill GGUF linear calls to N16-1SG kernels)
+Status: COMPLETED (All 5 gates passed)
+
+Summary of Gates:
+1. Microbench (prefill-split-invariance --gate1):
+   - Result: 84/84 PASSED [MEASURED]
+   - All 12 GGUF formats (IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_XS, IQ4_NL, Q4_K, Q5_K, Q6_K) bitwise match across M in {1, 5, 16, 31, 32, 33, 64}.
+   - Sabotage: 53/84 FAILED [MEASURED] when M <= 32 reverted to staged decode.
+
+2. T4k Split Matrix (bench/t4k_split.py, flag ON, x2 reps):
+   - Offsets: d in {5, 16, 31, 32, 33, 64, 128, 200, 323, 382}
+   - Rep 1: 10/10 offsets equal S0 in answer MD5, logits MD5, and layer-47 hidden MD5 [MEASURED].
+   - Rep 2: 10/10 offsets equal S0 in answer MD5, logits MD5, and layer-47 hidden MD5 [MEASURED].
+   - Reference Hashes (S0, d=0):
+     - Answer MD5: 082f22fad7840a996ef7e9937759e765
+     - Logits MD5: d626af241ab03e6a9e2a32cd16c9e167
+     - Hidden MD5: 8a303087f1cddbd5d9f561b4cfa9a444
+
+3. Flag-Off 6/6 Identity (ident.py vs HEAD reference):
+   - Result: 6/6 PASSED [MEASURED]
+   - short:   6da908628e8e94c681eeb7d13b395863 (match)
+   - chat4:   c351f25aec70024bfccf3b8a4b4fe762 (match)
+   - mid:     f9ffc9b414f9eae148f9dff3ea6fa8a1 (match)
+   - paste5k: 47452f3071195907d4b76af5ab70ec7e (match)
+   - paste8k: 8b3c0854a2df352fc430ac78fe9479fb (match)
+   - followup: a81769ce2c0b1d2788c0544f9f969510 (match)
+
+4. T4m(a) Warm Follow-up TTFT (ABAB >= 5 per size, P0=415, prompt=802):
+   - Remainder  1: Flag OFF median 794.1 ms [778.8 .. 819.5] vs Flag ON median 489.2 ms [457.0 .. 500.8] -> diff -304.93 ms (-38.4%) [MEASURED]
+   - Remainder  5: Flag OFF median 668.4 ms [656.0 .. 673.4] vs Flag ON median 837.7 ms [751.8 .. 841.5] -> diff +169.26 ms (+25.3%) [MEASURED]
+   - Remainder 20: Flag OFF median 1466.2 ms [1432.0 .. 1480.6] vs Flag ON median 1524.3 ms [1493.0 .. 1726.1] -> diff +58.09 ms (+4.0%) [MEASURED]
+   - Remainder 32: Flag OFF median 2043.8 ms [2003.8 .. 2149.7] vs Flag ON median 2078.8 ms [2066.8 .. 2164.5] -> diff +34.99 ms (+1.7%) [MEASURED]
+   - Remainder 64: Flag OFF median 3533.8 ms [3503.6 .. 3623.3] vs Flag ON median 3538.8 ms [3517.5 .. 3681.9] -> diff +4.97 ms (+0.1%) [MEASURED]
+   - Invariance Note: With flag ON, all 5 remainders produced the exact reference answer MD5 082f22fad7840a996ef7e9937759e765.
+
+5. Decode Throughput (ABAB >= 5, 128 tokens):
+   - Flag OFF: median 11.91 [11.25 .. 13.44] tok/s [MEASURED]
+   - Flag ON:  median 12.18 [12.05 .. 13.12] tok/s [MEASURED]
+   - Delta:    +0.27 tok/s (+2.3%) [MEASURED] (Neutral)
+
+Swap Usage:
+- Start: vm.swapusage: total = 5120.00M used = 3387.69M free = 1732.31M
+- End:   vm.swapusage: total = 2048.00M used = 991.94M free = 1056.06M
+- Delta used: -2395.75M

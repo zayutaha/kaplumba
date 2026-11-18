@@ -207,7 +207,14 @@
   Cause: fewer simdgroups means serial dequant; staged wins via split-K parallelism, which changes the K order.
 - [x] T4n step 2 PASS (504d804; evidence/t4n2). N16-1SG (TileN 16, 1 simdgroup, 160 vs 40 threadgroups) is bitwise equal to the 4-SG tile
   (300/300; sabotage 19/60 caught) and 28-33% faster: Q4K M=5 423→286 us (staged 228, 1.26x), M=32 280 vs staged 271 (1.03x).
-- [ ] T4n step 3: under SPLASH_SPLIT_INVARIANT=1, dispatch ≤32-row prefill GGUF linears to N16-1SG. Gates: T4k split matrix
+- [x] T4n step 3 DONE (1a254bd; evidence/t4n3). All gates pass: microbench 84/84 (sabotage 53/84), split matrix x2 all = S0, flag-off 6/6, decode
+  neutral. Flag cost on warm follow-up fell to +58 / +35 / +5 ms at remainder 20 / 32 / 64 (was +112 / +94 / +86), but remainder 5 is
+  STILL +169 ms and remainder 1 is -305 ms (flag faster). The kernel can't explain either. Absolute TTFTs (0.5-3.5 s for ≤64 new
+  tokens) are far above the 300 ms goal, so the harness timing needs checking too.
+- [ ] T4o Explain the remainder-5 (+169 ms) and remainder-1 (-305 ms) flag effects, and the absolute warm TTFT level: per-phase timing
+  of the final call with the flag on/off (SPLASH_OP_TRACE). Which paths change for M≤8 (tailOnly, the decode-style path for 1 row,
+  draft context)? Measure only.
+- [x] (was) T4n step 3: under SPLASH_SPLIT_INVARIANT=1, dispatch ≤32-row prefill GGUF linears to N16-1SG. Gates: T4k split matrix
   x2 bitwise (answer+logits+hidden md5 = S0), flag-off 6/6 identity, re-run T4m(a) warm follow-up ABAB (target: flag cost ≤50 ms),
   decode unchanged.
 - [x] (superseded) step 2 plan: more parallelism over N instead of K: the prefill tile with TileN 32 (and 16), so 2-4x more threadgroups,

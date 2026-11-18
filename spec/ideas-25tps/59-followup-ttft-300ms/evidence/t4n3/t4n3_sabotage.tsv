@@ -1,0 +1,90 @@
+gguf_header architecture=qwen4exp hidden=2560 experts=512 top_k=10 expert_intermediate=640
+split_invariant_flag=unset
+=== Gate 1 Unit/Microbench: M in {1, 5, 16, 31, 32, 33, 64} Embedded in 128 vs Alone ===
+MODE: SABOTAGE (reverting fix logic for alone calls with M<=32)
+gate1 format=iq3s     M= 1 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq3s     M= 5 embedded=128 status=FAIL diff_rows=1/5 first_row=4 first_col=581
+gate1 format=iq3s     M=16 embedded=128 status=FAIL diff_rows=8/16 first_row=4 first_col=581
+gate1 format=iq3s     M=31 embedded=128 status=FAIL diff_rows=20/31 first_row=4 first_col=581
+gate1 format=iq3s     M=32 embedded=128 status=FAIL diff_rows=21/32 first_row=4 first_col=581
+gate1 format=iq3s     M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq3s     M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q4k      M= 1 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q4k      M= 5 embedded=128 status=FAIL diff_rows=2/5 first_row=3 first_col=397
+gate1 format=q4k      M=16 embedded=128 status=FAIL diff_rows=9/16 first_row=3 first_col=397
+gate1 format=q4k      M=31 embedded=128 status=FAIL diff_rows=17/31 first_row=3 first_col=397
+gate1 format=q4k      M=32 embedded=128 status=FAIL diff_rows=17/32 first_row=3 first_col=397
+gate1 format=q4k      M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q4k      M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q5k      M= 1 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q5k      M= 5 embedded=128 status=FAIL diff_rows=1/5 first_row=1 first_col=53
+gate1 format=q5k      M=16 embedded=128 status=FAIL diff_rows=5/16 first_row=1 first_col=53
+gate1 format=q5k      M=31 embedded=128 status=FAIL diff_rows=13/31 first_row=1 first_col=53
+gate1 format=q5k      M=32 embedded=128 status=FAIL diff_rows=13/32 first_row=1 first_col=53
+gate1 format=q5k      M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q5k      M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q6k      M= 1 embedded=128 status=FAIL diff_rows=1/1 first_row=0 first_col=581
+gate1 format=q6k      M= 5 embedded=128 status=FAIL diff_rows=2/5 first_row=0 first_col=581
+gate1 format=q6k      M=16 embedded=128 status=FAIL diff_rows=7/16 first_row=0 first_col=581
+gate1 format=q6k      M=31 embedded=128 status=FAIL diff_rows=13/31 first_row=0 first_col=581
+gate1 format=q6k      M=32 embedded=128 status=FAIL diff_rows=14/32 first_row=0 first_col=581
+gate1 format=q6k      M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q6k      M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q80      M= 1 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q80      M= 5 embedded=128 status=FAIL diff_rows=2/5 first_row=3 first_col=1008
+gate1 format=q80      M=16 embedded=128 status=FAIL diff_rows=9/16 first_row=3 first_col=1008
+gate1 format=q80      M=31 embedded=128 status=FAIL diff_rows=21/31 first_row=3 first_col=1008
+gate1 format=q80      M=32 embedded=128 status=FAIL diff_rows=22/32 first_row=3 first_col=1008
+gate1 format=q80      M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q80      M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq4xs    M= 1 embedded=128 status=FAIL diff_rows=1/1 first_row=0 first_col=1668
+gate1 format=iq4xs    M= 5 embedded=128 status=FAIL diff_rows=3/5 first_row=0 first_col=1668
+gate1 format=iq4xs    M=16 embedded=128 status=FAIL diff_rows=9/16 first_row=0 first_col=1668
+gate1 format=iq4xs    M=31 embedded=128 status=FAIL diff_rows=17/31 first_row=0 first_col=1668
+gate1 format=iq4xs    M=32 embedded=128 status=FAIL diff_rows=18/32 first_row=0 first_col=1668
+gate1 format=iq4xs    M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq4xs    M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq4nl    M= 1 embedded=128 status=FAIL diff_rows=1/1 first_row=0 first_col=1725
+gate1 format=iq4nl    M= 5 embedded=128 status=FAIL diff_rows=3/5 first_row=0 first_col=1725
+gate1 format=iq4nl    M=16 embedded=128 status=FAIL diff_rows=11/16 first_row=0 first_col=1725
+gate1 format=iq4nl    M=31 embedded=128 status=FAIL diff_rows=17/31 first_row=0 first_col=1725
+gate1 format=iq4nl    M=32 embedded=128 status=FAIL diff_rows=17/32 first_row=0 first_col=1725
+gate1 format=iq4nl    M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq4nl    M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq2s     M= 1 embedded=128 status=FAIL diff_rows=1/1 first_row=0 first_col=993
+gate1 format=iq2s     M= 5 embedded=128 status=FAIL diff_rows=3/5 first_row=0 first_col=993
+gate1 format=iq2s     M=16 embedded=128 status=FAIL diff_rows=7/16 first_row=0 first_col=993
+gate1 format=iq2s     M=31 embedded=128 status=FAIL diff_rows=10/31 first_row=0 first_col=993
+gate1 format=iq2s     M=32 embedded=128 status=FAIL diff_rows=10/32 first_row=0 first_col=993
+gate1 format=iq2s     M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq2s     M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq3xxs   M= 1 embedded=128 status=FAIL diff_rows=1/1 first_row=0 first_col=1379
+gate1 format=iq3xxs   M= 5 embedded=128 status=FAIL diff_rows=3/5 first_row=0 first_col=1379
+gate1 format=iq3xxs   M=16 embedded=128 status=FAIL diff_rows=8/16 first_row=0 first_col=1379
+gate1 format=iq3xxs   M=31 embedded=128 status=FAIL diff_rows=16/31 first_row=0 first_col=1379
+gate1 format=iq3xxs   M=32 embedded=128 status=FAIL diff_rows=17/32 first_row=0 first_col=1379
+gate1 format=iq3xxs   M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=iq3xxs   M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q20      M= 1 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q20      M= 5 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q20      M=16 embedded=128 status=FAIL diff_rows=1/16 first_row=13 first_col=1868
+gate1 format=q20      M=31 embedded=128 status=FAIL diff_rows=5/31 first_row=13 first_col=1868
+gate1 format=q20      M=32 embedded=128 status=FAIL diff_rows=5/32 first_row=13 first_col=1868
+gate1 format=q20      M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=q20      M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=f16      M= 1 embedded=128 status=FAIL diff_rows=1/1 first_row=0 first_col=2208
+gate1 format=f16      M= 5 embedded=128 status=FAIL diff_rows=2/5 first_row=0 first_col=2208
+gate1 format=f16      M=16 embedded=128 status=FAIL diff_rows=7/16 first_row=0 first_col=2208
+gate1 format=f16      M=31 embedded=128 status=FAIL diff_rows=12/31 first_row=0 first_col=2208
+gate1 format=f16      M=32 embedded=128 status=FAIL diff_rows=13/32 first_row=0 first_col=2208
+gate1 format=f16      M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=f16      M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=bf16     M= 1 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=bf16     M= 5 embedded=128 status=FAIL diff_rows=2/5 first_row=3 first_col=444
+gate1 format=bf16     M=16 embedded=128 status=FAIL diff_rows=5/16 first_row=3 first_col=444
+gate1 format=bf16     M=31 embedded=128 status=FAIL diff_rows=9/31 first_row=3 first_col=444
+gate1 format=bf16     M=32 embedded=128 status=FAIL diff_rows=9/32 first_row=3 first_col=444
+gate1 format=bf16     M=33 embedded=128 status=PASS (bitwise equal, 0 diff)
+gate1 format=bf16     M=64 embedded=128 status=PASS (bitwise equal, 0 diff)
+Gate 1 summary: 31/84 passed, 53 failed
+SABOTAGE VERIFIED: 53 cases failed as expected when fix was reverted for M<=32.
