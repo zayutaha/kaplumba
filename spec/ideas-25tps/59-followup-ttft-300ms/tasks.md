@@ -154,3 +154,11 @@
   return to the original goal. ORIGINAL GOAL: the 5-row vs 2048-row difference. Compare the two prefill calls against each
   other using the kernel's own staged inputs and find the first stage where they differ (Q stage, K stage, V stage, score,
   running max/sum, P*V, final normalise). STOP and report.
+- [ ] T4h11 Decide whether the KV store's V scale depends on the call (T4h10, 09d0007f: token 64 V staged -115 vs -113,
+  value scale 0.00381397642 vs 0.00387549214 between 5-row and 2048-row arms). (1) For tokens 0 and 64, compare the staged V
+  of each arm against the host source V: is the fixture packing wrong? (2) Find over which values the int8 V scale is
+  computed in the store (PagedAttention.cpp:459-475 and its store kernel): one token's own head vector, a 4-token block, a
+  page, or the rows written by this call. If the group membership depends on the call (stride, chunk, row count), that makes
+  the KV cache content split-dependent, which is the likely cause of the d=64 model difference. Report the scale formula
+  with path:line, which arm is correct, and the smallest call-independent fix as a default-off flag. Do NOT implement the
+  fix. STOP and report.
