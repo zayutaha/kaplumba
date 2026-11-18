@@ -1,0 +1,29 @@
+Device: Apple M4 Pro (20 GPU cores; 24 GiB unified memory), Darwin 27.0.0. Runtime supportsPlacementSparse=true.
+
+BASELINE MEASURED (latest complete baseline run):
+tile_size_bytes=262144
+correctness=PASS (50,331,648 uint32 elements, 3 x 64 MiB regions)
+mapping_roundtrip_median_ms=0.045 (7 samples; unmap then remap, event completion)
+ABAB x5 kernel timings, each same uint32 streaming transform over 192 MiB:
+1 sparse 14.215 ms
+2 plain 7.789 ms
+3 sparse 7.025 ms
+4 plain 3.363 ms
+5 sparse 3.277 ms
+6 plain 3.054 ms
+7 sparse 3.064 ms
+8 plain 2.675 ms
+9 sparse 2.647 ms
+10 plain 2.656 ms
+sparse_kernel_median_ms=3.277
+plain_kernel_median_ms=3.054
+sparse_penalty_median_ms=0.222
+roundtrip_plus_penalty_ms=0.267 (DERIVED)
+
+Sabotages (exact command: python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py e3 --timeout 1800 -- ./e3_sparse --sabotage=NAME):
+map: exit 2; FAIL: pattern mismatch at element 0: got 0xf53779b9 expected 0x9e3779b9 (map/refill/event)
+guard: exit 2; FAIL: guard FAIL: guard tile remains unmapped; fault-contained verification refuses to issue undefined GPU read
+refill: exit 2; FAIL: pattern mismatch at element 0: got 0x00000000 expected 0x9e3779b9 (map/refill/event)
+event: exit 2; FAIL: event FAIL: compute/copy submitted without waiting for MTL4 mapping event
+
+Runtime notes: first trial failed with Shared storage on placement sparse buffer; Private storage is required here. Placement heap raw tiles are addressed by offsets; allocating standard buffers from this placement heap failed. Final baseline uses raw heap offsets.
