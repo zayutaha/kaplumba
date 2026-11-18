@@ -1,0 +1,28 @@
+diff --git a/runtime/ops/PagedAttention.cpp b/runtime/ops/PagedAttention.cpp
+index d420356..086cf6d 100644
+--- a/runtime/ops/PagedAttention.cpp
++++ b/runtime/ops/PagedAttention.cpp
+@@ -4,9 +4,11 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <cstdlib>
+ #include <limits>
+ #include <stdexcept>
+ #include <string>
++#include <string_view>
+ #include <utility>
+ #include <vector>
+ 
+@@ -234,6 +236,11 @@
+ // tiles, at least one, and with a window of windowTokens keys before each
+ // row no more than the pages it reads (a split each).
+ uint32_t prefillSplits(uint32_t tiles, uint32_t windowTokens) {
++  // Keep this opt-in and read it for each plan: callers may compare the two
++  // attention plans in one process. Verify/decode plans use separate logic.
++  if (const char *value = std::getenv("SPLASH_SPLIT_INVARIANT");
++      value && std::string_view(value) == "1")
++    return 1;
+   constexpr uint32_t maximum = SPLASH_PREFILL_ATTENTION_MAXIMUM_SPLITS;
+   const uint32_t splits = std::clamp(maximum / tiles, 1U, maximum);
+   return windowTokens ? std::min(splits, kv::windowAttentionPages(windowTokens)) : splits;

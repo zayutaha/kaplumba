@@ -184,7 +184,7 @@
 - T4h14 result (6be2c0c5): with SPLASH_SPLIT_INVARIANT=1 really set (env inside the gpujob command), attention is
   split-invariant. The d=64 real-prompt answer now equals the one-call answer (082f22fa...), and that one-call answer
   equals the reference. Attention fix (cause 2) WORKS.
-- [ ] T4k Answer-level split matrix with the flag on (t3b0_split.py method, real prompt, prefill-only then the same
+- [x] T4k (wt 97c38ac; evidence/t4k/t4k_table.md) flag on: d=5,16,31,32 differ, d=33..382 match, 2/2 reps; flag-off 6-prompt identity equal. Answer-level split matrix with the flag on (t3b0_split.py method, real prompt, prefill-only then the same
   greedy generation): split offsets d in {5, 16, 31, 32, 33, 64, 128, 200, 323, 382} plus the unsplit reference, x2.
   Report which d still give a different answer md5 (expected: the final call or the first call ≤32 rows, i.e. the
   GGUF staged small-row path, cause 1). Commit the uncommitted splits=1 change in wt-59-fb as its own commit (flag
