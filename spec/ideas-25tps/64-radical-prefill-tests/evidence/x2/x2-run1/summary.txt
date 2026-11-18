@@ -1,0 +1,62 @@
+Requirement X2 Summary: Whole-job CPU/GPU concurrency (microbenchmark, no model load)
+
+Configuration & Setup:
+- Architecture: M=2048 rows, K=2560 hidden, intermediate=640, top-10-of-512 routing (20,480 total routes).
+- Real weights from /Users/zayaantaha/.kaplumba/models/splash-iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf:
+  * Layer 0: Routed gate/up in IQ3_XXS, down in IQ4_NL. Shared gate (Q4_K), up (IQ4_XS), down (Q8_0). GDN QKV (Q6_K, 2048x2560->10240).
+  * Layer 2: Routed gate/up in IQ2_S, down in IQ4_NL. Shared gate (Q4_K), up (Q6_K), down (Q8_0). GDN QKV (Q6_K, 2048x2560->10240).
+- Production GPU kernels: moe_expert_gguf_m32_gate_up and moe_expert_gguf_m32_a.
+- CPU jobs: exact CpuMatmul (Accelerate sgemm + NEON dequant32) for shared-expert gate/up/down + GDN qkv.
+- ABAB: 5 repeats A (alone) and 5 repeats B (concurrent) per case. Spread shown as [min, max].
+
+Verification:
+- MEASURED bitwise check: CPU outputs equal GPU reference for all 4 tensors in Layer 0 and Layer 2 (0 mismatches of 28,835,840 total elements across 4 tensors, PASS).
+- MEASURED sabotage check: CPU output buffer shifted by 1 element produces mismatches (Layer 0: 20,953,045 of 20,971,520 mismatches; Layer 2: 20,952,877 of 20,971,520 mismatches, detected PASS).
+
+Useful Work Definition:
+- GPU routed experts (gate + up + down): 20,480 * 3 * 2 * 2560 * 640 = 201.326592 GFLOP (0.201327 TFLOP).
+- CPU jobs (shared gate + up + down + GDN qkv): 3 * (2*2048*2560*640) + (2*2048*2560*10240) = 127.5068416 GFLOP (0.127507 TFLOP).
+
+Results (All times in ms, TFLOPS DERIVED):
+
+1. Layer 0 (IQ3_XXS gate/up, IQ4_NL down):
+- Routing case (i) Uniform Random:
+  * GPU Alone: MEASURED median 56.120 [35.742, 58.184] ms | DERIVED 3.587 useful TFLOPS
+  * CPU Alone: MEASURED median 1232.467 [1206.365, 1295.104] ms | DERIVED 0.103 useful TFLOPS
+  * Concurrent GPU: MEASURED median 55.214 [51.942, 59.020] ms | DERIVED G = 3.646 useful TFLOPS
+  * Concurrent CPU: MEASURED median 1226.528 [1193.128, 1258.907] ms | DERIVED C = 0.104 useful TFLOPS
+  * Concurrent Wall: MEASURED median 1226.636 [1193.207, 1258.999] ms | DERIVED G+C = 3.750 useful TFLOPS
+  * DERIVED Fable window T = (56.653 + G*U)/(G + C) + 0.15 with U = 0.70 s: 15.937 s (target <= 6.8 s: FAIL)
+
+- Routing case (ii) Skewed GUESS (Zipfian power-law routing, labeled GUESS):
+  * GPU Alone: MEASURED median 51.081 [36.587, 59.658] ms | DERIVED 3.941 useful TFLOPS
+  * CPU Alone: MEASURED median 1204.894 [1165.937, 1207.503] ms | DERIVED 0.106 useful TFLOPS
+  * Concurrent GPU: MEASURED median 58.273 [52.173, 59.427] ms | DERIVED G = 3.455 useful TFLOPS
+  * Concurrent CPU: MEASURED median 1229.117 [1179.472, 1329.448] ms | DERIVED C = 0.104 useful TFLOPS
+  * Concurrent Wall: MEASURED median 1229.410 [1179.572, 1329.766] ms | DERIVED G+C = 3.559 useful TFLOPS
+  * DERIVED Fable window T = (56.653 + G*U)/(G + C) + 0.15 with U = 0.70 s: 16.749 s (target <= 6.8 s: FAIL)
+
+2. Layer 2 (IQ2_S gate/up, IQ4_NL down):
+- Routing case (i) Uniform Random:
+  * GPU Alone: MEASURED median 55.994 [35.767, 57.810] ms | DERIVED 3.596 useful TFLOPS
+  * CPU Alone: MEASURED median 1218.012 [1191.028, 1243.614] ms | DERIVED 0.105 useful TFLOPS
+  * Concurrent GPU: MEASURED median 52.841 [51.928, 55.459] ms | DERIVED G = 3.810 useful TFLOPS
+  * Concurrent CPU: MEASURED median 1220.398 [1178.555, 1300.206] ms | DERIVED C = 0.104 useful TFLOPS
+  * Concurrent Wall: MEASURED median 1220.474 [1178.666, 1300.317] ms | DERIVED G+C = 3.915 useful TFLOPS
+  * DERIVED Fable window T = (56.653 + G*U)/(G + C) + 0.15 with U = 0.70 s: 15.304 s (target <= 6.8 s: FAIL)
+
+- Routing case (ii) Skewed GUESS (Zipfian power-law routing, labeled GUESS):
+  * GPU Alone: MEASURED median 53.222 [36.684, 58.944] ms | DERIVED 3.783 useful TFLOPS
+  * CPU Alone: MEASURED median 1186.469 [1118.265, 1227.154] ms | DERIVED 0.107 useful TFLOPS
+  * Concurrent GPU: MEASURED median 57.532 [54.325, 59.255] ms | DERIVED G = 3.499 useful TFLOPS
+  * Concurrent CPU: MEASURED median 1208.092 [1175.310, 1238.226] ms | DERIVED C = 0.106 useful TFLOPS
+  * Concurrent Wall: MEASURED median 1208.186 [1175.414, 1238.330] ms | DERIVED G+C = 3.605 useful TFLOPS
+  * DERIVED Fable window T = (56.653 + G*U)/(G + C) + 0.15 with U = 0.70 s: 16.545 s (target <= 6.8 s: FAIL)
+
+Key Findings:
+1. Production Routed-Expert GEMM vs Dense Ceiling:
+   Dense GEMMs achieve 7.0 - 7.2 TFLOPS. Production routed-expert kernels achieve 3.46 - 3.81 useful TFLOPS (~50-53% of dense ceiling) due to 32-row tile padding across 512 sparse experts, grouping, and memory fragmentation.
+2. CPU Offload Throughput:
+   CPU alone achieves C ≈ 0.104 - 0.107 TFLOPS (~105 GFLOPS), contributing only ~2.8% of combined compute throughput.
+3. Verdict on Fable's Window:
+   Fable's derived window T is 15.3 - 16.7 s across all routing cases, failing the <= 6.8 s requirement by more than 2x.

@@ -1,0 +1,101 @@
+================================================================================
+X2 Whole-job CPU/GPU concurrency assay (Production m32l Kernels)
+Layer: 0, Repeats: 5 (ABAB >= 5)
+Model GGUF: /Users/zayaantaha/.kaplumba/models/splash-iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+Metallib:   build-wt-64b/cpu-split-bench/moe_split.metallib
+================================================================================
+
+
+--- SWAP USAGE (START OF X2 BENCHMARK RUN) ---
+vm.swapusage: total = 3072.00M  used = 2565.69M  free = 506.31M  (encrypted)
+----------------------------------------
+
+Tensors loaded for layer 0:
+  Routed Gate: blk.0.ffn_gate_exps.weight (type 18)
+  Routed Up:   blk.0.ffn_up_exps.weight (type 18)
+  Routed Down: blk.0.ffn_down_exps.weight (type 20)
+  Shared Gate: blk.0.ffn_gate_shexp.weight (type 12)
+  Shared Up:   blk.0.ffn_up_shexp.weight (type 23)
+  Shared Down: blk.0.ffn_down_shexp.weight (type 8)
+  GDN QKV:     blk.0.attn_qkv.weight (type 14)
+
+Repacking routed expert weights onto GPU...
+Repacking shared experts and GDN QKV onto GPU...
+Using production m32l GPU kernels: moe_expert_gguf_m32l_gate_up and moe_expert_gguf_m32l_a
+
+Computing GPU reference outputs for shared-expert and GDN QKV...
+================================================================================
+1. BITWISE EQUALITY & SABOTAGE VALIDATION
+================================================================================
+BITWISE Shared Gate (2048x640, Q4_K): cpu vs gpu mismatches 0 of 1310720 elements: PASS
+BITWISE Shared Up   (2048x640): cpu vs gpu mismatches 0 of 1310720 elements: PASS
+BITWISE Shared Down (2048x2560, Q8_0): cpu vs gpu mismatches 0 of 5242880 elements: PASS
+BITWISE GDN QKV     (2048x10240, Q6_K): cpu vs gpu mismatches 0 of 20971520 elements: PASS
+SABOTAGE GDN QKV: CPU output shifted by one element, mismatches 20953045 of 20971520: detected (PASS)
+
+================================================================================
+2. MEASURING ROUTING CASE: (i) UNIFORM RANDOM ROUTING
+================================================================================
+Live tiles: 1013 -> m32l pass items: 573 (paired work items mode 2)
+Gate/up grid: 20x573, Down grid: 40x573
+
+  Rep 1: A_GPU=34.52 ms, A_CPU=81.54 ms (shGate:3.6, shUp:3.8, shDown:4.7, qkv:69.4) | B_Conc_GPU=34.73 ms, B_Conc_CPU=84.07 ms, B_Wall=84.11 ms
+  Rep 2: A_GPU=34.67 ms, A_CPU=78.72 ms (shGate:5.1, shUp:3.4, shDown:4.8, qkv:65.4) | B_Conc_GPU=34.46 ms, B_Conc_CPU=81.16 ms, B_Wall=81.20 ms
+  Rep 3: A_GPU=34.35 ms, A_CPU=80.49 ms (shGate:4.3, shUp:4.2, shDown:5.3, qkv:66.7) | B_Conc_GPU=34.64 ms, B_Conc_CPU=79.83 ms, B_Wall=79.87 ms
+  Rep 4: A_GPU=34.72 ms, A_CPU=78.66 ms (shGate:3.2, shUp:5.0, shDown:4.2, qkv:66.3) | B_Conc_GPU=34.54 ms, B_Conc_CPU=79.04 ms, B_Wall=79.07 ms
+  Rep 5: A_GPU=34.27 ms, A_CPU=78.71 ms (shGate:3.1, shUp:4.9, shDown:3.9, qkv:66.7) | B_Conc_GPU=34.80 ms, B_Conc_CPU=77.53 ms, B_Wall=77.57 ms
+
+--- SUMMARY FOR: (i) UNIFORM RANDOM ROUTING ---
+GPU Expert Alone:       MEASURED median 34.521 [34.272, 34.716] ms | DERIVED G_alone = 5.832 useful TFLOPS
+GPU Expert Concurrent:  MEASURED median 34.641 [34.460, 34.798] ms | DERIVED G_conc  = 5.812 useful TFLOPS
+GPU Expert Slowdown:    DERIVED +0.35%
+
+CPU Total Alone:        MEASURED median 78.715 [78.661, 81.542] ms | DERIVED C_alone = 1.620 useful TFLOPS
+CPU Total Concurrent:   MEASURED median 79.830 [77.532, 84.067] ms | DERIVED C_conc  = 1.597 useful TFLOPS
+CPU Total Slowdown:     DERIVED +1.42%
+
+CPU Per-Job Breakdown:
+  1. Shared Gate (2048x640):   Alone median 3.56 ms (1.885 TFLOPS) | Conc median 4.23 ms (1.585 TFLOPS) | Slowdown +18.88%
+  2. Shared Up   (2048x640):   Alone median 4.21 ms (1.592 TFLOPS) | Conc median 5.25 ms (1.278 TFLOPS) | Slowdown +24.59%
+  3. Shared Down (2048x2560):  Alone median 4.74 ms (1.415 TFLOPS) | Conc median 4.39 ms (1.528 TFLOPS) | Slowdown -7.41%
+  4. GDN QKV     (2048x10240): Alone median 66.73 ms (1.609 TFLOPS) | Conc median 66.29 ms (1.620 TFLOPS) | Slowdown -0.65%
+
+Concurrent Wall Time:   MEASURED median 79.866 [77.567, 84.106] ms
+
+================================================================================
+2. MEASURING ROUTING CASE: (ii) SKEWED GUESS CASE (POWER-LAW / ZIPFIAN)
+================================================================================
+Live tiles: 975 -> m32l pass items: 700 (paired work items mode 2)
+Gate/up grid: 20x700, Down grid: 40x700
+
+  Rep 1: A_GPU=35.60 ms, A_CPU=71.09 ms (shGate:3.2, shUp:3.1, shDown:4.4, qkv:60.4) | B_Conc_GPU=35.46 ms, B_Conc_CPU=74.65 ms, B_Wall=74.68 ms
+  Rep 2: A_GPU=35.45 ms, A_CPU=75.38 ms (shGate:3.9, shUp:3.0, shDown:4.4, qkv:64.1) | B_Conc_GPU=35.43 ms, B_Conc_CPU=80.12 ms, B_Wall=80.16 ms
+  Rep 3: A_GPU=35.54 ms, A_CPU=79.68 ms (shGate:4.7, shUp:5.0, shDown:4.0, qkv:65.9) | B_Conc_GPU=35.63 ms, B_Conc_CPU=70.27 ms, B_Wall=70.30 ms
+  Rep 4: A_GPU=35.82 ms, A_CPU=67.85 ms (shGate:3.1, shUp:3.8, shDown:4.2, qkv:56.7) | B_Conc_GPU=35.53 ms, B_Conc_CPU=68.37 ms, B_Wall=68.40 ms
+  Rep 5: A_GPU=35.79 ms, A_CPU=72.98 ms (shGate:3.2, shUp:3.7, shDown:4.3, qkv:61.8) | B_Conc_GPU=35.46 ms, B_Conc_CPU=72.96 ms, B_Wall=72.99 ms
+
+--- SUMMARY FOR: (ii) SKEWED GUESS CASE (POWER-LAW / ZIPFIAN) ---
+GPU Expert Alone:       MEASURED median 35.596 [35.448, 35.816] ms | DERIVED G_alone = 5.656 useful TFLOPS
+GPU Expert Concurrent:  MEASURED median 35.458 [35.433, 35.634] ms | DERIVED G_conc  = 5.678 useful TFLOPS
+GPU Expert Slowdown:    DERIVED -0.39%
+
+CPU Total Alone:        MEASURED median 72.977 [67.852, 79.678] ms | DERIVED C_alone = 1.747 useful TFLOPS
+CPU Total Concurrent:   MEASURED median 72.959 [68.368, 80.123] ms | DERIVED C_conc  = 1.748 useful TFLOPS
+CPU Total Slowdown:     DERIVED -0.03%
+
+CPU Per-Job Breakdown:
+  1. Shared Gate (2048x640):   Alone median 3.18 ms (2.110 TFLOPS) | Conc median 4.24 ms (1.582 TFLOPS) | Slowdown +33.33%
+  2. Shared Up   (2048x640):   Alone median 3.74 ms (1.795 TFLOPS) | Conc median 3.21 ms (2.093 TFLOPS) | Slowdown -14.22%
+  3. Shared Down (2048x2560):  Alone median 4.25 ms (1.579 TFLOPS) | Conc median 4.08 ms (1.644 TFLOPS) | Slowdown -3.96%
+  4. GDN QKV     (2048x10240): Alone median 61.83 ms (1.737 TFLOPS) | Conc median 59.55 ms (1.803 TFLOPS) | Slowdown -3.69%
+
+Concurrent Wall Time:   MEASURED median 72.990 [68.402, 80.157] ms
+
+
+--- SWAP USAGE (END OF X2 BENCHMARK RUN) ---
+vm.swapusage: total = 3072.00M  used = 2485.69M  free = 586.31M  (encrypted)
+----------------------------------------
+
+================================================================================
+X2 EXECUTION COMPLETED SUCCESSFULLY
+================================================================================

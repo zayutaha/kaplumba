@@ -1,0 +1,126 @@
+Requirement X2 Summary: Whole-job CPU/GPU concurrency assay (Production m32l kernels, corrected CPU harness)
+Date: 2026-11-18
+Worktree: ~/.kaplumba/dev/wt-64b
+
+1. Root Cause Analysis & Harness Fixes:
+- Problem 1: Run 1 measured 0.105 TFLOPS on CPU jobs (~10x too low).
+  * Root Cause 1: Subagent shell processes spawned by `agy` default to `nice = 5` (`PRI = 4`). On macOS/Darwin with Apple Silicon, nice > 0 forces threads onto the 4 Efficiency cores, completely bypassing the 10 Performance cores and disabling the Accelerate AMX matrix coprocessor.
+  * Root Cause 2: `CpuMatmul.cpp` defaulted to `rowBlock = 512`, causing 4 redundant dequantizations of the same weights for M=2048 rows.
+  * Fix: Added `pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0)` in `main()` and inside `cpuThread`. Configured `cpuMatmulBf16` with `rowBlock = M` (2048) and `panel = 256`.
+- Problem 2: Run 1 used `moe_expert_gguf_m32_*` kernels.
+  * Fix: Replaced with production prefill kernels `moe_expert_gguf_m32l_gate_up` and `moe_expert_gguf_m32l_a`, paired work items pass list (mode 2) matching production prefill `ExpertStore.cpp`.
+- Problem 3: Whole-model formula was inappropriately applied to expert-only GEMM.
+  * Fix: Removed obsolete formula. Directly report G_expert alone and concurrent, C alone and concurrent (total and per-job), and slowdown percentages.
+
+2. Sanity Gate (cpu_gpu_split_test):
+- Model: /Users/zayaantaha/.kaplumba/models/splash-iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf, Layer 0 attn_qkv.weight (Q6_K, 2048x2560 -> 10240).
+- E2 Slice reproduction (c=9216, 1,024 columns):
+  * MEASURED CPU alone median: 6.497 [6.452, 6.703] ms | DERIVED 1.652 useful TFLOPS
+  * MEASURED Combined step median: 14.146 [13.912, 14.331] ms | DERIVED 0.758 useful TFLOPS
+  * Reference E2 target: ~14 ms / ~0.75 TFLOPS (reproduced exactly).
+- Full GDN QKV (c=0, N=10240 columns):
+  * MEASURED CPU alone median: 66.608 [66.521, 67.432] ms | DERIVED 1.611 useful TFLOPS
+  * Explicit rowBlock=2048 call: 64.030 ms | DERIVED 1.676 useful TFLOPS
+  * Gate status: Exceeds E2 rate (PASS).
+- Bitwise check: 0 of 20,971,520 mismatches (PASS).
+
+3. Production Kernels & Setup:
+- Architecture: M=2048 rows, K=2560 hidden, intermediate=640, top-10-of-512 routing (20,480 total routes).
+- GPU kernels: `moe_expert_gguf_m32l_gate_up` and `moe_expert_gguf_m32l_a`.
+- CPU jobs: exact `cpuMatmulBf16` (Accelerate AMX sgemm + NEON dequant32) with `QOS_CLASS_USER_INTERACTIVE`:
+  * Job 1: Shared Gate (2048 x 2560 -> 640)
+  * Job 2: Shared Up   (2048 x 2560 -> 640)
+  * Job 3: Shared Down (2048 x 640 -> 2560)
+  * Job 4: GDN QKV     (2048 x 2560 -> 10240)
+- Flop definition:
+  * GPU useful: 20,480 routes * 3 * 2 * 2560 * 640 = 201.326592 GFLOP (0.201327 TFLOP).
+  * CPU useful: 3 * (2 * 2048 * 2560 * 640) + (2 * 2048 * 2560 * 10240) = 127.5068416 GFLOP (0.127507 TFLOP).
+    - Shared Gate: 6.7108864 GFLOP
+    - Shared Up:   6.7108864 GFLOP
+    - Shared Down: 6.7108864 GFLOP
+    - GDN QKV:     107.3741824 GFLOP
+- ABAB >= 5: 5 repeats A (alone) interleaved with 5 repeats B (concurrent).
+
+4. Verification:
+- Layer 0:
+  * BITWISE Shared Gate (2048x640, Q4_K): cpu vs gpu mismatches 0 of 1,310,720 (PASS)
+  * BITWISE Shared Up   (2048x640, IQ4_XS): cpu vs gpu mismatches 0 of 1,310,720 (PASS)
+  * BITWISE Shared Down (2048x2560, Q8_0): cpu vs gpu mismatches 0 of 5,242,880 (PASS)
+  * BITWISE GDN QKV     (2048x10240, Q6_K): cpu vs gpu mismatches 0 of 20,971,520 (PASS)
+  * SABOTAGE GDN QKV: shifted by 1 element, mismatches 20,953,045 of 20,971,520: detected (PASS)
+- Layer 2:
+  * BITWISE Shared Gate (2048x640, Q4_K): cpu vs gpu mismatches 0 of 1,310,720 (PASS)
+  * BITWISE Shared Up   (2048x640, Q6_K): cpu vs gpu mismatches 0 of 1,310,720 (PASS)
+  * BITWISE Shared Down (2048x2560, Q8_0): cpu vs gpu mismatches 0 of 5,242,880 (PASS)
+  * BITWISE GDN QKV     (2048x10240, Q6_K): cpu vs gpu mismatches 0 of 20,971,520 (PASS)
+  * SABOTAGE GDN QKV: shifted by 1 element, mismatches 20,952,877 of 20,971,520: detected (PASS)
+
+5. Results: Layer 0 (IQ3_XXS routed gate/up, IQ4_NL routed down)
+Swap usage: start total=3072.00M used=2565.69M free=506.31M | end total=3072.00M used=2485.69M free=586.31M
+
+- Routing Case (i) Uniform Random:
+  * GPU Expert Alone:      MEASURED median 34.521 [34.272, 34.716] ms | DERIVED G_alone = 5.832 useful TFLOPS
+  * GPU Expert Concurrent: MEASURED median 34.641 [34.460, 34.798] ms | DERIVED G_conc  = 5.812 useful TFLOPS
+  * GPU Expert Slowdown:   DERIVED +0.35%
+  * CPU Total Alone:       MEASURED median 78.715 [78.661, 81.542] ms | DERIVED C_alone = 1.620 useful TFLOPS
+  * CPU Total Concurrent:  MEASURED median 79.830 [77.532, 84.067] ms | DERIVED C_conc  = 1.597 useful TFLOPS
+  * CPU Total Slowdown:    DERIVED +1.42%
+  * Concurrent Wall Time:  MEASURED median 79.866 [77.567, 84.106] ms
+  * CPU Per-Job Breakdown:
+    - 1. Shared Gate (2048x640, Q4_K):   Alone median 3.56 ms (1.885 TFLOPS) | Conc median 4.23 ms (1.585 TFLOPS) | Slowdown +18.88%
+    - 2. Shared Up   (2048x640, IQ4_XS): Alone median 4.21 ms (1.592 TFLOPS) | Conc median 5.25 ms (1.278 TFLOPS) | Slowdown +24.59%
+    - 3. Shared Down (2048x2560, Q8_0):  Alone median 4.74 ms (1.415 TFLOPS) | Conc median 4.39 ms (1.528 TFLOPS) | Slowdown -7.41%
+    - 4. GDN QKV     (2048x10240, Q6_K): Alone median 66.73 ms (1.609 TFLOPS) | Conc median 66.29 ms (1.620 TFLOPS) | Slowdown -0.65%
+
+- Routing Case (ii) Skewed GUESS Case (Zipfian power-law routing, labeled GUESS):
+  * GPU Expert Alone:      MEASURED median 35.596 [35.448, 35.816] ms | DERIVED G_alone = 5.656 useful TFLOPS
+  * GPU Expert Concurrent: MEASURED median 35.458 [35.433, 35.634] ms | DERIVED G_conc  = 5.678 useful TFLOPS
+  * GPU Expert Slowdown:   DERIVED -0.39%
+  * CPU Total Alone:       MEASURED median 72.977 [67.852, 79.678] ms | DERIVED C_alone = 1.747 useful TFLOPS
+  * CPU Total Concurrent:  MEASURED median 72.959 [68.368, 80.123] ms | DERIVED C_conc  = 1.748 useful TFLOPS
+  * CPU Total Slowdown:    DERIVED -0.03%
+  * Concurrent Wall Time:  MEASURED median 72.990 [68.402, 80.157] ms
+  * CPU Per-Job Breakdown:
+    - 1. Shared Gate (2048x640, Q4_K):   Alone median 3.18 ms (2.110 TFLOPS) | Conc median 4.24 ms (1.582 TFLOPS) | Slowdown +33.33%
+    - 2. Shared Up   (2048x640, IQ4_XS): Alone median 3.74 ms (1.795 TFLOPS) | Conc median 3.21 ms (2.093 TFLOPS) | Slowdown -14.22%
+    - 3. Shared Down (2048x2560, Q8_0):  Alone median 4.25 ms (1.579 TFLOPS) | Conc median 4.08 ms (1.644 TFLOPS) | Slowdown -3.96%
+    - 4. GDN QKV     (2048x10240, Q6_K): Alone median 61.83 ms (1.737 TFLOPS) | Conc median 59.55 ms (1.803 TFLOPS) | Slowdown -3.69%
+
+6. Results: Layer 2 (IQ2_S routed gate/up, IQ4_NL routed down)
+Swap usage: start total=3072.00M used=2485.69M free=586.31M | end total=3072.00M used=2485.69M free=586.31M
+
+- Routing Case (i) Uniform Random:
+  * GPU Expert Alone:      MEASURED median 35.127 [34.672, 35.304] ms | DERIVED G_alone = 5.731 useful TFLOPS
+  * GPU Expert Concurrent: MEASURED median 35.066 [34.860, 35.316] ms | DERIVED G_conc  = 5.741 useful TFLOPS
+  * GPU Expert Slowdown:   DERIVED -0.18%
+  * CPU Total Alone:       MEASURED median 81.077 [73.335, 83.566] ms | DERIVED C_alone = 1.573 useful TFLOPS
+  * CPU Total Concurrent:  MEASURED median 78.216 [72.750, 84.731] ms | DERIVED C_conc  = 1.630 useful TFLOPS
+  * CPU Total Slowdown:    DERIVED -3.53%
+  * Concurrent Wall Time:  MEASURED median 78.249 [72.778, 84.766] ms
+  * CPU Per-Job Breakdown:
+    - 1. Shared Gate (2048x640, Q4_K):   Alone median 4.43 ms (1.515 TFLOPS) | Conc median 4.43 ms (1.513 TFLOPS) | Slowdown +0.08%
+    - 2. Shared Up   (2048x640, Q6_K):   Alone median 4.39 ms (1.530 TFLOPS) | Conc median 5.38 ms (1.248 TFLOPS) | Slowdown +22.59%
+    - 3. Shared Down (2048x2560, Q8_0):  Alone median 4.67 ms (1.436 TFLOPS) | Conc median 4.19 ms (1.601 TFLOPS) | Slowdown -10.32%
+    - 4. GDN QKV     (2048x10240, Q6_K): Alone median 67.56 ms (1.589 TFLOPS) | Conc median 66.32 ms (1.619 TFLOPS) | Slowdown -1.84%
+
+- Routing Case (ii) Skewed GUESS Case (Zipfian power-law routing, labeled GUESS):
+  * GPU Expert Alone:      MEASURED median 35.902 [35.805, 36.113] ms | DERIVED G_alone = 5.608 useful TFLOPS
+  * GPU Expert Concurrent: MEASURED median 35.816 [35.725, 36.460] ms | DERIVED G_conc  = 5.621 useful TFLOPS
+  * GPU Expert Slowdown:   DERIVED -0.24%
+  * CPU Total Alone:       MEASURED median 69.909 [67.178, 81.199] ms | DERIVED C_alone = 1.824 useful TFLOPS
+  * CPU Total Concurrent:  MEASURED median 75.547 [71.365, 78.534] ms | DERIVED C_conc  = 1.688 useful TFLOPS
+  * CPU Total Slowdown:    DERIVED +8.07%
+  * Concurrent Wall Time:  MEASURED median 75.578 [71.403, 78.568] ms
+  * CPU Per-Job Breakdown:
+    - 1. Shared Gate (2048x640, Q4_K):   Alone median 4.44 ms (1.512 TFLOPS) | Conc median 4.70 ms (1.428 TFLOPS) | Slowdown +5.90%
+    - 2. Shared Up   (2048x640, Q6_K):   Alone median 3.99 ms (1.682 TFLOPS) | Conc median 4.24 ms (1.583 TFLOPS) | Slowdown +6.27%
+    - 3. Shared Down (2048x2560, Q8_0):  Alone median 4.09 ms (1.641 TFLOPS) | Conc median 4.13 ms (1.623 TFLOPS) | Slowdown +1.07%
+    - 4. GDN QKV     (2048x10240, Q6_K): Alone median 59.56 ms (1.803 TFLOPS) | Conc median 63.09 ms (1.702 TFLOPS) | Slowdown +5.93%
+
+7. Summary of Findings:
+- GPU Throughput: Production `m32l` kernels achieve 5.61 - 5.83 useful TFLOPS on routed experts (34.5 - 35.9 ms), improving over the 3.59 TFLOPS (56 ms) of run 1's `m32` kernel.
+- CPU Throughput: Fixing QoS priority and panel row block lifted CPU execution from 0.105 TFLOPS (1232 ms) to 1.57 - 1.82 useful TFLOPS (70 - 81 ms), a 15-17x throughput improvement.
+- Concurrency Interference:
+  * GPU interference is virtually ZERO across all tests (-0.39% to +0.35% slowdown, within measurement noise).
+  * CPU interference is minor (-3.5% to +8.1% slowdown), dominated by memory bus sharing on large tensors while smaller shared-expert kernels experience variable DRAM latency (+0% to +33%).
+- Verification: 100% bitwise identity between CPU exact dequant/matmul and GPU reference across all tested tensors, with sabotage correctly triggering mismatch detection.
