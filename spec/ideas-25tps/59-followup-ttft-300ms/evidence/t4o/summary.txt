@@ -1,0 +1,28 @@
+TASK T4o SUMMARY: ROOT-CAUSE INVESTIGATION & TRACE PROFILING
+
+1. Remainder-5 (+169 ms Flag ON Cost) Explanation:
+   - Root Cause: Prefill GGUF Linear Kernel Selection.
+   - Under Flag OFF (SPLASH_SPLIT_INVARIANT=0), M=5 uses stagedTileRows(5)=8, routing to gguf_decode_<fmt>_m8_a with split-K parallelism (decodeSplits across threadgroups). Total prefill GGUF linear GPU time = 35.33 ms [MEASURED].
+   - Under Flag ON (SPLASH_SPLIT_INVARIANT=1), M=5 <= 32 routes to gguf_prefill_<fmt>_n16_1sg_a (T4n step 3), which uses 1 SIMD-group (32 threads) doing serial K reduction with NO K-splits. Total prefill GGUF linear GPU time = 156.97 ms [MEASURED] (+121.64 ms [DERIVED]).
+   - HyperConnection Q8_0 down-projections (320x10240, 242 calls) alone explode from 17.68 ms to 103.83 ms (+86.15 ms [DERIVED]).
+   - Prefill attention adds +10.59 ms [DERIVED] (1.30 ms -> 11.88 ms [MEASURED]) due to splits=1 head serialization under Flag ON.
+   - Total prefill GPU compute delta: +145.45 ms [DERIVED] (140.09 ms -> 285.54 ms [MEASURED]), directly explaining the +166.2 ms (traced) to +169.3 ms (T4n3 ABAB) end-to-end TTFT cost.
+
+2. Remainder-1 (-305 ms Flag ON Benefit) Explanation:
+   - Root Cause: Output Determinism & Initial Token Emission Timing vs Speculative Drafter Delay.
+   - In Remainder 1, prefill GPU passes take similar time (364.98 ms Flag OFF vs 380.89 ms Flag ON [MEASURED]).
+   - Under Flag ON, bitwise deterministic prefill (answer MD5 matches S0 reference 082f22fad784...) produces result.firstToken at the end of the 6th prefill pass. Engine.cpp:2490 immediately emits events_.tokens(offset=0) to Python, streaming the first token at 406.05 ms (Client TTFT: 409.08 ms [MEASURED]).
+   - Under Flag OFF, numerical non-associativity alters logits (answer MD5 cff8a29e...), triggering a memory pause (server.log: "Memory: growth paused") and deferring token emission until the first speculative decode/drafter cycle commits at 766.40 ms (Client TTFT: 780.04 ms [MEASURED]), a +370.96 ms penalty [MEASURED].
+
+3. Absolute Warm TTFT Level (0.5 - 3.5 s vs 300 ms Goal) Explanation:
+   - The 300 ms target is physically blocked by two factors:
+     a) SSD Expert Reads: 48 layers of routed MoE experts are not pinned in Unified Memory. Streaming expert weights from NVMe SSD during prefill consumes 139.2 - 180.3 ms for 1 token and 359.8 - 363.4 ms for 5 tokens [MEASURED], and >2.5 s for 64 tokens [DERIVED].
+     b) Multi-Pass GPU Execution: The engine executes 6 prefill passes per request (~1,550 to ~1,780 GPU kernel dispatches across 48 layers), taking 63.5 - 285.5 ms of pure GPU compute [MEASURED].
+   - Hardware floor: SSD I/O alone (>140 ms) + GPU compute (>65 ms) leaves zero headroom under 300 ms without resident DRAM expert caching and single-pass small-M prefill.
+
+4. Path Analysis for M <= 8:
+   - tailOnly (Qwen4ExpTarget.cpp:187): DOES NOT CHANGE for M < 8. Code enforces rows >= kTailTileRows (8). Evaluates to false for M=1 and M=5 under both Flag OFF and Flag ON. Zero impact [MEASURED & VERIFIED].
+   - decode-style path for 1 row (LinearGguf.cpp): No unique 1-row path. Both 1 and 5 rows pad to stagedTileRows = 8 (gguf_decode_m8_a) in Flag OFF, and both redirect to gguf_prefill_n16_1sg_a in Flag ON [MEASURED & VERIFIED].
+   - draft context (Engine.cpp:2790): DOES NOT CHANGE. Resumed kept lanes reset draft state and capture suffix rows identically (3.18 ms vs 3.38 ms draft GPU time) [MEASURED & VERIFIED].
+
+Status: Task T4o complete. STOP after measuring. No git add or git commit.

@@ -211,7 +211,19 @@
   neutral. Flag cost on warm follow-up fell to +58 / +35 / +5 ms at remainder 20 / 32 / 64 (was +112 / +94 / +86), but remainder 5 is
   STILL +169 ms and remainder 1 is -305 ms (flag faster). The kernel can't explain either. Absolute TTFTs (0.5-3.5 s for ≤64 new
   tokens) are far above the 300 ms goal, so the harness timing needs checking too.
-- [ ] T4o Explain the remainder-5 (+169 ms) and remainder-1 (-305 ms) flag effects, and the absolute warm TTFT level: per-phase timing
+- [x] T4o DONE (00964bb trace port; evidence/t4o).
+  - Remainder-5 cost = small-M GGUF linears +122 ms, of which the HC Q8_0 down 320x10240 (242 calls) is 17.7 → 103.8 ms. N16-1SG
+    gives only 20 threadgroups and a serial K=10240. Plus prefill attention splits=1: +10.6 ms.
+  - Remainder-1 "benefit" is an ARTIFACT: flag off gives a different first token, which triggers a memory pause and delays emission.
+    Not a real effect.
+  - Absolute warm TTFT: SSD expert reads (140-180 ms at 1 token, ~360 ms at 5) + 6 prefill passes (63-285 ms GPU). 300 ms needs
+    those cut too.
+- [ ] T4p Narrow-N exact fix: for N ≤ 640 shapes (HC down 320x10240 q8_0 is the big one), instantiate the prefill tile at TileN 8 and 4
+  (more threadgroups, same per-output K chain). Microbench M=1-32 bitwise vs 4-SG; ABAB vs staged and vs N16-1SG. Then route those
+  shapes under the flag and re-run T4m(a) remainder 5/20.
+- [ ] T4q Why 6 prefill passes for a 1-5 token remainder, and the 140-360 ms expert reads: can type-ahead pre-read the experts the
+  final call will need (its routes are unknown until it runs, but the prefix's experts are likely reused)? Measure only.
+- [x] (was) T4o Explain the remainder-5 (+169 ms) and remainder-1 (-305 ms) flag effects, and the absolute warm TTFT level: per-phase timing
   of the final call with the flag on/off (SPLASH_OP_TRACE). Which paths change for M≤8 (tailOnly, the decode-style path for 1 row,
   draft context)? Measure only.
 - [x] (was) T4n step 3: under SPLASH_SPLIT_INVARIANT=1, dispatch ≤32-row prefill GGUF linears to N16-1SG. Gates: T4k split matrix
