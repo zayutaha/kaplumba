@@ -11,7 +11,7 @@
   Reverted. The merge commit 978bc73 (radical-64a into radical-64b) was made by the worker on my instruction; it is kept.
 - [x] S1d2 DONE (66f3449 on agent/radical-64b; Copilot after agy hit its quota; evidence/s1d2-verify). OP_TRACE: 1,042 merged dispatches,
   19,236 → 16,670 MoE dispatches. COORDINATOR ABAB x5 (bench_common/abab_paste5k.py): server TTFT median 12.3 → 12.1 s, ON ≤ OFF in 5/5
-  pairs; prefill GPU 11,687 → 11,473 ms (-213 ms). Answers identical 10/10. OPEN: footprint. Copilot's fresh ON paste5k is 15.61 GB
+  pairs; prefill GPU 11,687 → 11,473 ms (-213 ms). Answers identical 10/10. Footprint (agy, evidence/fp, ABAB x3): +395 MB at paste5k / +347 MB at paste8k (within +500, but uses ~80% of the budget for -0.2 s); decode unchanged. Earlier note: Copilot's fresh ON paste5k is 15.61 GB
   vs an earlier OFF of 15.08 GB (+525 MB?), so a paired footprint is needed.
 - [ ] (orig) S1d2 Merge WITHOUT unchunking (Fable follow-up 6): keep the per-chunk gather/intermediate buffers. For each subset, build ONE
   item list spanning all chunks, where each item carries its chunk index, and bind the (≤3) chunk buffers to one dispatch (or an
@@ -26,7 +26,7 @@
 - [x] S2a DONE (48033e6 on agent/prefill8s-s2; evidence/s2a). The CPU shared expert is bitwise equal to the GPU fused path (35M elements, 0
   mismatches; sabotage caught) at M=2048/4788. CPU 28-30 ms per 4788-row layer (1.56-1.65 TFLOPS); GPU unaffected (+0.1-0.2%).
 - [x] S2b DONE (64dc856 on agent/prefill8s-s2; Copilot; evidence/s2b-verify). COORDINATOR ABAB x5: server TTFT 12.1 → 11.8 s (5/5 pairs),
-  answers identical 10/10. OPEN: paired footprint; decode unchanged.
+  answers identical 10/10. Footprint -80 MB (5k) / -72 MB (8k); decode unchanged (evidence/fp). CLEAN WIN.
 - [ ] (orig) S2b Wire it into prefill behind SPLASH_CPU_SHARED_EXPERT=1: the CPU computes each chunk's shared expert while the GPU runs routed
   experts; the GPU skips the shared tiles and waits on an event before combine (Fable follow-up 5 §3). Gates: 6/6 ident bitwise,
   paste5k ABAB ≥5, peak footprint, decode unchanged. NOTE: this branch is from P3.1 (5d37493); S1d/S3b are on agent/radical-64a,

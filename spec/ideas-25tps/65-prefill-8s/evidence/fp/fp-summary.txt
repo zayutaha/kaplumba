@@ -1,0 +1,21 @@
+Footprint and Decode Tok/s Benchmark Summary (ABAB x3)
+Generated at: 2026-11-19 03:39:21
+======================================================================
+
+Target: wt-64b (SPLASH_PREFILL_MERGE_CHUNKS)
+----------------------------------------------------------------------
+paste5k Peak Footprint: OFF median=14438.69 MB [MEASURED] (spread=93.67 MB), ON median=14833.50 MB [MEASURED] (spread=37.09 MB)
+  Delta: +394.81 MB [DERIVED] vs +500 MB budget (margin: +105.19 MB) -> PASS
+paste8k Peak Footprint: OFF median=14519.04 MB [MEASURED] (spread=15.19 MB), ON median=14865.55 MB [MEASURED] (spread=27.83 MB)
+  Delta: +346.52 MB [DERIVED] vs +500 MB budget (margin: +153.48 MB) -> PASS
+Decode tok/s (128 tok): OFF median=13.12 tok/s [MEASURED] (spread=1.10), ON median=13.20 tok/s [MEASURED] (spread=1.14)
+  Delta: +0.08 tok/s [DERIVED] (+0.64%, within spread)
+
+Target: wt-65s2 (SPLASH_CPU_SHARED_EXPERT)
+----------------------------------------------------------------------
+paste5k Peak Footprint: OFF median=14467.07 MB [MEASURED] (spread=87.72 MB), ON median=14387.46 MB [MEASURED] (spread=62.67 MB)
+  Delta: -79.61 MB [DERIVED] vs +500 MB budget (margin: +579.61 MB) -> PASS
+paste8k Peak Footprint: OFF median=14487.16 MB [MEASURED] (spread=16.31 MB), ON median=14415.33 MB [MEASURED] (spread=31.56 MB)
+  Delta: -71.83 MB [DERIVED] vs +500 MB budget (margin: +571.83 MB) -> PASS
+Decode tok/s (128 tok): OFF median=14.52 tok/s [MEASURED] (spread=1.31), ON median=14.55 tok/s [MEASURED] (spread=1.00)
+  Delta: +0.03 tok/s [DERIVED] (+0.20%, within spread)
