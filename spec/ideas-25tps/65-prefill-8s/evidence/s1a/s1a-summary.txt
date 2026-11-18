@@ -1,0 +1,81 @@
+Spec 65 Step S1a Summary: MoE Kernel Microbenchmark Assay
+Date: 2026-11-18
+Worktree: ~/.kaplumba/dev/wt-64b
+Binary: build-wt-64b/cpu-split-bench/moe_cpu_gpu_bench
+Metallib: build-wt-64b/cpu-split-bench/moe_split.metallib
+
+1. Objective & Gate Definition:
+- Benchmark MoE routed-expert GEMM kernel variants against production m32l (moe_expert_gguf_m32l_gate_up + moe_expert_gguf_m32l_a).
+- Routing cases: (i) Uniform Random routing, (ii) Real-Skew routing (empirical paste trace scaled from 6,144 rows to 2,048 tokens via stride-3 subsampling).
+- Evaluated layers: Layer 0 (IQ3_XXS/IQ4_NL) and Layer 2 (IQ2_S/IQ4_NL).
+- Flop accounting: 20,480 routes * 3 GEMMs * 2 * 2560 * 640 = 201.326592 GFLOPs (0.201327 TFLOPs).
+- Gate criteria:
+  * PASS: Bitwise-equal variant at >= 6.5 useful TFLOPS.
+  * KILL: Below 6.2 useful TFLOPS.
+  * In-between: Report and stop.
+
+2. Bitwise Correctness & Sabotage Gate:
+- Output dimension per token: 2,816 bf16 elements. Total checked elements: 20,480 * 2,816 = 57,671,680.
+- Bitwise equality to m32l:
+  * Variant 1 (Tail 8/4/1): 0 of 57,671,680 mismatches (PASS on all layers/routings).
+  * Variant 2 (Coop M):     0 of 57,671,680 mismatches (PASS on all layers/routings).
+  * Variant 3 (Both):       0 of 57,671,680 mismatches (PASS on all layers/routings).
+  * Fable Quad (Quad down): 0 of 57,671,680 mismatches (PASS on all layers/routings).
+- K-Order Sabotage (swapping K block steps 0 and 1):
+  * Layer 0 Uniform:   52,161,866 of 57,671,680 mismatches detected (PASS).
+  * Layer 0 Real-Skew: 52,162,650 of 57,671,680 mismatches detected (PASS).
+  * Layer 2 Uniform:   57,383,517 of 57,671,680 mismatches detected (PASS).
+  * Layer 2 Real-Skew: 57,385,524 of 57,671,680 mismatches detected (PASS).
+
+3. Descriptor Census (Time-Weighted by Live Rows):
+- Layer 0 Uniform (active tiles 1,013, live rows 20,480):
+  * Singles: 891 (82.67%), Pairs: 1 (0.28%), Quads: 30 (17.05%).
+  * Pass items: m32l = 573, Quad = 543.
+- Layer 0 Real-Skew (active tiles 964, live rows 20,480):
+  * Singles: 556 (42.05%), Pairs: 44 (12.50%), Quads: 80 (45.45%).
+  * Pass items: m32l = 654, Quad = 574.
+- Layer 2 Uniform (active tiles 1,031, live rows 20,480):
+  * Singles: 909 (82.67%), Pairs: 1 (0.28%), Quads: 30 (17.05%).
+  * Pass items: m32l = 573, Quad = 543.
+- Layer 2 Real-Skew (active tiles 960, live rows 20,480):
+  * Singles: 512 (36.36%), Pairs: 70 (19.89%), Quads: 77 (43.75%).
+  * Pass items: m32l = 639, Quad = 562.
+
+4. Performance & Useful TFLOPS Summary (ABAB >= 5 repeats):
+System Swap:
+- Start: total: 5120.00 MB, used: 3424.19 MB, free: 1695.81 MB
+- End:   total: 5120.00 MB, used: 3424.19 MB, free: 1695.81 MB
+
+- Layer 0 Uniform:
+  * Baseline m32l:          MEASURED median 33.594 [33.556, 33.608] ms | DERIVED 5.99 useful TFLOPS
+  * Variant 1 (Tail 8/4/1): MEASURED median 33.491 [33.473, 33.514] ms | DERIVED 6.01 useful TFLOPS (+0.31%)
+  * Variant 2 (Coop M):     MEASURED median 37.926 [37.915, 37.943] ms | DERIVED 5.31 useful TFLOPS (-12.89%)
+  * Variant 3 (Both):       MEASURED median 37.916 [37.866, 37.934] ms | DERIVED 5.31 useful TFLOPS (-12.86%)
+  * Fable Quad:             MEASURED median 35.094 [35.088, 35.123] ms | DERIVED 5.74 useful TFLOPS (-4.46%)
+
+- Layer 0 Real-Skew (Paste Trace):
+  * Baseline m32l:          MEASURED median 34.676 [34.659, 34.715] ms | DERIVED 5.81 useful TFLOPS
+  * Variant 1 (Tail 8/4/1): MEASURED median 34.567 [34.492, 34.614] ms | DERIVED 5.82 useful TFLOPS (+0.31%)
+  * Variant 2 (Coop M):     MEASURED median 40.108 [40.083, 40.132] ms | DERIVED 5.02 useful TFLOPS (-15.67%)
+  * Variant 3 (Both):       MEASURED median 40.123 [40.084, 40.166] ms | DERIVED 5.02 useful TFLOPS (-15.71%)
+  * Fable Quad:             MEASURED median 38.918 [38.862, 38.935] ms | DERIVED 5.17 useful TFLOPS (-12.23%)
+
+- Layer 2 Uniform:
+  * Baseline m32l:          MEASURED median 33.738 [33.722, 42.803] ms | DERIVED 5.97 useful TFLOPS
+  * Variant 1 (Tail 8/4/1): MEASURED median 33.759 [33.729, 33.783] ms | DERIVED 5.96 useful TFLOPS (-0.06%)
+  * Variant 2 (Coop M):     MEASURED median 38.202 [38.193, 38.210] ms | DERIVED 5.27 useful TFLOPS (-13.23%)
+  * Variant 3 (Both):       MEASURED median 38.192 [38.177, 38.206] ms | DERIVED 5.27 useful TFLOPS (-13.20%)
+  * Fable Quad:             MEASURED median 35.252 [35.225, 35.273] ms | DERIVED 5.71 useful TFLOPS (-4.49%)
+
+- Layer 2 Real-Skew (Paste Trace):
+  * Baseline m32l:          MEASURED median 34.642 [34.617, 34.693] ms | DERIVED 5.81 useful TFLOPS
+  * Variant 1 (Tail 8/4/1): MEASURED median 34.412 [34.404, 34.450] ms | DERIVED 5.85 useful TFLOPS (+0.66%)
+  * Variant 2 (Coop M):     MEASURED median 39.861 [39.841, 39.903] ms | DERIVED 5.05 useful TFLOPS (-15.07%)
+  * Variant 3 (Both):       MEASURED median 39.867 [39.844, 39.895] ms | DERIVED 5.05 useful TFLOPS (-15.08%)
+  * Fable Quad:             MEASURED median 38.664 [38.556, 38.665] ms | DERIVED 5.21 useful TFLOPS (-11.61%)
+
+5. Gate Evaluation & Verdict:
+- Maximum useful TFLOPS achieved: 6.01 useful TFLOPS (Variant 1, L0 Uniform).
+- Gate thresholds: PASS >= 6.5 TFLOPS | KILL < 6.2 TFLOPS.
+- GATE RESULT: KILL (6.01 < 6.2 TFLOPS).
+- Decision: S1b (integration into production prefill) is KILLED. Retain baseline m32l kernels. Focus prefill speedup on concurrent CPU execution (S2) and removing expert copy overhead (S3).
