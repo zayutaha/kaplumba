@@ -162,7 +162,7 @@
   the KV cache content split-dependent, which is the likely cause of the d=64 model difference. Report the scale formula
   with path:line, which arm is correct, and the smallest call-independent fix as a default-off flag. Do NOT implement the
   fix. STOP and report.
-- [ ] T4h12 Confirm or refute the fixture-packing diagnosis and test whether splits=1 really fixes attention (T4h11,
+- [~] T4h12 DONE, splits=1 does NOT fix attention (evidence/t4h12/t4h12_table.md, 2026-11-18): fixture V packing fixed to dim-major (prefill_split_invariance_test.mm:673); sabotage (row-major V) fails gate 1. Producer writes V dim-major (attention_qkv_prepare.h:60) = store layout, so the production producer is consistent. Gate 1 with the corrected fixture FAILS both ways: flag off M=4699 4699/4699 rows at splits 5/32/64/323, M=387 387/387, M=64 64/64 at 5/32; flag on the same counts (first differing row 0, column 1-8). Real-model layer-3 check not run (gate 1 failed). Diagnosis (fixture packing) was incomplete. Original text: Confirm or refute the fixture-packing diagnosis and test whether splits=1 really fixes attention (T4h11,
   4b81ed8a: fixture writes chunk values [head][row][dim] at prefill_split_invariance_test.mm:673-675; the store reads
   [head][dim][row] at paged_store_row.h:38-41). (1) Fix the fixture's V packing to dim-major (test only). Sabotage-check
   that a wrong V layout makes the matrix fail. (2) Check the production producer's V layout: who writes the current chunk's
