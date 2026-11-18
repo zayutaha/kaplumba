@@ -1,0 +1,7 @@
+arm,W2_tau,W3_tau,W5_tau,W8_tau
+(a) drafter as-is,1.612,1.850,1.949,1.949
+(b) oracle top-2,1.817,2.408,3.247,3.247
+(b) oracle top-4,1.891,2.603,3.715,3.715
+(b) oracle top-8,1.935,2.741,4.129,4.129
+(b) oracle top-16,1.958,2.828,4.402,4.402
+(c) full-oracle ceiling,2.000,3.000,5.000,8.000

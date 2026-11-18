@@ -1,0 +1,39 @@
+Spec 68 Draft Proofreader Tasks T1-T2 Summary
+=============================================
+Date: 2026-11-18
+Worktree: ~/.kaplumba/dev/wt-68 (branch agent/draft-dump)
+Dataset Location: ~/.kaplumba/data/draft-proofreader
+
+1. T1 Collection & Verification:
+- Decode Tokens Collected: 6,269 tokens (6,275 records) [MEASURED]
+- Domains: 3 domains (study_science: 2404 tok, general_chat: 2304 tok, longform_writing: 1561 tok) across 19 multi-turn requests [MEASURED]
+- Preset: shipping sampled preset (T=0.7, top_p=0.8, top_k=20, presence=1.5, nothink) [MEASURED]
+- Files: chunk-00000.bin (154.87 MB), draft_reference.bin (4.10 MB, 3,154 cycles) [MEASURED]
+- Sanity: 100% PASS on continuity, file sizes, and top-k probability sums (min 1.0, max 1.0) [MEASURED]
+- Sabotage Test: Caught immediately at pos 256 ('SPLASH_DRAFT_DUMP_VERIFY FAILURE: initial feature byte mismatch at request 1 position 256') [MEASURED]
+
+2. T2 R2 Failure Anatomy (when draft proposal rejected):
+- Pos 1: Reached 3154, Acc 61.16%. When rej, in Top-2: 52.9%, Top-4: 71.9%, Top-8: 83.2%, Top-16: 89.1% [MEASURED]
+- Pos 2: Reached 1977, Acc 39.00%. When rej, in Top-2: 54.6%, Top-4: 67.2%, Top-8: 77.4%, Top-16: 85.1% [MEASURED]
+- Pos 3: Reached 789, Acc 41.44%. When rej, in Top-2: 63.0%, Top-4: 72.9%, Top-8: 83.1%, Top-16: 88.5% [MEASURED]
+- Pos 4: Reached 336. When rej, in Top-2: 81.5%, Top-4: 85.4%, Top-8: 91.1%, Top-16: 93.8% [MEASURED]
+
+3. T2 R3 Oracle Proofreader Bounds (Emitted tok/cycle tau at W=2, 3, 5, 8):
+- (a) Drafter as-is:    W2=1.612, W3=1.850, W5=1.949, W8=1.949 [MEASURED/DERIVED]
+- (b) Oracle top-2:     W2=1.817, W3=2.408, W5=3.247, W8=3.247 [DERIVED]
+- (b) Oracle top-4:     W2=1.891, W3=2.603, W5=3.715, W8=3.715 [DERIVED]
+- (b) Oracle top-8:     W2=1.935, W3=2.741, W5=4.129, W8=4.129 [DERIVED]
+- (b) Oracle top-16:    W2=1.958, W3=2.828, W5=4.402, W8=4.402 [DERIVED]
+- (c) Full oracle ceil: W2=2.000, W3=3.000, W5=5.000, W8=8.000 [DERIVED]
+
+4. T2 R4 Cost Model & Tok/s (T(W) = 62.35 + 21.95 * W ms):
+- (a) Drafter as-is:    W2=15.17, W3=14.43, W5=11.32, W8=8.19 tok/s [DERIVED]
+- (b) Oracle top-8:     W2=18.21, W3=21.38, W5=23.99, W8=17.35 tok/s [DERIVED]
+- (b) Oracle top-16:    W2=18.43, W3=22.06, W5=25.58, W8=18.50 tok/s [DERIVED]
+- (c) Full oracle ceil: W2=18.82, W3=23.40, W5=29.05, W8=33.62 tok/s [DERIVED]
+
+5. T2 R5 Verdict:
+- Criterion: bound (b) at k<=8 reaches >= 4.0 tau at width whose R4 cost gives >= +50% tok/s (>= 22.80 tok/s).
+- Qualifying arm: Oracle top-8 at Width 5 gives tau = 4.129 (>= 4.0) and 23.99 tok/s (+57.8% >= +50%).
+- VERDICT: GO.
+- STOPPED per rules. No training performed.
