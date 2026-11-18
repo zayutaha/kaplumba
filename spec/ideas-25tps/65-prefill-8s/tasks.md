@@ -35,7 +35,12 @@
 - [x] R1 DONE (256e462 on agent/radical-64a; evidence/r1). Only 0.21 GB re-read (all slot evictions; 0 speculative waste). Unique-expert floor 45.3 GB request / ~46.1 GB physical; ≤40 GB UNATTAINABLE by caching. 800 storage lane stays at ~6.0 s best case. Re-read audit (measure only, for 800 stretch): physical ranges read twice in paste5k; savable bytes within the slot budget. Target ~40 GB.
 - [x] S3a DONE (0ad27df; evidence/s3a). Repack is 98% exposed: skipping its dispatch (not exact) cut paste5k prefill 11.73→11.10 s
   (ABAB x5), so up to ~0.64 s is recoverable by overlap. A separate-queue design is in the report.
-- [ ] S3b Implement the repack overlap behind SPLASH_REPACK_OVERLAP=1: repack subset k+1 on a second queue while subset k's routed
+- [x] S3b NEGATIVE (1c876aa on agent/prefill8s-s3; evidence/s3b). Bitwise 6/6, sabotage caught, memory -45 MB, but paste5k +149 ms
+  SLOWER: double buffering inside the same 59-slot pool capped subsets at ≤29 slots, so subsets went 336 → 625 command buffers.
+- [ ] S3c Same overlap with a LARGER slot pool (the +500 MB prefill budget) so the subset capacity stays as today. First compute the
+  bytes per slot and how many extra slots +500 MB buys; then rerun the S3b gates with SPLASH_REPACK_OVERLAP=1 plus the extra slots.
+  Report the subset/command-buffer count on vs off.
+- [x] (was) S3b Implement the repack overlap behind SPLASH_REPACK_OVERLAP=1: repack subset k+1 on a second queue while subset k's routed
   GEMMs run (MTLSharedEvent sync; generation check ExpertStore.cpp:1617; subset dispatch :4200). Gates: 6/6 ident bitwise on vs
   off, paste5k ABAB ≥5, peak footprint on vs off (≤ +500 MB), decode unchanged.
 - [x] (was) S3a Repack overlap feasibility (agy, wt-65s3, measure only): in the paste5k timeline, is moe_expert_load (0.65 s)

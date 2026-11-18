@@ -1,0 +1,28 @@
+Task S3b Summary: Repack Overlap Implementation & Gates
+
+1. Changes:
+   - Added asynchronous repack queue (submitRepackAsync) in MetalBackend.
+   - Implemented double-buffered staging and sliding-window lease recycling in ExpertStore.
+   - Gated behind SPLASH_REPACK_OVERLAP=1 (default 0).
+
+2. Headline Numbers (paste5k ABAB 5 reps, 10 runs):
+   - Server Prefill Wall: 11,678.29 ms (baseline) -> 11,826.94 ms (overlap) | Delta: -148.65 ms [MEASURED]
+   - Server GPU Compute:  11,677.22 ms (baseline) -> 11,825.97 ms (overlap) | Delta: -148.75 ms [MEASURED]
+   - Server TTFT:         12.3 s (baseline) -> 12.4 s (overlap)           | Delta: -0.1 s      [MEASURED]
+   - Decode Throughput:   2.62 tok/s (baseline) -> 2.61 tok/s (overlap)   | Delta: -0.01 tok/s [MEASURED]
+   - Peak Footprint:      14,415.8 MB (baseline) -> 14,371.2 MB (overlap) | Delta: -44.6 MB    [MEASURED]
+
+3. Gate Verdicts:
+   - Gate 1 (6/6 bitwise ident on vs off): PASS (short, chat4, mid, paste5k, paste8k, followup match reference) [MEASURED]
+   - Sabotage Test (Rule 11): CONFIRMED (skipping repack dispatch diverged short and paste5k hashes) [MEASURED]
+   - Gate 2 (paste5k ABAB >= 5 medians & spread): EVALUATED (negative payoff: +148.7 ms latency) [MEASURED]
+   - Gate 3 (Peak memory <= baseline + 500 MB): PASS (-44.6 MB growth) [MEASURED]
+   - Gate 4 (Decode unchanged): PASS (2.62 vs 2.61 tok/s, within 0.03 spread) [MEASURED]
+
+4. Key Finding:
+   - Overlap requires bounding subset capacity to <= 29 slots to prevent 59-slot pool exhaustion.
+   - Doubling subset count (336 -> 625 command buffers) added ~150 ms dispatch overhead, canceling overlap gains.
+
+5. Recommendation:
+   - Per spec rule ("stop a step that doesn't pay"), keep SPLASH_REPACK_OVERLAP=0 (default off).
+   - STOP after gates as instructed.
