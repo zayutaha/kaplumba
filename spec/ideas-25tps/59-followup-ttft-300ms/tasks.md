@@ -218,7 +218,16 @@
     Not a real effect.
   - Absolute warm TTFT: SSD expert reads (140-180 ms at 1 token, ~360 ms at 5) + 6 prefill passes (63-285 ms GPU). 300 ms needs
     those cut too.
-- [ ] T4p Narrow-N exact fix: for N ≤ 640 shapes (HC down 320x10240 q8_0 is the big one), instantiate the prefill tile at TileN 8 and 4
+- [x] T4p DONE (07298be; evidence/t4p). N8-1SG (TileN 4 impossible: matmul2d needs N%8). HC down 320x10240 at M=5: staged 219 us, N16 492,
+  N8 405. Routed narrow shapes (N≤640) to N8. Warm follow-up flag cost: remainder 20 → +46 ms (≤50 ✓); remainder 5 → still +150 ms.
+  The HC down's serial K=10240 chain is latency-bound without split-K.
+- [ ] T4r Fixed split-K as the NEW reference for narrow-N shapes (the one-time reference shift is approved): use a FIXED K partition
+  (e.g. S splits, reduced in a fixed order) for HC down (and other N≤640 shapes) at EVERY M, prefill and small calls alike, so the
+  per-output order is chunking-invariant AND the small calls regain split-K parallelism. The idea sweep's I1 #4 estimated big-M
+  HC-down split-K saves ~0.17 s of paste5k too. Gates: microbench bitwise across M (split-invariance), the T4k split matrix x2,
+  paste5k ABAB (new vs old reference), remainder 5/20 warm TTFT, decode unchanged. NOTE: flag-on answers change once vs today
+  (approved shift); flag off stays identical.
+- [x] (orig) T4p Narrow-N exact fix: for N ≤ 640 shapes (HC down 320x10240 q8_0 is the big one), instantiate the prefill tile at TileN 8 and 4
   (more threadgroups, same per-output K chain). Microbench M=1-32 bitwise vs 4-SG; ABAB vs staged and vs N16-1SG. Then route those
   shapes under the flag and re-run T4m(a) remainder 5/20.
 - [ ] T4q Why 6 prefill passes for a 1-5 token remainder, and the 140-360 ms expert reads: can type-ahead pre-read the experts the

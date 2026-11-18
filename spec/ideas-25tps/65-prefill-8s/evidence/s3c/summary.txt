@@ -1,0 +1,22 @@
+Task S3c (Repack Overlap with +500 MB Expanded Slot Pool) Completed.
+
+Key Findings & Gates:
+1. Slot Economics:
+   - Average bytes per slot: 2,101,504 bytes (~2.10 MB).
+   - +500 MB budget buys +5 slots/layer (+240 slots total across 48 layers), costing 480.70 MiB (504.36 MB).
+   - Keeping subset capacity at 59 under double-buffering would require +59 slots/layer (~5.95 GB, ~12x the budget).
+2. Pool Sizes:
+   - Off: 4,187 slots in 8,359 MiB (bottleneck layer 40: 59 slots; subset capacity: 59).
+   - On: 4,427 slots in 8,840 MiB (bottleneck layer 40: 64 slots; subset capacity: 32).
+3. Subsets & Command Buffers:
+   - Off: 336 command buffers across 48 layers.
+   - On: ~600 command buffers across 48 layers (due to double-buffering capacity limit of 32 slots).
+4. Gate Results:
+   - Gate 1 (Bitwise Identity): 6/6 exact MD5 match against reference (PASS).
+   - Sabotage Sensitivity: Diverged on both short and paste5k with SPLASH_SABOTAGE_REPACK=1 (CONFIRMED).
+   - Gate 2 (ABAB Performance): Median GPU prefill 11,642.47 ms (A) vs 11,858.04 ms (B) (+215.57 ms slower; NEGATIVE PAYOFF).
+   - Gate 3 (Peak Footprint): Median 14,376.0 MB (A) vs 14,855.5 MB (B), delta +479.6 MB <= +500 MB (PASS).
+   - Gate 4 (Decode Throughput): Median 2.64 tok/s (A) vs 2.62 tok/s (B), delta -0.02 tok/s (PASS).
+
+Stop Decision:
+Keep SPLASH_REPACK_OVERLAP=0 default-off.

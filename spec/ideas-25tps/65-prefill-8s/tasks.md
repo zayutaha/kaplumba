@@ -43,7 +43,10 @@
   (ABAB x5), so up to ~0.64 s is recoverable by overlap. A separate-queue design is in the report.
 - [x] S3b NEGATIVE (1c876aa on agent/prefill8s-s3; evidence/s3b). Bitwise 6/6, sabotage caught, memory -45 MB, but paste5k +149 ms
   SLOWER: double buffering inside the same 59-slot pool capped subsets at ≤29 slots, so subsets went 336 → 625 command buffers.
-- [ ] S3c Same overlap with a LARGER slot pool (the +500 MB prefill budget) so the subset capacity stays as today. First compute the
+- [x] S3c KILLED (381a9cd; evidence/s3c). A slot is ~2.1 MB, so +500 MB buys only +5 slots/layer. Keeping subset capacity under double
+  buffering needs +59/layer (~5.95 GB). With +480 MB it's still +216 ms slower (~600 vs 336 command buffers). Repack overlap is dead
+  under the memory rule.
+- [x] (orig) S3c Same overlap with a LARGER slot pool (the +500 MB prefill budget) so the subset capacity stays as today. First compute the
   bytes per slot and how many extra slots +500 MB buys; then rerun the S3b gates with SPLASH_REPACK_OVERLAP=1 plus the extra slots.
   Report the subset/command-buffer count on vs off.
 - [x] (was) S3b Implement the repack overlap behind SPLASH_REPACK_OVERLAP=1: repack subset k+1 on a second queue while subset k's routed

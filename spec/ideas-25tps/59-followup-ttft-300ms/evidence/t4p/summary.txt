@@ -1,0 +1,34 @@
+TASK T4p SUMMARY: NARROW-N EXACT FIX (TileN 8 1-SG PREFILL KERNEL)
+
+1. TileN 8 & 4 Instantiations:
+   - TileN=8 1-SG prefill kernel instantiated across all 12 formats in runtime/metal/kernels/shared/gguf_linear.metal.
+   - TileN=4 is impossible with Metal's matmul2d due to compile-time assertion enforcing N multiple-of-8/16.
+   - Bitwise gate: 360/360 passed across 12 formats and M in {1, 5, 16, 31, 32} [MEASURED].
+   - Sabotage gate: 19/60 cases caught with reversed K steps on N16-1SG [MEASURED].
+   - Gate 1 microbench: 84/84 passed [MEASURED].
+
+2. Microbench ABAB Timing on 320x10240 Q8_0 (HC Down shape):
+   - M=1:  Staged 260.2 us | 4-SG 1504.8 us | N16-1SG 558.7 us | N8-1SG 418.7 us (-25.1% vs N16, 0.749x) [MEASURED].
+   - M=5:  Staged 219.4 us | 4-SG 1099.5 us | N16-1SG 492.4 us | N8-1SG 404.9 us (-17.8% vs N16, 0.822x) [MEASURED].
+   - M=16: Staged 234.9 us | 4-SG 1100.4 us | N16-1SG 494.7 us | N8-1SG 405.2 us (-18.1% vs N16, 0.819x) [MEASURED].
+   - M=32: Staged 281.4 us | 4-SG 1112.4 us | N16-1SG 495.6 us | N8-1SG 405.5 us (-18.2% vs N16, 0.818x) [MEASURED].
+   - N8-1SG saves ~87.5 us per HC down call, predicting ~21.2 ms GPU compute savings for 242 calls [DERIVED].
+
+3. Production Routing:
+   - In runtime/ops/LinearGguf.cpp, under SPLASH_SPLIT_INVARIANT=1 and M <= 32:
+     Narrow shapes (N <= 640 and N % 8 == 0) route to N8-1SG ({rowTiles, columns / 8, 1}, {32, 1, 1}).
+     Wider shapes (N > 640) route to N16-1SG ({rowTiles, columns / 16, 1}, {32, 1, 1}).
+   - Flag-off behavior is 100% unchanged.
+
+4. Warm Follow-up TTFT Re-run (ABAB >= 5, Remainders 5 & 20):
+   - Remainder 5 tokens:
+     Flag OFF median: 666.9 ms [663.0 .. 690.4]
+     Flag ON median:  817.1 ms [781.5 .. 929.1] -> delta +150.22 ms (+22.5%) [MEASURED].
+     Net recovery vs T4n3 (837.7 ms): -20.6 ms (-19.1 ms delta improvement) [DERIVED].
+   - Remainder 20 tokens:
+     Flag OFF median: 1478.9 ms [1446.7 .. 1494.5]
+     Flag ON median:  1525.3 ms [1513.7 .. 1537.3] -> delta +46.39 ms (+3.1%) [MEASURED].
+     Spec target satisfied: flag cost <= 50 ms achieved (+46.39 ms) [MEASURED].
+   - Bitwise Answer Invariance: 10/10 Flag ON runs produced exact reference MD5 082f22fad7840a996ef7e9937759e765 [MEASURED].
+
+Status: Task T4p complete. STOP after. No git add or git commit.
