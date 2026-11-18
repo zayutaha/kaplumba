@@ -1,0 +1,26 @@
+{
+  "model": "/Users/zayaantaha/.kaplumba/models/splash-iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+  "sample_bytes": 1610612736,
+  "mixture_bytes": {
+    "blk.0.ffn_down_exps.weight": 471859200,
+    "blk.0.ffn_gate_exps.weight": 321126400,
+    "blk.0.ffn_up_exps.weight": 321126400,
+    "blk.0.ffn_up_shexp.weight": 524800,
+    "blk.4.ffn_down_exps.weight": 471859200,
+    "blk.8.attn_gate.weight": 5038080,
+    "blk.8.ffn_gate_shexp.weight": 524800,
+    "blk.12.attn_gate.weight": 5038080,
+    "blk.12.ffn_gate_exps.weight": 13515776
+  },
+  "best": {
+    "blk.0.ffn_down_exps.weight": null,
+    "blk.0.ffn_gate_exps.weight": null,
+    "blk.0.ffn_up_exps.weight": null,
+    "blk.0.ffn_up_shexp.weight": null,
+    "blk.4.ffn_down_exps.weight": null,
+    "blk.8.attn_gate.weight": null,
+    "blk.8.ffn_gate_shexp.weight": null,
+    "blk.12.attn_gate.weight": null,
+    "blk.12.ffn_gate_exps.weight": null
+  }
+}

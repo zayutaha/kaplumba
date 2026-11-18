@@ -1,0 +1,7 @@
+X1 assay runs were submitted through bench_common/gpujob.py as required.
+Initial assay: x1, 0 queue ahead, completed successfully.
+Metadata mixture assay: x1meta, completed successfully.
+Final assay with concurrent Apple LZFSE decode: x1rerun, 0 queue ahead, completed successfully.
+Final measured best decoder-running SSD row: request=4194304 bytes, threads=64,
+bytes=57176752128, seconds=7.417148042, GBps=7.708724674798656.
+All codec rows report roundtrip=True and sabotage_caught=True.

@@ -1,0 +1,7 @@
+X1 measured assay complete.
+Model: splash-chat's Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S, two GGUF shards.
+Sample: 1,610,612,736 bytes; required IQ2_S, IQ3_XXS, IQ4_NL all present.
+Weighted best tested c (zlib, shuffled, 1 MiB): 1.0091x DERIVED.
+Best SSD S with concurrent Apple LZFSE decoder: 7.7087 GB/s DERIVED.
+Codec checks: 216/216 round trips passed; 216/216 one-byte sabotage checks caught.
+Verdict: Design A FAIL; Design B/C FAIL; Raw-only FAIL.

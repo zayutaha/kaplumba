@@ -1,0 +1,10 @@
+name,type,bytes
+blk.0.ffn_down_exps.weight,IQ4_NL,471859200
+blk.0.ffn_gate_exps.weight,IQ3_XXS,321126400
+blk.0.ffn_up_exps.weight,IQ3_XXS,321126400
+blk.0.ffn_up_shexp.weight,IQ2_S,524800
+blk.4.ffn_down_exps.weight,IQ4_NL,471859200
+blk.8.attn_gate.weight,IQ2_S,5038080
+blk.8.ffn_gate_shexp.weight,IQ2_S,524800
+blk.12.attn_gate.weight,IQ2_S,5038080
+blk.12.ffn_gate_exps.weight,IQ3_XXS,13515776
