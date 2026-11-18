@@ -245,3 +245,11 @@ An initial direct binary invocation outside `gpujob` failed immediately during p
 - Prepared [the test-only fixture patch](evidence/t4h13/fixture_v_packing.patch) for the coordinator; row-major V sabotage failed the synthetic matrix (sabotage detection only, not attention evidence). The fixture remains dim-major in the worktree.
 - Diagnostic-only change: `runtime/model/Qwen4ExpTarget.cpp:94-103` permits row dumps beyond layer 3 when `SPLASH_PREFILL_DUMP_MAX_LAYER` is explicitly set; default remains layer 3. Score buffer naming includes layer at `:122-126` and its call passes `step.layerIndex` at `:541`. This was for the conditional downstream scan, which did not trigger.
 - Final build/run logs and the initial disk-full dump attempt are recorded in `evidence/t4h13/t4h13_table.md`. Raw scratch captures are removed after evidence is finalized. No commit, staging, or stash change.
+
+## T4h14: valid flag-on split-invariance rerun (2026-11-18)
+
+- Confirmed the required gpujob workaround in the job command: `env SPLASH_SPLIT_INVARIANT=1`; both the wrapper print and test output reported `1`. Flag-off test output reported `unset`.
+- Applied the row-major V sabotage at both test staging sites, then restored dim-major layout at both. The sabotage failed PagedAttention on valid splits; two corrected flag-off outputs were byte-identical, confirming the restored matrix is stable. Complete outputs are in `evidence/t4h14/`.
+- Corrected-fixture PagedAttention matrix: flag off mismatched M=4699 at 5/32/64 rows for splits 5/32/64, and M=387 at 5/32/64 rows for splits 5/32/64 plus 64 rows at split 323; M=64 splits 5/32 matched. Flag on had zero mismatches on every valid case. This synthetic attention matrix passes with the splits=1 flag.
+- Real prefix-415 production run, 387 rows versus 64+323: flag-on layer-3 attention output and other complete-row captured ops matched bytewise across all 387 rows. Both answer MD5s were `082f22fad7840a996ef7e9937759e765`. Later-layer dump files were truncated relative to their row labels, so the beyond-layer-3 scan could not provide a valid full-row comparison. Flag-off real-model comparison was not run.
+- gpujob logs, detailed matrices, cleanup, and capture limitation: `evidence/t4h14/t4h14_table.md`. No product changes, staging, commit, or stash change.

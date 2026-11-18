@@ -174,7 +174,7 @@
   capture): run with SPLASH_SPLIT_INVARIANT off and on. Report per layer-3 op whether two-call equals one-call, and the first
   differing op for each setting. If flag-on makes layer-3 attention match, report the first differing layer/op beyond layer 3
   with the flag on. Commit the T4h12 fixture fix separately as test-only, with its sabotage evidence. STOP and report.
-- [ ] T4h14 Valid flag-on re-run (T4h12/T4h13 flag-on results were invalid: gpujob drops env set outside the job command).
+- [x] T4h14 DONE, valid (evidence/t4h14/t4h14_table.md, 2026-11-18; jobs print the flag value). (1) Row-major V sabotage (flag unset) fails the matrix (M=4699/387 rows 0-4/0-31/0-63, first col 8); restored dim-major gives the flag-off matrix again. (2) Gate 1 synthetic: flag OFF mismatches at splits 5/32/64 (M=4699, 387; 5/32/64 rows) and 64 rows at 323 for M=387; flag ON zero mismatches at every valid split. (3) Real prompt, prefix 415, flag ON: layer-3 ops 0/387 mismatching rows for all 10 ops (attention output included). Answers: one call 082f22fad7840a996ef7e9937759e765, two calls 082f22fad7840a996ef7e9937759e765 (flag-off two-call was 127f80...). Layer 4+ NOT established: layer-4 dump files lack row counts and are not complete 387-row tensors. Original text: Valid flag-on re-run (T4h12/T4h13 flag-on results were invalid: gpujob drops env set outside the job command).
   Workaround verified 2026-11-18: `gpujob.py fb59 -- env SPLASH_SPLIT_INVARIANT=1 <cmd>` prints 1 in the job. Disk: 33 GiB free
   (no cleanup needed). (1) Re-run the fixed fixture's sabotage (row-major V must fail the matrix), flag unset. (2) Gate 1
   matrix with the flag off and on (flag on via the env workaround; confirm the value read by printing it in the output).

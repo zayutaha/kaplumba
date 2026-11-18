@@ -1,0 +1,602 @@
+gguf_header architecture=qwen4exp hidden=2560 experts=512 top_k=10 expert_intermediate=640
+split_invariant_flag=unset
+op=gguf_prefill_iq3s M=4699 split=none mismatching_rows=0
+op=gguf_prefill_iq3s M=4699 split=5 mismatching_rows=1 rows=4..4 sample_rows=4 first_row=4 first_column=581 differing_columns=581..581
+op=gguf_prefill_iq3s M=4699 split=32 mismatching_rows=21 rows=4..31 sample_rows=4;6;9;10;12 first_row=4 first_column=581 differing_columns=72..2541
+op=gguf_prefill_iq3s M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_iq3s M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_iq3s M=387 split=none mismatching_rows=0
+op=gguf_prefill_iq3s M=387 split=5 mismatching_rows=1 rows=4..4 sample_rows=4 first_row=4 first_column=581 differing_columns=581..581
+op=gguf_prefill_iq3s M=387 split=32 mismatching_rows=21 rows=4..31 sample_rows=4;6;9;10;12 first_row=4 first_column=581 differing_columns=72..2541
+op=gguf_prefill_iq3s M=387 split=64 mismatching_rows=0
+op=gguf_prefill_iq3s M=387 split=323 mismatching_rows=0
+op=gguf_prefill_iq3s M=64 split=none mismatching_rows=0
+op=gguf_prefill_iq3s M=64 split=5 mismatching_rows=1 rows=4..4 sample_rows=4 first_row=4 first_column=581 differing_columns=581..581
+op=gguf_prefill_iq3s M=64 split=32 mismatching_rows=39 rows=4..61 sample_rows=4;6;9;10;12 first_row=4 first_column=581 differing_columns=11..2541
+op=gguf_prefill_iq3s M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq3s M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq3s M=5 split=none mismatching_rows=0
+op=gguf_prefill_iq3s M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_iq3s M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_iq3s M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq3s M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_q4k M=4699 split=none mismatching_rows=0
+op=gguf_prefill_q4k M=4699 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=397 differing_columns=397..2191
+op=gguf_prefill_q4k M=4699 split=32 mismatching_rows=17 rows=3..29 sample_rows=3;4;5;6;8 first_row=3 first_column=397 differing_columns=86..2527
+op=gguf_prefill_q4k M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_q4k M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_q4k M=387 split=none mismatching_rows=0
+op=gguf_prefill_q4k M=387 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=397 differing_columns=397..2191
+op=gguf_prefill_q4k M=387 split=32 mismatching_rows=17 rows=3..29 sample_rows=3;4;5;6;8 first_row=3 first_column=397 differing_columns=86..2527
+op=gguf_prefill_q4k M=387 split=64 mismatching_rows=0
+op=gguf_prefill_q4k M=387 split=323 mismatching_rows=0
+op=gguf_prefill_q4k M=64 split=none mismatching_rows=0
+op=gguf_prefill_q4k M=64 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=397 differing_columns=397..2191
+op=gguf_prefill_q4k M=64 split=32 mismatching_rows=33 rows=3..62 sample_rows=3;4;5;6;8 first_row=3 first_column=397 differing_columns=70..2550
+op=gguf_prefill_q4k M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_q4k M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_q4k M=5 split=none mismatching_rows=0
+op=gguf_prefill_q4k M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_q4k M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_q4k M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_q4k M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_q5k M=4699 split=none mismatching_rows=0
+op=gguf_prefill_q5k M=4699 split=5 mismatching_rows=1 rows=1..1 sample_rows=1 first_row=1 first_column=53 differing_columns=53..1127
+op=gguf_prefill_q5k M=4699 split=32 mismatching_rows=13 rows=1..29 sample_rows=1;6;10;13;14 first_row=1 first_column=53 differing_columns=53..2558
+op=gguf_prefill_q5k M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_q5k M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_q5k M=387 split=none mismatching_rows=0
+op=gguf_prefill_q5k M=387 split=5 mismatching_rows=1 rows=1..1 sample_rows=1 first_row=1 first_column=53 differing_columns=53..1127
+op=gguf_prefill_q5k M=387 split=32 mismatching_rows=13 rows=1..29 sample_rows=1;6;10;13;14 first_row=1 first_column=53 differing_columns=53..2558
+op=gguf_prefill_q5k M=387 split=64 mismatching_rows=0
+op=gguf_prefill_q5k M=387 split=323 mismatching_rows=0
+op=gguf_prefill_q5k M=64 split=none mismatching_rows=0
+op=gguf_prefill_q5k M=64 split=5 mismatching_rows=1 rows=1..1 sample_rows=1 first_row=1 first_column=53 differing_columns=53..1127
+op=gguf_prefill_q5k M=64 split=32 mismatching_rows=28 rows=1..63 sample_rows=1;6;10;13;14 first_row=1 first_column=53 differing_columns=53..2558
+op=gguf_prefill_q5k M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_q5k M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_q5k M=5 split=none mismatching_rows=0
+op=gguf_prefill_q5k M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_q5k M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_q5k M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_q5k M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_q6k M=4699 split=none mismatching_rows=0
+op=gguf_prefill_q6k M=4699 split=5 mismatching_rows=2 rows=0..2 sample_rows=0;2 first_row=0 first_column=581 differing_columns=581..1189
+op=gguf_prefill_q6k M=4699 split=32 mismatching_rows=14 rows=0..31 sample_rows=0;2;6;8;9 first_row=0 first_column=581 differing_columns=213..2531
+op=gguf_prefill_q6k M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_q6k M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_q6k M=387 split=none mismatching_rows=0
+op=gguf_prefill_q6k M=387 split=5 mismatching_rows=2 rows=0..2 sample_rows=0;2 first_row=0 first_column=581 differing_columns=581..1189
+op=gguf_prefill_q6k M=387 split=32 mismatching_rows=14 rows=0..31 sample_rows=0;2;6;8;9 first_row=0 first_column=581 differing_columns=213..2531
+op=gguf_prefill_q6k M=387 split=64 mismatching_rows=0
+op=gguf_prefill_q6k M=387 split=323 mismatching_rows=0
+op=gguf_prefill_q6k M=64 split=none mismatching_rows=0
+op=gguf_prefill_q6k M=64 split=5 mismatching_rows=2 rows=0..2 sample_rows=0;2 first_row=0 first_column=581 differing_columns=581..1189
+op=gguf_prefill_q6k M=64 split=32 mismatching_rows=26 rows=0..63 sample_rows=0;2;6;8;9 first_row=0 first_column=581 differing_columns=122..2540
+op=gguf_prefill_q6k M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_q6k M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_q6k M=5 split=none mismatching_rows=0
+op=gguf_prefill_q6k M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_q6k M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_q6k M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_q6k M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_q80 M=4699 split=none mismatching_rows=0
+op=gguf_prefill_q80 M=4699 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=1008 differing_columns=161..1008
+op=gguf_prefill_q80 M=4699 split=32 mismatching_rows=22 rows=3..31 sample_rows=3;4;6;7;9 first_row=3 first_column=1008 differing_columns=11..2484
+op=gguf_prefill_q80 M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_q80 M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_q80 M=387 split=none mismatching_rows=0
+op=gguf_prefill_q80 M=387 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=1008 differing_columns=161..1008
+op=gguf_prefill_q80 M=387 split=32 mismatching_rows=22 rows=3..31 sample_rows=3;4;6;7;9 first_row=3 first_column=1008 differing_columns=11..2484
+op=gguf_prefill_q80 M=387 split=64 mismatching_rows=0
+op=gguf_prefill_q80 M=387 split=323 mismatching_rows=0
+op=gguf_prefill_q80 M=64 split=none mismatching_rows=0
+op=gguf_prefill_q80 M=64 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=1008 differing_columns=161..1008
+op=gguf_prefill_q80 M=64 split=32 mismatching_rows=38 rows=3..62 sample_rows=3;4;6;7;9 first_row=3 first_column=1008 differing_columns=11..2484
+op=gguf_prefill_q80 M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_q80 M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_q80 M=5 split=none mismatching_rows=0
+op=gguf_prefill_q80 M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_q80 M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_q80 M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_q80 M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq4xs M=4699 split=none mismatching_rows=0
+op=gguf_prefill_iq4xs M=4699 split=5 mismatching_rows=3 rows=0..2 sample_rows=0;1;2 first_row=0 first_column=1668 differing_columns=1186..1899
+op=gguf_prefill_iq4xs M=4699 split=32 mismatching_rows=18 rows=0..31 sample_rows=0;1;2;6;7 first_row=0 first_column=1668 differing_columns=11..2410
+op=gguf_prefill_iq4xs M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_iq4xs M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_iq4xs M=387 split=none mismatching_rows=0
+op=gguf_prefill_iq4xs M=387 split=5 mismatching_rows=3 rows=0..2 sample_rows=0;1;2 first_row=0 first_column=1668 differing_columns=1186..1899
+op=gguf_prefill_iq4xs M=387 split=32 mismatching_rows=18 rows=0..31 sample_rows=0;1;2;6;7 first_row=0 first_column=1668 differing_columns=11..2410
+op=gguf_prefill_iq4xs M=387 split=64 mismatching_rows=0
+op=gguf_prefill_iq4xs M=387 split=323 mismatching_rows=0
+op=gguf_prefill_iq4xs M=64 split=none mismatching_rows=0
+op=gguf_prefill_iq4xs M=64 split=5 mismatching_rows=3 rows=0..2 sample_rows=0;1;2 first_row=0 first_column=1668 differing_columns=1186..1899
+op=gguf_prefill_iq4xs M=64 split=32 mismatching_rows=36 rows=0..61 sample_rows=0;1;2;6;7 first_row=0 first_column=1668 differing_columns=0..2410
+op=gguf_prefill_iq4xs M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq4xs M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq4xs M=5 split=none mismatching_rows=0
+op=gguf_prefill_iq4xs M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_iq4xs M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_iq4xs M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq4xs M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq4nl M=4699 split=none mismatching_rows=0
+op=gguf_prefill_iq4nl M=4699 split=5 mismatching_rows=3 rows=0..3 sample_rows=0;1;3 first_row=0 first_column=1725 differing_columns=368..2233
+op=gguf_prefill_iq4nl M=4699 split=32 mismatching_rows=17 rows=0..24 sample_rows=0;1;3;5;7 first_row=0 first_column=1725 differing_columns=33..2375
+op=gguf_prefill_iq4nl M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_iq4nl M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_iq4nl M=387 split=none mismatching_rows=0
+op=gguf_prefill_iq4nl M=387 split=5 mismatching_rows=3 rows=0..3 sample_rows=0;1;3 first_row=0 first_column=1725 differing_columns=368..2233
+op=gguf_prefill_iq4nl M=387 split=32 mismatching_rows=17 rows=0..24 sample_rows=0;1;3;5;7 first_row=0 first_column=1725 differing_columns=33..2375
+op=gguf_prefill_iq4nl M=387 split=64 mismatching_rows=0
+op=gguf_prefill_iq4nl M=387 split=323 mismatching_rows=0
+op=gguf_prefill_iq4nl M=64 split=none mismatching_rows=0
+op=gguf_prefill_iq4nl M=64 split=5 mismatching_rows=3 rows=0..3 sample_rows=0;1;3 first_row=0 first_column=1725 differing_columns=368..2233
+op=gguf_prefill_iq4nl M=64 split=32 mismatching_rows=36 rows=0..63 sample_rows=0;1;3;5;7 first_row=0 first_column=1725 differing_columns=33..2542
+op=gguf_prefill_iq4nl M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq4nl M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq4nl M=5 split=none mismatching_rows=0
+op=gguf_prefill_iq4nl M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_iq4nl M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_iq4nl M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq4nl M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq2s M=4699 split=none mismatching_rows=0
+op=gguf_prefill_iq2s M=4699 split=5 mismatching_rows=3 rows=0..4 sample_rows=0;3;4 first_row=0 first_column=993 differing_columns=767..1890
+op=gguf_prefill_iq2s M=4699 split=32 mismatching_rows=10 rows=0..29 sample_rows=0;3;4;5;9 first_row=0 first_column=993 differing_columns=224..1975
+op=gguf_prefill_iq2s M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_iq2s M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_iq2s M=387 split=none mismatching_rows=0
+op=gguf_prefill_iq2s M=387 split=5 mismatching_rows=3 rows=0..4 sample_rows=0;3;4 first_row=0 first_column=993 differing_columns=767..1890
+op=gguf_prefill_iq2s M=387 split=32 mismatching_rows=10 rows=0..29 sample_rows=0;3;4;5;9 first_row=0 first_column=993 differing_columns=224..1975
+op=gguf_prefill_iq2s M=387 split=64 mismatching_rows=0
+op=gguf_prefill_iq2s M=387 split=323 mismatching_rows=0
+op=gguf_prefill_iq2s M=64 split=none mismatching_rows=0
+op=gguf_prefill_iq2s M=64 split=5 mismatching_rows=3 rows=0..4 sample_rows=0;3;4 first_row=0 first_column=993 differing_columns=767..1890
+op=gguf_prefill_iq2s M=64 split=32 mismatching_rows=26 rows=0..60 sample_rows=0;3;4;5;9 first_row=0 first_column=993 differing_columns=74..2486
+op=gguf_prefill_iq2s M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq2s M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq2s M=5 split=none mismatching_rows=0
+op=gguf_prefill_iq2s M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_iq2s M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_iq2s M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq2s M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq3xxs M=4699 split=none mismatching_rows=0
+op=gguf_prefill_iq3xxs M=4699 split=5 mismatching_rows=3 rows=0..4 sample_rows=0;2;4 first_row=0 first_column=1379 differing_columns=12..1379
+op=gguf_prefill_iq3xxs M=4699 split=32 mismatching_rows=17 rows=0..31 sample_rows=0;2;4;5;7 first_row=0 first_column=1379 differing_columns=12..2346
+op=gguf_prefill_iq3xxs M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_iq3xxs M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_iq3xxs M=387 split=none mismatching_rows=0
+op=gguf_prefill_iq3xxs M=387 split=5 mismatching_rows=3 rows=0..4 sample_rows=0;2;4 first_row=0 first_column=1379 differing_columns=12..1379
+op=gguf_prefill_iq3xxs M=387 split=32 mismatching_rows=17 rows=0..31 sample_rows=0;2;4;5;7 first_row=0 first_column=1379 differing_columns=12..2346
+op=gguf_prefill_iq3xxs M=387 split=64 mismatching_rows=0
+op=gguf_prefill_iq3xxs M=387 split=323 mismatching_rows=0
+op=gguf_prefill_iq3xxs M=64 split=none mismatching_rows=0
+op=gguf_prefill_iq3xxs M=64 split=5 mismatching_rows=3 rows=0..4 sample_rows=0;2;4 first_row=0 first_column=1379 differing_columns=12..1379
+op=gguf_prefill_iq3xxs M=64 split=32 mismatching_rows=37 rows=0..63 sample_rows=0;2;4;5;7 first_row=0 first_column=1379 differing_columns=12..2494
+op=gguf_prefill_iq3xxs M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq3xxs M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_iq3xxs M=5 split=none mismatching_rows=0
+op=gguf_prefill_iq3xxs M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_iq3xxs M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_iq3xxs M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_iq3xxs M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_q20 M=4699 split=none mismatching_rows=0
+op=gguf_prefill_q20 M=4699 split=5 mismatching_rows=0
+op=gguf_prefill_q20 M=4699 split=32 mismatching_rows=5 rows=13..27 sample_rows=13;16;18;24;27 first_row=13 first_column=1868 differing_columns=327..2506
+op=gguf_prefill_q20 M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_q20 M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_q20 M=387 split=none mismatching_rows=0
+op=gguf_prefill_q20 M=387 split=5 mismatching_rows=0
+op=gguf_prefill_q20 M=387 split=32 mismatching_rows=5 rows=13..27 sample_rows=13;16;18;24;27 first_row=13 first_column=1868 differing_columns=327..2506
+op=gguf_prefill_q20 M=387 split=64 mismatching_rows=0
+op=gguf_prefill_q20 M=387 split=323 mismatching_rows=0
+op=gguf_prefill_q20 M=64 split=none mismatching_rows=0
+op=gguf_prefill_q20 M=64 split=5 mismatching_rows=0
+op=gguf_prefill_q20 M=64 split=32 mismatching_rows=8 rows=13..53 sample_rows=13;16;18;24;27 first_row=13 first_column=1868 differing_columns=327..2506
+op=gguf_prefill_q20 M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_q20 M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_q20 M=5 split=none mismatching_rows=0
+op=gguf_prefill_q20 M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_q20 M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_q20 M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_q20 M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_f16 M=4699 split=none mismatching_rows=0
+op=gguf_prefill_f16 M=4699 split=5 mismatching_rows=2 rows=0..4 sample_rows=0;4 first_row=0 first_column=2208 differing_columns=1870..2208
+op=gguf_prefill_f16 M=4699 split=32 mismatching_rows=13 rows=0..31 sample_rows=0;4;5;6;8 first_row=0 first_column=2208 differing_columns=202..2470
+op=gguf_prefill_f16 M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_f16 M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_f16 M=387 split=none mismatching_rows=0
+op=gguf_prefill_f16 M=387 split=5 mismatching_rows=2 rows=0..4 sample_rows=0;4 first_row=0 first_column=2208 differing_columns=1870..2208
+op=gguf_prefill_f16 M=387 split=32 mismatching_rows=13 rows=0..31 sample_rows=0;4;5;6;8 first_row=0 first_column=2208 differing_columns=202..2470
+op=gguf_prefill_f16 M=387 split=64 mismatching_rows=0
+op=gguf_prefill_f16 M=387 split=323 mismatching_rows=0
+op=gguf_prefill_f16 M=64 split=none mismatching_rows=0
+op=gguf_prefill_f16 M=64 split=5 mismatching_rows=2 rows=0..4 sample_rows=0;4 first_row=0 first_column=2208 differing_columns=1870..2208
+op=gguf_prefill_f16 M=64 split=32 mismatching_rows=27 rows=0..62 sample_rows=0;4;5;6;8 first_row=0 first_column=2208 differing_columns=66..2515
+op=gguf_prefill_f16 M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_f16 M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_f16 M=5 split=none mismatching_rows=0
+op=gguf_prefill_f16 M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_f16 M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_f16 M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_f16 M=5 split=323 skipped=offset_ge_M
+op=gguf_prefill_bf16 M=4699 split=none mismatching_rows=0
+op=gguf_prefill_bf16 M=4699 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=444 differing_columns=444..2269
+op=gguf_prefill_bf16 M=4699 split=32 mismatching_rows=9 rows=3..28 sample_rows=3;4;5;12;15 first_row=3 first_column=444 differing_columns=197..2269
+op=gguf_prefill_bf16 M=4699 split=64 mismatching_rows=0
+op=gguf_prefill_bf16 M=4699 split=323 mismatching_rows=0
+op=gguf_prefill_bf16 M=387 split=none mismatching_rows=0
+op=gguf_prefill_bf16 M=387 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=444 differing_columns=444..2269
+op=gguf_prefill_bf16 M=387 split=32 mismatching_rows=9 rows=3..28 sample_rows=3;4;5;12;15 first_row=3 first_column=444 differing_columns=197..2269
+op=gguf_prefill_bf16 M=387 split=64 mismatching_rows=0
+op=gguf_prefill_bf16 M=387 split=323 mismatching_rows=0
+op=gguf_prefill_bf16 M=64 split=none mismatching_rows=0
+op=gguf_prefill_bf16 M=64 split=5 mismatching_rows=2 rows=3..4 sample_rows=3;4 first_row=3 first_column=444 differing_columns=444..2269
+op=gguf_prefill_bf16 M=64 split=32 mismatching_rows=19 rows=3..61 sample_rows=3;4;5;12;15 first_row=3 first_column=444 differing_columns=18..2269
+op=gguf_prefill_bf16 M=64 split=64 skipped=offset_ge_M
+op=gguf_prefill_bf16 M=64 split=323 skipped=offset_ge_M
+op=gguf_prefill_bf16 M=5 split=none mismatching_rows=0
+op=gguf_prefill_bf16 M=5 split=5 skipped=offset_ge_M
+op=gguf_prefill_bf16 M=5 split=32 skipped=offset_ge_M
+op=gguf_prefill_bf16 M=5 split=64 skipped=offset_ge_M
+op=gguf_prefill_bf16 M=5 split=323 skipped=offset_ge_M
+op=float_gemm M=4699 split=none mismatching_rows=0
+op=float_gemm M=4699 split=5 mismatching_rows=0
+op=float_gemm M=4699 split=32 mismatching_rows=0
+op=float_gemm M=4699 split=64 mismatching_rows=0
+op=float_gemm M=4699 split=323 mismatching_rows=0
+op=float_gemm M=387 split=none mismatching_rows=0
+op=float_gemm M=387 split=5 mismatching_rows=0
+op=float_gemm M=387 split=32 mismatching_rows=0
+op=float_gemm M=387 split=64 mismatching_rows=0
+op=float_gemm M=387 split=323 mismatching_rows=0
+op=float_gemm M=64 split=none mismatching_rows=0
+op=float_gemm M=64 split=5 mismatching_rows=0
+op=float_gemm M=64 split=32 mismatching_rows=0
+op=float_gemm M=64 split=64 skipped=offset_ge_M
+op=float_gemm M=64 split=323 skipped=offset_ge_M
+op=float_gemm M=5 split=none mismatching_rows=0
+op=float_gemm M=5 split=5 skipped=offset_ge_M
+op=float_gemm M=5 split=32 skipped=offset_ge_M
+op=float_gemm M=5 split=64 skipped=offset_ge_M
+op=float_gemm M=5 split=323 skipped=offset_ge_M
+op=rms_norm M=4699 split=none mismatching_rows=0
+op=rms_norm M=4699 split=5 mismatching_rows=0
+op=rms_norm M=4699 split=32 mismatching_rows=0
+op=rms_norm M=4699 split=64 mismatching_rows=0
+op=rms_norm M=4699 split=323 mismatching_rows=0
+op=rms_norm M=387 split=none mismatching_rows=0
+op=rms_norm M=387 split=5 mismatching_rows=0
+op=rms_norm M=387 split=32 mismatching_rows=0
+op=rms_norm M=387 split=64 mismatching_rows=0
+op=rms_norm M=387 split=323 mismatching_rows=0
+op=rms_norm M=64 split=none mismatching_rows=0
+op=rms_norm M=64 split=5 mismatching_rows=0
+op=rms_norm M=64 split=32 mismatching_rows=0
+op=rms_norm M=64 split=64 skipped=offset_ge_M
+op=rms_norm M=64 split=323 skipped=offset_ge_M
+op=rms_norm M=5 split=none mismatching_rows=0
+op=rms_norm M=5 split=5 skipped=offset_ge_M
+op=rms_norm M=5 split=32 skipped=offset_ge_M
+op=rms_norm M=5 split=64 skipped=offset_ge_M
+op=rms_norm M=5 split=323 skipped=offset_ge_M
+op=hyper_combine M=4699 split=none mismatching_rows=0
+op=hyper_combine M=4699 split=5 mismatching_rows=0
+op=hyper_combine M=4699 split=32 mismatching_rows=0
+op=hyper_combine M=4699 split=64 mismatching_rows=0
+op=hyper_combine M=4699 split=323 mismatching_rows=0
+op=hyper_combine M=387 split=none mismatching_rows=0
+op=hyper_combine M=387 split=5 mismatching_rows=0
+op=hyper_combine M=387 split=32 mismatching_rows=0
+op=hyper_combine M=387 split=64 mismatching_rows=0
+op=hyper_combine M=387 split=323 mismatching_rows=0
+op=hyper_combine M=64 split=none mismatching_rows=0
+op=hyper_combine M=64 split=5 mismatching_rows=0
+op=hyper_combine M=64 split=32 mismatching_rows=0
+op=hyper_combine M=64 split=64 skipped=offset_ge_M
+op=hyper_combine M=64 split=323 skipped=offset_ge_M
+op=hyper_combine M=5 split=none mismatching_rows=0
+op=hyper_combine M=5 split=5 skipped=offset_ge_M
+op=hyper_combine M=5 split=32 skipped=offset_ge_M
+op=hyper_combine M=5 split=64 skipped=offset_ge_M
+op=hyper_combine M=5 split=323 skipped=offset_ge_M
+op=hyper_mix M=4699 split=none mismatching_rows=0
+op=hyper_mix M=4699 split=5 mismatching_rows=0
+op=hyper_mix M=4699 split=32 mismatching_rows=0
+op=hyper_mix M=4699 split=64 mismatching_rows=0
+op=hyper_mix M=4699 split=323 mismatching_rows=0
+op=hyper_mix M=387 split=none mismatching_rows=0
+op=hyper_mix M=387 split=5 mismatching_rows=0
+op=hyper_mix M=387 split=32 mismatching_rows=0
+op=hyper_mix M=387 split=64 mismatching_rows=0
+op=hyper_mix M=387 split=323 mismatching_rows=0
+op=hyper_mix M=64 split=none mismatching_rows=0
+op=hyper_mix M=64 split=5 mismatching_rows=0
+op=hyper_mix M=64 split=32 mismatching_rows=0
+op=hyper_mix M=64 split=64 skipped=offset_ge_M
+op=hyper_mix M=64 split=323 skipped=offset_ge_M
+op=hyper_mix M=5 split=none mismatching_rows=0
+op=hyper_mix M=5 split=5 skipped=offset_ge_M
+op=hyper_mix M=5 split=32 skipped=offset_ge_M
+op=hyper_mix M=5 split=64 skipped=offset_ge_M
+op=hyper_mix M=5 split=323 skipped=offset_ge_M
+op=gdn_prefill M=4699 split=none mismatching_rows=0
+op=gdn_prefill M=4699 split=5 mismatching_rows=0
+op=gdn_final_state M=4699 split=5 mismatching_rows=0
+op=gdn_prefill M=4699 split=32 mismatching_rows=0
+op=gdn_final_state M=4699 split=32 mismatching_rows=0
+op=gdn_prefill M=4699 split=64 mismatching_rows=0
+op=gdn_final_state M=4699 split=64 mismatching_rows=0
+op=gdn_prefill M=4699 split=323 mismatching_rows=0
+op=gdn_final_state M=4699 split=323 mismatching_rows=0
+op=gdn_prefill M=387 split=none mismatching_rows=0
+op=gdn_prefill M=387 split=5 mismatching_rows=0
+op=gdn_final_state M=387 split=5 mismatching_rows=0
+op=gdn_prefill M=387 split=32 mismatching_rows=0
+op=gdn_final_state M=387 split=32 mismatching_rows=0
+op=gdn_prefill M=387 split=64 mismatching_rows=0
+op=gdn_final_state M=387 split=64 mismatching_rows=0
+op=gdn_prefill M=387 split=323 mismatching_rows=0
+op=gdn_final_state M=387 split=323 mismatching_rows=0
+op=gdn_prefill M=64 split=none mismatching_rows=0
+op=gdn_prefill M=64 split=5 mismatching_rows=0
+op=gdn_final_state M=64 split=5 mismatching_rows=0
+op=gdn_prefill M=64 split=32 mismatching_rows=0
+op=gdn_final_state M=64 split=32 mismatching_rows=0
+op=gdn_prefill M=64 split=64 skipped=offset_ge_M
+op=gdn_prefill M=64 split=323 skipped=offset_ge_M
+op=gdn_prefill M=5 split=none mismatching_rows=0
+op=gdn_prefill M=5 split=5 skipped=offset_ge_M
+op=gdn_prefill M=5 split=32 skipped=offset_ge_M
+op=gdn_prefill M=5 split=64 skipped=offset_ge_M
+op=gdn_prefill M=5 split=323 skipped=offset_ge_M
+op=embeddings M=4699 split=none mismatching_rows=0
+op=embeddings M=4699 split=5 mismatching_rows=0
+op=embeddings M=4699 split=32 mismatching_rows=0
+op=embeddings M=4699 split=64 mismatching_rows=0
+op=embeddings M=4699 split=323 mismatching_rows=0
+op=embeddings M=387 split=none mismatching_rows=0
+op=embeddings M=387 split=5 mismatching_rows=0
+op=embeddings M=387 split=32 mismatching_rows=0
+op=embeddings M=387 split=64 mismatching_rows=0
+op=embeddings M=387 split=323 mismatching_rows=0
+op=embeddings M=64 split=none mismatching_rows=0
+op=embeddings M=64 split=5 mismatching_rows=0
+op=embeddings M=64 split=32 mismatching_rows=0
+op=embeddings M=64 split=64 skipped=offset_ge_M
+op=embeddings M=64 split=323 skipped=offset_ge_M
+op=embeddings M=5 split=none mismatching_rows=0
+op=embeddings M=5 split=5 skipped=offset_ge_M
+op=embeddings M=5 split=32 skipped=offset_ge_M
+op=embeddings M=5 split=64 skipped=offset_ge_M
+op=embeddings M=5 split=323 skipped=offset_ge_M
+op=moe_route_select M=4699 split=none mismatching_rows=0
+op=moe_gather M=4699 split=none mismatching_rows=0
+op=moe_expert_intermediate M=4699 split=none mismatching_rows=0
+op=moe_expert_output M=4699 split=none mismatching_rows=0
+op=moe_combine M=4699 split=none mismatching_rows=0
+op=moe_route_select M=4699 split=5 mismatching_rows=0
+op=moe_gather M=4699 split=5 mismatching_rows=0
+op=moe_expert_intermediate M=4699 split=5 mismatching_rows=0
+op=moe_expert_output M=4699 split=5 mismatching_rows=0
+op=moe_combine M=4699 split=5 mismatching_rows=0
+op=moe_route_select M=4699 split=32 mismatching_rows=0
+op=moe_gather M=4699 split=32 mismatching_rows=0
+op=moe_expert_intermediate M=4699 split=32 mismatching_rows=0
+op=moe_expert_output M=4699 split=32 mismatching_rows=0
+op=moe_combine M=4699 split=32 mismatching_rows=0
+op=moe_route_select M=4699 split=64 mismatching_rows=0
+op=moe_gather M=4699 split=64 mismatching_rows=0
+op=moe_expert_intermediate M=4699 split=64 mismatching_rows=0
+op=moe_expert_output M=4699 split=64 mismatching_rows=0
+op=moe_combine M=4699 split=64 mismatching_rows=0
+op=moe_route_select M=4699 split=323 mismatching_rows=0
+op=moe_gather M=4699 split=323 mismatching_rows=0
+op=moe_expert_intermediate M=4699 split=323 mismatching_rows=0
+op=moe_expert_output M=4699 split=323 mismatching_rows=0
+op=moe_combine M=4699 split=323 mismatching_rows=0
+op=moe_route_select M=387 split=none mismatching_rows=0
+op=moe_gather M=387 split=none mismatching_rows=0
+op=moe_expert_intermediate M=387 split=none mismatching_rows=0
+op=moe_expert_output M=387 split=none mismatching_rows=0
+op=moe_combine M=387 split=none mismatching_rows=0
+op=moe_route_select M=387 split=5 mismatching_rows=0
+op=moe_gather M=387 split=5 mismatching_rows=0
+op=moe_expert_intermediate M=387 split=5 mismatching_rows=0
+op=moe_expert_output M=387 split=5 mismatching_rows=0
+op=moe_combine M=387 split=5 mismatching_rows=0
+op=moe_route_select M=387 split=32 mismatching_rows=0
+op=moe_gather M=387 split=32 mismatching_rows=0
+op=moe_expert_intermediate M=387 split=32 mismatching_rows=0
+op=moe_expert_output M=387 split=32 mismatching_rows=0
+op=moe_combine M=387 split=32 mismatching_rows=0
+op=moe_route_select M=387 split=64 mismatching_rows=0
+op=moe_gather M=387 split=64 mismatching_rows=0
+op=moe_expert_intermediate M=387 split=64 mismatching_rows=0
+op=moe_expert_output M=387 split=64 mismatching_rows=0
+op=moe_combine M=387 split=64 mismatching_rows=0
+op=moe_route_select M=387 split=323 mismatching_rows=0
+op=moe_gather M=387 split=323 mismatching_rows=0
+op=moe_expert_intermediate M=387 split=323 mismatching_rows=0
+op=moe_expert_output M=387 split=323 mismatching_rows=0
+op=moe_combine M=387 split=323 mismatching_rows=0
+op=moe_route_select M=64 split=none mismatching_rows=0
+op=moe_gather M=64 split=none mismatching_rows=0
+op=moe_expert_intermediate M=64 split=none mismatching_rows=0
+op=moe_expert_output M=64 split=none mismatching_rows=0
+op=moe_combine M=64 split=none mismatching_rows=0
+op=moe_route_select M=64 split=5 mismatching_rows=0
+op=moe_gather M=64 split=5 mismatching_rows=0
+op=moe_expert_intermediate M=64 split=5 mismatching_rows=0
+op=moe_expert_output M=64 split=5 mismatching_rows=0
+op=moe_combine M=64 split=5 mismatching_rows=0
+op=moe_route_select M=64 split=32 mismatching_rows=0
+op=moe_gather M=64 split=32 mismatching_rows=0
+op=moe_expert_intermediate M=64 split=32 mismatching_rows=0
+op=moe_expert_output M=64 split=32 mismatching_rows=0
+op=moe_combine M=64 split=32 mismatching_rows=0
+op=moe_route_select M=64 split=64 skipped=offset_ge_M
+op=moe_gather M=64 split=64 skipped=offset_ge_M
+op=moe_expert_intermediate M=64 split=64 skipped=offset_ge_M
+op=moe_expert_output M=64 split=64 skipped=offset_ge_M
+op=moe_combine M=64 split=64 skipped=offset_ge_M
+op=moe_route_select M=64 split=323 skipped=offset_ge_M
+op=moe_gather M=64 split=323 skipped=offset_ge_M
+op=moe_expert_intermediate M=64 split=323 skipped=offset_ge_M
+op=moe_expert_output M=64 split=323 skipped=offset_ge_M
+op=moe_combine M=64 split=323 skipped=offset_ge_M
+op=moe_route_select M=5 split=none mismatching_rows=0
+op=moe_gather M=5 split=none mismatching_rows=0
+op=moe_expert_intermediate M=5 split=none mismatching_rows=0
+op=moe_expert_output M=5 split=none mismatching_rows=0
+op=moe_combine M=5 split=none mismatching_rows=0
+op=moe_route_select M=5 split=5 skipped=offset_ge_M
+op=moe_gather M=5 split=5 skipped=offset_ge_M
+op=moe_expert_intermediate M=5 split=5 skipped=offset_ge_M
+op=moe_expert_output M=5 split=5 skipped=offset_ge_M
+op=moe_combine M=5 split=5 skipped=offset_ge_M
+op=moe_route_select M=5 split=32 skipped=offset_ge_M
+op=moe_gather M=5 split=32 skipped=offset_ge_M
+op=moe_expert_intermediate M=5 split=32 skipped=offset_ge_M
+op=moe_expert_output M=5 split=32 skipped=offset_ge_M
+op=moe_combine M=5 split=32 skipped=offset_ge_M
+op=moe_route_select M=5 split=64 skipped=offset_ge_M
+op=moe_gather M=5 split=64 skipped=offset_ge_M
+op=moe_expert_intermediate M=5 split=64 skipped=offset_ge_M
+op=moe_expert_output M=5 split=64 skipped=offset_ge_M
+op=moe_combine M=5 split=64 skipped=offset_ge_M
+op=moe_route_select M=5 split=323 skipped=offset_ge_M
+op=moe_gather M=5 split=323 skipped=offset_ge_M
+op=moe_expert_intermediate M=5 split=323 skipped=offset_ge_M
+op=moe_expert_output M=5 split=323 skipped=offset_ge_M
+op=moe_combine M=5 split=323 skipped=offset_ge_M
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=603 tiles=76 splits=1 partials_bytes=14942208 statistics_bytes=116736
+op=paged_attention M=4699 split=none mismatching_rows=0
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=598 tiles=75 splits=1 partials_bytes=14745600 statistics_bytes=115200
+op=paged_attention M=4699 split=5 mismatching_rows=5 rows=0..4 sample_rows=0;1;2;3;4 first_row=0 first_column=13 differing_columns=0..6143
+attention_plan rows=32 tiles=4 splits=8 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=571 tiles=72 splits=1 partials_bytes=14155776 statistics_bytes=110592
+op=paged_attention M=4699 split=32 mismatching_rows=32 rows=0..31 sample_rows=0;1;2;3;4 first_row=0 first_column=13 differing_columns=0..6143
+attention_plan rows=64 tiles=8 splits=4 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=539 tiles=68 splits=1 partials_bytes=13369344 statistics_bytes=104448
+op=paged_attention M=4699 split=64 mismatching_rows=64 rows=0..63 sample_rows=0;1;2;3;4 first_row=0 first_column=13 differing_columns=0..6143
+attention_plan rows=323 tiles=41 splits=1 partials_bytes=8060928 statistics_bytes=62976
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=280 tiles=35 splits=1 partials_bytes=6881280 statistics_bytes=53760
+op=paged_attention M=4699 split=323 mismatching_rows=0
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=603 tiles=76 splits=1 partials_bytes=14942208 statistics_bytes=116736
+attention_determinism M=4699 mismatching_rows=0
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=598 tiles=75 splits=1 partials_bytes=14745600 statistics_bytes=115200
+attention_plan rows=323 tiles=41 splits=1 partials_bytes=8060928 statistics_bytes=62976
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=2048 tiles=256 splits=1 partials_bytes=50331648 statistics_bytes=393216
+attention_plan rows=280 tiles=35 splits=1 partials_bytes=6881280 statistics_bytes=53760
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_norm arm=exact_single_5_row_call semantic=fp32_before_kernel_semantics available_rows=5 rows=0-7,64,65,100,1000 head_max=0.0086185048 head_median=0.00445960801 head_max_at=3,21 whole_row_max=0.00495089099 whole_row_median=0.00473323915 whole_row_max_at=0
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_norm arm=exact_single_5_row_call semantic=bf16_P_global_exp_after_P_rounding available_rows=5 rows=0-7,64,65,100,1000 head_max=0.012850078 head_median=0.00478030135 head_max_at=4,3 whole_row_max=0.00603901187 whole_row_median=0.00520935559 whole_row_max_at=2
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_norm arm=exact_single_5_row_call semantic=online_step_bf16_P_before_output_rounding available_rows=5 rows=0-7,64,65,100,1000 head_max=0.013266423 head_median=0.00406846689 head_max_at=2,3 whole_row_max=0.00553257495 whole_row_median=0.00472799476 whole_row_max_at=1
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_norm arm=exact_single_5_row_call semantic=kernel_step_bf16_P_and_output available_rows=5 rows=0-7,64,65,100,1000 head_max=0.013314836 head_median=0.00434418835 head_max_at=2,3 whole_row_max=0.00571939636 whole_row_median=0.00494125132 whole_row_max_at=1
+attention_norm arm=5_then_2048_followup semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0465843297 head_median=0.00514379456 head_max_at=1000,10 whole_row_max=0.0277293016 whole_row_median=0.00505687483 whole_row_max_at=1000
+attention_norm arm=5_then_2048_followup semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0169558573 head_median=0.00388202224 head_max_at=100,20 whole_row_max=0.00603901187 whole_row_median=0.00512572728 whole_row_max_at=2
+attention_norm arm=5_then_2048_followup semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.013314836 head_median=0.00346484472 head_max_at=2,3 whole_row_max=0.00571939636 whole_row_median=0.00348826921 whole_row_max_at=1
+attention_norm arm=323_then_2048_followup semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0465843297 head_median=0.00530653914 head_max_at=1000,10 whole_row_max=0.0277293016 whole_row_median=0.00513221812 whole_row_max_at=1000
+attention_norm arm=323_then_2048_followup semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0169558573 head_median=0 head_max_at=100,20 whole_row_max=0.00569004197 whole_row_median=0.00321438547 whole_row_max_at=100
+attention_norm arm=323_then_2048_followup semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.00732981974 head_median=0.0028107284 head_max_at=0,4 whole_row_max=0.00377546016 whole_row_median=0.00312383732 whole_row_max_at=7
+attention_norm arm=2048_unsplit_calls semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0465843297 head_median=0.00530653914 head_max_at=1000,10 whole_row_max=0.0277293016 whole_row_median=0.00513221812 whole_row_max_at=1000
+attention_norm arm=2048_unsplit_calls semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0169558573 head_median=0 head_max_at=100,20 whole_row_max=0.00569004197 whole_row_median=0.00321438547 whole_row_max_at=100
+attention_norm arm=2048_unsplit_calls semantic=online_step_bf16_P_before_output_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.00705814126 head_median=0.00255957443 head_max_at=100,3 whole_row_max=0.00365275094 whole_row_median=0.00299975695 whole_row_max_at=4
+attention_norm arm=2048_unsplit_calls semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.00732981974 head_median=0.0028107284 head_max_at=0,4 whole_row_max=0.00377546016 whole_row_median=0.00312383732 whole_row_max_at=7
+attention_norm arm=unsplit_repeat semantic=fp32_before_kernel_semantics available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0465843297 head_median=0.00530653914 head_max_at=1000,10 whole_row_max=0.0277293016 whole_row_median=0.00513221812 whole_row_max_at=1000
+attention_norm arm=unsplit_repeat semantic=bf16_P_global_exp_after_P_rounding available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.0169558573 head_median=0 head_max_at=100,20 whole_row_max=0.00569004197 whole_row_median=0.00321438547 whole_row_max_at=100
+attention_norm arm=unsplit_repeat semantic=kernel_step_bf16_P_and_output available_rows=4699 rows=0-7,64,65,100,1000 head_max=0.00732981974 head_median=0.0028107284 head_max_at=0,4 whole_row_max=0.00377546016 whole_row_median=0.00312383732 whole_row_max_at=7
+attention_row0_probe reference_count=2048 other_count=5 mismatching_columns=6128 first_column=13
+attention_row0_probe reference_count=2048 other_count=323 mismatching_columns=0 first_column=none
+attention_row0_probe reference_count=2048 other_count=2048 mismatching_columns=0 first_column=none
+attention_plan rows=387 tiles=49 splits=1 partials_bytes=9633792 statistics_bytes=75264
+op=paged_attention M=387 split=none mismatching_rows=0
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=382 tiles=48 splits=1 partials_bytes=9437184 statistics_bytes=73728
+op=paged_attention M=387 split=5 mismatching_rows=5 rows=0..4 sample_rows=0;1;2;3;4 first_row=0 first_column=13 differing_columns=0..6143
+attention_plan rows=32 tiles=4 splits=8 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=355 tiles=45 splits=1 partials_bytes=8847360 statistics_bytes=69120
+op=paged_attention M=387 split=32 mismatching_rows=32 rows=0..31 sample_rows=0;1;2;3;4 first_row=0 first_column=13 differing_columns=0..6143
+attention_plan rows=64 tiles=8 splits=4 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=323 tiles=41 splits=1 partials_bytes=8060928 statistics_bytes=62976
+op=paged_attention M=387 split=64 mismatching_rows=64 rows=0..63 sample_rows=0;1;2;3;4 first_row=0 first_column=13 differing_columns=0..6143
+attention_plan rows=323 tiles=41 splits=1 partials_bytes=8060928 statistics_bytes=62976
+attention_plan rows=64 tiles=8 splits=4 partials_bytes=6291456 statistics_bytes=49152
+op=paged_attention M=387 split=323 mismatching_rows=64 rows=323..386 sample_rows=323;324;325;326;327 first_row=323 first_column=0 differing_columns=0..6143
+attention_plan rows=64 tiles=8 splits=4 partials_bytes=6291456 statistics_bytes=49152
+op=paged_attention M=64 split=none mismatching_rows=0
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=59 tiles=8 splits=4 partials_bytes=6291456 statistics_bytes=49152
+op=paged_attention M=64 split=5 mismatching_rows=0
+attention_plan rows=32 tiles=4 splits=8 partials_bytes=6291456 statistics_bytes=49152
+attention_plan rows=32 tiles=4 splits=8 partials_bytes=6291456 statistics_bytes=49152
+op=paged_attention M=64 split=32 mismatching_rows=0
+op=paged_attention M=64 split=64 skipped=offset_ge_M
+op=paged_attention M=64 split=323 skipped=offset_ge_M
+attention_plan rows=5 tiles=1 splits=32 partials_bytes=6291456 statistics_bytes=49152
+op=paged_attention M=5 split=none mismatching_rows=0
+op=paged_attention M=5 split=5 skipped=offset_ge_M
+op=paged_attention M=5 split=32 skipped=offset_ge_M
+op=paged_attention M=5 split=64 skipped=offset_ge_M
+op=paged_attention M=5 split=323 skipped=offset_ge_M
+op=sparse_indexer_score M=4699 split=none mismatching_rows=0
+op=sparse_indexer_score M=4699 split=5 mismatching_rows=4356 rows=1..4692 sample_rows=1;2;3;4;5 first_row=1 first_column=513 differing_columns=513..1685
+op=sparse_indexer_score M=4699 split=32 mismatching_rows=0
+op=sparse_indexer_score M=4699 split=64 mismatching_rows=0
+op=sparse_indexer_score M=4699 split=323 mismatching_rows=1641 rows=320..4690 sample_rows=320;321;322;328;329 first_row=320 first_column=592 differing_columns=592..1685
+op=sparse_indexer_select M=4699 split=none mismatching_rows=0
+op=sparse_indexer_select M=4699 split=5 mismatching_rows=0
+op=sparse_indexer_select M=4699 split=32 mismatching_rows=0
+op=sparse_indexer_select M=4699 split=64 mismatching_rows=0
+op=sparse_indexer_select M=4699 split=323 mismatching_rows=0
+op=sparse_indexer_score M=387 split=none mismatching_rows=0
+op=sparse_indexer_score M=387 split=5 mismatching_rows=359 rows=1..380 sample_rows=1;2;3;4;5 first_row=1 first_column=513 differing_columns=513..607
+op=sparse_indexer_score M=387 split=32 mismatching_rows=0
+op=sparse_indexer_score M=387 split=64 mismatching_rows=0
+op=sparse_indexer_score M=387 split=323 mismatching_rows=24 rows=320..378 sample_rows=320;321;322;328;329 first_row=320 first_column=592 differing_columns=592..607
+op=sparse_indexer_select M=387 split=none mismatching_rows=0
+op=sparse_indexer_select M=387 split=5 mismatching_rows=0
+op=sparse_indexer_select M=387 split=32 mismatching_rows=0
+op=sparse_indexer_select M=387 split=64 mismatching_rows=0
+op=sparse_indexer_select M=387 split=323 mismatching_rows=0
+op=sparse_indexer_score M=64 split=none mismatching_rows=0
+op=sparse_indexer_score M=64 split=5 mismatching_rows=56 rows=1..60 sample_rows=1;2;3;4;5 first_row=1 first_column=513 differing_columns=513..527
+op=sparse_indexer_score M=64 split=32 mismatching_rows=0
+op=sparse_indexer_score M=64 split=64 skipped=offset_ge_M
+op=sparse_indexer_score M=64 split=323 skipped=offset_ge_M
+op=sparse_indexer_select M=64 split=none mismatching_rows=0
+op=sparse_indexer_select M=64 split=5 mismatching_rows=0
+op=sparse_indexer_select M=64 split=32 mismatching_rows=0
+op=sparse_indexer_select M=64 split=64 skipped=offset_ge_M
+op=sparse_indexer_select M=64 split=323 skipped=offset_ge_M
+op=sparse_indexer_score M=5 split=none mismatching_rows=0
+op=sparse_indexer_score M=5 split=5 skipped=offset_ge_M
+op=sparse_indexer_score M=5 split=32 skipped=offset_ge_M
+op=sparse_indexer_score M=5 split=64 skipped=offset_ge_M
+op=sparse_indexer_score M=5 split=323 skipped=offset_ge_M
+op=sparse_indexer_select M=5 split=none mismatching_rows=0
+op=sparse_indexer_select M=5 split=5 skipped=offset_ge_M
+op=sparse_indexer_select M=5 split=32 skipped=offset_ge_M
+op=sparse_indexer_select M=5 split=64 skipped=offset_ge_M
+op=sparse_indexer_select M=5 split=323 skipped=offset_ge_M
