@@ -1,0 +1,25 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+13:07:37 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+13:07:38 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+13:07:41 Weights loaded in 3.22 s.
+13:07:41 Shared SSD read pool: 8 readers.
+13:07:41 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+13:07:41 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+13:07:41 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+13:07:41 Decode cycles verify every row of the draft's block (--verify-rows all).
+13:07:41 SSD cache off: 3.3 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+13:07:41 Kernel policy for GPU family 9 with 20 cores.
+13:07:41 Long requests keep their KV in memory, the SSD cache is off: 262144 tokens of context.
+13:07:51 Memory: growth paused; waiting=0; suspended=0
+13:07:52 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19062
+13:07:52 Started · input 29 · cached 0 · effort none · enable_thinking false · thinking off
+13:07:58 Done · input 29 · cached 0 · output 32 · TTFT 2.0s · 9.5 tok/s · 2.3 tok/cycle
+13:07:58 Kept lane: released (mismatch)
+13:07:58 Started · input 29 · cached 0 · effort none · enable_thinking false · thinking off
+13:08:10 Done · input 29 · cached 0 · output 128 · TTFT 1.7s · 12.4 tok/s · 2.6 tok/cycle
+13:08:10 Stopping · releasing engine resources
+[lookahead] used=3061 late=2 wait=414.7 us/use depth=1 rows=8 MB/token=908.8 unused=6123.4 MB
+[lookahead] depth 1 used=3061 late=2

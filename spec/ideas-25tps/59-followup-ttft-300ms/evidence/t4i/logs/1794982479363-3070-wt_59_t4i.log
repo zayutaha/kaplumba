@@ -1,0 +1,28 @@
+python3 dev/tools/build_config.py record --output 'build-wt-59-t4i/engine-tests/prefill-split-invariance' --config c706cbca228214b7 -- xcrun -sdk macosx clang++ -std=c++20 -O2 -Wall -Wextra -Werror -Iruntime -Idev -mmacosx-version-min=26.4 -fobjc-arc dev/tests/engine/prefill_split_invariance_test.mm build-wt-59-t4i/engine/libsplash.a \
+		-framework Foundation -framework Metal -framework IOKit -framework IOSurface -o build-wt-59-t4i/engine-tests/prefill-split-invariance
+dev/tests/engine/prefill_split_invariance_test.mm:841:15: error: call to non-static member function without an object argument
+  841 |       Linear::addPrefill(gA, planA, LinearWorkBuffers{inBufA, outBufA, work}, p);
+      |       ~~~~~~~~^~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:841:37: error: use of undeclared identifier 'LinearWorkBuffers'
+  841 |       Linear::addPrefill(gA, planA, LinearWorkBuffers{inBufA, outBufA, work}, p);
+      |                                     ^~~~~~~~~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:842:15: error: call to non-static member function without an object argument
+  842 |       Linear::addPrefill(gB, planB, LinearWorkBuffers{inBufB, outBufB, work}, p);
+      |       ~~~~~~~~^~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:842:37: error: use of undeclared identifier 'LinearWorkBuffers'
+  842 |       Linear::addPrefill(gB, planB, LinearWorkBuffers{inBufB, outBufB, work}, p);
+      |                                     ^~~~~~~~~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:854:19: error: call to non-static member function without an object argument
+  854 |           Linear::addPrefill(g, planA, LinearWorkBuffers{inBufA, outBufA, work}, p);
+      |           ~~~~~~~~^~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:854:40: error: use of undeclared identifier 'LinearWorkBuffers'
+  854 |           Linear::addPrefill(g, planA, LinearWorkBuffers{inBufA, outBufA, work}, p);
+      |                                        ^~~~~~~~~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:865:19: error: call to non-static member function without an object argument
+  865 |           Linear::addPrefill(g, planB, LinearWorkBuffers{inBufB, outBufB, work}, p);
+      |           ~~~~~~~~^~~~~~~~~~
+dev/tests/engine/prefill_split_invariance_test.mm:865:40: error: use of undeclared identifier 'LinearWorkBuffers'
+  865 |           Linear::addPrefill(g, planB, LinearWorkBuffers{inBufB, outBufB, work}, p);
+      |                                        ^~~~~~~~~~~~~~~~~
+8 errors generated.
+make: *** [build-wt-59-t4i/engine-tests/prefill-split-invariance] Error 1

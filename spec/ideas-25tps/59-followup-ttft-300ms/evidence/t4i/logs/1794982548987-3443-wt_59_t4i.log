@@ -1,0 +1,2 @@
+python3 dev/tools/build_config.py record --output 'build-wt-59-t4i/engine-tests/prefill-split-invariance' --config c706cbca228214b7 -- xcrun -sdk macosx clang++ -std=c++20 -O2 -Wall -Wextra -Werror -Iruntime -Idev -mmacosx-version-min=26.4 -fobjc-arc dev/tests/engine/prefill_split_invariance_test.mm build-wt-59-t4i/engine/libsplash.a \
+		-framework Foundation -framework Metal -framework IOKit -framework IOSurface -o build-wt-59-t4i/engine-tests/prefill-split-invariance

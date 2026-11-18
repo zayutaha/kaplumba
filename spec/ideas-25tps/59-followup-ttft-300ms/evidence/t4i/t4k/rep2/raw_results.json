@@ -1,0 +1,606 @@
+{
+  "rep": 2,
+  "S0_md5": "082f22fad7840a996ef7e9937759e765",
+  "S0_logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+  "S0_hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+  "prompt_tokens": 802,
+  "P0": 415,
+  "available_tokens": 387,
+  "results": [
+    {
+      "d": 0,
+      "rep": 2,
+      "status": "ran",
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "result": {
+        "rep": 2,
+        "split": "S0",
+        "d": 0,
+        "p0": 415,
+        "target_end": null,
+        "cut_end": null,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 0,
+        "real": {
+          "ttft_ms": 6537.630833000001,
+          "wall_s": 9.786110749999999,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 415
+        },
+        "hidden": null,
+        "failure": null,
+        "server_log": "rep2_S0/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null
+    },
+    {
+      "d": 5,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d5",
+        "d": 5,
+        "p0": 415,
+        "target_end": 420,
+        "cut_end": 420,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 6745.668207999998,
+          "wall_s": 9.839124291000005,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 420
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 0.9987896250000006,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 420,
+            "completion_tokens": 0,
+            "total_tokens": 420,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d5/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 6745.668207999998,
+      "cached_tokens": 420,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 16,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d16",
+        "d": 16,
+        "p0": 415,
+        "target_end": 431,
+        "cut_end": 431,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 6415.205832999987,
+          "wall_s": 9.520524375000008,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 431
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 1.6635946669999981,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 431,
+            "completion_tokens": 0,
+            "total_tokens": 431,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d16/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 6415.205832999987,
+      "cached_tokens": 431,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 31,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d31",
+        "d": 31,
+        "p0": 415,
+        "target_end": 446,
+        "cut_end": 446,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 6347.470708999992,
+          "wall_s": 9.343062916999997,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 446
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 2.3077275840000198,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 446,
+            "completion_tokens": 0,
+            "total_tokens": 446,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d31/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 6347.470708999992,
+      "cached_tokens": 446,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 32,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d32",
+        "d": 32,
+        "p0": 415,
+        "target_end": 447,
+        "cut_end": 447,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 6263.491834000007,
+          "wall_s": 9.471851084000008,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 447
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 2.1420512500000086,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 447,
+            "completion_tokens": 0,
+            "total_tokens": 447,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d32/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 6263.491834000007,
+      "cached_tokens": 447,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 33,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d33",
+        "d": 33,
+        "p0": 415,
+        "target_end": 448,
+        "cut_end": 448,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 6292.712624999978,
+          "wall_s": 9.544944457999975,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 448
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 2.3238266669999916,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 448,
+            "completion_tokens": 0,
+            "total_tokens": 448,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d33/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 6292.712624999978,
+      "cached_tokens": 448,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 64,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d64",
+        "d": 64,
+        "p0": 415,
+        "target_end": 479,
+        "cut_end": 479,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 6085.948041999984,
+          "wall_s": 8.991683458000011,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 479
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 3.1414785420000158,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 479,
+            "completion_tokens": 0,
+            "total_tokens": 479,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d64/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 6085.948041999984,
+      "cached_tokens": 479,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 128,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d128",
+        "d": 128,
+        "p0": 415,
+        "target_end": 543,
+        "cut_end": 543,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 5728.463084000055,
+          "wall_s": 8.572412042000053,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 543
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 4.246210625000003,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 543,
+            "completion_tokens": 0,
+            "total_tokens": 543,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d128/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 5728.463084000055,
+      "cached_tokens": 543,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 200,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d200",
+        "d": 200,
+        "p0": 415,
+        "target_end": 615,
+        "cut_end": 615,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 5418.213917000003,
+          "wall_s": 8.406967250000037,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 615
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 5.246056708999959,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 615,
+            "completion_tokens": 0,
+            "total_tokens": 615,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d200/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 5418.213917000003,
+      "cached_tokens": 615,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 323,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d323",
+        "d": 323,
+        "p0": 415,
+        "target_end": 738,
+        "cut_end": 738,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 3717.0167919999813,
+          "wall_s": 6.7069518339999945,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 738
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 5.938718709,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 738,
+            "completion_tokens": 0,
+            "total_tokens": 738,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d323/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 3717.0167919999813,
+      "cached_tokens": 738,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    },
+    {
+      "d": 382,
+      "rep": 2,
+      "prompt_tokens": 802,
+      "p0": 415,
+      "available_tokens": 387,
+      "status": "ran",
+      "result": {
+        "rep": 2,
+        "split": "d382",
+        "d": 382,
+        "p0": 415,
+        "target_end": 797,
+        "cut_end": 797,
+        "partial_text_chars": null,
+        "full_prompt_tokens": 802,
+        "real": {
+          "ttft_ms": 1078.957040999967,
+          "wall_s": 4.395542665999983,
+          "text": "Based on the code provided, the first thing I would change is **the implementation of `AwakeClock::now()` to use `std::chrono::steady_clock` or a standard library abstraction instead of raw `clock_gettime_nsec_np`",
+          "answer_md5": "082f22fad7840a996ef7e9937759e765",
+          "answer_token_ids": null,
+          "prompt_tokens": 802,
+          "cached_tokens": 797
+        },
+        "hidden": {
+          "ttft_ms": null,
+          "wall_s": 6.426524290999964,
+          "had_content": false,
+          "usage": {
+            "prompt_tokens": 797,
+            "completion_tokens": 0,
+            "total_tokens": 797,
+            "prompt_tokens_details": {
+              "cached_tokens": 415
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          }
+        },
+        "failure": null,
+        "server_log": "rep2_d382/server.log"
+      },
+      "failure": null,
+      "answer_md5": "082f22fad7840a996ef7e9937759e765",
+      "ttft_ms": 1078.957040999967,
+      "cached_tokens": 797,
+      "actual_prompt_tokens": 802,
+      "logits_md5": "d626af241ab03e6a9e2a32cd16c9e167",
+      "hidden_md5": "8a303087f1cddbd5d9f561b4cfa9a444",
+      "stateprobe": null,
+      "equal_to_S0": true,
+      "logits_equal_to_S0": true,
+      "hidden_equal_to_S0": true
+    }
+  ]
+}

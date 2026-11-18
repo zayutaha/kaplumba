@@ -1,0 +1,5 @@
+=== Gate 4 Microbench: <=32-row Call Timing ABAB x 5 (Format: Q4K) ===
+M= 5: Flag OFF (Staged) median=582.73 us [562.41..655.59] | Flag ON (Prefill) median=1440.86 us [1419.86..1462.45] (delta: +147.3%)
+M=16: Flag OFF (Staged) median=643.15 us [629.03..664.71] | Flag ON (Prefill) median=1415.12 us [1399.43..1443.14] (delta: +120.0%)
+M=31: Flag OFF (Staged) median=796.75 us [783.39..865.35] | Flag ON (Prefill) median=1482.40 us [1412.24..1518.88] (delta: +86.1%)
+M=32: Flag OFF (Staged) median=868.23 us [791.82..976.88] | Flag ON (Prefill) median=1454.55 us [1428.03..1495.28] (delta: +67.5%)

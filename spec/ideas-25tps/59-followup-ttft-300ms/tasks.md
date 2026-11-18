@@ -189,7 +189,7 @@
   Report which d still give a different answer md5 (expected: the final call or the first call ≤32 rows, i.e. the
   GGUF staged small-row path, cause 1). Commit the uncommitted splits=1 change in wt-59-fb as its own commit (flag
   default off, flag-off md5s unchanged on the 6 ident.py prompts). STOP.
-- [ ] T4i GEMM small-row fix (cause 1), after T4k: under the same flag, make ≤32-row GGUF prefill calls use the same
+- [x] T4i (agy; wt agent/followup-59-t4i; evidence/t4i). Flag on: 84/84 microbench cases bitwise (sabotage 53/84 fail); split matrix d=5..382 x2 all equal S0 in answer, final logits and final hidden md5; flag-off 6/6 identical; decode 12.10 vs 11.97 tok/s (noise). COST: ≤32-row calls +67..147% (Q4K 0.58→1.44 ms at M=5), and tail-only final-layer pruning is disabled under the flag. GEMM small-row fix (cause 1), after T4k: under the same flag, make ≤32-row GGUF prefill calls use the same
   per-output K order as the regular tile (re-test the stashed T4b1 change first). Gates: the T4k matrix all-equal x2,
   the 6 ident.py prompts flag-on vs new reference, decode tok/s and small-call timing not slower beyond the spread,
   plus a sabotage. STOP.
@@ -198,3 +198,7 @@
   in the last rows may simply not flip a greedy token. From T4i on, every split gate must ALSO compare, bitwise, the
   final prefill logits (full-vector hash) and the carried state (KV + GDN state hash) against the unsplit run, not only
   the answer md5.
+- [ ] T4m Cost of the split-invariant flag end to end (measure only): with SPLASH_SPLIT_INVARIANT=1 vs off, ABAB ≥5:
+  (a) the final small prefill call of a warm follow-up, remainder 1, 5, 20, 32, 64 tokens (time to first token);
+  (b) paste5k TTFT; (c) decode tok/s. If (a) adds more than ~50 ms, design a cheaper small-M kernel with the same
+  per-output K order as the prefill tile (next task). STOP after measuring.

@@ -1,0 +1,19 @@
+loading rep1_S0
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t4k_split.py", line 117, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t4k_split.py", line 64, in main
+    s0 = t3b.run_case(args.rep, "S0", 0, binary=t3b.BUILDBIN, enabled=True)
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t3b0_split.py", line 146, in run_case
+    case_dir=os.path.join(OUT, f"rep{rep}_{name}{suffix}"); srv,log=start(case_dir,binary,enabled)
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/59-followup-ttft-300ms/bench/t3b0_split.py", line 62, in start
+    raise RuntimeError("server died: " + open(os.path.join(case_dir, "server.log"), errors="replace").read()[-800:])
+RuntimeError: server died: 17664 pages / 565248 tokens
+KV on the SSD cache: Index pages of 24576 bytes (0.02 MiB); a Spill request keeps 64 dense, 64 window and 2 x 256 group pages Full; floors of 632715264 bytes (603.40 MiB) at 16384 tokens: hot block cache 408944640 bytes (390.00 MiB) (target 408944640 bytes (390.00 MiB)), history staging 25559040 bytes (24.38 MiB) in 1, Index runway 6291456 bytes (6.00 MiB); resident KV 7145624344 bytes (6814.60 MiB)
+context: 262144 tokens (model; window 262144, resident 262144, spilled 262144, disk 262144)
+minimum dynamic runtime: 385024000 bytes (367.19 MiB)
+minimum required: 15591173352 bytes (14868.90 MiB)
+deficit: 0 bytes (0.00 MiB)
+11:55:15 Error · maximum_prefill threw: projection input buffer holds 98304 bytes, needs 1572864
+11:55:15 Stopping · releasing engine resources
+

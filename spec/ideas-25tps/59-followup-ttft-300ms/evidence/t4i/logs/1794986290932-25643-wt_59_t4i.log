@@ -1,0 +1,44 @@
+loading rep2_S0
+ready 20.0s
+rep2 S0         answer 082f22fad7840a996ef7e9937759e765 TTFT 6537.630833000001 cached 415 partial None
+loading rep2_d5
+ready 20.0s
+rep2 d5         answer 082f22fad7840a996ef7e9937759e765 TTFT 6745.668207999998 cached 420 partial 420
+rep2 d=5 md5=082f22fad7840a996ef7e9937759e765 TTFT=6745.668207999998 cached=420 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d16
+ready 20.0s
+rep2 d16        answer 082f22fad7840a996ef7e9937759e765 TTFT 6415.205832999987 cached 431 partial 431
+rep2 d=16 md5=082f22fad7840a996ef7e9937759e765 TTFT=6415.205832999987 cached=431 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d31
+ready 20.0s
+rep2 d31        answer 082f22fad7840a996ef7e9937759e765 TTFT 6347.470708999992 cached 446 partial 446
+rep2 d=31 md5=082f22fad7840a996ef7e9937759e765 TTFT=6347.470708999992 cached=446 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d32
+ready 20.0s
+rep2 d32        answer 082f22fad7840a996ef7e9937759e765 TTFT 6263.491834000007 cached 447 partial 447
+rep2 d=32 md5=082f22fad7840a996ef7e9937759e765 TTFT=6263.491834000007 cached=447 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d33
+ready 23.1s
+rep2 d33        answer 082f22fad7840a996ef7e9937759e765 TTFT 6292.712624999978 cached 448 partial 448
+rep2 d=33 md5=082f22fad7840a996ef7e9937759e765 TTFT=6292.712624999978 cached=448 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d64
+ready 20.0s
+rep2 d64        answer 082f22fad7840a996ef7e9937759e765 TTFT 6085.948041999984 cached 479 partial 479
+rep2 d=64 md5=082f22fad7840a996ef7e9937759e765 TTFT=6085.948041999984 cached=479 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d128
+ready 20.0s
+rep2 d128       answer 082f22fad7840a996ef7e9937759e765 TTFT 5728.463084000055 cached 543 partial 543
+rep2 d=128 md5=082f22fad7840a996ef7e9937759e765 TTFT=5728.463084000055 cached=543 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d200
+ready 20.0s
+rep2 d200       answer 082f22fad7840a996ef7e9937759e765 TTFT 5418.213917000003 cached 615 partial 615
+rep2 d=200 md5=082f22fad7840a996ef7e9937759e765 TTFT=5418.213917000003 cached=615 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d323
+ready 20.1s
+rep2 d323       answer 082f22fad7840a996ef7e9937759e765 TTFT 3717.0167919999813 cached 738 partial 738
+rep2 d=323 md5=082f22fad7840a996ef7e9937759e765 TTFT=3717.0167919999813 cached=738 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+loading rep2_d382
+ready 20.1s
+rep2 d382       answer 082f22fad7840a996ef7e9937759e765 TTFT 1078.957040999967 cached 797 partial 797
+rep2 d=382 md5=082f22fad7840a996ef7e9937759e765 TTFT=1078.957040999967 cached=797 prompt=802 equal=True logits_equal=True hidden_equal=True failure=None
+wrote /Users/zayaantaha/.kaplumba/dev/wt-59-t4i/out/t4k/rep2/raw_results.json
