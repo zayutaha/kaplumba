@@ -1,0 +1,8 @@
+rank,class,layers,unique_routed_experts,routed_selections,layer_ids
+1,gate_up=IQ2_S;down=IQ4_NL,15,512,921600,"2,3,4,5,6,9,11,15,19,23,24,26,32,34,39"
+2,gate_up=IQ3_XXS;down=IQ4_NL,14,512,860160,"0,7,14,16,18,22,31,33,37,38,41,42,43,46"
+3,gate_up=IQ3_S;down=IQ4_NL,9,512,552960,"17,25,27,28,29,35,40,44,45"
+4,gate_up=IQ2_S;down=Q2_0,5,512,307200,"1,8,10,13,36"
+5,gate_up=IQ3_XXS;down=Q2_0,3,511,184320,"12,20,30"
+6,gate_up=IQ3_S;down=Q2_0,1,455,61440,21
+7,gate_up=IQ4_XS;down=IQ4_NL,1,401,61440,47

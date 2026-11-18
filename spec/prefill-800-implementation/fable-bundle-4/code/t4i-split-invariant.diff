@@ -1,0 +1,87 @@
+commit 1f2b744b0e4a66046dfa165b7b638751969ba708
+Author: zayutaha <zayaan.taha@icloud.com>
+Date:   Wed Nov 18 13:14:40 2026 +0530
+
+    spec/ideas-25tps/59: T4i SPLASH_SPLIT_INVARIANT: prefill GGUF linears always use the prefill tile; no tail-only window (default off)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/runtime/model/Qwen4ExpTarget.cpp b/runtime/model/Qwen4ExpTarget.cpp
+index 9b35a58..6e60038 100644
+--- a/runtime/model/Qwen4ExpTarget.cpp
++++ b/runtime/model/Qwen4ExpTarget.cpp
+@@ -185,6 +185,8 @@ void addStreamCapture(metal::CommandGraph &graph, const QwenTargetGeometry &geom
+ // Other shapes keep every row. Only then the linears take the kTailTileRows-row window that ends at it (a plan's
+ // storage is whole tiles); rows are independent, so the window's other rows compute values nothing reads.
+ bool tailOnly(std::span<const QwenTargetPrefillSequence> sequences, uint32_t rows) {
++  const char *splitInvariant = std::getenv("SPLASH_SPLIT_INVARIANT");
++  if (splitInvariant && std::string_view(splitInvariant) == "1") return false;
+   return rows >= kTailTileRows && sequences.size() == 1 && sequences[0].rows &&
+          sequences[0].rowBegin + sequences[0].rows == rows;
+ }
+diff --git a/runtime/model/RuntimeArenas.cpp b/runtime/model/RuntimeArenas.cpp
+index 5dd33f2..07e4098 100644
+--- a/runtime/model/RuntimeArenas.cpp
++++ b/runtime/model/RuntimeArenas.cpp
+@@ -15,7 +15,10 @@ prefillTensorBytes(const RuntimeGeometry &geometry,
+   // up to ExecutionLimits::draftContextTokens), so they are not slot-limited
+   // below it; they are exactly that window (== kPrefillRows today), or a chunk's
+   // rows if those are more. SPLASH_ARENA_LEGACY=1 keeps kPrefillRows regardless.
+-  const uint32_t rows = geometry.prefillRows;
++  const char *splitInvariant = std::getenv("SPLASH_SPLIT_INVARIANT");
++  const uint32_t rows = splitInvariant && std::string_view(splitInvariant) == "1"
++                            ? std::max(geometry.prefillRows, 512u)
++                            : geometry.prefillRows;
+   const uint32_t draftRows = arenaLegacy() ? kPrefillRows : std::max(rows, ExecutionLimits::draftContextTokens);
+   auto put = [&](PrefillTensor tensor, uint64_t bytes) {
+     auto &size = result[static_cast<uint32_t>(tensor)];
+diff --git a/runtime/ops/Linear.cpp b/runtime/ops/Linear.cpp
+index 26375ed..71e06c5 100644
+--- a/runtime/ops/Linear.cpp
++++ b/runtime/ops/Linear.cpp
+@@ -186,7 +186,11 @@ LinearScratchSize Linear::prefillScratchSize(ProjectionShape shape, uint32_t max
+   LinearScratchSize bound;
+   // Prefill plans take split scratch only in chunks of up to a decode batch,
+   // which run the staged tile (LinearGguf.cpp).
+-  for (uint32_t rows = 1; rows <= kMaximumDecodeTileRows; ++rows)
++  const char *splitInvariant = std::getenv("SPLASH_SPLIT_INVARIANT");
++  const uint32_t planRows = splitInvariant && std::string_view(splitInvariant) == "1"
++                                ? maximumRows
++                                : std::min(maximumRows, kMaximumDecodeTileRows);
++  for (uint32_t rows = 1; rows <= planRows; ++rows)
+     for (const auto epilogue : {LinearEpilogue::None, LinearEpilogue::Residual, LinearEpilogue::UpWithGate})
+       bound.include(plan({{shape.outputSize, shape.inputSize}, rows, LinearPhase::Prefill, epilogue}).scratchSize());
+   // Every prefill plan stores at most the token budget.
+diff --git a/runtime/ops/LinearGguf.cpp b/runtime/ops/LinearGguf.cpp
+index 4118fb5..daeb236 100644
+--- a/runtime/ops/LinearGguf.cpp
++++ b/runtime/ops/LinearGguf.cpp
+@@ -7,9 +7,11 @@
+ #include "ops/BufferExtent.hpp"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <span>
+ #include <stdexcept>
+ #include <string>
++#include <string_view>
+ #include <type_traits>
+ #include <vector>
+ 
+@@ -350,11 +352,15 @@ LinearConfig Linear::ggufBaseline(LinearWorkload w, std::span<const Projection *
+   // that is 1.8-2.9x faster on a 16-core M5 Pro (its neural accelerator pads
+   // 8 rows to 16) and 1.1-2.8x on a 40-core M3 Max; the 27B down and output
+   // projections split in two gain 24-37% more on the 16-core M5 Pro.
+-  if (w.phase == LinearPhase::Prefill)
++  if (w.phase == LinearPhase::Prefill) {
++    if (const char *value = std::getenv("SPLASH_SPLIT_INVARIANT");
++        value && std::string_view(value) == "1")
++      return LinearConfig{.tile = LinearTile::GgufPrefill};
+     return w.rows <= kMaximumDecodeTileRows
+         ? LinearConfig{.tile = LinearTile::GgufStaged,
+                        .splits = decodeSplits(n, k, gpuCores_, stagedTiers(family_))}
+         : LinearConfig{.tile = LinearTile::GgufPrefill};
++  }
+   // Apple9 runs matrix operations on the FP32 pipe, so the exact register
+   // kernel beats staging but for the projections apple9Stages names; Apple10
+   // runs it on narrow grids (apple10Registers).

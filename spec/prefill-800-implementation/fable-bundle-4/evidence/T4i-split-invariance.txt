@@ -1,0 +1,34 @@
+Task: T4i (GEMM small-row bitwise invariance under SPLASH_SPLIT_INVARIANT=1)
+Status: COMPLETED (All gates passed)
+
+Gate 1: Unit / Microbench (M in {1, 5, 16, 31, 32, 33, 64} embedded vs alone across all 12 GGUF quant formats)
+- Result: PASS (84/84 cases bitwise identical, 0 differing rows/elements). [MEASURED]
+- Sabotage: PASS (reverting fix logic for M <= 32 caused 53/84 cases to fail as expected, verified via --sabotage). [MEASURED]
+
+Gate 2: T4k Split Matrix (bench/t4k_split.py, d in {5, 16, 31, 32, 33, 64, 128, 200, 323, 382}, x2 reps)
+- Rep 1: 10/10 offsets equal S0 bitwise. [MEASURED]
+  - S0 answer MD5: 082f22fad7840a996ef7e9937759e765
+  - S0 final prefill logits MD5: d626af241ab03e6a9e2a32cd16c9e167
+  - S0 final prefill hidden MD5: 8a303087f1cddbd5d9f561b4cfa9a444
+  - All 10 offsets match S0 answer MD5, logits MD5, and final hidden MD5 exactly.
+- Rep 2: 10/10 offsets equal S0 bitwise. [MEASURED]
+  - All 10 offsets match S0 answer MD5 (082f22fad7840a996ef7e9937759e765), logits MD5 (d626af241ab03e6a9e2a32cd16c9e167), and final hidden MD5 (8a303087f1cddbd5d9f561b4cfa9a444) exactly.
+
+Gate 3: Flag-off Identity (ident.py 6 prompts against HEAD reference)
+- Result: PASS (6/6 prompts identical to HEAD). [MEASURED]
+  - short:    6da908628e8e94c681eeb7d13b395863 (MATCH)
+  - chat4:    c351f25aec70024bfccf3b8a4b4fe762 (MATCH)
+  - mid:      f9ffc9b414f9eae148f9dff3ea6fa8a1 (MATCH)
+  - paste5k:  47452f3071195907d4b76af5ab70ec7e (MATCH)
+  - paste8k:  8b3c0854a2df352fc430ac78fe9479fb (MATCH)
+  - followup: a81769ce2c0b1d2788c0544f9f969510 (MATCH)
+
+Gate 4: Timing & Decode Speed (ABAB >= 5)
+- Decode tok/s (fresh server ABAB x5, 128 generated tokens): [MEASURED]
+  - Flag OFF: median 12.10 [11.21 .. 13.41] tok/s
+  - Flag ON:  median 11.97 [9.83 .. 13.22] tok/s
+- Small-call <= 32 row timing (Q4K, ABAB x5): [MEASURED]
+  - M=5:  Flag OFF 582.73 us [562.41 .. 655.59] vs Flag ON 1440.86 us [1419.86 .. 1462.45] (+147.3%)
+  - M=16: Flag OFF 643.15 us [629.03 .. 664.71] vs Flag ON 1415.12 us [1399.43 .. 1443.14] (+120.0%)
+  - M=31: Flag OFF 796.75 us [783.39 .. 865.35] vs Flag ON 1482.40 us [1412.24 .. 1518.88] (+86.1%)
+  - M=32: Flag OFF 868.23 us [791.82 .. 976.88] vs Flag ON 1454.55 us [1428.03 .. 1495.28] (+67.5%)
