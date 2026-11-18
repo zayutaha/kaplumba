@@ -1,0 +1,2 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+E1_RESULT {"completion_tokens": 48, "label": "off", "pid": 91149, "prefill_disk_read_bytes": 46351147008, "prefill_elapsed_ms": 12451.714375, "prefill_first_token_monotonic_ns": 86791696741541, "prefill_start_monotonic_ns": 86779245027166, "prompt_tokens": 4788, "request_disk_read_bytes": 69084635136, "rusage_after": 79644614656, "rusage_before": 10559979520, "rusage_first_token": 56911126528, "text_md5": "47452f3071195907d4b76af5ab70ec7e"}

@@ -1,0 +1,78 @@
+{
+  "measurement": "E1",
+  "expert_bytes_derived_per_slot": 2070000,
+  "runs": [
+    {
+      "label": "run1",
+      "pid": 91606,
+      "prompt_tokens": 4788,
+      "prefill_elapsed_ms": 12258.258208,
+      "physical_disk_read_bytes": 46353186816,
+      "physical_disk_read_GB": 46.353186816,
+      "achieved_physical_read_GB_s": 3.7813844372888905,
+      "slot_load_count": 20798,
+      "slot_load_bytes_derived": 43051860000,
+      "slot_load_GB_derived": 43.05186,
+      "expert_read_request_bytes": 45537165312,
+      "expert_read_request_GB": 45.537165312,
+      "request_minus_physical_GB_not_attributable": -0.816021504,
+      "expert_host_wait_ms": 687.6214569056174,
+      "expert_host_wait_percent_of_prefill": 5.609454828230499,
+      "expert_host_wait_valid_steps": 502,
+      "expert_host_wait_invalid_steps": 10,
+      "pool_events_in_request_window": {
+        "shrink": 48
+      },
+      "pool_events_full_server_lifecycle": {
+        "shrink": 96,
+        "grow": 96
+      },
+      "load_events": 512,
+      "read_events": 66080,
+      "same_command_gpu_compute_intervals": 500,
+      "same_command_gpu_compute_ms": 10934.593043057248,
+      "trace_chunk_count": 25,
+      "trace_chunk_command_wall_sum_ms": 18166.73,
+      "trace_chunk_gpu_sum_ms": 18157.976,
+      "trace_chunk_host_wait_sum_ms": 5419.463999999999,
+      "trace_chunk_wait_wall_sum_ms": 1242.038000000001,
+      "output_md5": "47452f3071195907d4b76af5ab70ec7e"
+    },
+    {
+      "label": "run2",
+      "pid": 91896,
+      "prompt_tokens": 4788,
+      "prefill_elapsed_ms": 12271.75975,
+      "physical_disk_read_bytes": 46320254976,
+      "physical_disk_read_GB": 46.320254976,
+      "achieved_physical_read_GB_s": 3.7745405646488477,
+      "slot_load_count": 20798,
+      "slot_load_bytes_derived": 43051860000,
+      "slot_load_GB_derived": 43.05186,
+      "expert_read_request_bytes": 45504200704,
+      "expert_read_request_GB": 45.504200704,
+      "request_minus_physical_GB_not_attributable": -0.816054272,
+      "expert_host_wait_ms": 697.759542017593,
+      "expert_host_wait_percent_of_prefill": 5.6858963688365325,
+      "expert_host_wait_valid_steps": 502,
+      "expert_host_wait_invalid_steps": 10,
+      "pool_events_in_request_window": {
+        "shrink": 48
+      },
+      "pool_events_full_server_lifecycle": {
+        "shrink": 96,
+        "grow": 96
+      },
+      "load_events": 512,
+      "read_events": 66034,
+      "same_command_gpu_compute_intervals": 500,
+      "same_command_gpu_compute_ms": 10937.631292908918,
+      "trace_chunk_count": 25,
+      "trace_chunk_command_wall_sum_ms": 18164.787,
+      "trace_chunk_gpu_sum_ms": 18156.190000000002,
+      "trace_chunk_host_wait_sum_ms": 5415.727,
+      "trace_chunk_wait_wall_sum_ms": 1251.0460000000007,
+      "output_md5": "47452f3071195907d4b76af5ab70ec7e"
+    }
+  ]
+}

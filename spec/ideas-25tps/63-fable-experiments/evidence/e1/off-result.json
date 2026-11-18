@@ -1,0 +1,16 @@
+{
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "text": "No\n\nThese excerpts define C++ classes and functions for managing spilled key-value cache reads, expert routing oracles, and SSD read task scheduling within a high-performance inference engine. They also include utility functions for thread-safe stderr logging and data structures",
+  "text_md5": "47452f3071195907d4b76af5ab70ec7e",
+  "prefill_elapsed_ms": 12451.714375,
+  "prefill_disk_read_bytes": 46351147008,
+  "prefill_start_monotonic_ns": 86779245027166,
+  "prefill_first_token_monotonic_ns": 86791696741541,
+  "request_disk_read_bytes": 69084635136,
+  "rusage_before": 10559979520,
+  "rusage_first_token": 56911126528,
+  "rusage_after": 79644614656,
+  "pid": 91149,
+  "label": "off"
+}
