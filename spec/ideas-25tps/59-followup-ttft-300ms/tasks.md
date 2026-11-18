@@ -154,7 +154,7 @@
   return to the original goal. ORIGINAL GOAL: the 5-row vs 2048-row difference. Compare the two prefill calls against each
   other using the kernel's own staged inputs and find the first stage where they differ (Q stage, K stage, V stage, score,
   running max/sum, P*V, final normalise). STOP and report.
-- [ ] T4h11 Decide whether the KV store's V scale depends on the call (T4h10, 09d0007f: token 64 V staged -115 vs -113,
+- [~] T4h11 DONE (evidence/t4h11/t4h11_table.md, 2026-11-18): Q1 FIXTURE PACKING BUG: test writes chunk values [head][row][dim] (prefill_split_invariance_test.mm:673-675), store reads [head][dim][row] (paged_store_row.h:38-41, index (head*HeadDim+dim)*stride+token). Token 64 head 0 dim 0: source -0.234375, staged -0.4375 both arms; kernel q8 -115 (5-row) vs -113 (2048). Keys use the row-major index and match. Q2: store scale = maxAbs/127 over ONE token/head row (paged_store_row.h:80-97; one threadgroup per row, paged_attention_store.metal:14-25, PagedAttention.cpp:471-474): NOT call-dependent. No store fix needed. Not verified: the production QKV producer writes chunk values dim-major. Fix = test-only (T4h12). Original text: Decide whether the KV store's V scale depends on the call (T4h10, 09d0007f: token 64 V staged -115 vs -113,
   value scale 0.00381397642 vs 0.00387549214 between 5-row and 2048-row arms). (1) For tokens 0 and 64, compare the staged V
   of each arm against the host source V: is the fixture packing wrong? (2) Find over which values the int8 V scale is
   computed in the store (PagedAttention.cpp:459-475 and its store kernel): one token's own head vector, a 4-token block, a
