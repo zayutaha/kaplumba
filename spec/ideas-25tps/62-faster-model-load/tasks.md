@@ -45,3 +45,10 @@
   warmup prefill (SPLASH_WARMUP_ONE_CHUNK=1), so every prefill kernel and its GPU mappings/expert slots are touched at
   full chunk size for ~1/4 of the cost. Gates as in T7 plus launch->first token. Report the trade table: launch->first
   token, first paste5k/8k TTFT, and paste-first session totals for OFF / alloc-only / one-chunk. STOP.
+- User approved (2026-11-18): switch faster start-up on in splash-chat (accepting the first-big-paste +0.2-0.9 s).
+- [ ] T9 Install: build agent/load-62 HEAD (681fb7b + deaa890 GPU lock + spec 62 flags; trace code default off) as a
+  clean release build; identity via ident.py, 6 prompts x2 with both flags ON, against the deaa890 refs. Back up
+  ~/.kaplumba/bin/stack/ to stack.bak-20261118, then copy splash + splash.metallib + host-step.metallib in. splash-chat
+  side (agy only): add SPLASH_WARMUP_ALLOC_ONLY=1 and SPLASH_SKIP_COMPOSITE_WARMUP=1 to ENGINE_ENV, plus the T5 0.1 s
+  readiness poll. Then an end-to-end check through the installed splash-chat start path: launch->first token x3, and
+  the first answer's md5 equal to the ident.py ON run. Rollback = restore both backups.
