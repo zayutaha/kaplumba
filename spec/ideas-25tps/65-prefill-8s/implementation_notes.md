@@ -43,3 +43,10 @@
   - Shared-input fusion: 0-0.15 s.
   - HC fusions: conditionally exact; credit 0 until each wins alone.
   - q8_0 is already at 7.07 TFLOPS; integer accumulation and split-K are NOT bitwise.
+
+## Amendment A1 (2026-11-19)
+- User set 600 tok/s as a HARD floor for 5k-16k (incl. paste5k), nothink, < 2,048 tokens untouched, +500 MB total cap.
+- Baseline facts used: paste5k ~11.8 s (S2b on) ≈ 405 tok/s; paste8k 18.47-18.58 s (evidence/fp/fp-report.md:34,80);
+  16k never measured. Storage: distinct-range replay 8.744 s, contiguous proxy 7.471 s
+  (spec/prefill-storage-feasibility/report.md) → paste5k at 600 is storage-blocked unless the read path improves.
+- Next step: T-A1 (measure only), then re-rank the tracks.

@@ -57,3 +57,18 @@
   repack's GPU time cost (e.g. replay the same slots twice) to estimate the exposed share. Design the separate-queue option with
   sync points (ExpertStore.cpp:1617 generation check, :4200 subset dispatch).
 - [ ] S3 options: (a) repack on a separate queue overlapping the next subset; (b) pre-repacked plane bytes on disk.
+
+## Amendment A1 (2026-11-19): 600 tok/s hard floor 5k-16k (see spec.md A1, plan.md A1)
+- [ ] T-A1 Baseline curve (measure only): 2k / paste5k / paste8k / ~12k / ~16k on the accepted build (S2b on; S1d2 on),
+  ≥ 3 runs each, quiet machine. Record end-to-end tok/s, prefill GPU ms, SSD bytes + read wait, attention share
+  (SPLASH_OP_TRACE), peak phys_footprint (/usr/bin/time -l). Check the context limit admits ~16k first. Files: new
+  bench driver under evidence/ta1 only. Test: numbers reproduce within spread on a repeat.
+- [ ] T-A2a Read-path audit paste5k: split 8.744 s vs 7.471 s by request size, readers, gaps, non-selected bytes.
+- [ ] T-A2b Prefill-ordered packed expert layout (exact; checksum + corruption test). Depends on OQ-A2 for disk.
+- [ ] T-A2c Storage feasibility gate: real paste5k read replay ≤ 7.0 s on the new layout, else report OQ-A1 and stop.
+- [ ] T-A2d Earlier read start before layer 0; measure exposed read wait.
+- [ ] T-A3a CPU co-compute for whole dense projections, bitwise; microbench → flag → ABAB.
+- [ ] T-A3b Long-context attention: only if T-A1 shows > ~10% of 16k prefill.
+- [ ] T-A3c Remove exposed repack (0.64 s) with no extra memory.
+- [ ] T-A4 Short-prompt gate: every new flag off below 2,048 tokens; short/chat4/mid ABAB no slower.
+- [ ] T-A5 Integration: all accepted flags, ABAB ≥ 5 on paste5k/8k/16k, all R-A5 gates, final report to user.

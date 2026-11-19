@@ -26,3 +26,57 @@ machine (record swap and the other jobs running).
 
 ## Acceptance
 Each step's ABAB result with identity, memory and decode gates; the combined build's paste5k TTFT.
+
+## Amendment A1 (2026-11-19): 600 tok/s hard floor, 5k-16k
+
+User interview 2026-11-19 (answers verbatim in substance):
+- Target: **≥ 600 tok/s end-to-end prefill** (request submission → first visible token, fresh server, empty
+  conversation, nothink) is a **hard floor at every prompt length from ~5k up to 16k tokens**, including paste5k.
+  Reported baseline "412 t/s" ≈ today's paste5k (~11.8 s for 4,788 tokens ≈ 405 tok/s); paste8k ~18.5 s ≈ 430 tok/s.
+- Exactness unchanged: greedy output token-identical at temperature 0 (6 ident.py prompts bitwise, fixed verify rows).
+- **Short prompts (< 2,048 tokens) must not change**: any new path is gated off below 2,048 prompt tokens, and
+  short/chat4/mid TTFT must measure no slower (ABAB) than the accepted build.
+- Memory: **keep the +500 MB total peak phys_footprint cap** (S1d2 already uses ~+395 MB; S2b gave back 80 MB).
+  New steps must fit the remainder or free memory elsewhere. More prefill scratch is allowed only inside that cap;
+  scratch stays fixed-size, flash-style attention, no O(L²) buffers (AGENTS.md §8).
+- Thinking mode out of scope for now (nothink only).
+- Interaction with other specs: user deferred to the coordinator. Decision: this spec owns prefill speed; spec 59
+  (follow-up TTFT) and spec 67 (decode) must not regress (decode and follow-up gates below).
+
+### Targets (seconds = tokens / 600)
+| prompt | tokens | today | 600 tok/s budget |
+|---|---|---|---|
+| paste5k | 4,788 | ~11.8 s | ≤ 7.98 s |
+| paste8k | ~8k | ~18.5 s | ≤ ~13.6 s (exact: tokens/600) |
+| paste16k | ~16k | not measured | ≤ ~27.3 s (exact: tokens/600) |
+
+### Known feasibility risk (must be stated, not hidden)
+paste5k is blocked by storage on current evidence: the distinct-range SSD replay of the bytes paste5k needs takes
+**8.744 s** median, and a contiguous perfect-placement proxy takes **7.471 s**
+(spec/prefill-storage-feasibility report). Both are at or above the 7.98 s budget before any non-overlapped compute.
+Compute is also short: GPU-only exact floor ~9.5 s for paste5k; GPU + CPU co-compute best case ~6.0-6.5 s
+(memory prefill-exact-floor, spec 58). So paste5k at 600 needs BOTH a faster read path AND near-perfect CPU/GPU
+overlap. For 8k-16k the expert bytes grow far slower than the token count, so storage stops binding and compute
+(including attention, which grows with context) is the limit.
+
+### Added requirements
+- R-A1 Baseline curve: end-to-end tok/s, prefill GPU ms, SSD bytes and read-wait for 2k / paste5k / paste8k /
+  ~12k / ~16k on the accepted build (ABAB-style repeats ≥ 3, quiet machine). Confirm the context limit admits 16k.
+- R-A2 Storage track (paste5k): an exact read-path / on-disk layout change that brings paste5k expert reads to
+  ≤ ~7.0 s wall and keeps them overlapped with compute. Must reconstruct bit-exact weights (corruption test).
+- R-A3 Compute track (all lengths): CPU/GPU co-compute and overlap beyond S2b, and long-context attention, so
+  prefill compute ≤ budget at 8k and 16k.
+- R-A4 Short-prompt guard: < 2,048 tokens takes the old path; measured no slower.
+- R-A5 Gates per step: 6/6 identity bitwise + sabotage seen to fail, ABAB ≥ 5 on the target prompt, paired
+  phys_footprint (cumulative ≤ +500 MB), decode not slower, follow-up TTFT (spec 59 prompts) not slower.
+
+### Acceptance (A1)
+The integrated build reaches ≥ 600 tok/s (paired median over ≥ 5 ABAB runs, ≥ 4/5 runs individually ≥ 600) on
+paste5k, paste8k and paste16k, with every R-A5 gate passing. If the storage track's feasibility gate (T-A2c) fails,
+paste5k at 600 is reported to the user as unreachable on this machine with the numbers; it is NOT silently
+downgraded to best-effort. Only the user can waive it.
+
+### Open questions
+- OQ-A1 If T-A2c shows paste5k storage cannot reach ~7.0 s exactly on this box, does the user waive 5k or accept
+  a different measurement (e.g. reads started while the user is still typing, spec 59 type-ahead path)?
+- OQ-A2 A new on-disk expert layout may need a second packed copy (disk: ~68 GB free on 2026-11-18). Allowed?
