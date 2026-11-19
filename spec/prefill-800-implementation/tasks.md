@@ -44,5 +44,5 @@
 - [ ] C1 Reconcile reviewer findings into `PLAN.md`, `tasks.md`, and implementation notes; update scope before any changed implementation work.
 - [ ] C2 Recompute end-to-end status against observed_input_tokens / 800 seconds. Mark 800 achieved only if all identity, speed, footprint, paste8k and follow-up acceptance criteria pass; otherwise report actual result and remaining gap.
 
-- [x] P0.2a Freeze the canonical prompt, five fresh-server control results, per-layer route census, and first-token packed-file ranges. Recount real tiles, corrupt a descriptor to verify the row check, and compare a global eight-row diagnostic. Evidence and reproduction instructions are under `evidence/paste4788/`.
+- [x] P0.2a (`b6f1c2c9`) Freeze the canonical prompt, five fresh-server control results, per-layer route census, and first-token packed-file ranges. Recount real tiles, corrupt a descriptor to verify the row check, and compare a global eight-row diagnostic. Evidence and reproduction instructions are under `evidence/paste4788/`.
 - [ ] P0.2b Apply the storage and compute admission gates to a new exact candidate. P0.2a does not close the per-operation CPU/GPU critical path, memory and follow-up proofs.
