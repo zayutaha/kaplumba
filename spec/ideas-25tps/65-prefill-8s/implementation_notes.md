@@ -50,3 +50,5 @@
   16k never measured. Storage: distinct-range replay 8.744 s, contiguous proxy 7.471 s
   (spec/prefill-storage-feasibility/report.md) → paste5k at 600 is storage-blocked unless the read path improves.
 - Next step: T-A1 (measure only), then re-rank the tracks.
+- 2026-11-19: user dropped all disk-reordering / on-disk layout work ("we've done that many times"). Storage track =
+  earlier read start (T-A2d) only. paste5k at 600 now hinges on OQ-A1 if T-A1 confirms read wall > 7.98 s.

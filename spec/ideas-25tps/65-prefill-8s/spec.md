@@ -62,8 +62,8 @@ overlap. For 8k-16k the expert bytes grow far slower than the token count, so st
 ### Added requirements
 - R-A1 Baseline curve: end-to-end tok/s, prefill GPU ms, SSD bytes and read-wait for 2k / paste5k / paste8k /
   ~12k / ~16k on the accepted build (ABAB-style repeats ≥ 3, quiet machine). Confirm the context limit admits 16k.
-- R-A2 Storage track (paste5k): an exact read-path / on-disk layout change that brings paste5k expert reads to
-  ≤ ~7.0 s wall and keeps them overlapped with compute. Must reconstruct bit-exact weights (corruption test).
+- R-A2 Storage track (paste5k), NO on-disk layout changes (user 2026-11-19: "scratch the disk reordering, we've done
+  that many times"). Only: start expert reads earlier and hide more read wait behind compute, on the existing file.
 - R-A3 Compute track (all lengths): CPU/GPU co-compute and overlap beyond S2b, and long-context attention, so
   prefill compute ≤ budget at 8k and 16k.
 - R-A4 Short-prompt guard: < 2,048 tokens takes the old path; measured no slower.
@@ -72,11 +72,13 @@ overlap. For 8k-16k the expert bytes grow far slower than the token count, so st
 
 ### Acceptance (A1)
 The integrated build reaches ≥ 600 tok/s (paired median over ≥ 5 ABAB runs, ≥ 4/5 runs individually ≥ 600) on
-paste5k, paste8k and paste16k, with every R-A5 gate passing. If the storage track's feasibility gate (T-A2c) fails,
+paste5k, paste8k and paste16k, with every R-A5 gate passing. If T-A1 shows paste5k read wall > 7.98 s with no
+layout change possible,
 paste5k at 600 is reported to the user as unreachable on this machine with the numbers; it is NOT silently
 downgraded to best-effort. Only the user can waive it.
 
 ### Open questions
-- OQ-A1 If T-A2c shows paste5k storage cannot reach ~7.0 s exactly on this box, does the user waive 5k or accept
-  a different measurement (e.g. reads started while the user is still typing, spec 59 type-ahead path)?
-- OQ-A2 A new on-disk expert layout may need a second packed copy (disk: ~68 GB free on 2026-11-18). Allowed?
+- OQ-A1 Disk reordering is excluded, and the measured paste5k read replay (8.744 s) already exceeds 7.98 s. If T-A1
+  confirms the read wall > 7.98 s, does the user waive 5k or accept a different measurement (e.g. reads started
+  while the user is still typing, spec 59 type-ahead path)?
+- ~~OQ-A2 second on-disk copy~~ moot: disk layout work excluded (2026-11-19).

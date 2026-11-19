@@ -63,9 +63,7 @@
   ≥ 3 runs each, quiet machine. Record end-to-end tok/s, prefill GPU ms, SSD bytes + read wait, attention share
   (SPLASH_OP_TRACE), peak phys_footprint (/usr/bin/time -l). Check the context limit admits ~16k first. Files: new
   bench driver under evidence/ta1 only. Test: numbers reproduce within spread on a repeat.
-- [ ] T-A2a Read-path audit paste5k: split 8.744 s vs 7.471 s by request size, readers, gaps, non-selected bytes.
-- [ ] T-A2b Prefill-ordered packed expert layout (exact; checksum + corruption test). Depends on OQ-A2 for disk.
-- [ ] T-A2c Storage feasibility gate: real paste5k read replay ≤ 7.0 s on the new layout, else report OQ-A1 and stop.
+- [x] T-A2a/b/c DROPPED (user 2026-11-19): no disk reordering / new on-disk layout; done many times before.
 - [ ] T-A2d Earlier read start before layer 0; measure exposed read wait.
 - [ ] T-A3a CPU co-compute for whole dense projections, bitwise; microbench → flag → ABAB.
 - [ ] T-A3b Long-context attention: only if T-A1 shows > ~10% of 16k prefill.
