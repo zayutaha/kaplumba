@@ -1,0 +1,7 @@
+# Cold prefill storage feasibility
+Determine whether the existing M4 Pro can deliver exact weights for the canonical 4,788-token paste within 5.985 seconds. Use the frozen trace and model from spec/prefill-800-implementation/evidence/paste4788. No new or external hardware, changed weights, skipped experts, prompt reuse, increased peak physical footprint or deployment. Research prototypes only.
+1. Reproduce distinct-range replay and explain the synthetic 7.71 versus real-range 4.89 GB/s discrepancy, isolating factors and measuring physical and useful bytes.
+2. Reconcile the 42.10 GB range union with required payload, padding, speculative/unused and other reads. Quantify any ambiguity, avoid double counting, and bound placement gains within 8,359 MiB.
+3. Screen the strongest supported exact scheduling, layout or compression candidate using real checkpoint data. Account for setup, scratch, reconstruction and time until consumption. Prove exact reconstruction and deliberately corrupt a sample to demonstrate sensitivity.
+4. Time five alternating control/candidate pairs with individual results, median, spread and physical footprint. Advance only if median delivery <=5.985 s and peak footprint does not increase. Count offline preparation separately. An oracle result only bounds feasibility. Accept a negative conclusion scoped to tested approaches. No full-model speed claim.
+Deliver one recommendation, raw results, commands, source touchpoints and limitations. No open scope questions.

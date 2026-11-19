@@ -1,0 +1,4 @@
+- [ ] T1 Reconcile rates using archived inputs and controlled timed replays.
+- [ ] T2 Reconcile physical, logical and useful bytes and residency opportunity.
+- [ ] T3 Prototype and check an exact candidate, including a corruption test.
+- [ ] T4 Complete five paired runs and review throughput, process footprint and decision.
