@@ -51,3 +51,7 @@ Then P0 establishes a baseline ledger around source commit `681fb7b`; never run 
 | P2 R9b bounded prototype/evidence | P2.1–P2.5 |
 | Independent review and reconciliation | R1, C1 |
 | End-to-end target status | C2 |
+
+### Canonical paste feasibility amendment
+
+Use the [measured decision gates](feasibility-4788.md) for P0.2 and C2. Compare read-only range replay and compute-only schedule against the whole request budget separately. A successful phase replay advances a candidate to integration; only the client timer can accept 800 tokens/s.

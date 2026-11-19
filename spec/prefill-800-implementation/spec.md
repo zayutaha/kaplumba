@@ -60,3 +60,7 @@ The user allows peak memory (OS phys_footprint) to rise by up to **500 MB** over
 / "fp_peak must not increase" in the goal, restrictions and R7. Every change still reports its footprint delta, and the
 sum over all accepted changes must stay ≤ +500 MB. Consequence: P2.2 candidate C1 (merge all chunks, +24.9 MB reserve,
 ~-0.43 s DERIVED) is now admissible and preferred over C3 (~-0.21 s). The 18 GiB process guard is unchanged.
+
+## November 19 decision on the 4,788-token paste
+
+Use the measured workload and admission gates in [the feasibility specification](feasibility-4788.md) for P0.2, P1, P2 and C2. The primary acceptance limit remains 5.985 seconds from request submission to first visible token. Accept only the integrated result under the existing identity, follow-up and physical-footprint gates. The feasibility specification records which approaches the evidence rules out and what a replacement design must demonstrate.

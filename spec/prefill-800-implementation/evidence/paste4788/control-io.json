@@ -1,0 +1,18 @@
+{
+  "usage": {
+    "prompt_tokens": 4788,
+    "completion_tokens": 48,
+    "total_tokens": 4836,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "ttft": 12.242681875,
+  "end_to_end_pps": 391.09077969078567,
+  "first_disk_bytes": 43124604928,
+  "output_md5": "3b7122a3912d2895acbe898b6955e20a",
+  "prompt_sha256": "6c2553fe7c4b6a9431ebeeacc9d1ca707bf37e2bb40529444be4d3ff8b5e207f"
+}

@@ -1,0 +1,30 @@
+diff --git a/runtime/model/WeightSource.cpp b/runtime/model/WeightSource.cpp
+index b1ce7f4..299d8bd 100644
+--- a/runtime/model/WeightSource.cpp
++++ b/runtime/model/WeightSource.cpp
+@@ -1 +1,4 @@
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
+ #include "model/WeightSource.hpp"
+@@ -114,4 +117,14 @@ void WeightSource::readData(uint64_t offset, std::span<uint8_t> bytes) const {
+ }
++static void logRange(const std::filesystem::path &path, uint64_t offset, size_t bytes) {
++  static FILE *fp = []() -> FILE * {
++    const char *name = std::getenv("KAPLUMBA_READ_CENSUS");
++    return name ? std::fopen(name, "w") : nullptr;
++  }();
++  if (!fp || path.filename() != "experts.bin") return;
++  const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
++  std::fprintf(fp, "%lld %llu %zu\n", (long long)us, (unsigned long long)offset, bytes);
++}
+ void WeightSource::readFile(uint64_t offset, std::span<uint8_t> bytes) const {
+   try {
++    logRange(impl_->path, offset, bytes.size());
+     readWeightBytes(impl_->file, offset, bytes);
+@@ -123,2 +136,5 @@ void WeightSource::readFileGather(uint64_t offset, std::span<const std::span<uin
+   try {
++    size_t total = 0;
++    for (auto part : parts) total += part.size();
++    logRange(impl_->path, offset, total);
+     readWeightGather(impl_->file, offset, parts);

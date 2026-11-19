@@ -1,0 +1,22 @@
+diff --git a/runtime/model/ExpertStore.cpp b/runtime/model/ExpertStore.cpp
+index e3c917e..5e9337f 100644
+--- a/runtime/model/ExpertStore.cpp
++++ b/runtime/model/ExpertStore.cpp
+@@ -3534,6 +3534,17 @@ void ExpertStore::Impl::load(uint32_t index, ops::MoePhase phase, uint32_t rows,
+ // subset's host step finds it, before the command claims any slot.
+ void ExpertStore::Impl::planSubsets(SubsetPlan &plan, uint32_t index,
+                                     std::span<const std::span<const MoeTileDescriptor>> full) {
++  if (const char *file = std::getenv("KAPLUMBA_TILE_CENSUS")) {
++    FILE *fp = std::fopen(file, "a");
++    if (!fp) throw std::runtime_error("cannot open census");
++    for (size_t part = 0; part < full.size(); ++part) {
++      std::fprintf(fp, "%u %zu", index, part);
++      for (const auto &tile : full[part])
++        if (tile.expert < shape.experts) std::fprintf(fp, " %u:%u", tile.expert, tile.rows);
++      std::fputc('\n', fp);
++    }
++    std::fclose(fp);
++  }
+   const Block &block = blocks[index];
+   const Size &size = sizes[block.size];
+   std::vector<uint8_t> present(shape.experts, 0);
