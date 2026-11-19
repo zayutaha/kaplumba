@@ -59,7 +59,9 @@
 - [ ] S3 options: (a) repack on a separate queue overlapping the next subset; (b) pre-repacked plane bytes on disk.
 
 ## Amendment A1 (2026-11-19): 600 tok/s hard floor 5k-16k (see spec.md A1, plan.md A1)
-- [ ] T-A1 Baseline curve (measure only): 2k / paste5k / paste8k / ~12k / ~16k on the accepted build (S2b on; S1d2 on),
+- [ ] T-A1 Baseline curve (measure only; Copilot via cxjob, wt-65s2 build with SPLASH_CPU_SHARED_EXPERT=1 — S1d2 lives
+  on wt-64b and is not merged yet, so its ~-0.2 s is excluded; attention share from wt-64b SPLASH_OP_TRACE, flags off):
+  2k / paste5k / paste8k / ~12k / ~16k,
   ≥ 3 runs each, quiet machine. Record end-to-end tok/s, prefill GPU ms, SSD bytes + read wait, attention share
   (SPLASH_OP_TRACE), peak phys_footprint (/usr/bin/time -l). Check the context limit admits ~16k first. Files: new
   bench driver under evidence/ta1 only. Test: numbers reproduce within spread on a repeat.
