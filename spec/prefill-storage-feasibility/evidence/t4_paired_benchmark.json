@@ -1,0 +1,122 @@
+[
+  {
+    "role": "control",
+    "pair": 1,
+    "readers": 32,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "physical_bytes": 42089521152,
+    "seconds": 9.18011,
+    "logical_rate_gbps": 4.58637,
+    "physical_rate_gbps": 4.58486,
+    "peak_phys_footprint": 136888824
+  },
+  {
+    "role": "candidate",
+    "pair": 1,
+    "readers": 32,
+    "ranges": 8629,
+    "logical_bytes": 36190272512,
+    "physical_bytes": 36173496320,
+    "seconds": 7.47143,
+    "logical_rate_gbps": 4.84382,
+    "physical_rate_gbps": 4.84158,
+    "peak_phys_footprint": 136937976
+  },
+  {
+    "role": "control",
+    "pair": 2,
+    "readers": 32,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "physical_bytes": 42088824832,
+    "seconds": 8.74368,
+    "logical_rate_gbps": 4.81529,
+    "physical_rate_gbps": 4.81363,
+    "peak_phys_footprint": 136937976
+  },
+  {
+    "role": "candidate",
+    "pair": 2,
+    "readers": 32,
+    "ranges": 8629,
+    "logical_bytes": 36190272512,
+    "physical_bytes": 36173496320,
+    "seconds": 7.45462,
+    "logical_rate_gbps": 4.85474,
+    "physical_rate_gbps": 4.85249,
+    "peak_phys_footprint": 136954360
+  },
+  {
+    "role": "control",
+    "pair": 3,
+    "readers": 32,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "physical_bytes": 42088824832,
+    "seconds": 8.732,
+    "logical_rate_gbps": 4.82173,
+    "physical_rate_gbps": 4.82007,
+    "peak_phys_footprint": 136954360
+  },
+  {
+    "role": "candidate",
+    "pair": 3,
+    "readers": 32,
+    "ranges": 8629,
+    "logical_bytes": 36190272512,
+    "physical_bytes": 36173496320,
+    "seconds": 7.60656,
+    "logical_rate_gbps": 4.75777,
+    "physical_rate_gbps": 4.75556,
+    "peak_phys_footprint": 136954360
+  },
+  {
+    "role": "control",
+    "pair": 4,
+    "readers": 32,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "physical_bytes": 42088824832,
+    "seconds": 8.75123,
+    "logical_rate_gbps": 4.81114,
+    "physical_rate_gbps": 4.80947,
+    "peak_phys_footprint": 136954360
+  },
+  {
+    "role": "candidate",
+    "pair": 4,
+    "readers": 32,
+    "ranges": 8629,
+    "logical_bytes": 36190272512,
+    "physical_bytes": 36173496320,
+    "seconds": 7.4714,
+    "logical_rate_gbps": 4.84384,
+    "physical_rate_gbps": 4.84159,
+    "peak_phys_footprint": 136954360
+  },
+  {
+    "role": "control",
+    "pair": 5,
+    "readers": 32,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "physical_bytes": 42088824832,
+    "seconds": 8.72863,
+    "logical_rate_gbps": 4.8236,
+    "physical_rate_gbps": 4.82193,
+    "peak_phys_footprint": 136970744
+  },
+  {
+    "role": "candidate",
+    "pair": 5,
+    "readers": 32,
+    "ranges": 8629,
+    "logical_bytes": 36190272512,
+    "physical_bytes": 36173496320,
+    "seconds": 7.46052,
+    "logical_rate_gbps": 4.85091,
+    "physical_rate_gbps": 4.84866,
+    "peak_phys_footprint": 136970744
+  }
+]

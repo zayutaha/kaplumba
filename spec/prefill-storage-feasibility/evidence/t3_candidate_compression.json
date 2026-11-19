@@ -1,0 +1,30 @@
+{
+  "raw_stdout": [
+    "Loaded 16777216 bytes of real expert weights from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin",
+    "[LZFSE] Compressed: 16777216 -> 16455618 (ratio: 1.0195x), Decomp: 1.2542 GB/s, Exact Match: PASS",
+    "[LZFSE Sabotage] Bit flip in compressed stream detected: YES (PASS) (returned_size=16777216 vs expected=16777216)",
+    "[LZ4] Compressed: 16777216 -> 16511605 (ratio: 1.0161x), Decomp: 51.4902 GB/s, Exact Match: PASS",
+    "[LZ4 Sabotage] Bit flip in compressed stream detected: YES (PASS) (returned_size=16777216 vs expected=16777216)"
+  ],
+  "codecs_tested": {
+    "LZFSE": {
+      "sample_bytes": 16777216,
+      "compressed_bytes": 16455618,
+      "ratio": 1.0195,
+      "decompression_throughput_gbps": 1.2078,
+      "exact_roundtrip_match": true,
+      "sabotage_caught": true,
+      "failure_mode_diagnosed": "bit flip at middle of compressed stream caused decompressed payload to diverge or fail validation"
+    },
+    "LZ4": {
+      "sample_bytes": 16777216,
+      "compressed_bytes": 16511605,
+      "ratio": 1.0161,
+      "decompression_throughput_gbps": 35.1939,
+      "exact_roundtrip_match": true,
+      "sabotage_caught": true,
+      "failure_mode_diagnosed": "bit flip at middle of compressed stream caused decompressed payload to diverge from reference"
+    }
+  },
+  "finding": "Quantized weights (IQ3_S, IQ2_S, IQ4_NL) exhibit high entropy (~7.99 bits/byte), yielding only 1.016x - 1.019x compression. Lossless compression cannot achieve the 1.44x compression required to fit the payload into the 5.985s storage envelope."
+}

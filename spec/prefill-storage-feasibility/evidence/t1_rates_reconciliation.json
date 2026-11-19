@@ -1,0 +1,122 @@
+[
+  {
+    "mode": "ranges",
+    "readers": 4,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "phys_bytes": 34787880960,
+    "seconds": 7.255207,
+    "logical_rate_gbps": 5.8032,
+    "phys_rate_gbps": 4.7949,
+    "peak_footprint": 18694552,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "ranges",
+    "readers": 8,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "phys_bytes": 34787180544,
+    "seconds": 7.207091,
+    "logical_rate_gbps": 5.8419,
+    "phys_rate_gbps": 4.8268,
+    "peak_footprint": 35553712,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "ranges",
+    "readers": 16,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "phys_bytes": 34787180544,
+    "seconds": 7.286803,
+    "logical_rate_gbps": 5.778,
+    "phys_rate_gbps": 4.774,
+    "peak_footprint": 69255624,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "ranges",
+    "readers": 32,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "phys_bytes": 34787180544,
+    "seconds": 7.302763,
+    "logical_rate_gbps": 5.7654,
+    "phys_rate_gbps": 4.7636,
+    "peak_footprint": 136659448,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "ranges",
+    "readers": 64,
+    "ranges": 11516,
+    "logical_bytes": 42103390208,
+    "phys_bytes": 34787180544,
+    "seconds": 8.031345,
+    "logical_rate_gbps": 5.2424,
+    "phys_rate_gbps": 4.3314,
+    "peak_footprint": 271516248,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "strided",
+    "readers": 32,
+    "ranges": 6816,
+    "logical_bytes": 28588376064,
+    "phys_bytes": 23255965696,
+    "seconds": 4.888715,
+    "logical_rate_gbps": 5.8478,
+    "phys_rate_gbps": 4.7571,
+    "peak_footprint": 136413664,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "strided",
+    "readers": 64,
+    "ranges": 13632,
+    "logical_bytes": 57176752128,
+    "phys_bytes": 46319992832,
+    "seconds": 10.192811,
+    "logical_rate_gbps": 5.6095,
+    "phys_rate_gbps": 4.5444,
+    "peak_footprint": 271549016,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "sequential",
+    "readers": 32,
+    "ranges": 6816,
+    "logical_bytes": 28588376064,
+    "phys_bytes": 24070717440,
+    "seconds": 5.059698,
+    "logical_rate_gbps": 5.6502,
+    "phys_rate_gbps": 4.7573,
+    "peak_footprint": 136430048,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "sequential",
+    "readers": 64,
+    "ranges": 13632,
+    "logical_bytes": 57176752128,
+    "phys_bytes": 42945101824,
+    "seconds": 9.566102,
+    "logical_rate_gbps": 5.977,
+    "phys_rate_gbps": 4.4893,
+    "peak_footprint": 271532632,
+    "file": "experts.bin"
+  },
+  {
+    "mode": "strided",
+    "readers": 64,
+    "ranges": 13632,
+    "logical_bytes": 57176752128,
+    "phys_bytes": 34861821952,
+    "seconds": 8.043518,
+    "logical_rate_gbps": 7.1084,
+    "phys_rate_gbps": 4.3342,
+    "peak_footprint": 271516248,
+    "file": "Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf"
+  }
+]

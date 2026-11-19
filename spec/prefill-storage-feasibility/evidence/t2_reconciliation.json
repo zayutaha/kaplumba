@@ -1,0 +1,35 @@
+{
+  "routed_distinct_experts": 22099,
+  "total_projections_in_checkpoint": 73728,
+  "raw_active_payload_bytes": 44955417600,
+  "padded_active_payload_bytes": 45726842880,
+  "alignment_padding_added_bytes": 771425280,
+  "first_token_issued_reads_count": 61380,
+  "first_token_issued_reads_bytes": 42306273280,
+  "first_token_distinct_range_union_bytes": 42103390208,
+  "duplicate_reads_bytes": 202883072,
+  "union_breakdown": {
+    "active_payload_bytes": 39054771200,
+    "active_padding_bytes": 670137344,
+    "inactive_speculative_payload_bytes": 2338073600,
+    "inactive_speculative_padding_bytes": 40408064,
+    "unassigned_gaps_bytes": 0
+  },
+  "expert_pool_accounting": {
+    "expert_pool_capacity_mib": 8359,
+    "expert_pool_capacity_bytes": 8765046784,
+    "active_payload_resident_at_start_bytes": 5900646400,
+    "active_payload_resident_at_start_mib": 5627.294921875,
+    "theoretical_min_external_payload_bytes": 36190370816,
+    "theoretical_min_external_payload_gb": 36.190370816,
+    "time_to_read_theoretical_min_at_4_888gbps_seconds": 7.403922016366612,
+    "time_to_read_actual_union_at_4_888gbps_seconds": 8.613623201309329,
+    "required_rate_for_theoretical_min_in_5_985s_gbps": 6.046845583291562,
+    "required_rate_for_actual_union_in_5_985s_gbps": 7.0348187482038425
+  },
+  "os_physical_reads_reconciliation": {
+    "os_first_disk_bytes": 43113725952,
+    "expert_issued_bytes": 42306273280,
+    "non_expert_dense_reads_bytes": 807452672
+  }
+}
