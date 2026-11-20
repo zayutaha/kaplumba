@@ -40,3 +40,22 @@
   spec-68 oracle 3.64. Today τ≈1.95 at 12.19 tok/s => ≈160 ms/cycle. R7 needs T(W=8) ≤196 ms
   (only +22% over today) to reach 16 tok/s — tight; R7 likely NO-GO unless sibling expert-union
   keeps bytes(W) nearly flat.
+
+## 2026-11-20 — STOP of all implementation agents, pivot to idea-only phase
+- User observed memory pressure RED with ~16 GB compressor/swap. Diagnosis: our 7 concurrent implementation
+  workers submitted many gpujob model runs; the runner killed one job with "KILLED (memory pressure critical)".
+  Only ONE model process existed at a time (GPU lock held), but repeated loads plus concurrent builds drove
+  the compressor to 16 GB and swap to 37.4 GB used. All agents were told to stop; our 3 queued gpujob entries
+  and the orphaned `splash serve-native` were terminated. After cleanup: 11 GB unused, compressor ~1.2 GB,
+  swap stable ~4.1 GB used. No worktree was deleted; incomplete `out/STOP.txt` notes left by workers.
+- User directive: stop implementing, deploy ~20 idea-only agents, and have the coordinator verify/ curate ideas
+  itself. 20 read-only `explore` agents were launched with disjoint topics (SSD scheduling, cache policy,
+  routing, verification, attention, GDN, dense kernels, MoE math, memory layout, prefill, sampler, CPU host
+  work, page cache, Metal backend, host overhead, reference mining, prior negatives, cross-layer pipelining,
+  idle refill, lane scheduling). Hard rules: no shell/build/model/GPU, no file edits, final response only.
+- Completed before the stop: T7 (exact multi-candidate τ, see above), T16 (Phase 3b KILL: realizable fusion
+  saving 0.041 ms/cycle vs 3 ms gate; 690.3 disp/cycle total, 165.2 dense), T14 R0 (protect-only KILL;
+  coordinator overturned the gate interpretation: median −6.9 pt cold-start gap SUPPORTS idle refill I3),
+  T1 partial (trace built + synthetic sabotage passed: "done_ns ... not an integer: 'DELETED'"), T8 partial.
+- No engine binary or splash-chat config was changed at any point. This spec is still in measurement/ideation;
+  no acceptance claim has been made.
