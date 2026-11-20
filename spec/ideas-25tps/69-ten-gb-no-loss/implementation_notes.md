@@ -52,3 +52,34 @@ an independent busy measure. Extra reads cost ~0.43 ms each of wall — consiste
 Consequence: at a fixed RAM budget, the only way to hold 15 tok/s is to cut **bytes read per token**
 (raise hit%) or make each byte cheaper (page cache instead of F_NOCACHE). Both are budget levers, not
 capacity levers. Non-arena footprint is 5.45 GB at every arena size measured.
+
+## T1 ledger at 4950M (status_idle, evidence/t3/pcache/pc4950_1/result.json)
+```
+phys_footprint idle        10.43 GB (9.71 GiB)   peak 11.48 GB
+memory_actual.current      10.079 GB
+memory_actual.peak         10.626 GB
+streamed_experts.arena      4.969 GB  2362 slots, 2.006 MiB/slot
+streamed_experts.staging    0.220 GB
+=> non-arena (footprint - arena - staging)  5.24 GB
+```
+Plan-side (memory_plan.budget, bytes): target_weights 9.065 GB, draft_weights 0.523, lane_state 0.276,
+state_staging 0.119, shared_prefill 0.789, shared_decode 0.090, streamed_table 0.025, pipeline_reserve 0.268,
+runtime_overhead_reserve 0.537, kv_capacity 11.287 (capacity only; actual KV is context-sized).
+Non-arena at 4950 is therefore ≈ dense weights (~4.4 GB) + draft (0.5) + lane/state staging (0.4) + misc.
+The 3 GiB arena point in the spec does not exist: arena floor is 4711 MiB (shared) / 7901 MiB (isolated).
+
+## T3 page cache as L2 — NEGATIVE (evidence/t3/pcache)
+`SPLASH_EXPERT_READ_CACHE=1 SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES=unbounded` (WeightSource.cpp:84-127,
+ExpertStore.cpp:386-391): every expert read, read-ahead included, goes through an F_RDAHEAD descriptor instead
+of F_NOCACHE, so pages can survive in the OS file cache.
+
+| arm | tgs med (2 reps) | vs sweep baseline |
+|---|---|---|
+| pc4950 | 9.43 / 9.26 | 9.48 / 9.70 → no gain |
+| pc6000 | 10.02 / 9.79 | 9.79 / 9.56 → no gain |
+| pc7000 | 10.76 / 10.92 | 10.83 / 10.96 → no gain |
+
+System file-backed grew only ~0.2-0.5 GB, because the decode working set is ~250-450 MB *per token*; the cache
+is thrashed long before a reuse interval, and macOS will not hold a multi-GB set for us. Do not pursue page-cache
+tricks at this footprint. Note: the failed first attempt (`less than its smallest store, 7901 MiB`) was a shell
+quoting bug — arm strings contain `;` and must be quoted, or bash splits them and the isolate override is lost.
