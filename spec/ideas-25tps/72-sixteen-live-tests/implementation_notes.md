@@ -82,5 +82,13 @@
   early GPU commits — ALL already in our engine or already tested/rejected here (SHORTLIST/LOG). New bits are
   PyTorch-MPS artifacts (deferred-kernel commit, GPU starving while Python queues) inapplicable to pure Rust+Metal.
   Blog reaches 13.9 tok/s on M5/12 GiB cache vs our ~12 on M4 Pro/4.95 GB — parity, more memory-frugal. No GPU run.
+- **T03 P29 — KILL (strict) + RETRY QUEUED** (ses_e067aaf43ffehihiG29N138osy). Guard PASS all arms (4950M).
+  Bitwise-across-M: fixed S=4, 6/6 byte-identical at M∈{1,5,20,32,64,1664} for N8 and N16; sabotage
+  (vary-S-with-M) broke invariance at M=64,1664 (2/6) → reverted. Kernel microbench 1.7× (M≤32) / 3.7× (M=128),
+  flat at M=2048, ~10 MiB partials. End-to-end TTFT: ABAB6 paste5k −74.6 ms (spread 1341/1034), warm5 −15 ms,
+  warm20 −45 ms; house 9-rep paste5k −117 ms, warm5 −29 ms, warm20 −3.6 ms (not reproducible). Paired delta
+  ~−0.12 to −0.14 s matches independent −0.173 s DERIVED; paired sign 14/18. Strict "gain>spread" → KILL, but
+  per user directive (promising failure → variant) RETRY with paired-only ABAB×10 quiet-box. Memory clean
+  (swap 2842→1674 MiB, compressor peak 3988 MiB). Worktree wt-72-p29, uncommitted.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.
