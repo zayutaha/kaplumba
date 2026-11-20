@@ -300,5 +300,16 @@ So the realistic trade is 12.3 tok/s at 11.5 GB — a 3.6 GB improvement over th
 The fixed 2,736-slot table (vs 4,464 slots at the same 9200M budget) is the main speed limiter.
 Ledger: dense target weights 9.825 GB, draft 0.523 GB, lane state 0.276 GB, shared prefill 0.789 GB
 (released after prefill), runtime reserve 0.537 GB, arena 5.463 GB.
-`evidence/t7/curve` is testing slot counts derived from the budget (8,000M shared, 9,200M isolated)
-with the flags on, to find the honest speed/memory trade.
+`evidence/t7/curve` was aborted at the user's instruction: no memory increase is allowed.
+
+### Next lever (user directive: no more RAM) — restore the packed expert file
+The user deleted `~/.kaplumba/models/splash-iq3-packed/experts.bin` (50.3 GB) earlier in the session.
+Without it the engine reads 2 MB expert projections from scattered offsets in the 78 GB GGUF shards;
+the packed file exists precisely to make those reads contiguous. Restoring it costs **zero RAM**.
+`bench/rebuild_packed_experts.py` regenerates `.bin` + `.idx` from the GGUF headers (144 expert
+tensors × 512 experts, per-expert bytes 460,800/524,800/627,200/704,000/870,400/921,600), padding
+each destination to 16 KiB as the original index did. Disk has 94 GiB free.
+Other zero-RAM knobs queued for measurement after this: `SPLASH_SSD_READERS`,
+`SPLASH_AHEAD_READERS`, `SPLASH_PREFETCH_LIMIT`, `SPLASH_PACKED_MERGE`.
+Constraint from the user: do not change the slot table or budget to add memory; keep footprint at
+or below the current 11.46 GB, ideally lower.
