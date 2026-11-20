@@ -25,3 +25,18 @@
   bit-identical. Phase-3 commits ce458c4/efcbb51 exist on agent/carry, not merged into dfcca31.
   GPU profiler flags: SPLASH_GPU_OP_TIMES=1, SPLASH_GPU_OP_TIMES_FILE, SPLASH_GPU_OP_TRACE (needs LABELS=1).
   Prior dense census (~111.7 q80 dispatches/cycle, 5.55 ms/cycle) at spec/splash-gpu-step-diet/evidence/t1-optimes.
+
+## Results
+- T7 DONE (wt-70-t7, offline only). Files: bench/multicand_bound.py, out/{bound.json,summary.md,sabotage.txt}.
+  Dataset 3,154 cycles / 6,275 chunk records verified. RRSw exact acceptance rule (Jeon et al.,
+  arXiv:2402.14160 Eq 2-3 / Thm 3.1); brute-force max|exact-p| ≤1.001e-13, 1e6-draw max|z| ≤2.565
+  over 3 random p,q. Sabotage (skip residual renormalisation) fails: enum max|exact-p|=1.694e-1,
+  MC max|z|=346.301, EXIT=1; reverted.
+  τ(k,W): k=1: 1.7131/2.1329/2.3716/2.5106/2.6044/2.6616/2.6983 for W=2..8;
+  k=2: 1.7721/2.2644/2.5674/2.7584/2.8981/2.9903/3.0543;
+  k=4: 1.7842/2.2919/2.6093/2.8125/2.9635/3.0646/3.1359;
+  k=8: 1.7847/2.2931/2.6111/2.8149/2.9663/3.0679/3.1395.
+  W=2 DERIVED (exact level-1 p), W>=3 ESTIMATE. k-lift saturates ~1.10; best τ=3.1395 (k8,W8) vs
+  spec-68 oracle 3.64. Today τ≈1.95 at 12.19 tok/s => ≈160 ms/cycle. R7 needs T(W=8) ≤196 ms
+  (only +22% over today) to reach 16 tok/s — tight; R7 likely NO-GO unless sibling expert-union
+  keeps bytes(W) nearly flat.
