@@ -4,3 +4,24 @@
   (kSampledMaxRows=4 in VerifyBudget.hpp:77).
 - SSD facts: decode avg 4.4 GB/s @ 452 MB/token (69 notes); microbench 2.2 MB random 5.56 GB/s (8 thr) /
   6.94 GB/s (16 thr) (49 notes:61). Reader count alone was flat in 69.
+
+## Orchestration (2026-11-20)
+- Two engine repos exist. Specs/Rust engine: ~/coding/kaplumba. Splash C++ engine this spec targets:
+  ~/.kaplumba/dev/splash-exact (worktree alias ~/.kaplumba/dev/wt-stack → wt-59-t4i), HEAD dfcca31.
+  Worker worktrees are off that repo, one per task, own build dir, no shared files.
+- External worker CLIs tried and unavailable: agy (Google OAuth timeout, exit 1), Copilot (monthly quota
+  exhausted, exit 1). Fell back to native subagents per AGENTS §6.2.
+- Worktrees: wt-70-t1 (T1–T3 trace+gate), wt-70-t7 (T7 offline bound), wt-70-t8 (T8 row cost),
+  wt-70-t14 (T14 carry-over R0), wt-70-t16 (T16 launch profile). File ownership disjoint:
+  T1 owns ExpertStore.cpp/SsdReaders; T7 owns bench/multicand_bound.py; T8 owns VerifyBudget/Runtime
+  (never ExpertStore/SlotRecycler); T14 owns ExpertStore/SlotRecycler (Phase-3 copy); T16 is measurement only.
+- All GPU/model runs go through bench_common/gpujob.py (single runner serialises them).
+- Code recon facts (native explore agents): no tree/multi-candidate code exists at dfcca31.
+  kSampledMaxRows=4 (VerifyBudget.hpp:77); parseSampledMaxRows already accepts 1..8 (VerifyBudget.cpp:115-124).
+  Current sampled acceptance is single-candidate `u < p/q` (sampling.metal:1649-1672); all 16 drafter
+  candidates per position exist as ProposalProbs but only the selected one is verified (sampling.metal:1428-1528).
+  GDN state is one HeadDim² matrix per (lane,layer,head) — a tree needs per-branch copies (gdn.metal:31-62).
+  Combine order is fixed `slot` index (MoE.cpp:611-615 / moe.metal:451-476), so per-arrival compute can be
+  bit-identical. Phase-3 commits ce458c4/efcbb51 exist on agent/carry, not merged into dfcca31.
+  GPU profiler flags: SPLASH_GPU_OP_TIMES=1, SPLASH_GPU_OP_TIMES_FILE, SPLASH_GPU_OP_TRACE (needs LABELS=1).
+  Prior dense census (~111.7 q80 dispatches/cycle, 5.55 ms/cycle) at spec/splash-gpu-step-diet/evidence/t1-optimes.
