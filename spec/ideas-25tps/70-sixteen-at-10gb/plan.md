@@ -36,6 +36,14 @@ test vs flag-off.
    per-branch state scratch for the rows (bounded by W), commit only the accepted branch. Acceptance in
    Runtime.cpp sampled path. Memory: extra row scratch ≤ W_max × per-row state; must fit R9.
 
+## Phase 3 — software only (independent track)
+8. Carry-over (R10a): rebase agent/carry (ce458c4, efcbb51; SlotRecycler.{hpp,cpp}, ExpertStore.cpp) onto wt-stack;
+   run spec 45's R0 with spec 43 bench/mt.py at the 10.7 GB env; then N sweep 4/16/64 for PROTECT_DECODE.
+   File conflict: ExpertStore.cpp is also Phase 1's — serialize (Phase 3a starts after T4/T5 merge, or before T4).
+9. Launch fusion (R10b): KAPLUMBA/SPLASH GPU profile of one decode cycle → list dense dispatches sharing an input
+   (q/k/v/gate per layer, hc_* projections); fuse into one kernel writing disjoint outputs, same per-output reduction
+   order. Files: runtime/metal/kernels (dense q8_0), the decode encoder in runtime/model. No overlap with Phase 1 files.
+
 ## Risks / fallbacks
 - Phase 1 gains hidden by GPU compute already overlapping → R2 kills it early (cheap).
 - GDN/SSM recurrent state makes tree branching costlier than for plain attention (each branch needs its own state
@@ -43,4 +51,4 @@ test vs flag-off.
 - Sibling rows may route to different experts → bytes(W) grows near-linearly → R7 kills Phase 2.
 
 ## Requirement → task map
-R1→T1,T2; R2→T3; R3/R4→T4–T6; R5→T7; R6→T8; R7→T9; R8→T10–T12; R9→T12; A1–A4→T13.
+R1→T1,T2; R2→T3; R3/R4→T4–T6; R5→T7; R6→T8; R7→T9; R8→T10–T12; R9→T12; R10a→T14,T15; R10b→T16,T17; R11→T15,T17; A1–A4→T13.

@@ -53,6 +53,17 @@ several candidate tokens per position (multi-candidate verify), with the existin
   accepted branch only, exact acceptance rule) flag-gated, default off until accepted.
 - R9 Memory: any new buffers (tree mask, extra rows' scratch) fit inside today's 10.7 GB; state the bytes.
 
+- R10 **Phase 3 — software only, no disk/read-path changes** (user request 2026-11-20). Runs independently of
+  Phase 1/2; each item flag-gated, measured alone, then stacked:
+  a. **Multi-turn carry-over** (finish spec 45 at the 10.7 GB config): the next prompt's prefill evicts the last
+     reply's decode experts; small 10 GB pools lose more of them. Engine code exists (agent/carry: ce458c4
+     SPLASH_TURN_STATS, efcbb51 SPLASH_PREFILL_PROTECT_DECODE=N). Live R0 first: if turn≥2 first-64-token hit is
+     within 1 pt of steady state, kill. TTFT must not rise >3%.
+  b. **Fewer GPU launches per cycle**: ~168 small q8_0 dense dispatches/cycle (spec 19) and ~5 ms launch plumbing
+     (spec 20) sit on the serial layer chain. Fuse same-input dense projections into one dispatch with a fixed
+     summation order (bit-identical). Gate: GPU profile shows ≥3 ms/cycle saved, else kill.
+- R11 Phase 3 items must be bit-identical (greedy) and must not change memory.
+
 ## Acceptance criteria
 - A1 Sampled multi-turn tok/s median **≥16.0**, ABAB vs today's splash-chat config, ≥3 pairs, gain > spread.
 - A2 Memory gate: steady phys_footprint ≤ today's (10.7 GB ± 0.1), and Wired + footprint + Cached Files not above
@@ -62,5 +73,5 @@ several candidate tokens per position (multi-candidate verify), with the existin
 - A4 Every coverage claim backed by a sabotage run (AGENTS §3); TTFT turn 1 and follow-up not worse.
 
 ## Open questions
-- None blocking. Phase 1 may be killed at R2, Phase 2 at R7; both kills end the spec with a written explanation of
+- None blocking. Phase 1 may be killed at R2, Phase 2 at R7, Phase 3 items at their own gates; both kills end the spec with a written explanation of
   why 16 tok/s at 10.7 GB is not reachable under these rules.

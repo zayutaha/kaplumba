@@ -20,5 +20,13 @@ Each task: files, intent, test. Mark [x] with commit hash when done.
       identical; same-seed regression.
 - [ ] T12 Memory proof (/usr/bin/time -l, run69.py wired+cached gate, 1k/2k/8k + multi-turn).
 
+## Phase 3 — software only
+- [ ] T14 Rebase agent/carry onto wt-stack; R0 live per-turn hit/tg/s at 10.7 GB (4-turn sampled). Kill gate.
+- [ ] T15 PROTECT_DECODE N sweep, ABAB ≥3 pairs; unit test victim order (sabotage: invert protection → fails); 4-turn greedy
+      identity on/off; TTFT ≤ +3%.
+- [ ] T16 Decode-cycle GPU profile; list fusable dense dispatches with predicted ms. Kill if < 3 ms/cycle.
+- [ ] T17 Fused dense kernel(s), flag-gated. Test: bitwise identical outputs vs unfused (unit + ident suite; sabotage one
+      output's reduction order → fails); ABAB ×2.
+
 ## Final
-- [ ] T13 Acceptance ABAB ≥3 pairs vs today's splash-chat; wire into splash-chat only if A1–A4 pass.
+- [ ] T13 Acceptance (stack of every kept lever from Phases 1–3) ABAB ≥3 pairs vs today's splash-chat; wire into splash-chat only if A1–A4 pass.
