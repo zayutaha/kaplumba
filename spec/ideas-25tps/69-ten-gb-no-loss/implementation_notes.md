@@ -83,3 +83,82 @@ System file-backed grew only ~0.2-0.5 GB, because the decode working set is ~250
 is thrashed long before a reuse interval, and macOS will not hold a multi-GB set for us. Do not pursue page-cache
 tricks at this footprint. Note: the failed first attempt (`less than its smallest store, 7901 MiB`) was a shell
 quoting bug — arm strings contain `;` and must be quoted, or bash splits them and the isolate override is lost.
+
+### T3 NEGATIVE RESULT INVALIDATED (2026-11-20, follow-up research)
+The two flags used by that experiment do **not exist in the harness binary**. Verified with `strings`:
+- `~/.kaplumba/bin/stack/splash` (PROD_BIN in run69.py, 4,681,080 B, Nov 19): 0 occurrences of
+  `SPLASH_EXPERT_READ_CACHE` and 0 of `SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES`.
+- `~/.kaplumba/dev/wt-59-t4i/build-wt-59-t4i/splash` (4,699,080 B, Nov 20): 1 and 2 occurrences.
+
+So both T3 arms ran with the same (cache-neutral) code path; the "no gain" conclusion is unproven, not negative.
+Independent worker evidence `~/.kaplumba/dev/wt-59-t4i/out/FINDINGS-20261120.md` §2–3, using a binary that
+*does* implement the flags, measured the L2 at the same 4.2 GB arena: cache active 10.7/10.5 tok/s vs
+`SPLASH_WEIGHT_NOCACHE=1` with all expert reads bypassing 9.0/8.7 tok/s (**+1.7 tok/s**). The remaining
+shipped gain over the then-preview was only +1% because the preview already had the cache on.
+Correction to the worker's §7 "decode is disk-wait end to end": still circular (AGENTS §3 warning) — reads×0.22 ms
+= wall is an identity, not a proof. Their §8 point stands: arena+page cache ≈11.2 GB of a 15.5 GB working set
+yet 39.7% arena hits, so locality is poor.
+
+A controlled A/B using spec 69's own harness: `evidence/t4/cache`, EXPM=4950M, shared pool (`ISOLATE_BLOCKS=0`),
+`--scen tg4`, 4 turns × 384 tokens. First rep:
+- A (PROD_BIN, flags ignored): tgs [9.73, 8.70, 9.85, 8.45] → **median 9.21**
+- B (wt-59-t4i binary + `SPLASH_EXPERT_READ_CACHE=1;SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES=unbounded`):
+  tgs [11.13, 10.66, 11.37, 10.35] → **median 10.89**
+- **+1.68 tok/s at identical footprint** (both steady 10.56 GB, peak 11.48 GB). Matches the worker's
+  +1.7 exactly. This is a real, memory-free win but leaves ~4.7 tok/s to the 15.6 baseline.
+Setup gotcha: the arm must set `SPLASH_EXPERT_ISOLATE_BLOCKS=0` explicitly — production env otherwise
+forces the 7,901 MiB isolated floor and the loader refuses 4950M. Stale `FAILED` files from the first
+(aborted) attempt remain in those dirs; only `result.json` is authoritative.
+
+### DECISIVE: the 10 GB gap is eviction policy, not raw capacity (2026-11-20)
+`bench/analyze_routes.py` over the 28,416-event real decode trace, cache key `(block, expert)`,
+**per-access** hits (heap-based Belady):
+
+| slots | LRU | Belady | gap |
+|---:|---:|---:|---:|
+| 1945 | 10.7% | 69.1% | 58.3pp |
+| **2362 (10 GB point)** | **53.0%** | **74.2%** | **21.1pp** |
+| 3000 | 59.8% | 79.8% | 20.0pp |
+| 4000 | 70.6% | 85.6% | 15.0pp |
+| 4464 (15 GB point) | 74.2% | 87.6% | 13.5pp |
+| 6000 | 82.6% | 92.2% | 9.6pp |
+
+**Validation**: LRU at 4,464 slots = 74.2%, exactly the measured live hit rate at the 15 GB config
+(~75%). So this simulation is not a toy. The key line is that **Belady at 2,362 slots (74.2%) equals
+LRU at 4,464 slots (74.2%)**: a perfect eviction policy at 10 GB reproduces today's 15 GB hit rate,
+hence today's speed. The 21-point headroom is larger at 10 GB than at 15 GB (13.5pp), which is why
+specs 37/38/47 ("eviction plateaued") reached the wrong conclusion for this operating point — they
+only measured the 8 GB/87-slots-per-layer geometry.
+
+There is also a **capacity cliff** between 1,945 and 2,362 slots (10.7% → 53.0%): one decode cycle
+needs ~48×43 = 2,064 distinct (block,expert) pairs, so just below that the cache thrashes completely.
+The 10 GB point sits only ~300 slots above the cliff.
+
+`bench/sim_pools.py` (same trace): shared LRU beats per-block pools at 2,362 slots (53.0% vs 48.2%).
+Per-block only wins at 1,945 slots (34.3% vs 10.7%). So R9's "isolate below 7.9 GiB" is not the lever
+either; keep the shared pool.
+
+`bench/sim_policy.py` (online policies at 2,362 slots, first 6,000 events; LRU on this window = 56.2%):
+
+| policy | hit % |
+|---|---:|
+| decayed frequency, half-life 4 / 12 | 56.2 / 56.2 |
+| decayed frequency, half-life 24 / 48 | 55.2 / 49.7 |
+| decayed frequency, half-life 96 / 192 / 384 | 42.7 / 34.5 / 29.9 |
+| LRFU, half-life 12 / 48 / 192 | 44.5 / 31.0 / 19.5 |
+| next-use H=1..16 (no-LRU-fallback variant) | 20.8 |
+| next-use H=48 (one full cycle) | 61.3 |
+| next-use H=∞ (oracle) | 74.7 |
+
+Frequency and LRFU **hurt** at this geometry; this independently confirms specs 37/38. The raw
+next-use numbers are an artifact of treating "no next use known inside H" as *evict first*; the
+practical variant (Belady when known, LRU fallback otherwise) is `bench/sim_hybrid.py`, running now.
+Key observation: even 48 events of lookahead (a whole decode cycle) only reaches 61.3% of 74.7% —
+so the engine's 1-block lookahead cannot supply enough future knowledge on its own.
+
+### Route-trace analysis (bench/analyze_routes.py)
+`evidence/t3/oracle/routes.jsonl` has 28,416 decode events. First pass keyed only on expert id and reported
+100% LRU — wrong: each of the 48 blocks has its own 512 experts (48×512 = 24,576), so the cache key must be
+`(block, expert)`. Second pass (heap-based Belady, in progress) will give the LRU vs perfect-future hit curve
+at capacities 1,945 / 2,362 / 3,000 / 4,000 / 4,464 / 6,000 slots. This decides whether R4 (eviction) has any
+headroom left at the 10 GB arena or whether only R7 (cheaper bytes) can move the needle.

@@ -10,3 +10,32 @@
 Risks: kept/ready gains already plateaued in spec 38 ("Belady caps eviction"); if R4/R5 give <1 tok/s, the
 remaining gap must come from R3 bytes put back into arena. Fallback: report the best ≤10 GB point + curve.
 Mapping: R1→T1, R2→T2, R3→T3, R6→T3d, R4→T4, R5→T5, A*→T6.
+
+## Amendment A4 (2026-11-20): R7 is the only rung that can close the 4.7 tok/s gap
+Evidence (implementation_notes.md, "DECISIVE"): at 2,362 slots LRU=53%, Belady=74.2% (= today's 15 GB
+speed). But every *causal* eviction policy fails to capture that gap: decayed frequency and LRFU are flat
+or worse, and a one-block-lookahead hybrid is exactly flat at 56.2%. A whole cycle of lookahead reaches
+only 61.3%. So R4/R5 cannot deliver; stop spending GPU time on eviction flags.
+
+R7 design — move the expert arena from **anonymous** memory to **clean file-backed** mmap:
+1. `experts.bin` is 51.15 GB, each projection 16 KiB-aligned (code map §5). mmap it in ≤5 chunks of
+   ≤12 GB (Metal max buffer length 14.3 GB), wrap each with the existing
+   `MetalBackend::wrapSharedMemory()` (`MetalBackend.mm:2140-2175`, already used for weight shards).
+2. Populate the GPU slot table **once** with each (block, expert)'s fixed file offset instead of a
+   dynamically claimed arena slot. No staging→arena repack kernel on the hot path.
+3. Residency is the page cache: `madvise(MADV_WILLNEED)` on lookahead-predicted expert ranges,
+   `MADV_DONTNEED` on cold ranges to bound file-cache growth.
+4. Memory accounting (gate A1 + A2): dropping the 4.2 GB anonymous arena cuts footprint from ~10.4 GB
+   to ~6.2 GB (A1 passes). Letting the file cache hold ~11 GB keeps
+   `Cached Files + footprint ≈ 17.2 GB`, unchanged from today's 17.4 GB (A2 passes). The 7 GB already
+   in the page cache today becomes directly usable by the GPU for the first time.
+5. Effective cache 11 GB ≈ 5,300 slots; measured LRU curve at 6,000 slots = 82.6% hits, comfortably
+   above the 74% needed for ~15 tok/s.
+
+**Principal risk**: GPU access to a file page that is not resident. Apple Silicon cannot recover from a
+GPU page fault, so WILLNEED must complete before the kernel reads the page. Test this FIRST with a
+standalone probe (mmap one 2 GB window, wrap it, random GPU reads with/without pre-touch) before
+touching ExpertStore. If GPU faults are fatal, fallback is to keep a small anonymous "safety" arena for
+lookahead-unpredicted experts and mmap only the predicted hot set.
+
+Rung order after A4: R7 probe → R7 full flag-gated implementation → T6 combined gate.
