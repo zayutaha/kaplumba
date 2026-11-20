@@ -5,4 +5,6 @@
       T3d slot padding + heap slack. T3e draft model pays-for-itself check. Each: flag, ledger delta, ABAB. (R3,R6)
 - [ ] T4 Next-use eviction + hot pinning at ≤10 GB; kept% vs T2 curve. (R4)
 - [ ] T5 Router-lookahead prefetch at ≤10 GB; ready% and waste bytes. (R5)
+- [ ] T1b Split SSD vs page-cache reads; GPU-busy vs wall; read-delay sabotage (C1, C2).
+- [ ] T5b Zero-copy mmap experts + WILLNEED lookahead behind flag, ABAB (R7).
 - [ ] T6 Combined gate A1–A4; sabotage checks recorded. 

@@ -49,3 +49,22 @@ the 2 tok/s.
 - Q2 Is "10 GB" Activity Monitor "Memory" (= phys_footprint) or "Real Memory"? We gate on phys_footprint.
 - Q3 If 10 GB is reached with −0.5 tok/s left, accept or keep iterating?
 - Q4 May the draft model be dropped if it costs more RAM than it repays?
+
+## Amendment A1 (2026-11-20, worker findings wt-59-t4i FINDINGS §7–8)
+Facts: 10 GB point = arena 4.24 GB / 2016 slots (2.1 MB/expert), 10.5 tok/s, hit 39.7 %, 436 reads/token
+(frozen stack 262/token, arena ~2.2x). Page cache holds ~7 GB of expert files *outside* phys_footprint.
+Corrections:
+- C1 "decode is disk-wait end to end" is NOT proven: 0.22 ms/read = wall ÷ reads, so reads × 0.22 = wall is
+  circular. Reads run ~8 in parallel (23.9 s service in 3.05 s wall). Proof needed: GPU-busy vs wall from a
+  trace, plus a sabotage run (+X µs per read → wall must grow ~proportionally).
+- C2 "disk reads" mixes real SSD reads with page-cache hits. Split them (fincore/mincore before read, or
+  per-read latency histogram) before any capacity conclusion.
+- C3 The 10 GB figure hides ~7 GB of page cache: real RAM use ≈ 17 GB. Ledger (R1) must report
+  footprint AND file-backed expert pages; acceptance counts both.
+New requirement:
+- R7 **Zero-copy page cache**: mmap the expert file and wrap page-aligned ranges with
+  newBufferWithBytesNoCopy (llama.cpp's weight path), so experts already in page cache are used in place
+  instead of copied into an arena slot. One copy of each expert in RAM instead of two; the 7 GB page cache
+  becomes usable cache. Measure: hit%, reads/token, tg/s, footprint + file-backed RAM, ABAB vs A.
+  Risk: page faults on GPU access to non-resident pages stall the GPU → must pre-touch (madvise WILLNEED)
+  from router lookahead; layout must be page-aligned (re-pack file if not; lossless).
