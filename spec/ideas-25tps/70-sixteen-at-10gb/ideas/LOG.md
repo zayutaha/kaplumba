@@ -302,3 +302,56 @@ typing gap or hook `restore()`.
 4. Re-seed LRFU scores without I/O: protect-only in disguise, R0 already killed it.
 
 ---
+
+## 18/20 — Metal backend (agent ses_e0737789effer8kUGIddbWQkdJ)
+Ground truth: one command graph/cycle (~974 dispatches, ~48 host steps), 2.26 ms finalize→submit gap,
+3.5 ms pickup+signal + 2.3 ms gap prize, partly hidden by Awake spin. ANE fences prefill-only. Shared-event
+pairs are a correctness guard (late GPU signal hazard, `MetalBackend.mm:524-528`) — do not reuse across commands.
+1. One persistent GPU spin per command instead of one per Awake host step (`MetalBackend.mm:1251-1257,1335-1347`):
+   DERIVED ~47 fewer commits+launches; GUESS 0.2–0.8 ms/cycle (0.2–0.8%). Risk: one GPU thread held whole
+   command; halt paths must raise sentinel. Falsify with tiny dummy graph + instrumentation launch counter.
+   Cheaper alternative (#4): spin only on first step of cycle.
+2. Remove device-memory query from ticket release (`MetalBackend.mm:919-920,391-395`): one potentially
+   synchronising call per cycle; GUESS 0–0.15 ms. Falsify: time currentAllocatedSize in-flight vs idle.
+3. Integer pipeline handles + skip redundant setComputePipelineState (`MetalBackend.mm:1184-1185,1755`):
+   DERIVED ~800–900 redundant state sets/cycle, GUESS 0.05–0.3 ms. Falsify: CPU test on synthetic
+   1000-dispatch/20-pipeline list; sabotage with 21 changes.
+4. Spin opt-in per step (see #1 alternative); GUESS 0.2–0.6 ms, can be negative if a later step idles.
+Rejected: MTLFence, shared-event reuse, merging draft/target submits.
+
+---
+
+## 19/20 — Lane scheduling (agent ses_e07365d85ffeDEjB0mvnxda8cU)
+Facts: splash-chat already sets KEEP_LANE=1, IDLE_REPLAY=1, DRAFT_MATCH_SAMPLER=1, VERIFY_ADAPTIVE_SAMPLED=1,
+TYPEAHEAD+SPLIT_INVARIANT; adaptive sampled stack measured +15%. Greedy auto was NOT target-exact (token 108).
+1. Put sibling candidates into the 3 idle lanes (exact multi-candidate verify with RRSw + tree mask): DERIVED
+   τ 1.95→3.14 (+61%) but GUESS +0..+2 tok/s live since T(W=8) must stay ≤196 ms; GDN per-branch state and
+   expert-union bytes are the risks. Falsify offline: count distinct (block,expert) pairs vs W.
+2. Turn on sequential stopping rule for sampled lanes (exact row trimming): `VERIFY_SEQUENTIAL_SAMPLED` not set;
+   low-confidence cycles drop to ~2 rows; GUESS, no A/B at 10.7 GB. Falsify: replay stored confidences+labels
+   through both policies, compute E[rows], E[accepted], distinct experts; kill if no dominance.
+3. Typeahead commits the template suffix so Enter has zero remainder (now exact under SPLIT_INVARIANT):
+   capped by measured +150 ms follow-up TTFT at remainder 5 (spec 59 T4p). Falsify: tokenization-only prefix
+   check — no model.
+4. IDLE_REPLAY on spare lane with shadow checkpoints; GUESS, TTFT contention risk. Falsify: replay counters
+   and check previous-turn overlap (spec 45 R0 gate).
+5. Retire lane on exact position so KEEP_LANE aux copy vanishes; sub-percent, stackable. Falsify: existing
+   SPLASH_KEEP_LANE_AUX_COPY=0 toggle in headless state-storage test.
+
+---
+
+## 20/20 — Verify attention (agent ses_e0738ecf6ffepJz5dDtt0TUmlm)
+1. Per-lane partial stride instead of plan-wide max (`PagedAttention.cpp:552-554`, `PagedAttention.hpp:143-147`):
+   ragged batch 515-token lane uses 32 splits at stride 128 → 4× dead partial bytes. DERIVED 4× fewer partial
+   bytes; GUESS 10–25% of verify-attention bucket (1.01 ms/cycle, 62 dispatches). Bit-identical if split order
+   unchanged. Falsify: attention-variants fp64 digest equality on ragged histories.
+2. Fold verify KV-store into QKV projection (`PagedAttention.cpp:401-407,557-560`, `paged_attention_store.metal:5-37`):
+   remove one dispatch/layer (12/cycle) and staging write+read; store ~0.0508 ms/cycle. GUESS 0.05–0.15 ms.
+3. Page-uniform mask fast path for windowed layers (`paged_attention_tile.h:202-224`): hoist predicate,
+   skip per-token compares on interior pages; GUESS 5–15% of windowed kernel. Falsify: existing fp64 window test.
+4. Scale draft-attention splits to live ring tiles (4 compiled splits, `ExecutionGeometry.h:29`,
+   `draft.metal:151-205`): GUESS 10–20% at short contexts; keep tile→split mapping for identical reduction order.
+5. Cut lookahead's cross-layer attention to one row per lane (`Qwen4ExpTarget.cpp:668-701,711-754`):
+   DERIVED 8× fewer rows through chain mix/combine; affects only prefetch decisions, never exact output.
+
+=== ALL 20 IDEA REPORTS LOGGED ===

@@ -29,3 +29,15 @@ Full agent reports: `LOG.md`.
 - **Verifier session:** `ses_e07321eb3ffeNOSN17LBSmicPQ`, report in verify70/v9/out/result.md.
 
 ---
+
+## REJECTED after small test — released-prefill arena growth (memory-layout idea 1)
+
+- Mechanism test PASSED arithmetically: with `configured == hardBudget`, current `decodeLimit` = 10,700,000,000
+  (no growth) vs proposed 11,773,741,824 (H + 1 GiB, under the 18.75 GB cap); sabotage `released=0` collapsed
+  both to H.
+- **KILL for our config:** the neutralization only bites when the launcher passes an explicit
+  `--max-memory <automatic`. The measured 10.7 GB baseline (spec 69 `t9/tenGB`) had
+  `configured_memory_limit_bytes = 0`, so the patch changes nothing there. Peak-footprint/swap impact also
+  unmeasured. Verifier: `ses_e0733620fffeTCzGp7V5riFY4p`, report in verify70/v3/out/result.md.
+
+---
