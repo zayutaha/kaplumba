@@ -145,4 +145,15 @@ Full agent reports: `LOG.md`.
   (−6.9 pt) is therefore NOT closed by this design.
 - Verifier `ses_e0730056affeEpPF1EWMr3qqfn`, report verify70/v13/out/result.md.
 
+## REJECTED after small test — zero-remainder type-ahead (prefill ideas #1 in two agents)
+
+- CPU-only tokenizer test (real tokenizer files, no weights/GPU): for 6/6 strings `tok(partial + template suffix)`
+  is NOT a prefix of `tok(final render)` — divergence exactly where the partial puts `<|im_end|>` but final puts
+  the next content token. The kept lane would release on mismatch, which is why the server strips the suffix.
+- `cut_before_last_word` never yields full text; measured remainder over 21 pause points: **min 10, max 11
+  tokens, never 0** (last word + 9-token generation suffix). Zero remainder only in the degenerate
+  prefetch==final case (not type-ahead). SPLASH_SPLIT_INVARIANT is a kernel flag, not a tokenizer gate.
+- Sabotage (extra `<|im_end|>`) broke the degenerate equality — test is sensitive.
+- Verifier `ses_e07258fd0ffeST2iMvWBe54D6Y`, report verify70/v14/out/result.md.
+
 ---

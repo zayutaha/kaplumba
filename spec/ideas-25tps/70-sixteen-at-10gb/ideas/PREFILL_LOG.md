@@ -240,3 +240,49 @@ Caveat: C++ checkout gone; splash claims cited via spec lines, Rust claims cite 
 No 2× end-to-end; only sliding-attention slice itself is 2×.
 
 ---
+
+## R — First-token path (ses_e0728689affe68G2I6yK1e3yyk)
+1. Defer DFlash draft-context capture out of the first-token command (Runtime.cpp:2520 before :2564): GUESS
+   10–60 ms/follow-up; risk: request stopping at token 1 must still capture; flag off default. Falsify:
+   command-graph test, first-token logits bitwise equal + static audit no kernel reads window before decode.
+2. Skip LM head for typeahead prefill-only sentinel request (Engine.cpp:2659-2663, Runtime.cpp:2389-2391):
+   DERIVED ~1.27 GB weights ≈5 ms, GUESS 5–15 ms per hidden prefill. Falsify: dispatch-count unit test
+   (flag+sentinel emits no addHeadBatch, normal score request still does), sabotage by removing gate.
+3. Specialize first-token head to 1 row/lane instead of 8 (Runtime.cpp:1936-1987, Linear.cpp:34-38): GUESS
+   1–3 ms, weight traffic unchanged. Falsify: shader test, all 248,320 logits bitwise vs 8-row path.
+4. Fold greedy first-token argmax into head epilogue: GUESS 0.2–0.5 ms, upper bound <0.4 ms. Falsify: CPU
+   tie/NaN test.
+5. Use hidden request's discarded final-row logits to speculatively prefill next typed token with exact rollback:
+   GUESS 0.12–0.36 s per matched token; kill if match rate ~0. Falsify: offline token replay over chat trajectories.
+No cold doubling; only type-ahead ideas exceed 2× user-visible Enter TTFT.
+
+---
+
+## S — KV write path (ses_e072966afffeLVMVnu9d2tYoIq)
+1. Publish the partial tail page (≤31 tokens) as length-tagged provisional block so next turn reuses it
+   (`Cache.cpp:401-463,522-544`, `KvCache.hpp:99-116`): GUESS 0.2–1.0 s/follow-up; risk partial blocks lack
+   pooled index key → sparse mask changes. Falsify: cache unit test insert 20-token tail, find 20+5 sequence
+   → matched 20 / exactly 5 new pages; sabotage drop length tag must fail.
+2. Split-invariant type-ahead hidden prefill with KV-page carryover — only >2× candidate (user-visible Enter
+   TTFT), DERIVED 5.806→0.706 s measured with broken identity; now bitwise at d≥33 → ~4–5 s off Enter.
+3. Defer KV spill demotion past command's attention: GUESS 0–0.1–0.5 s, zero when prefix KV already resident
+   (spilled-KV read already 0 ms on follow-ups).
+4. Contiguous-extent fast path in prefill KV store: small, page-table load removal.
+5. Single-simdgroup scale reduction in int8 store: <1% of paste.
+No cold doubling; prefix reuse already suppresses re-storing matched blocks.
+
+---
+
+## T — Host graph / command count (ses_e0728e123ffdIdxPkwp6txbw8w)
+1. Intern pipeline identity, delete per-dispatch string/hash/sort work in prepare() (CommandGraph.hpp:34-51,125-137,
+   MetalBackend.mm:1067-1077,1184-1212); paste5k = 8,814 dispatches. GUESS ≤0.5%; DERIVED ceiling ~0.5 ms/pass
+   from TTFT_TRACE host_ms vs ~1000 ms/pass wall. Falsify: 8,814 synthetic add calls + find + sort of ~70k
+   pointers; kill if <1 ms. NOTE: overlaps the VERIFIED host-dedupe generation stamp (SHORTLIST).
+2. Memoize per-chunk plan recomputation (QwenTarget.cpp:373-382, PagedAttention.cpp:251-269): GUESS <0.2%.
+3. Host-step wake/fence policy for prefill expert loads (prefill uses Idle, decode Awake; ExpertStore.cpp:4076-4081):
+   GUESS 0.5–2%; risk 512-buffer cap (673 required with a Wait step). Falsify: spin microbench, kill if spin cost
+   ≥ restart saving. 4. Remove /status full-JSON side effect during request: <0.5%, removes ~10 ms tail spike.
+5. Pipeline prefill passes: DERIVED ≤0.5% (host_ms 0.25–0.75 ms/pass vs ~1000 ms/pass wall); do not build.
+No 2×: measured non-GPU host gap is 0.25–0.75 ms/pass (0.05% of ~6.2 s TTFT).
+
+=== ALL 20 PREFILL IDEA REPORTS LOGGED ===
