@@ -174,3 +174,25 @@ causal policy available here. R7 (make the page cache directly usable) is the on
 `(block, expert)`. Second pass (heap-based Belady, in progress) will give the LRU vs perfect-future hit curve
 at capacities 1,945 / 2,362 / 3,000 / 4,000 / 4,464 / 6,000 slots. This decides whether R4 (eviction) has any
 headroom left at the 10 GB arena or whether only R7 (cheaper bytes) can move the needle.
+
+### A5 resolved by user: disk freed; simpler R7 implemented (2026-11-20)
+The user deleted the native packed `experts.bin` (50.3 GB), freeing 94 GiB. Source GGUF shards are intact.
+That enabled a **much simpler R7**: keep the arena's dynamic slots and repack kernel, but back the arena
+buffers with a sparse file mmap instead of anonymous memory.
+
+Probe (`r7probe/write_probe.mm`): GPU wrote 2 GiB into `newBufferWithBytesNoCopy` over a MAP_SHARED file;
+words verified correct; `phys_footprint` stayed **1,638,808 B before and after** (unchanged), file-backed
+pages grew only ~32 MB. So clean file-backed arena bytes are NOT app Memory — A1 can be met while the
+arena is large.
+
+Implementation (Splash worktree `~/.kaplumba/dev/wt-69-r7`, branch `agent/69-r7`):
+- `ExpertStore.cpp`: `Impl::makeArenaBuffer()` — if `SPLASH_EXPERT_ARENA_FILE=<dir>` is set, create
+  `<dir>/experts_arena-N-<bytes>.bin`, ftruncate, mmap MAP_SHARED, wrap with
+  `backend.wrapSharedMemory(...)`; all 4 arena allocation sites call it. Filename includes the byte
+  count so a resize cannot truncate a file whose old mapping is still the copy source.
+- `MetalBackend.mm`: `releaseMemory()` no longer throws on wrapped buffers.
+- Commits `602a692`, `c53878a`. Built with `make -j8`.
+First smoke failed with `decode_warmup threw: target prefill row is not finite` — root cause was the
+same-filename truncation during startup resizes, fixed by `c53878a`. Re-test queued behind a
+production-binary control run; both currently lack the packed file, which the engine reports and
+falls back to GGUF for.
