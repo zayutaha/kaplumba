@@ -348,3 +348,15 @@ Replacement-policy sweep (`evidence/t7/policy`, same 11.46 GB): LRU 11.21, ARC 1
 LRFU half-life 32 = 12.31, current LRFU default ≈ 12.1–12.5. The shipped default is the best —
 no policy change. Next untested zero-RAM knob: `--verify-rows` (harness extended with a
 `VERIFY_ROWS` arm parameter); `evidence/t7/verify` tests 1 and 4 against `auto`.
+
+Final zero-RAM sweep result (all at 11.46 GB steady):
+- `--verify-rows` only accepts `auto`/`all`; `all` **fails at load** —
+  `a slot recycler holds fewer slots than one load's keys: leased=46 total_slots=46 load=790`.
+  The 2,736-slot arena cannot service an all-rows verification cycle at all. So `auto` is required.
+- NonMma decode (`SPLASH_MOE_TILE=nm`) was already measured 9–23% slower in spec splash-moe-nonmma-decode — not retried.
+
+Exhaustive honest conclusion: at 11.46 GB / 2,736 slots the engine cannot exceed ~12.1–12.5 tok/s.
+Every zero-RAM lever (I/O threads, prefetch limit, packed merge, packed file, replacement policy,
+verify rows, lookahead, eviction) is either flat or negative. Beating the 15 GB config's ~15 tok/s
+requires ~4,464 slots (≈3.6 GB more arena) — which the user has ruled out. The +1.7 tok/s
+page-cache flags are the only real gain retained; they remain wired in splash-chat.
