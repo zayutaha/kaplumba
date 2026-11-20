@@ -45,8 +45,12 @@
 - Coordinator killed pids 62152 (serve-native), 62140 (caffeinate), 62138 (python server.server), and cancelled the
   queued gpujob. Verified after: no model/serve procs, queue empty, swap 3498 MiB, 14G PhysMem unused.
 - The agent was sent a HALT (session ses_e06c5800cffe8KkUZoJBVlYWKT) — no relaunch, no retry.
-- ROOT CAUSE of the resume failure: the spec/harness did not pin the memory config. Every future harness MUST use
-  the standing 10.7 GB config (`--expert-memory 4950M`, shared pool, ~2362 slots) and ASSERT the engine log shows
-  arena ~4.95 GB before any timed run. A 9200M config is an instant stop + spec violation, not a valid A/B arm.
+- ROOT CAUSE (corrected after agent report): the agent claimed it copied 9200M from the shipped client — FALSE.
+  Verified `~/.kaplumba/bin/splash-chat:74` uses `--expert-memory 4950M` (correct 10.7 GB config; ENGINE_ENV comment
+  at :40 confirms shared pool @4950M/~2360 slots). The 9200M was copied from STALE offline harnesses
+  (`ta1_installed.py`/`t3a_typeahead.py`) that predate the user's rejection. The agent did not verify against the
+  shipped client — a discipline failure, not a config ambiguity.
+- MANDATORY for every future harness: pin `--expert-memory 4950M` and ASSERT the engine log shows arena ~4.95 GB /
+  ~2360 slots before any timed run. A 9200M config is an instant stop + spec violation, never a valid A/B arm.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.
