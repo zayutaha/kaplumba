@@ -75,3 +75,33 @@ Q2 answered: "10 GB" = the kaplumba process's **Memory** column in Activity Moni
 Guard against hiding memory: the per-app number excludes clean file-backed pages, so R7 (zero-copy mmap) would
 lower it by moving bytes into the file cache. Therefore A1 also requires **system "Cached Files" + footprint
 not higher than the 10 GB arena-4.2 point (~17 GB)**, and 0 MB swap growth. Report both every run.
+
+## Amendment A3 (2026-11-20, user: "do not stop until 100% done, same speed as 15 GB")
+### New fact (T2 sweep, evidence/t2/sweep)
+Below a 7.9 GiB arena, block isolation (per-layer slot pools) is impossible, so the engine falls back to ONE
+shared pool. shared4950: 9.5 tok/s vs isolated baseline 14.8 tok/s (−5, not −2). A shared global pool should
+cache *better* than partitioned pools, so this is a **shared-mode defect, not a capacity limit**. Non-arena
+footprint 5.69 GB; fixed bytes 260 MiB.
+### Budget arithmetic (gate A1 = Activity Monitor Memory ≤ 10.0 GB)
+arena + non-arena ≤ 10.0 GB. With non-arena 5.69 → arena ≤ 4.3 GB. Each GB cut from non-arena (R3) is a GB
+more arena. Target split: non-arena ≤ 5.0 GB, arena ≥ 5.0 GB.
+### Requirements added
+- R8 **Find why shared mode is slow**: diff shared vs isolated at the SAME arena size where both fit (≥7.9 GiB):
+  lookahead/prefetch enabled? ("lookahead needs packed index"), decode lane/batch width, eviction policy,
+  reader concurrency, lock contention, hit%, reads/token. Root cause with evidence before any fix.
+- R9 **Isolation below 7.9 GiB**: either fix shared mode to ≥ isolated speed, or make isolated pools work at
+  small arena (smaller per-block slot counts, hot-layer-weighted split). Pick by measurement.
+### Completion rule (binding on every agent working this spec)
+1. "Done" = A1–A4 ALL measured PASS at the same time, on one build, ABAB ≥3 pairs vs the 15 GB isolated
+   baseline (14.8 tok/s). Nothing else is done. Partial wins are logged and the work continues.
+2. Allowed stop reasons ONLY: (a) done; (b) the user explicitly waives; (c) a hard blocker that needs a user
+   decision. In case (c), write the question in implementation_notes.md and ask. Do not stop for any other reason.
+3. A failed idea is never a stop. Required: root cause written down, then 1–2 targeted variants
+   (explore-ideas-properly), then the next rung of the ladder below.
+4. Never write "realistically can't reach 100 %" as a conclusion. Write the measured gap and the next rung.
+5. After every rung: update tasks.md + implementation_notes.md + commit, then continue immediately.
+### Ladder (order; loop back to the top with the new numbers after the last rung)
+L1 R8 root-cause shared slowdown → L2 R9 fix/replace → L3 R3 non-arena cuts (prefill scratch, KV trim, heap
+slack, embeddings, draft model) and give the bytes to arena → L4 R4 next-use eviction → L5 R5/R7 prefetch +
+zero-copy → L6 combined gate T6. If T6 fails: record the gap per metric and restart at the rung with the
+largest measured lever.

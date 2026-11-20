@@ -1,0 +1,9 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+11:05:46 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+11:05:46 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+11:05:47 Bootstrap attempt failed: runtime bootstrap failed [resource_assembly/configuration]: --expert-memory of 6000 MiB is less than its smallest store, 7901 MiB
+error: runtime bootstrap failed [resource_assembly/configuration]: --expert-memory of 6000 MiB is less than its smallest store, 7901 MiB
+11:05:47 Error · --expert-memory of 6000 MiB is less than its smallest store, 7901 MiB
+11:05:47 Stopping · releasing engine resources
