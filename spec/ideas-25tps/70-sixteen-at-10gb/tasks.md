@@ -1,0 +1,24 @@
+# 70 tasks
+Each task: files, intent, test. Mark [x] with commit hash when done.
+
+## Phase 1
+- [ ] T1 SSD timeline trace (ExpertStore.cpp, SsdReaders.cpp, BoundedTrace.hpp; flag SPLASH_SSD_TIMELINE). Test: unit
+      test ring bounds; sabotage (drop done_ns) → analysis must flag; flag-off tok/s within noise.
+- [ ] T2 Offline analysis script (bench/ssd_timeline.py): busy %, idle causes. Test: synthetic trace with known busy %.
+- [ ] T3 Two traced runs at the 10.7 GB config → R2 gate verdict in implementation_notes.
+- [ ] T4 Lever (a) per-arrival expert compute, flag-gated. Test: bit-identity vs off (ident suite), ABAB ×2.
+- [ ] T5 Lever (b) earlier lookahead issue, flag-gated. Test: wasted bytes ≤+10%, ABAB ×2.
+- [ ] T6 Lever (c) reader re-sweep on best of T4/T5; Phase 1 result table (R4).
+
+## Phase 2
+- [ ] T7 Offline multi-candidate τ bound (bench/multicand_bound.py). Test: brute-force small-vocab exactness check of
+      the acceptance rule (accepted-token distribution == p within 3σ over 1e6 draws); sabotage the residual update → fails.
+- [ ] T8 Row-cost probe at 10.7 GB: forced W=1..8 incl. sibling rows; fit T(W), bytes(W).
+- [ ] T9 GO/NO-GO: predicted tok/s table; stop if max < 16.0.
+- [ ] T10 Tree mask in verify attention + per-branch GDN state scratch. Test: tree of one chain == today's verify bitwise.
+- [ ] T11 Exact multi-candidate acceptance in sampled verify (Runtime.cpp). Test: T7 rule unit test on engine code; greedy
+      identical; same-seed regression.
+- [ ] T12 Memory proof (/usr/bin/time -l, run69.py wired+cached gate, 1k/2k/8k + multi-turn).
+
+## Final
+- [ ] T13 Acceptance ABAB ≥3 pairs vs today's splash-chat; wire into splash-chat only if A1–A4 pass.
