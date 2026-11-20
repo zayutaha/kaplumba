@@ -68,3 +68,10 @@ New requirement:
   becomes usable cache. Measure: hit%, reads/token, tg/s, footprint + file-backed RAM, ABAB vs A.
   Risk: page faults on GPU access to non-resident pages stall the GPU → must pre-touch (madvise WILLNEED)
   from router lookahead; layout must be page-aligned (re-pack file if not; lossless).
+
+## Amendment A2 (2026-11-20, user)
+Q2 answered: "10 GB" = the kaplumba process's **Memory** column in Activity Monitor (= phys_footprint,
+/usr/bin/time -l "peak memory footprint"). Gate A1 is on that number.
+Guard against hiding memory: the per-app number excludes clean file-backed pages, so R7 (zero-copy mmap) would
+lower it by moving bytes into the file cache. Therefore A1 also requires **system "Cached Files" + footprint
+not higher than the 10 GB arena-4.2 point (~17 GB)**, and 0 MB swap growth. Report both every run.
