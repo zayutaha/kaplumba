@@ -152,9 +152,11 @@ either; keep the shared pool.
 
 Frequency and LRFU **hurt** at this geometry; this independently confirms specs 37/38. The raw
 next-use numbers are an artifact of treating "no next use known inside H" as *evict first*; the
-practical variant (Belady when known, LRU fallback otherwise) is `bench/sim_hybrid.py`, running now.
-Key observation: even 48 events of lookahead (a whole decode cycle) only reaches 61.3% of 74.7% —
-so the engine's 1-block lookahead cannot supply enough future knowledge on its own.
+practical variant (Belady when known, LRU fallback otherwise) is `bench/sim_hybrid.py`: H=0/1/2/4/8/16/24
+were **all exactly 56.2%** (identical to LRU); H=48 (a whole decode cycle) = 56.8%; only H=∞ = 74.7%.
+Conclusion: the engine's existing 1-block lookahead gives **zero** eviction benefit. R4/R5 are dead ends
+at this geometry. The 21-point headroom requires true future knowledge and cannot be captured by any
+causal policy available here. R7 (make the page cache directly usable) is the only remaining rung.
 
 ### Route-trace analysis (bench/analyze_routes.py)
 `evidence/t3/oracle/routes.jsonl` has 28,416 decode events. First pass keyed only on expert id and reported
