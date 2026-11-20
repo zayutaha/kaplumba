@@ -41,3 +41,108 @@ Full agent reports: `LOG.md`.
   unmeasured. Verifier: `ses_e0733620fffeTCzGp7V5riFY4p`, report in verify70/v3/out/result.md.
 
 ---
+
+## REJECTED after small test — cost-min verify width per cycle (prior-negatives idea 2)
+
+- Offline on all 3,154 spec-68 cycles with T(W) from spec 68 and τ from T7: cap-W=4 baseline 49.18 ms/token
+  vs cost-min 48.42 ms/token = **1.55%**, below the 3% bar. Cost-min picks W=2 on ~20% and W=3 on ~80%,
+  never W≥4; auto already runs ~2.28 rows/cycle, near the cost optimum. Bytes do not increase.
+- Sabotage (force W=8) gave 63.85 ms/token (+31.9%), so the metric is live and the KILL is not vacuous.
+- Verifier `ses_e07324fd7ffe6nQK5RrbXatoMw`, report in verify70/v10/out/result.md.
+
+---
+
+## CONDITIONAL — skip unused verify rows in dense projections (dense-kernels idea 2)
+
+- **Distribution verified PASS (not the wall-clock win):** pooled 1,859 real `auto` decode cycles from three
+  committed traces: `verifyRows` 1→513, 2→795, 3→315, 4→107, 5→42, 6→12, 7→13, 8→58; mean **2.32**;
+  **96.88%** of cycles below 8. `rows_skipped/32` = 17.7% (2.66 ms of a 15 ms dense budget by arithmetic,
+  ~17.7× the 1% gate). Sabotage (count only `verifyRows==8`) dropped headroom to exactly 0.0 — metric is live.
+- **Why only CONDITIONAL:** the dense kernel is weight-bound and computes full tiles at fixed cost
+  (`gguf_linear.metal` states padding rows are computed and discarded). The 17.7% is an upper bound on ALU
+  work, not wall-clock. A DRAM-cold GPU A/B (with the L2-thrash methodology from reference-mining idea 4) is
+  required before implementation; if tile cost is fixed, kill on that measurement.
+- No memory or quality impact: kept rows are independent and summation order is unchanged.
+- Verifier `ses_e0731f77affeYtgu9oNCW7oUKF`, report in verify70/v11/out/result.md.
+
+---
+
+## VERIFIED (correctness + relevance) — sample/accept only R verify rows (sampler idea 5)
+
+- 1e6 synthetic draws (fixed seed), 8-row path vs R-bounded path for R∈{1,2,3,4,5,8}: **0 token mismatches**,
+  bit-identical output distributions, including when `remaining < R`. Reason: `retained = min(accepted+1,
+  remaining)` with `remaining ≤ R` means rows past `R-1` cannot be committed.
+- Sabotage (bound to R-1) changed output in every case: 1,000,000 / 724,089 / 524,002 / 379,299 / 273,999 /
+  103,966 mismatches for R=1/2/3/4/5/8 — the test is sensitive.
+- Relevance: production launcher does NOT disable adaptive sampled rows (`splash-chat:37`, `--verify-rows auto`
+  at :75); default cap 4 (`VerifyBudget.hpp:77`, `Runtime.cpp:2755-2757`), so R<8 in **100%** of sampled cycles
+  (dataset histogram: {2:350, 3:1370, 4:1434}). Even with cap 8 it would be 89.44%.
+- Speed gain NOT measured (CPU-only verifier). Needs a GPU A/B before shipping; no quality risk established.
+- Verifier `ses_e07327f7dffejD769GX5ptGPmp`, report in verify70/v8/out/result.md.
+
+---
+
+## CONDITIONAL/REJECTED — packed expert-major file (file-cache idea 2)
+
+- Mechanism VERIFIED: real index has 24,576 experts (73,728 projections); current layout has **0/24,576**
+  merge-eligible (gate→up gap 276–452 MB), simulated expert-major has **24,576/24,576**. Sabotage mis-ordering
+  collapses to 0. Microbench: 3 far preadvs 2,163 MB/s, 1 contiguous preadv 3,270 MB/s (1.51×).
+- **But the implemented merged path uses 5 iovecs with padding gaps and measured 1,588 MB/s — 0.73×, SLOWER
+  than today.** A repack alone is not a win; a new gather/deinterleave strategy must be designed and measured.
+- Verifier `ses_e0733c853ffe1Q0oKDAN6UhC4k`, report in verify70/v1/out/result.md.
+
+## REJECTED after small test — within-cycle read dedupe and slot alignment padding
+
+- Dedupe: real `SPLASH_EXPERT_SLOT_TRACE` (107,040 reads). Naive trace `cycle=0` grouping shows 23.2%
+  duplicates but it is a prefill artifact; correctly grouped, duplicates = **0.00%**. Perfect-dedupe ceiling
+  0.48%, gate 10%. Sabotage live (23.21%→0 / 93.65%).
+- One-alignment-per-slot: reproduced all 48 real pool sizes; current 16 KiB region padding waste
+  1,943,552 B / 8.67 GB = **0.0224%** (gate 1%); best variant saves 0.0200%, slot-major would ADD 26.9 MB.
+- Verifier `ses_e07333625ffdquPMZi3M6lZbtJ`, report in verify70/v4/out/result.md.
+
+## REJECTED after small test — cycle-phase victim predictor (cache idea 1)
+
+- Real trace `evidence/t3/oracle/routes.jsonl` (28,416 events); simulator reproduced LRU 53.0413% and
+  Belady 74.1587%. Sweep P∈{24,48,53,96,144}: evict-MAX **10.74%**, evict-MIN **53.12%** — best 2.83pp
+  below the 56% gate; no P has any effect.
+- Reason: `lastLoad + P` adds a constant to every slot, so the ranking is unchanged — mathematically inert.
+- Verifier `ses_e07330753ffea2NvrEjdbjBETo`, report in verify70/v5/out/result.md.
+
+## REJECTED after small test — verification acceptance levers (verify-acceptance ideas 1/3/4)
+
+- At W=8 baseline τ=3.1394: accepted-mass k_i best 3.139375 (uniform is optimal, 0.00%); value-a-row
+  reward best 3.139375 at w=0 (w>0 is −0.03%); q^β best 3.139493 at β=0.6 (+0.0038%, flips sign with seed).
+- Cause: level-1 acceptance and multi-candidate lift saturate by k=4 (draft support ≤9 tokens).
+- Exactness self-test PASS; residual sabotage FAIL as expected. Verifier `ses_e0732df01ffeY8NtuHE76Yl78W`,
+  report in verify70/v6/out/result.md.
+
+## REJECTED after small test — SSD need-by deadlines / spec→demand promotion
+
+- Real trace `36-late-read-trace/evidence/t3-trace.csv.gz` (848,116 rows). Spec bytes admitted with <1 ms
+  life = 58.7% at issue but **0.0000% under the flat 100 ms deadline** (p1 life = 91 ms) — deadline never binds.
+  Bytes cancelled then re-read as demand = **0**. Idea 1 saves 2/191,672 pieces (0 tok/s); idea 2 saves 0
+  bytes. Oracle ceilings contradicted by spec 46/39.
+- Sabotage live: invert need-by priority 48.39→120.58 MB/cycle; invert Demand>Speculative 33.20→66.01 ms/cycle.
+- Verifier `ses_e0732ab9effeM4vWvoAnVMMtNK`, report in verify70/v7/out/result.md.
+
+## REJECTED after small test — demand reads bypass page cache (file-cache idea 1)
+
+- Predicate confirmed (`ExpertStore.cpp:1874`, `WeightSource.cpp:118-127,153-166`), but the engine's read-ahead
+  is only 1 block ahead (`ExpertStore.cpp:3461,3513`), so warmed pages are consumed by the very next demand
+  with no intervening demand step. Replay on real `routes.jsonl`: "warmed resident at demand" delta = **0**
+  under both policies at every cache size; overall demand hit rate +0.118 pp at the measured cache cap but
+  **−16.3 to −34.2 pp** at larger caps. C harness: F_NOCACHE on warm pages 0.052 ms vs cacheable 0.055 ms —
+  no lost hits to protect. Gains only appear with hypothetical 2-block lookahead + oracle predictor.
+- Sabotage flipped deltas as expected. Verifier `ses_e07338ba8ffeSX7naHM4BB25sg`, report verify70/v2.
+
+## REJECTED after small test — idle refill (idle-refill idea 1, spec 70 I3)
+
+- LRFU/recycler simulation with real `vote()/lowestScore()/touch()/claim()` and lend/shrink+restore formula:
+  primary config (2,362 slots, N=64) gives **+0.012 pt** first-64 hit; 5-seed mean **−0.002 pt**; best anywhere
+  (N=512, 8× byte budget) **+0.598 pt** — far below the 3 pt gate.
+- Mechanism falsified: in the best regime the inverted-vote sabotage gives the SAME +0.598 pt as real refill,
+  so the gain (such as it is) comes from re-populating free slots, not from `vote=true` scoring. Real R0 gap
+  (−6.9 pt) is therefore NOT closed by this design.
+- Verifier `ses_e0730056affeEpPF1EWMr3qqfn`, report verify70/v13/out/result.md.
+
+---
