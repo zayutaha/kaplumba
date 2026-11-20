@@ -1,0 +1,5 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN R7Iso 1 {"tgs_median": 14.46, "tgs": [13.93, 15.0, 16.37, 12.79], "ttft_ms": [3330, 2010, 2304, 2664], "fp_peak_gb": 7.81, "fp_steady_gb": 5.63, "fp_idle_gb": 5.49, "filecache_gb": 1.45, "swap_mb": [5179.75, 5139.75]}
+RUN BASEIso 1 {"tgs_median": 14.27, "tgs": [14.97, 13.56, 15.21, 13.57], "ttft_ms": [2644, 2141, 2164, 2534], "fp_peak_gb": 15.78, "fp_steady_gb": 15.1, "fp_idle_gb": 14.96, "filecache_gb": 1.38, "swap_mb": [5320.38, 5272.38]}
+RUN R7Iso 2 {"tgs_median": 13.45, "tgs": [13.33, 13.56, 15.94, 13.31], "ttft_ms": [3109, 2127, 2262, 2438], "fp_peak_gb": 7.91, "fp_steady_gb": 5.72, "fp_idle_gb": 5.58, "filecache_gb": 1.58, "swap_mb": [5569.62, 5481.62]}
+RUN BASEIso 2 {"tgs_median": 14.21, "tgs": [14.0, 14.41, 13.16, 14.5], "ttft_ms": [3062, 2228, 3198, 2395], "fp_peak_gb": 15.75, "fp_steady_gb": 15.1, "fp_idle_gb": 15.0, "filecache_gb": 1.57, "swap_mb": [5672.56, 5576.56]}

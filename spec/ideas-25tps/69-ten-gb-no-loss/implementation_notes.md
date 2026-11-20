@@ -217,5 +217,18 @@ without app-memory cost. Commit `2165e56`.
 **median 8.97**, exactly the production control's 8.97, while steady footprint stays **5.72 GB**
 (idle 5.71, peak 7.87). mlock removed the entire 7% page-fault penalty at **zero footprint cost**.
 This is the key result: the 4.7 GB arena now costs ~0.5 GB of app Memory and full speed is restored.
-Running now: `evidence/t5/r7full`, ABAB ×2, R7 with the full 9200M isolated arena (4,187 slots,
-same as the 15 GB baseline) vs production at 9200M isolated. That is the A1/A2 acceptance test.
+Running: `evidence/t5/r7full2`, ABAB ×2, R7 9200M isolated (48 pools × 193 MiB = 9.26 GB mlocked
+file-backed, 4,464 slots) vs production 9200M isolated. Neither has the packed expert file (user deleted
+it), so both read experts from GGUF; that lowers both arms vs the historical 15.6 baseline.
+
+| arm | rep1 | rep2 | median | steady fp | peak fp | idle fp | filecache | swap Δ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| R7 (mlock, file arena) | 14.46 | 13.45 | **13.96** | **5.63–5.72 GB** | 7.81–7.91 | 5.49–5.58 | 1.45–1.58 | −40 MB |
+| production | 14.27 | 14.21 | **14.24** | 15.10 GB | 15.75–15.78 | 14.96–15.0 | 1.38–1.57 | −48 MB |
+
+**A1 passes with 4.3 GB headroom** (5.7 GB steady / 7.9 GB peak vs ≤10.0/≤10.5 gates), and A2's
+combined `Cached Files + footprint` is ~7.3 GB vs the ~17 GB ceiling. Speed is within the run-to-run
+spread of the control (−2%, R7 spread 1.0 tok/s); TTFT overlapping. Swap did not grow in any run.
+So R7 delivers the **same decode speed with ~9.4 GB less app memory**. The mlock call succeeded in
+both arms (no `mlock failed` in either log). Note: the historical 15.6 tok/s baseline used the now-deleted
+packed file and the uncommitted page-cache flags; those must be restored to compare against that number.
