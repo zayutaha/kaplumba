@@ -1,0 +1,5 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN A 1 {"tgs_median": 9.21, "tgs": [9.73, 8.7, 9.85, 8.45], "ttft_ms": [2838, 2973, 2843, 3176], "fp_peak_gb": 11.48, "fp_steady_gb": 10.56, "fp_idle_gb": 10.46, "filecache_gb": 1.82, "swap_mb": [2681.56, 2673.56]}
+RUN B 1 {"tgs_median": 10.89, "tgs": [11.13, 10.66, 11.37, 10.35], "ttft_ms": [3028, 2819, 2866, 3248], "fp_peak_gb": 11.48, "fp_steady_gb": 10.56, "fp_idle_gb": 10.56, "filecache_gb": 3.72, "swap_mb": [2673.56, 2650.06]}
+RUN A 2 {"tgs_median": 9.07, "tgs": [9.31, 8.83, 9.78, 8.72], "ttft_ms": [2873, 2801, 3490, 3123], "fp_peak_gb": 11.48, "fp_steady_gb": 10.56, "fp_idle_gb": 10.46, "filecache_gb": 2.34, "swap_mb": [2650.06, 2642.06]}
+RUN B 2 {"tgs_median": 10.82, "tgs": [11.59, 10.06, 12.14, 10.0], "ttft_ms": [3356, 2687, 2944, 3191], "fp_peak_gb": 11.48, "fp_steady_gb": 10.56, "fp_idle_gb": 10.46, "filecache_gb": 3.85, "swap_mb": [2642.06, 2642.06]}

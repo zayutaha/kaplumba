@@ -104,8 +104,18 @@ A controlled A/B using spec 69's own harness: `evidence/t4/cache`, EXPM=4950M, s
 - A (PROD_BIN, flags ignored): tgs [9.73, 8.70, 9.85, 8.45] → **median 9.21**
 - B (wt-59-t4i binary + `SPLASH_EXPERT_READ_CACHE=1;SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES=unbounded`):
   tgs [11.13, 10.66, 11.37, 10.35] → **median 10.89**
-- **+1.68 tok/s at identical footprint** (both steady 10.56 GB, peak 11.48 GB). Matches the worker's
-  +1.7 exactly. This is a real, memory-free win but leaves ~4.7 tok/s to the 15.6 baseline.
+Full 2×2 A/B (ABAB, `evidence/t4/cache`):
+| rep | A median | B median | A steady/peak GB | B steady/peak GB | A filecache GB | B filecache GB |
+|---|---:|---:|---|---|---|---|
+| 1 | 9.21 | 10.89 | 10.56 / 11.48 | 10.56 / 11.48 | 1.82 | 3.72 |
+| 2 | 9.07 | 10.82 | 10.56 / 11.48 | 10.56 / 11.48 | 2.34 | 3.85 |
+
+A median **9.14**, B median **10.855** → **+1.72 tok/s**, both reps same sign. Footprint identical.
+TTFT not worse (A 2838–3490 ms, B 2687–3356 ms). `Cached Files + footprint` ≈ 12.6 GB (A) /
+14.4 GB (B), both under the A2 ceiling (~17 GB), so A2 is not violated. Matches the worker's +1.7
+exactly. Real, memory-within-gate win, but leaves ~4.7 tok/s to the 15.6 baseline. To ship it, the
+two flags (WeightSource.cpp, ExpertStore.cpp) must be committed in the Splash worktree and the
+production binary rebuilt — they are currently uncommitted there.
 Setup gotcha: the arm must set `SPLASH_EXPERT_ISOLATE_BLOCKS=0` explicitly — production env otherwise
 forces the 7,901 MiB isolated floor and the loader refuses 4950M. Stale `FAILED` files from the first
 (aborted) attempt remain in those dirs; only `result.json` is authoritative.
