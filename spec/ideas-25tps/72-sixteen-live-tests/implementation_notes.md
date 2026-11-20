@@ -111,5 +111,11 @@
   QD4 6.69 (spread 0.12) → across-method ~6.69, all 17 samples max 6.75 < 6.875 GB/s gate by ~3%. Old 4.8 line not
   reproduced; resolves conflict to ~6.7 GB/s (layout/free-space dependent). Bucket C dead; even 6.94 → ~15.3 tok/s
   < 16 target. Clean measurement → final KILL, no retry. No files changed.
-- Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
-  (b) explicit user confirmation after this incident.
+- **T06 D05 — KILL (final, not promising)** (ses_e05efe18dffeW8LtcYDuGNMC9G). Guard strict-PASS all arms. DECISIVE:
+  premise STALE — engine already defaults to 1 decode lane at runtime (RuntimeArenas.hpp:42 decodeLaneCount()→1);
+  arena is FIXED 4950M/2362 slots for 1, 2 AND 4 lanes (verified) → cutting lanes reclaims ZERO arena bytes. Speed:
+  2 lanes 8.84 vs 1 lane 9.045 tok/s (−0.205, inside spread); 4 lanes 9.27 with HIGHER peak RSS 12.17 GB.
+  The prescribed SPLASH_MAXIMUM_BATCH_WIDTH 2u edit fails 9 static_asserts + 4-way lane-binding macros → cross-cutting
+  ABI refactor that still would not change the fixed arena. Greedy ident inconclusive (harness --greedy nondeterministic
+  run-to-run even in same-config control) — not deciding. Memory clean (swap 1642→1618 MiB). No retry.
+- [Superseded: the 2026-11-20 "queue HALTED" note above — user ordered resume; queue is running again with guard.]

@@ -23,7 +23,11 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
 - [x] T05 D19 — KILL. Offline (no model). Disk 39 GiB free. rand2m medians 6.47(8thr)/6.70(16thr)/6.69(C sweeper)
       → across-method ~6.69 GB/s, BELOW 6.875 gate (~3%). Resolves 4.8 vs 6.94 conflict to ~6.7 today. Bucket C dead.
       Final (clean measurement, not promising). No files changed.
-- [ ] T06 D05 — next. T07–T16 — queued.
+- [x] T06 D05 — KILL (final, not promising). Guard PASS. Premise STALE: engine already defaults to 1 decode lane at
+      runtime (RuntimeArenas.hpp:42 decodeLaneCount→1); arena FIXED 4950M/2362 slots for 1,2,4 lanes — zero reclaim.
+      2 lanes −0.205 tok/s vs 1 (inside spread). Width-2 edit fails 9 static_asserts (ABI refactor, still no arena gain).
+      No retry. wt-72-d05.
+- [ ] T07 D30 — next. T08–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
