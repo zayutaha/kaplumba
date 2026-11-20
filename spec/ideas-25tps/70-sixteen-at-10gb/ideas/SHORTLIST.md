@@ -170,14 +170,17 @@ Full agent reports: `LOG.md`.
 - Caveat: no speed claim; earlier pre-spec-49 code yielded only ~245 MB. Resting/peak footprint reduction only.
 - Verifier `ses_e0720bedeffeFSwiVlEmTtg6tc`, report verify70/v15/out/result.md.
 
-## VERIFIED with caveat (speed, ≥30%) — resident-expert self-drafter
+## UNVERIFIED throughput (τ PASS only) — resident-expert self-drafter — possible KILL
 
 - Offline on spec-68 data: τ(DFlash)=2.84 → τ(q_res)=**5.53 (1.94×)** at W=8, gate ≥1.3×. Full target
   distributions exist at all 7 depths (MEASURED); exactness self-test PASS (1.1e-13); T7 sabotage FAIL (0.17).
 - q_res was MODELLED as (1−ε)·p + ε·DFlash with ε=0.79×(1−coverage), calibrated from prior MoE error;
   break-even calibration error κ≈1.8×. Random resident set collapses gain 1.94×→1.31× — gain comes from the
   frequency-skewed hot set (59.7% router mass vs 11.9% random at 2,362 slots).
-- NOT settled: needs a real engine probe of the restricted forward before treating it as a measured tok/s gain.
+- NOT settled: the 1.94× is τ (tokens/cycle) with a modelled q_res — NOT tok/s. The drafter's own step-time cost
+  was never counted: ≥8 extra resident-only forwards at block 8, spec's KEEP gate is projected ≥22 tg/s and
+  "can one forward be <15 ms?" is open (`splash-self-draft-resident/spec.md:28-31,41`, `plan.md:8`).
+  Prior phase-2 KILL recorded at `ideas-25tps/README.md:9`. Treat as possible KILL until an engine probe exists.
 - Verifier `ses_e0716092fffenzDdZJniJwGC3w`, report verify70/v16/out/result.md.
 
 ---

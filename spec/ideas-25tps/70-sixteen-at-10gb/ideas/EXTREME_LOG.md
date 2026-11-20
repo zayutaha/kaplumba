@@ -7,11 +7,17 @@ summarised here (dense). Nothing here is implemented. Companion files: `LOG.md` 
 
 ## Headline result
 
-**One ≥30% candidate PASSED a CPU test (model-dependent caveat):** resident-expert self-drafting
-(Xdecode-02 idea 3 / `splash-self-draft-resident`). τ 2.84 → 5.53 (1.94×) at W=8, exactness self-test PASS
-(1.1e-13), random-resident sabotage 1.94×→1.31×. q_res was MODELLED as (1−ε)p + ε·DFlash with ε calibrated
-from prior MoE error (ε=0.79×(1−coverage)); break-even model error κ≈1.8× calibration. Needs a real engine
-probe. Verifier `ses_e0716092fffenzDdZJniJwGC3w`, report `verify70/v16/out/result.md`.
+**One candidate passed a CPU τ test — but its throughput impact is UNMEASURED and the original spec gate
+may KILL it:** resident-expert self-drafting (Xdecode-02 idea 3 / `splash-self-draft-resident`).
+τ 2.84 → 5.53 (1.94×) at W=8 is a **tokens-per-cycle ratio with a MODELLED proposal**, not a tok/s result.
+Exactness self-test PASS (1.1e-13); random-resident sabotage 1.94×→1.31×; q_res modelled as (1−ε)p+ε·DFlash
+with ε=0.79×(1−coverage), break-even model error κ≈1.8×. CRITICAL CAVEAT (Xprefill-29 final close): the
+step-time cost of the drafter was NEVER counted. Self-drafting runs the target model over resident experts for
+each draft token (≥8 extra forwards at block 8), and `splash-self-draft-resident/spec.md:28-31,41` requires a
+step-time projection, sets the KEEP gate at *projected ≥22 tg/s*, and lists "can one resident-only forward be
+<15 ms?" as open; `plan.md:8` notes it "doubles GPU work per step." Until a step-time figure exists, read this
+as "τ 1.94×, throughput unmeasured — possible KILL," NOT as a ≥30% speed win. Verifier `ses_e0716092fffenzDdZJniJwGC3w`,
+report `verify70/v16/out/result.md`.
 
 **Everything else that claimed ≥30% either (a) is already deployed, (b) moves work into typing time
 (user-visible TTFT only), or (c) requires waiving quality/memory.** The cleanest consolidated statements:
