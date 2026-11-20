@@ -2,7 +2,7 @@
 One agent per idea. Mark [x] with the agent session id when its report is collected.
 
 ## T0 — setup
-- [ ] T0 spec folder + commit. Test: `git log -1` shows spec/71 commit.
+- [x] T0 spec folder + commit (5e7a6df2) + ASSIGNMENTS.md (3b139dba).
 
 ## DECODE agents (SIXTY.md decode 1–30)
 - [ ] D01 Lossless BF16 exponent coding (DFloat11-style)
@@ -69,5 +69,8 @@ One agent per idea. Mark [x] with the agent session id when its report is collec
 - [ ] P30 Measure gap to floor first (Profiling M1)
 
 ## Collection
-- [ ] T61 SIXTY_LOG.md — all 60 reports collected verbatim.
-- [ ] T62 SIXTY_SHORTLIST.md — ranked survivors + KILL/WAIVER groups; final notes.
+- [x] T61 SIXTY_LOG.md — all 60 reports collected (near-verbatim; 60 sections, 0 placeholders).
+- [x] T62 SIXTY_SHORTLIST.md — ranked survivors + KILL/WAIVER groups; final notes.
+
+## Verdicts (2026-11-20): 43 KILL / 16 SURVIVES-NEEDS-LIVE / 1 WAIVER-REQUIRED
+All 60 D##/P## agents above completed and their reports are in ideas/SIXTY_LOG.md.
