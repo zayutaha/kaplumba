@@ -184,3 +184,13 @@ Full agent reports: `LOG.md`.
 - Verifier `ses_e0716092fffenzDdZJniJwGC3w`, report verify70/v16/out/result.md.
 
 ---
+
+## VERIFIED (necessary condition) — type-ahead d≥33 tokenizer gate
+
+- CPU-only tokenizer test with real `tokenizer.json` + `chat_template.jinja` (no weights/GPU): **4/6** realistic
+  strings admit a cut with exact token-prefix equality AND remainder ≥33 (gate ≥4/6 → PASS); long prompts give
+  37–54 token remainder; two short one-liners physically cannot reach 33. Sabotage (inject `<|im_end|>`) broke
+  prefix equality 6/6 — test is live. Token IDs match v14's 9-token suffix byte-for-byte.
+- This verifies only the NECESSARY tokenizer condition; the bitwise numerics and 8.2× TTFT are native-kernel
+  results not re-measured here. Verifier `ses_e06f8928dffeREKJpUKEE7422g`, report verify70/v18/out/result.md.
+
