@@ -52,5 +52,9 @@
   shipped client — a discipline failure, not a config ambiguity.
 - MANDATORY for every future harness: pin `--expert-memory 4950M` and ASSERT the engine log shows arena ~4.95 GB /
   ~2360 slots before any timed run. A 9200M config is an instant stop + spec violation, never a valid A/B arm.
+- GUARD IMPLEMENTED + TESTED: `spec/ideas-25tps/72-sixteen-live-tests/assert_config.sh <server.log>` — asserts the
+  engine log line `Routed experts stream from their files: 2362 slots ... in 4738 MiB.` Verified PASS on the real
+  10.7 GB BASE_1 log and FAIL (rc=1) on a 4464-slot/8940 MiB log. Every harness MUST call this after server start,
+  before any timed run; a fail aborts the run and reports. User approved resume-with-guard 2026-11-20.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.
