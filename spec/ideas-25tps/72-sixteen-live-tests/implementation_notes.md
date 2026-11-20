@@ -106,5 +106,10 @@
   derivation magnitude; paste8k directional. CANDIDATE TO IMPLEMENT + wire (flag SPLASH_SPLIT_INVARIANT=1 path).
   Worktree wt-72-p29, uncommitted. NOTE for implementation: effect is ~0.12 s paste5k, inside a 0.2 s group spread —
   ship only if the paired result survives an independent reproduction; do not overclaim speed.
+- **T05 D19 — KILL (final)** (ses_e05f47f87ffebCpred0pR25Ue6). Offline, no model/GPU. Disk 39 GiB free, experts.bin 48G.
+  rand2m F_NOCACHE: ssdbench 8thr median 6.47 (one cold 5.42 outlier), 16thr 6.70 (spread 0.12), C sweeper 2.2MB
+  QD4 6.69 (spread 0.12) → across-method ~6.69, all 17 samples max 6.75 < 6.875 GB/s gate by ~3%. Old 4.8 line not
+  reproduced; resolves conflict to ~6.7 GB/s (layout/free-space dependent). Bucket C dead; even 6.94 → ~15.3 tok/s
+  < 16 target. Clean measurement → final KILL, no retry. No files changed.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.

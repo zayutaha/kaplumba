@@ -20,7 +20,10 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
 - [x] T03b P29 RETRY — KEEP. Guard PASS 20/20. Paired Δ paste5k −123 ms, 9/10 favour NEW, sign test p=0.0215<0.05;
       paste8k −112 ms, 8/10, p=0.109 (directional). Bitwise 6/6 + sabotage breaks. Answer md5 identical 40/40.
       Memory flat (swap 1650 MiB zero growth). CANDIDATE TO IMPLEMENT. wt-72-p29.
-- [ ] T05 D19 — next (offline SSD bench, no model). T06–T16 — queued.
+- [x] T05 D19 — KILL. Offline (no model). Disk 39 GiB free. rand2m medians 6.47(8thr)/6.70(16thr)/6.69(C sweeper)
+      → across-method ~6.69 GB/s, BELOW 6.875 gate (~3%). Resolves 4.8 vs 6.94 conflict to ~6.7 today. Bucket C dead.
+      Final (clean measurement, not promising). No files changed.
+- [ ] T06 D05 — next. T07–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
