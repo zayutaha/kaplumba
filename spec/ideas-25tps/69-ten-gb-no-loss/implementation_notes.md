@@ -256,3 +256,26 @@ grow, and swap growth 0 — not just `Cached Files + footprint`. Measure with Ac
 Without mlock, the same file-backed arena measured 5.72 GB footprint but cost 7% speed
 (8.38 vs 8.97 tok/s; `host_steps.work_ms` +21%) because the OS evicted arena pages and the GPU
 faulted them back in. That is a real, honest trade — not a win. R8/R4 etc. remain the open problem.
+
+### R7 ABANDONED — Metal wires file-backed buffers itself (2026-11-20, second user catch)
+Rebuilt with mlock fully removed (verified: `strings build/splash | grep -c 'mlock of'` = 0,
+ExpertStore.cpp has no mlock call, commit `51be955`) and started a 9200M isolated R7 run with proper
+system accounting. Activity Monitor/`top` again showed **17 GB wired**, 23 GB used, 548 MB free,
+5.5 GB swap — while the R7 process itself reported only ~5.3 GB in the Mem column. Killing the
+process returned wired to 3.7 GB with 11 GB free. So the hidden ~9 GB is caused by Metal's
+`newBufferWithBytesNoCopy` on a file-backed mapping, not by our mlock call.
+
+Conclusion: on this Metal stack, a file-backed expert arena is **not** a legitimate memory saving —
+it is page-cache bytes the GPU driver wires, so it consumes real physical RAM and drives the machine
+into swap. Both R7 variants (with and without mlock) are rejected. No further model runs of the R7
+binary; arena directory removed (`du` had grown to 31 GB). `splash-chat` and `~/.kaplumba/bin/stack`
+remain restored to the original working configuration.
+
+Harness bug fixed: `run69.py` looked for `vm_stat` key "Wired down" but the real label is
+"Pages wired down", so all prior `wired_bytes` samples were silently 0. Commit pending.
+Future memory gates must read `top PhysMem`, `vm_stat` wired/file-backed, and `vm.swapusage`
+every run, not just `footprint -p`.
+
+Remaining honest state: the only validated win is the +1.7 tok/s page-cache flag change in the
+separate wt-59-t4i worktree (same footprint, token-identical, `c5c57a83`). The ≤10 GB / same-speed
+goal is NOT achieved.

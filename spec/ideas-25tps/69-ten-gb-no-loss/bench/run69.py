@@ -95,7 +95,9 @@ def sysmem():
     return {
         "file_backed_bytes": out.get("File-backed pages", 0) * PAGE,
         "anonymous_bytes": out.get("Anonymous pages", 0) * PAGE,
-        "wired_bytes": out.get("Wired down", 0) * PAGE,
+        # vm_stat's label is "Pages wired down" (the old "Wired down" lookup
+        # silently reported 0 and hid the mlock failure of 2026-11-20).
+        "wired_bytes": out.get("Pages wired down", 0) * PAGE,
         "swap_used_mb": float(used.group(1)) if used else None,
     }
 
