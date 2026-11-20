@@ -196,3 +196,26 @@ First smoke failed with `decode_warmup threw: target prefill row is not finite` 
 same-filename truncation during startup resizes, fixed by `c53878a`. Re-test queued behind a
 production-binary control run; both currently lack the packed file, which the engine reports and
 falls back to GGUF for.
+
+First successful R7 run (`evidence/t5/r7smoke2`, EXPM=4950M, shared, no packed file):
+| arm | tgs median | steady fp | idle fp | peak fp | host work ms/sample |
+|---|---:|---:|---:|---:|---:|
+| production no R7 (`t5/nopack`) | 8.97 | 10.70 GB | 10.69 | 11.46 | 3.44 |
+| R7 file-backed arena | 8.38 | **5.72 GB** | **5.58** | **7.87** | 4.18 |
+
+Footprint drops by ~5 GB (A1 met with room), but speed loses ~7%: reads were the same (159.7 GB vs
+165.2 GB) and hit rate similar (0.169 vs 0.157), so the loss is not SSD — `host_steps.work_ms` rose
+21%, consistent with GPU page faults on arena pages the OS evicted (only ~0.5 GB of the 4.7 GB arena
+was resident; system file-backed ~1.87 GB under host memory pressure).
+
+Probe showed `mlock` on a MAP_SHARED file mapping succeeds for 2 GiB and leaves `phys_footprint`
+**unchanged** (1,638,808 B before and after) — file pages stay clean/cache even when wired. Added
+`mlock()` in `makeArenaBuffer()` (+ `munlock()` in the owner destructor) to keep the arena resident
+without app-memory cost. Commit `2165e56`.
+
+`evidence/t5/r7lock` (same 4950M/shared config, mlock added): tgs [8.99, 8.95, 10.36, 8.12] →
+**median 8.97**, exactly the production control's 8.97, while steady footprint stays **5.72 GB**
+(idle 5.71, peak 7.87). mlock removed the entire 7% page-fault penalty at **zero footprint cost**.
+This is the key result: the 4.7 GB arena now costs ~0.5 GB of app Memory and full speed is restored.
+Running now: `evidence/t5/r7full`, ABAB ×2, R7 with the full 9200M isolated arena (4,187 slots,
+same as the 15 GB baseline) vs production at 9200M isolated. That is the A1/A2 acceptance test.
