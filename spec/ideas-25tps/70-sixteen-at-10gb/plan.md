@@ -44,6 +44,18 @@ test vs flag-off.
    (q/k/v/gate per layer, hc_* projections); fuse into one kernel writing disjoint outputs, same per-output reduction
    order. Files: runtime/metal/kernels (dense q8_0), the decode encoder in runtime/model. No overlap with Phase 1 files.
 
+## Additional ideas (user 2026-11-20)
+- I1: no engine change needed to measure — `SPLASH_EXPERT_DECODE_BYTES=<budget>` (ExpertDecodeBudget.hpp:58-62,
+  whole-process decode cap) is already read by RuntimeResources.mm:1328. The 10.7 GB config uses EXPM=4950M and
+  has no decode override. Measure a ~+0.8 GB target; the existing lend/restore path (Runtime.cpp:690/701) then
+  keeps those bytes during replies. Resting ~11.5 GB — approved for experiment only. Separate worktree;
+  no installed-binary change.
+- I2: spec `15-cpu-experts-on-arrival` R1/R2 first (never run). CPU matvec on the packed expert format must be
+  ≤0.5 ms/expert/token; otherwise kill with measurements, no engine change. Touch only the straggler path;
+  serialize with Phase 1 if it reaches implementation (both touch ExpertStore.cpp/MoE dispatch).
+- I3: spec 45 variant (b), after T14 R0. Needs the last reply's top experts (T0 `[turn-stats]` gives misses),
+  a bounded idle-time re-read, and a flag. Serialize with T14's SlotRecycler/ExpertStore ownership.
+
 ## Risks / fallbacks
 - Phase 1 gains hidden by GPU compute already overlapping → R2 kills it early (cheap).
 - GDN/SSM recurrent state makes tree branching costlier than for plain attention (each branch needs its own state

@@ -28,5 +28,14 @@ Each task: files, intent, test. Mark [x] with commit hash when done.
 - [ ] T17 Fused dense kernel(s), flag-gated. Test: bitwise identical outputs vs unfused (unit + ident suite; sabotage one
       output's reduction order → fails); ABAB ×2.
 
+## Additional ideas (independent)
+- [ ] T18 I1: `SPLASH_EXPERT_DECODE_BYTES` env experiment (~+0.8 GB arena), ABAB ≥3 pairs, footprint/peak/wired/
+      cached/swap proof. Test: no code change needed; if a flag is added it must default off. Do NOT wire default.
+- [ ] T19 I2: spec 15 measurements (GPU MoE kernel vs overhead/layer; CPU per-expert matvec). Test: 0.5 ms/expert
+      gate; if passed, implement straggler path with fixed-order accumulation + bit-identity + sabotage; ABAB ×3.
+- [ ] T20 I3: spec 45 variant (b) idle restore, only if T14 R0 supports. Test: greedy identity, TTFT ≤+3%,
+      memory unchanged, ABAB ≥3 pairs; cover with sabotage (restore wrong experts → hit drops).
+- [ ] T21 I1 decision: present numbers to user; NO default-on change without explicit confirmation.
+
 ## Final
 - [ ] T13 Acceptance (stack of every kept lever from Phases 1–3) ABAB ≥3 pairs vs today's splash-chat; wire into splash-chat only if A1–A4 pass.

@@ -72,6 +72,31 @@ several candidate tokens per position (multi-candidate verify), with the existin
   (unit test against brute-force enumeration on small vocab) + same-seed regression.
 - A4 Every coverage claim backed by a sabotage run (AGENTS §3); TTFT turn 1 and follow-up not worse.
 
+## Additional ideas (user request 2026-11-20)
+Three extra experiments run alongside the phases above. Each is independently flag-gated and killable.
+
+- **I1 — lend prompt scratch to the cache during replies.** The engine already has `lendSlots()` /
+  `restoreLentSlots()` (Runtime.cpp:690, 701) and the opt-in `SPLASH_EXPERT_DECODE_BYTES`
+  (ExpertDecodeBudget.hpp:58-62) which keeps the lent bytes for decode. Experiment: set the decode budget
+  to absorb the ~0.8 GB shared-prefill arena. **Conflict with the 10.7 GB standing rule:** resting footprint
+  rises to ~11.5 GB. User explicitly APPROVED this as a flag-gated experiment on 2026-11-20; it is NOT to be
+  wired into splash-chat or made default without a second, specific confirmation after the numbers are seen.
+- **I2 — CPU finishes late expert pieces** (spec `15-cpu-experts-on-arrival`, never run; user calls it a guess).
+  Gate from spec 15: CPU matvec must be ≤0.5 ms/expert/token; acceptance ≥+8% tg/s, bit-identical, else kill
+  with the two measurements.
+- **I3 — refill the cache while the user is typing** (spec 45 variant (b) "idle restore", planned not built).
+  Depends on T14's R0 verdict: if turn-2 hit is already at steady state, kill without building.
+
+### New requirements
+- R12 I1: ABAB ≥3 pairs at the 10.7 GB config with `SPLASH_EXPERT_DECODE_BYTES` raised; report tok/s,
+  steady `phys_footprint` (~11.5 GB expected), peak, wired/cached, swap. Keep only if gain > spread;
+  do NOT make default without further user confirmation.
+- R13 I2: measure GPU MoE kernel vs overhead per layer and CPU per-expert matvec on this exact model;
+  apply spec 15's 0.5 ms/expert gate before building the straggler path. Exact fixed-order accumulation.
+- R14 I3: only if R0 supports, implement idle restore behind a default-off flag; TTFT unchanged, no memory
+  increase, greedy-identical; ABAB ≥3 pairs.
+
 ## Open questions
-- None blocking. Phase 1 may be killed at R2, Phase 2 at R7, Phase 3 items at their own gates; both kills end the spec with a written explanation of
+- Phase 1 may be killed at R2, Phase 2 at R7, Phase 3 items at their own gates; all kills end the spec with a written explanation of
   why 16 tok/s at 10.7 GB is not reachable under these rules.
+- I1's resting-memory increase is approved for measurement only; default-on status needs a NEW user decision.
