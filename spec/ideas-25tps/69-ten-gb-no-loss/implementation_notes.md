@@ -326,3 +326,20 @@ The shipped slot table is already the engine's `optimal` 4,187-slot table scaled
 redistributing the same slots cannot help. Remaining zero-RAM knobs under test:
 `SPLASH_SSD_READERS=16` + `SPLASH_AHEAD_READERS=12`, `SPLASH_PREFETCH_LIMIT=16`, and
 `SPLASH_PACKED_MERGE=1` (default Off — fuses gate/up/down into one preadv now that the packed file exists).
+
+### Zero-RAM knob sweep — ALL NEGATIVE (2026-11-20, evidence/t7)
+Baseline wired config (flags on, packed file present): 12.09–12.34 tok/s, 11.46 GB steady.
+| knob (same 11.46 GB footprint) | median tgs | verdict |
+|---|---:|---|
+| none (current) | 12.09 / 12.34 / 12.54 / 11.70 | baseline |
+| `SPLASH_PACKED_MERGE=1` single run | 13.09 | looked promising |
+| `SPLASH_SSD_READERS=16;SPLASH_AHEAD_READERS=12` | 12.48 | noise |
+| `SPLASH_PREFETCH_LIMIT=16` | 12.41 | noise |
+| `SPLASH_PACKED_MERGE=1` ABAB ×2 | 11.95 / 11.52 | **slower than control** — reject |
+
+`SPLASH_PACKED_MERGE` was NOT wired into splash-chat. No knob tested at fixed memory produced a
+real speed gain. The user's directive is no memory increase, so the remaining ~2 tok/s to the
+15 GB config's speed cannot be bought with slots: the 2,736-slot cache is the binding constraint,
+and the offline trace analysis showed eviction/prefetch policies capture none of the 21-point
+Belady gap. Current honest state = **12.1 tok/s at 11.46 GB**, 3.6 GB below the 15 GB config's
+memory, with +1.7 tok/s already coming from the page-cache flags.
