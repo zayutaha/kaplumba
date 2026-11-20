@@ -1,0 +1,51 @@
+# 69 — 10 GB resident, no speed or quality loss
+
+## Goal
+Run the chat model at **≤10.0 GB steady phys_footprint** (peak ≤10.5 GB) with **sampled multi-turn tg/s and TTFT
+within noise of today's ~14.5 GB config** (spec 60/62 baseline: steady 14.36–14.56 GB, peak ~15.1–15.2 GB,
+server tg/s ~15.6, expert arena ~8.3 GiB / ~4200 slots). Output must be token-identical (greedy) / distribution-exact.
+
+## Why we think it is possible (the user's observation)
+User reports ~10 GB → only ~2 tok/s lost. So ~4.5–5 GB of RAM buys ~13% speed: most extra arena slots hold
+experts that are rarely or never reused before eviction (kept share ~74–75%, spec 60 t5b). The cost is not the
+RAM, it is *which* bytes sit in it and *how late* the rest arrive. Hypothesis: (a) part of the 14.5 GB is not
+expert cache at all and is reclaimable for free; (b) a smarter, smaller cache + earlier prefetch can recover
+the 2 tok/s.
+
+## Non-goals / restrictions
+- No quality loss: no re-quantization, no expert dropping/skipping, no lower-bit experts, no KV quantization.
+- No new hardware (AGENTS §8). No Python in product code. Single user only.
+- No speedup may raise memory (memory-must-decrease). Prefill-800 +500 MB exception does NOT apply here.
+- All model runs via bench_common/gpujob.py; ABAB interleaved, medians + spread.
+
+## Requirements
+- R1 **Memory ledger**: every MB of the 14.5 GB and the 10 GB configs attributed (arena, dense weights,
+  shared/always-on weights, embeddings/lm_head, KV/SWA, draft model, prefill scratch, SSD state cache,
+  Metal heap slack, OS page cache double-copies, host buffers). Sum within 3% of /usr/bin/time -l footprint.
+- R2 **Speed-vs-arena curve**: tg/s, TTFT, kept%, ready%, SSD bytes/token at arena = 3, 4, 5, 6, 7, 8.3 GiB
+  (ABAB, multi-turn sampled). Locates the knee and reproduces the user's "10 GB, −2 tok/s" point.
+- R3 **Free reclaim** (non-arena bytes that do not affect speed), candidates, each measured separately:
+  - prefill scratch / staging buffers held after prefill → release or alias into arena during decode;
+  - embedding table fully resident → read only touched rows (mmap / on-demand);
+  - duplicate copies (same expert bytes in OS page cache + arena; host staging copy + GPU copy);
+  - Metal heap / allocator slack and over-sized fixed buffers;
+  - draft model and its buffers (523 MB) — keep only if it pays its RAM in tok/s at the 10 GB point.
+- R4 **Smarter small cache**: at the 10 GB arena size, raise kept% via next-use-aware eviction
+  (SlotRecycler::setNextUse / router-lookahead) and protect hot experts; target kept% at small arena ≥ today's
+  kept% at 8.3 GiB.
+- R5 **Earlier, precise prefetch**: raise ready% at small arena (cross-layer/cross-cycle router lookahead)
+  without extra wasted bytes (prefetch waste ≤ today).
+- R6 **Slot density**: bytes per slot = exactly expert payload (no padding/alignment waste, no per-slot
+  metadata in GPU memory); report slots per GiB before/after.
+
+## Acceptance criteria
+- A1 Steady footprint ≤10.0 GB, peak ≤10.5 GB (/usr/bin/time -l, 1k/2k/8k + multi-turn), 0 MB swap growth.
+- A2 Sampled multi-turn tg/s median ≥ baseline median − spread; TTFT turn 1 and follow-up not worse.
+- A3 Greedy token-identical on the ident suite; sampled distribution-exact (same RNG path).
+- A4 Every claimed saving has a sabotage check (AGENTS §3) and a ledger line.
+
+## Open questions (for the user)
+- Q1 Where was the "10 GB, −2 tok/s" run? (not found in spec notes — which flag/arena size?)
+- Q2 Is "10 GB" Activity Monitor "Memory" (= phys_footprint) or "Real Memory"? We gate on phys_footprint.
+- Q3 If 10 GB is reached with −0.5 tok/s left, accept or keep iterating?
+- Q4 May the draft model be dropped if it costs more RAM than it repays?
