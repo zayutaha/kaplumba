@@ -103,6 +103,7 @@ def sysmem():
 
 
 def start(d, binp, extra, expm):
+    verify = extra.pop("VERIFY_ROWS", "auto")
     env = dict(os.environ, PYTHONPATH=sc.ROOT, **sc.ENGINE_ENV)
     if not extra.get("KEEP_SLOTS"):
         env.pop("SPLASH_EXPERT_SLOTS_BY_LAYER", None)
@@ -111,7 +112,7 @@ def start(d, binp, extra, expm):
     args = [sc.PY, "-m", "server.server", sc.MODEL_DIR, "--model", sc.MODEL_ID, "--port", str(PORT),
             "--binary", binp, "--expert-memory", expm, "--ple-memory", "25165824",
             "--max-context", "16384", "--kv-format", "int8", "--state-format", "fp32",
-            "--verify-rows", "auto"]
+            "--verify-rows", verify]
     modellock.acquire(who=os.path.basename(d))
     try:
         return _launch(d, args, env)

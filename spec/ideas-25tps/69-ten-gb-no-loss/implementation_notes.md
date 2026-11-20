@@ -343,3 +343,8 @@ real speed gain. The user's directive is no memory increase, so the remaining ~2
 and the offline trace analysis showed eviction/prefetch policies capture none of the 21-point
 Belady gap. Current honest state = **12.1 tok/s at 11.46 GB**, 3.6 GB below the 15 GB config's
 memory, with +1.7 tok/s already coming from the page-cache flags.
+
+Replacement-policy sweep (`evidence/t7/policy`, same 11.46 GB): LRU 11.21, ARC 10.45,
+LRFU half-life 32 = 12.31, current LRFU default ≈ 12.1–12.5. The shipped default is the best —
+no policy change. Next untested zero-RAM knob: `--verify-rows` (harness extended with a
+`VERIFY_ROWS` arm parameter); `evidence/t7/verify` tests 1 and 4 against `auto`.
