@@ -118,4 +118,12 @@
   The prescribed SPLASH_MAXIMUM_BATCH_WIDTH 2u edit fails 9 static_asserts + 4-way lane-binding macros → cross-cutting
   ABI refactor that still would not change the fixed arena. Greedy ident inconclusive (harness --greedy nondeterministic
   run-to-run even in same-config control) — not deciding. Memory clean (swap 1642→1618 MiB). No retry.
+- **T07 D30 — KILL (final, not promising)** (ses_e05ba7aeeffeRB2aYhfoN6XlpP). Guard PASS 20/20. Flag-gated prefetch
+  (SPLASH_D30_PLE_PREFETCH=1), S=1 (max exactly-known set — other 7 rows are GPU draft proposals unknown at commit),
+  key=(final committed position, anchor token, full history), no draft token in key → no invalidation needed, reuses
+  existing 24-25 MiB row cache. Mechanism WORKS: hit rate 0.435→0.485 (+5pp), decode reads −10%, mean stage 1.790→1.623
+  ms (−9.3%). But tok/s A 9.095 vs B 9.055, paired −0.11 (spread 0.80, one negative pair), stage p50 unchanged 2.048 —
+  verify host stage not the throughput bottleneck; ~0.2 ms saved absorbed elsewhere. Exactness PASS greedy md5 4/4
+  (sampled md5 nondeterministic even A/A control — same harness finding as D23). Memory flat (swap 1602 MiB zero growth,
+  fp_peak 11.6 GB). No retry (S=8 needs extra command sync; predictor won't help since stage isn't bottleneck).
 - [Superseded: the 2026-11-20 "queue HALTED" note above — user ordered resume; queue is running again with guard.]

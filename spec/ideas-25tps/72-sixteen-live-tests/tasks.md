@@ -27,7 +27,11 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
       runtime (RuntimeArenas.hpp:42 decodeLaneCount→1); arena FIXED 4950M/2362 slots for 1,2,4 lanes — zero reclaim.
       2 lanes −0.205 tok/s vs 1 (inside spread). Width-2 edit fails 9 static_asserts (ABI refactor, still no arena gain).
       No retry. wt-72-d05.
-- [ ] T07 D30 — next. T08–T16 — queued.
+- [x] T07 D30 — KILL (final, not promising). Guard PASS 20/20. Prefetch mechanically works (hit +5pp, stage mean
+      −9.3%, decode reads −10%, exactness PASS greedy 4/4, memory ZERO swap growth) but tok/s A 9.095 vs B 9.055,
+      paired −0.11 spread 0.80 (one negative pair), stage p50 unchanged — host stage not bottleneck. Variants noted
+      (S=8 needs extra sync; predictor won't help) — no retry. wt-72-d30.
+- [ ] T08 D06 — next. T09–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
