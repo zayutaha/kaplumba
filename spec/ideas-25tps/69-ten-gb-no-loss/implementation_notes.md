@@ -291,3 +291,14 @@ goal is NOT achieved.
   wired, no model processes.
 Caveat: the measured +1.72 tok/s was at EXPM=4950M/shared with no packed file; this launcher uses
 6000M/isolated with a fixed slot table, so the gain may differ. It still should be token-identical.
+
+Follow-up: the new binary rejects 6000M (isolated floor 7,901 MiB), so the launcher was changed to
+9200M. It then loaded with 2,736 slots / 5,463 MiB arena and the user confirmed normal chat output.
+`evidence/t7/current` measured the exact wired config: **tgs median 12.34** [12.86, 11.81, 13.68, 10.28],
+steady footprint **11.46 GB**, peak 12.32 GB, file cache 4.29 GB, swap **−248 MB**, wired normal.
+So the realistic trade is 12.3 tok/s at 11.5 GB — a 3.6 GB improvement over the 15 GB config, not 5 GB.
+The fixed 2,736-slot table (vs 4,464 slots at the same 9200M budget) is the main speed limiter.
+Ledger: dense target weights 9.825 GB, draft 0.523 GB, lane state 0.276 GB, shared prefill 0.789 GB
+(released after prefill), runtime reserve 0.537 GB, arena 5.463 GB.
+`evidence/t7/curve` is testing slot counts derived from the budget (8,000M shared, 9,200M isolated)
+with the flags on, to find the honest speed/memory trade.
