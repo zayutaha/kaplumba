@@ -375,7 +375,12 @@ within the run-to-run spread (single reader-facing sessions see 14–16 tok/s). 
 System wired ~18 GB *during a model run* is normal Metal buffer wiring at this arena size (it
 returns to 2.7 GB after the run); this is not the R7 file-backed cheat.
 
-`splash-chat` wired to the FINAL config (backup `~/.kaplumba/bin/splash-chat.bak-pre15`):
+**REVERTED BY USER (same day):** the user explicitly rejected the 15 GB config — "the whole point
+was to NOT make it 15 gigs". The FINAL config above was wired and then immediately reverted from
+`splash-chat.bak-pre15`. Do NOT wire a memory-increasing config again without an explicit, specific
+instruction that names a new memory target. The binding goal remains: ~10 GB, not 15 GB.
+`splash-chat` now has: 9200M budget, fixed 2,736-slot table, page-cache flags (11.46 GB / 12.1 tok/s).
+The 15 GB config was wired to:
 - removed fixed `SPLASH_EXPERT_SLOTS_BY_LAYER` table (engine derives ~4,900 slots from budget),
 - `--expert-memory 10000M` (was 9200M),
 - added `SPLASH_EXPERT_TOKEN_TABLE=3`,
