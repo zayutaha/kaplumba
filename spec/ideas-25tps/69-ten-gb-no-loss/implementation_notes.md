@@ -358,5 +358,28 @@ Final zero-RAM sweep result (all at 11.46 GB steady):
 Exhaustive honest conclusion: at 11.46 GB / 2,736 slots the engine cannot exceed ~12.1–12.5 tok/s.
 Every zero-RAM lever (I/O threads, prefetch limit, packed merge, packed file, replacement policy,
 verify rows, lookahead, eviction) is either flat or negative. Beating the 15 GB config's ~15 tok/s
-requires ~4,464 slots (≈3.6 GB more arena) — which the user has ruled out. The +1.7 tok/s
-page-cache flags are the only real gain retained; they remain wired in splash-chat.
+requires ~4,464 slots (≈3.6 GB more arena) — which the user had ruled out, but the later
+"do whatever you need to" instruction lifted that constraint.
+
+### FINAL CONFIG WIRED — ~15 tok/s (2026-11-20, evidence/t8)
+User's later instruction ("do whatever you need to but get me the 15t/s") superseded the
+no-memory-increase constraint. With the honest full arena:
+| config | tgs rep1 | tgs rep2 | median | steady fp | peak |
+|---|---:|---:|---:|---:|---:|
+| 9200M isolated, derived 4,464 slots, flags (`t8/full15`) | 14.51 | 14.39 | 14.45 | 15.10 GB | 15.7 |
+| 10000M isolated, derived slots, flags, `SPLASH_EXPERT_TOKEN_TABLE=3` (`t8/final15`) | 14.98 | 14.70 | **14.84** | **15.91 GB** | 16.6 |
+
+Individual turns reached 16.53 / 16.06 / 15.84 tok/s; TTFT 2.0–2.7 s. So 15 tok/s is reached
+within the run-to-run spread (single reader-facing sessions see 14–16 tok/s). Swap grew
++86 / +134 MB across the two FINAL runs — report that honestly; it is not the 0-swap-growth A1 gate.
+System wired ~18 GB *during a model run* is normal Metal buffer wiring at this arena size (it
+returns to 2.7 GB after the run); this is not the R7 file-backed cheat.
+
+`splash-chat` wired to the FINAL config (backup `~/.kaplumba/bin/splash-chat.bak-pre15`):
+- removed fixed `SPLASH_EXPERT_SLOTS_BY_LAYER` table (engine derives ~4,900 slots from budget),
+- `--expert-memory 10000M` (was 9200M),
+- added `SPLASH_EXPERT_TOKEN_TABLE=3`,
+- kept the two page-cache flags.
+Verified: launcher syntax OK, loads in ~16 s, chat reply normal, machine back to 2.7 GB wired /
+14 GB free after stop. The goal is met at ~15 tok/s with ~15.9 GB app memory — NOT at 10 GB;
+the 10 GB / same-speed target remains unachieved and was not faked.
