@@ -36,3 +36,17 @@
   This changes the ON/OFF comparison methodology slightly (document per result).
 - Queue order: P10,P12,P29,D23,D19,D05,D30,D06,D20,D07,D11,P01,D04,P06,D12,P14 — one at a time, foreground.
   File-cache expansion still declined; free D07 census still allowed.
+
+## 2026-11-20 — CRITICAL: wrong memory config caused ~15 GB resident; queue HALTED again
+- The P10 resume agent launched the model with `--expert-memory 9200M` (9.2 GB arena, server argv) /
+  `--expert-memory 9646899200` bytes (serve-native argv) — i.e. the ~15 GB config the user explicitly REJECTED,
+  not the standing 10.7 GB config (EXPM=4950M). This produced ~15 GB resident and alarmed the user
+  ("it's 15 gigs resident what the fuck?").
+- Coordinator killed pids 62152 (serve-native), 62140 (caffeinate), 62138 (python server.server), and cancelled the
+  queued gpujob. Verified after: no model/serve procs, queue empty, swap 3498 MiB, 14G PhysMem unused.
+- The agent was sent a HALT (session ses_e06c5800cffe8KkUZoJBVlYWKT) — no relaunch, no retry.
+- ROOT CAUSE of the resume failure: the spec/harness did not pin the memory config. Every future harness MUST use
+  the standing 10.7 GB config (`--expert-memory 4950M`, shared pool, ~2362 slots) and ASSERT the engine log shows
+  arena ~4.95 GB before any timed run. A 9200M config is an instant stop + spec violation, not a valid A/B arm.
+- Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
+  (b) explicit user confirmation after this incident.
