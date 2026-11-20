@@ -194,3 +194,13 @@ Full agent reports: `LOG.md`.
 - This verifies only the NECESSARY tokenizer condition; the bitwise numerics and 8.2× TTFT are native-kernel
   results not re-measured here. Verifier `ses_e06f8928dffeREKJpUKEE7422g`, report verify70/v18/out/result.md.
 
+
+## REJECTED after small test — IQ3_S scale de-duplication (Xdecode-04 idea 1)
+
+- Scale copies ARE 100% identical (609,792/609,792 genuine IQ3_S groups), dequant unchanged by construction,
+  sabotage (flip one nibble) detected 3,3,3,3 → 3,2,3,3. But whole-shard byte reduction is only **2.56%**
+  (4.10% even with the proposed 16→12 B/group repack — which is bit-infeasible: 4 words hold 108 real bits,
+  12 B = 96 bits; true ceiling ~13.5 B/group). Only 14.1% of the shard is IQ3_S (IQ4_NL 35.9%, IQ3_XXS 21.3%,
+  IQ2_S 21.0%). On disk GGUF already stores one scale nibble/group → SSD read path sees 0% reduction.
+- Verifier `ses_e06fead4cffev6VGIFCmdp2Z9P`, report verify70/v17/out/result.md.
+
