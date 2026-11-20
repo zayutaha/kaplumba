@@ -2,7 +2,10 @@
 
 Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "KILLED (memory pressure critical)".
 
-- [ ] T01 P10 — prefill while arriving/edited (3rd priority but QUEUE #1 per user). ab: answer md5 + post-Enter TTFT.
+- [ ] T01 P10 — HALTED BY MEMORY STOP-RULE. One smoke rep: 2048-aligned typeahead cached 3520/4311 tokens,
+      answer md5 IDENTICAL to OFF (positive signal), but TTFT harness bug made timing invalid and ABAB≥5 never ran.
+      Swap +2.54 GiB (>2 GB cap) → halt. Worktree wt-72-p10, no commit. See implementation_notes.
+- [ ] T02–T16 — queued, NOT started (queue halted at T01 per user directive).
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.

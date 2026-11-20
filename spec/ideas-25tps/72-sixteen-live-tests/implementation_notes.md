@@ -11,3 +11,17 @@
   (D21 — leave as-is). Do NOT waive the Cached Files rule for D21/D27/P25/P26 expansion.
 - No engine binary or splash-chat config in the installed path is changed by this spec; worktrees are experiments.
 - Results appended below as each test completes.
+
+## 2026-11-20 — HALT at T01 (P10), memory stop-rule fired
+- T01 P10 agent (ses_e06c5800cffe8KkUZoJBVlYWKT): built wt-72-p10 ok (own build dir, binary config == installed,
+  engine numerics untouched). One SMOKE rep only before halt: 2048-aligned-cut typeahead cached 3520/4311 tokens,
+  answer md5 IDENTICAL to typeahead OFF (greedy identity holds — positive signal), but the harness had a TTFT
+  double-subtraction bug (negative ms) so no valid TTFT; harness fixed afterward but not re-run. ABAB≥5 never ran.
+- MEMORY: swap 3132 → 5732 MiB used (+2.54 GiB, peaked +2.66), exceeding the +2 GB stop threshold. Each cold
+  server load added ~950–990 MiB swap that did NOT return after unload. Coordinator recheck at halt: 5572 MiB used,
+  14G PhysMem unused, compressor 1105M, no orphan serve-native, no queued gpujob. Rule: STOP ENTIRE QUEUE.
+- Per user directive (stop everything at first sign), T02–T16 NOT started. No config/binary/installed splash-chat
+  changed; worktree only, nothing committed.
+- To resume needs a coordinator decision: reset/re-baseline swap on a quiet box, and likely a redesign of the P10
+  harness to avoid repeated cold loads (one server, reset between arms) — which changes the ON/OFF comparison and
+  needs approval. File-cache expansion remains declined (see decision above); the free D07 census is still allowed.
