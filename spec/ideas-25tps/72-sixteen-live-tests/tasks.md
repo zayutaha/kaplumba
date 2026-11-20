@@ -14,7 +14,11 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
 - [x] T03 P29 — KILL by strict rule (gain inside group spread) BUT mechanism correct: bitwise 6/6 across M,
       sabotage breaks, 1.7–3.7× kernel speedup, paired delta ~−0.12 to −0.14 s matches −0.173 s derivation.
       RETRY QUEUED (user: promising failure → variant): paired-only ABAB×10, quiet-box, long paste. wt-72-p29.
-- [ ] T03b P29 RETRY — next after D23.  T04–T16 — queued.
+- [x] T04 D23 (I1) — KILL. Guard PASS all arms. ABAB×3: +0.39 tok/s (inside spread, one negative pair);
+      cache grow→shrinks each turn (benefit never sustains); peak +1.8 GB beyond approved waiver. Swap growth ZERO,
+      fixed-prompt identity PASS — but speed gate failed. Stays flag-gated. wt-72-d23.
+- [ ] T03b P29 RETRY — launching now (paired-only ABAB×10, quiet-box, long paste).
+- [ ] T05 D19 — next after P29 retry (offline SSD bench, no model). T06–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.

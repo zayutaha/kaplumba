@@ -90,5 +90,12 @@
   ~−0.12 to −0.14 s matches independent −0.173 s DERIVED; paired sign 14/18. Strict "gain>spread" → KILL, but
   per user directive (promising failure → variant) RETRY with paired-only ABAB×10 quiet-box. Memory clean
   (swap 2842→1674 MiB, compressor peak 3988 MiB). Worktree wt-72-p29, uncommitted.
+- **T04 D23 (I1) — KILL** (ses_e062d0671ffey8t2wNeaLEeaBS). Guard PASS all 11 starts. ABAB×3 tg4 sampled:
+  A median 11.29 (spread 0.44) vs B median 11.68 (spread 0.89) → +0.39 tok/s (+3.5%), INSIDE spread with a
+  negative pair (−0.42/+0.91/+0.39). GROW_LOG shows 3–4 grow-to-5750M then shrink-back-to-4950M per run — lend
+  reverted every turn, benefit never sustains. Resting footprint 10.70→11.54 GB (approved), PEAK +~1.8 GB beyond
+  waiver. Swap growth ZERO (1674→1650 MB), fixed-prompt greedy identity PASS (tg1 md5 identical all 5 runs;
+  tg2-4 divergence reproduced by grow-log-only control = general timing sensitivity, not the override). Speed gate
+  failed → KILL; stays flag-gated, no default-on. Worktree wt-72-d23, uncommitted.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.
