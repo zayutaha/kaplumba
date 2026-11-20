@@ -380,6 +380,13 @@ was to NOT make it 15 gigs". The FINAL config above was wired and then immediate
 `splash-chat.bak-pre15`. Do NOT wire a memory-increasing config again without an explicit, specific
 instruction that names a new memory target. The binding goal remains: ~10 GB, not 15 GB.
 `splash-chat` now has: 9200M budget, fixed 2,736-slot table, page-cache flags (11.46 GB / 12.1 tok/s).
+User then said "get it back to 10 gigs and make it faster". `evidence/t9/tenGB` at EXPM=4950M,
+shared: BASE (page-cache flags only) **12.19 tok/s at 10.7 GB**; `SPLASH_EXPERT_TOKEN_TABLE=3`
+**11.91 tok/s** (slower, rejected). So `splash-chat` was rewired to the BASE config: shared pool,
+no fixed slot table, EXPM=4950M (~2,362 slots), page-cache flags retained. Backup
+`~/.kaplumba/bin/splash-chat.bak-pre10`. This is the lowest-memory config that keeps the +1.7
+speed win: ~10.7 GB / 12.2 tok/s. Speed is still 3 tok/s below the 15 GB config — no honest
+way around that was found by three agents or the exhaustive flag sweep.
 The 15 GB config was wired to:
 - removed fixed `SPLASH_EXPERT_SLOTS_BY_LAYER` table (engine derives ~4,900 slots from budget),
 - `--expert-memory 10000M` (was 9200M),
