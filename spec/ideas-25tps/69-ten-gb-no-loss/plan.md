@@ -39,3 +39,28 @@ touching ExpertStore. If GPU faults are fatal, fallback is to keep a small anony
 lookahead-unpredicted experts and mmap only the predicted hot set.
 
 Rung order after A4: R7 probe → R7 full flag-gated implementation → T6 combined gate.
+
+## Amendment A5 (2026-11-20): R7 probe result and HARD BLOCKER — needs user decision
+Probe (`/private/var/folders/.../opencode/r7probe/probe.mm`, standalone Metal, 512 MiB mmap of a file,
+4,096 scattered 16-byte GPU reads):
+- wrap with `newBufferWithBytesNoCopy` works; all command buffers complete (`status=4`), **no fatal GPU
+  page faults** — the original principal risk is removed.
+- cold (no pre-touch): **12.11 ms**; after `madvise(MADV_WILLNEED)`: **6.15 ms** (issue cost 12.54 ms);
+  after CPU pre-touch: **5.87 ms** (cost 16.28 ms); already resident: **0.16 ms**. So residency is
+  worth ~75x, and pre-touch must be issued with enough lead time.
+
+New blocker — **layout mismatch + no disk space**:
+- `experts.bin` stores native GGUF projections (six sizes: 460,800 / 524,800 / 627,200 / 704,000 /
+  870,400 / 921,600 B; 73,728 projections; 50,292,326,400 B total).
+- The GPU arena stores 9 separately aligned planes per expert (`arenaBytes` in ExpertStore.cpp:514;
+  `gguf_repack.metal` converts native → planes). Measured 4,968,955,904 B / 2,362 slots = 2,104,554 B
+  per repacked slot vs 50,292,326,400 / 24,576 = 2,045,992 B native — repacked is ~2.9% **larger**.
+- So the GPU cannot read the mmap'd file directly. Options and their blockers:
+  1. Pre-build a separate repacked file: needs ~51.7 GB. **Only 5.8 GiB free on /System/Volumes/Data.**
+  2. Repack in place: does not fit (~2.9% larger). Could use a sparse 51.7 GB companion file filled
+     lazily with hole-punching, but the working set (~11 GB) still exceeds the 5.8 GiB free disk, so
+     the directly-usable cache would cap at ~5 GB ≈ 2,400 slots — **no gain over today's arena**.
+  3. Rewrite the MoE kernels to consume native GGUF layout directly (fuse repack into GEMM): no disk
+     cost, but a large kernel rewrite — a separate multi-session project.
+This is a hardware-level capacity limit (internal disk), not a software dead end. Per spec A3 rule 2c,
+it requires a user decision; the question is recorded here and asked in the session.
