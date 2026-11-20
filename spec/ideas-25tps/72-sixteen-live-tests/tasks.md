@@ -2,10 +2,11 @@
 
 Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "KILLED (memory pressure critical)".
 
-- [ ] T01 P10 — HALTED BY MEMORY STOP-RULE. One smoke rep: 2048-aligned typeahead cached 3520/4311 tokens,
-      answer md5 IDENTICAL to OFF (positive signal), but TTFT harness bug made timing invalid and ABAB≥5 never ran.
-      Swap +2.54 GiB (>2 GB cap) → halt. Worktree wt-72-p10, no commit. See implementation_notes.
-- [ ] T02–T16 — queued, NOT started (queue halted at T01 per user directive).
+- [x] T01 P10 — KEEP. guard PASS every arm (2362 slots/4738 MiB). ABAB×5: ON median 8008.6 ms (spread 93.6),
+      OFF median 13559.8 ms (spread 707.1) → −5551.1 ms post-Enter TTFT. answer md5 identical all 11 reps.
+      Caveat: win is from typeahead generally, not proven from 2048-alignment (sabotage cached more/was faster).
+      Memory stable (swap 3218→3178 MiB). Worktree wt-72-p10, no commit.
+- [ ] T02 P12 — launching next.  T03–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.

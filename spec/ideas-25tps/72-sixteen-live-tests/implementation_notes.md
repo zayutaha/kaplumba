@@ -56,5 +56,15 @@
   engine log line `Routed experts stream from their files: 2362 slots ... in 4738 MiB.` Verified PASS on the real
   10.7 GB BASE_1 log and FAIL (rc=1) on a 4464-slot/8940 MiB log. Every harness MUST call this after server start,
   before any timed run; a fail aborts the run and reports. User approved resume-with-guard 2026-11-20.
+
+## Results
+- **T01 P10 — KEEP** (ses_e06c5800cffe8KkUZoJBVlYWKT). Guard PASS on both arms (2362 slots / 4738 MiB) with
+  --expert-memory 4950M hard-coded. ABAB×5, paste5k greedy, one server/arm + reset between arms: ON (2048-aligned
+  cut) median post-Enter TTFT 8008.6 ms (spread 93.6), OFF 13559.8 ms (spread 707.1) → **−5551.1 ms**, far above
+  spread. Answer md5 identical across all 11 reps (greedy-identical holds). Peak RSS ON med 11.23 GB vs OFF 11.10 GB
+  (+0.13 GB within-arm accumulation, not flag cost). Swap 3218→3178 MiB, compressor max ~2259 MiB, no pressure kill.
+  CAVEAT (agent's own): sabotage (old word-boundary cut) cached MORE (4619 vs 4096) and was FASTER (1485 ms) —
+  the alignment assertion broke as designed, but the win is from typeahead prefill generally, not proven to be the
+  2048-alignment refinement. Do not claim the alignment specifically caused the gain. Worktree wt-72-p10, uncommitted.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.
