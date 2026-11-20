@@ -1,0 +1,8 @@
+(version 1)
+; spec 73 math-helper sandbox. Usage: sandbox-exec -D JOBDIR=<abs job dir> -f math.sb <cmd>
+(allow default)
+(deny file-write* (subpath "/Users/zayaantaha/coding") (subpath "/Users/zayaantaha/.kaplumba"))
+(allow file-write* (subpath (param "JOBDIR")))
+(deny process-exec
+  (regex #"/splash$" #"/splash-[a-z-]+$" #"serve-native" #"/kaplumba$" #"/gpuq$"
+         #"/make$" #"/gmake$" #"/cmake$" #"/cargo$" #"/rustc$" #"/xcodebuild$" #"/ninja$"))
