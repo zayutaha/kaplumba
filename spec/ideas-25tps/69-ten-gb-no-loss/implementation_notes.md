@@ -313,3 +313,16 @@ Other zero-RAM knobs queued for measurement after this: `SPLASH_SSD_READERS`,
 `SPLASH_AHEAD_READERS`, `SPLASH_PREFETCH_LIMIT`, `SPLASH_PACKED_MERGE`.
 Constraint from the user: do not change the slot table or budget to add memory; keep footprint at
 or below the current 11.46 GB, ideally lower.
+
+Result: rebuilt `experts.bin` = 51.15 GB / 73,728 projections, `experts.idx` = 2.2 MB — same sizes as
+the original. Engine recognizes it (`packed experts: 73728 projections...`); the single
+`lookup missed` line also occurred in every prior successful run, so it is a normal one-tensor
+fallback, not corruption. `evidence/t7/packed`: tgs median **12.09** [12.17, 9.83, 12.8, 12.02]
+vs no-packed 12.34 — no gain (inside noise), footprint unchanged 11.46 GB. Restoring the packed
+file costs zero RAM but does not speed this config up, so it is kept only for parity with the
+original setup.
+
+The shipped slot table is already the engine's `optimal` 4,187-slot table scaled to 2,736 slots —
+redistributing the same slots cannot help. Remaining zero-RAM knobs under test:
+`SPLASH_SSD_READERS=16` + `SPLASH_AHEAD_READERS=12`, `SPLASH_PREFETCH_LIMIT=16`, and
+`SPLASH_PACKED_MERGE=1` (default Off — fuses gate/up/down into one preadv now that the packed file exists).
