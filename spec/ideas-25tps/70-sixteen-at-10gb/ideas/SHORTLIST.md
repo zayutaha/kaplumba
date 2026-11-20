@@ -157,3 +157,27 @@ Full agent reports: `LOG.md`.
 - Verifier `ses_e07258fd0ffeST2iMvWBe54D6Y`, report verify70/v14/out/result.md.
 
 ---
+
+## VERIFIED (memory, not speed) — right-size prefill scratch to real command rows
+
+- CPU arithmetic on current worktree code with production config (staged MoE tile, 4 group chunks, 2048 draft
+  context): rows=128 → rows=5 reduces combined prefill scratch peak from 783,515,648 B to 241,451,008 B,
+  i.e. **−542,064,640 B (516.95 MiB)**; all sizes remain 16 KiB-aligned; no kernel requires 128 rows
+  (`gguf_linear.metal:331` uses `p.rows` and past-tile simdgroups skip).
+- Model validated against real status: harness 747.22 MiB vs reported `shared_prefill_bytes` 788,807,680
+  (752.3 MiB) — 0.67% gap (omitted constant linear scratch).
+- Sabotage `rows=1` failed with `BOUNDS FAIL: Hidden0 ... needs >=25600 B for the 5-row command` — test is live.
+- Caveat: no speed claim; earlier pre-spec-49 code yielded only ~245 MB. Resting/peak footprint reduction only.
+- Verifier `ses_e0720bedeffeFSwiVlEmTtg6tc`, report verify70/v15/out/result.md.
+
+## VERIFIED with caveat (speed, ≥30%) — resident-expert self-drafter
+
+- Offline on spec-68 data: τ(DFlash)=2.84 → τ(q_res)=**5.53 (1.94×)** at W=8, gate ≥1.3×. Full target
+  distributions exist at all 7 depths (MEASURED); exactness self-test PASS (1.1e-13); T7 sabotage FAIL (0.17).
+- q_res was MODELLED as (1−ε)·p + ε·DFlash with ε=0.79×(1−coverage), calibrated from prior MoE error;
+  break-even calibration error κ≈1.8×. Random resident set collapses gain 1.94×→1.31× — gain comes from the
+  frequency-skewed hot set (59.7% router mass vs 11.9% random at 2,362 slots).
+- NOT settled: needs a real engine probe of the restricted forward before treating it as a measured tok/s gain.
+- Verifier `ses_e0716092fffenzDdZJniJwGC3w`, report verify70/v16/out/result.md.
+
+---
