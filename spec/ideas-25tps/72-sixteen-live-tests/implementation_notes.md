@@ -126,4 +126,11 @@
   verify host stage not the throughput bottleneck; ~0.2 ms saved absorbed elsewhere. Exactness PASS greedy md5 4/4
   (sampled md5 nondeterministic even A/A control — same harness finding as D23). Memory flat (swap 1602 MiB zero growth,
   fp_peak 11.6 GB). No retry (S=8 needs extra command sync; predictor won't help since stage isn't bottleneck).
+- **T08 D06 — KILL (final, not promising)** (ses_e05744ee9ffeDR23CUNS0KS13o). Guard PASS 9/9. Right-size flag
+  (SPLASH_PREFILL_EXACT_SCRATCH_ROWS) cut reserved shared_prefill_bytes 788.8M→318.4M (−449 MiB) BUT resting footprint
+  10.69→10.65 GB (noise — prefill arena is per-command, freed after). Lend INERT: GROW_LOG shows [lend] but ZERO
+  [grow] enter — Runtime.cpp:4011-4013 skips growExpertArena() whenever slotsLent()!=0, and smaller plan lends MORE.
+  tok/s A 8.91 vs B 8.96 (+0.05, inside spread, one negative pair). Greedy identity PASS. Memory flat.
+  Runtime-level 5-row scratch infeasible (bootstrap needs 40/128 rows). NOTE: SPLASH_EXPERT_DECODE_BYTES is ABSOLUTE —
+  arm B used 5443451200 (4950M+253000000). No retry. wt-72-d06.
 - [Superseded: the 2026-11-20 "queue HALTED" note above — user ordered resume; queue is running again with guard.]

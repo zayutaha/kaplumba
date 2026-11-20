@@ -31,7 +31,11 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
       −9.3%, decode reads −10%, exactness PASS greedy 4/4, memory ZERO swap growth) but tok/s A 9.095 vs B 9.055,
       paired −0.11 spread 0.80 (one negative pair), stage p50 unchanged — host stage not bottleneck. Variants noted
       (S=8 needs extra sync; predictor won't help) — no retry. wt-72-d30.
-- [ ] T08 D06 — next. T09–T16 — queued.
+- [x] T08 D06 — KILL (final, not promising). Guard PASS 9/9. Right-size reserves −449 MB but resting footprint 10.69→
+      10.65 GB (noise). Lend INERT: smaller plan makes prefill lend MORE → Runtime.cpp:4011-4013 skips growExpertArena
+      whenever slotsLent()!=0. tok/s +0.05 (inside spread, negative pair). Greedy identity PASS. Memory flat.
+      Runtime-level 5-row scratch infeasible (bootstrap needs 40/128 rows). wt-72-d06.
+- [ ] T09 D20 — next. T10–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
