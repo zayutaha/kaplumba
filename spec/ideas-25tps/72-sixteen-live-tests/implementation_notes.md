@@ -56,6 +56,10 @@
   engine log line `Routed experts stream from their files: 2362 slots ... in 4738 MiB.` Verified PASS on the real
   10.7 GB BASE_1 log and FAIL (rc=1) on a 4464-slot/8940 MiB log. Every harness MUST call this after server start,
   before any timed run; a fail aborts the run and reports. User approved resume-with-guard 2026-11-20.
+- STALE-CONFIG TRAP: ~20 pre-existing harnesses hardcode `9200M`/`9646899200` (grep 2026-11-20: 34/ssd_run.py,
+  42/ttft.py, 45/carry.py, 46/r95.py, 48/r95.py, 49/run.py+ident.py, 52/run.py+ident.py, 53/quality.py,
+  58/run.py+ident.py, 59/{t4b1_timing,t3a_typeahead,t4a_dump,ttft}.py, 60/t4_arms.py, etc.). Any agent copying
+  these MUST replace with 4950M and call assert_config.sh — this is what caused the P10 blow-up.
 
 ## Results
 - **T01 P10 — KEEP** (ses_e06c5800cffe8KkUZoJBVlYWKT). Guard PASS on both arms (2362 slots / 4738 MiB) with
