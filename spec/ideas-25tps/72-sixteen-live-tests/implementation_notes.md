@@ -66,5 +66,17 @@
   CAVEAT (agent's own): sabotage (old word-boundary cut) cached MORE (4619 vs 4096) and was FASTER (1485 ms) —
   the alignment assertion broke as designed, but the win is from typeahead prefill generally, not proven to be the
   2048-alignment refinement. Do not claim the alignment specifically caused the gain. Worktree wt-72-p10, uncommitted.
+- **T02 P12 — KILL** (ses_e06956b68ffeQjRvAwyYO5Mdhh). Guard PASS (single server, 4950M, 2362 slots). Literal image
+  attach IMPOSSIBLE: shipped model is language-only (vision_format=none; chat.html:301-303 hides attach; server
+  rejects image part HTTP 400). Tested the text-file analog (~5k tokens): ABAB×4, cached_tokens 0→~4496, TTFT median
+  13279.8→2941.7 ms (−10338 ms, >>spreads 609/2040). BUT greedy md5 MISMATCH in 1/4 pairs ("Metal Shading Language
+  source code"→"Metal shader code") — caused by int8 symmetric KV-cache reuse (Status.cpp:499), engine-level, persists
+  across score-job/normal-gen/2048-aligned variants. Violates EXACT/no-quality-loss → KILL. Gain also bounded by
+  attach→Enter gap covering the ~12 s prefill (here ~13.4 s). Memory clean (swap down 96 MiB). Worktree wt-72-p12.
+- **HF blog research** (ses_e06956b67ffeHyGBPQXcNJwX5W) — NEUTRAL. https://huggingface.co/blog/moe-expert-streaming
+  proposes slot pool, bounded LRU, next-2-layer router prefetch, 8 I/O threads, offline 3-bit experts, per-size pools,
+  early GPU commits — ALL already in our engine or already tested/rejected here (SHORTLIST/LOG). New bits are
+  PyTorch-MPS artifacts (deferred-kernel commit, GPU starving while Python queues) inapplicable to pure Rust+Metal.
+  Blog reaches 13.9 tok/s on M5/12 GiB cache vs our ~12 on M4 Pro/4.95 GB — parity, more memory-frugal. No GPU run.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.

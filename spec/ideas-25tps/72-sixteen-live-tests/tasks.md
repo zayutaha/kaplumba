@@ -6,7 +6,12 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
       OFF median 13559.8 ms (spread 707.1) → −5551.1 ms post-Enter TTFT. answer md5 identical all 11 reps.
       Caveat: win is from typeahead generally, not proven from 2048-alignment (sabotage cached more/was faster).
       Memory stable (swap 3218→3178 MiB). Worktree wt-72-p10, no commit.
-- [ ] T02 P12 — launching next.  T03–T16 — queued.
+- [x] T02 P12 — KILL. Guard PASS. Text-file analog (image attach impossible: language-only model): cached 0→~4496,
+      TTFT −10.3 s (>>spread) BUT 1/4 greedy pairs changed the answer (int8 KV-cache reuse, engine-level — not fixable
+      by client wiring). Violates EXACT. Worktree wt-72-p12, uncommitted.
+- [x] HF MoE-streaming blog research — NEUTRAL: slot pool/LRU/next-layer prefetch/3-bit/early-commit all already ours
+      or already tested; new bits are PyTorch-MPS artifacts. No GPU run warranted. No file changed.
+- [ ] T03 P29 — next.  T04–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
