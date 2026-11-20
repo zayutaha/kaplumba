@@ -17,8 +17,10 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
 - [x] T04 D23 (I1) — KILL. Guard PASS all arms. ABAB×3: +0.39 tok/s (inside spread, one negative pair);
       cache grow→shrinks each turn (benefit never sustains); peak +1.8 GB beyond approved waiver. Swap growth ZERO,
       fixed-prompt identity PASS — but speed gate failed. Stays flag-gated. wt-72-d23.
-- [ ] T03b P29 RETRY — launching now (paired-only ABAB×10, quiet-box, long paste).
-- [ ] T05 D19 — next after P29 retry (offline SSD bench, no model). T06–T16 — queued.
+- [x] T03b P29 RETRY — KEEP. Guard PASS 20/20. Paired Δ paste5k −123 ms, 9/10 favour NEW, sign test p=0.0215<0.05;
+      paste8k −112 ms, 8/10, p=0.109 (directional). Bitwise 6/6 + sabotage breaks. Answer md5 identical 40/40.
+      Memory flat (swap 1650 MiB zero growth). CANDIDATE TO IMPLEMENT. wt-72-p29.
+- [ ] T05 D19 — next (offline SSD bench, no model). T06–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.

@@ -97,5 +97,14 @@
   waiver. Swap growth ZERO (1674→1650 MB), fixed-prompt greedy identity PASS (tg1 md5 identical all 5 runs;
   tg2-4 divergence reproduced by grow-log-only control = general timing sensitivity, not the override). Speed gate
   failed → KILL; stays flag-gated, no default-on. Worktree wt-72-d23, uncommitted.
+- **T03b P29 RETRY — KEEP (candidate to implement)** (same agent session). Guard PASS 20/20, quiet-box asserted each
+  start. PAIRED-ONLY ABAB×10: paste5k Δ(OFF−NEW) median +123.2 ms (NEW faster), 9/10 favour NEW, exact sign test
+  p=0.02148<0.05, signed-rank W+/W−=54/1; paste8k median +111.8 ms, 8/10, p=0.109 (one 7 s OLD contention outlier,
+  two small −45/−50 ms reversals; W+/W−=52/3). Group medians −148 ms (5k)/−125 ms (8k). Answer md5 identical 40/40.
+  Bitwise N8/N16 S=4 6/6 + sabotage breaks (2/6) sanity re-passed. Memory flat (swap 1650.25 MiB zero growth,
+  compressor peak 4685 MiB). Verdict KEEP — new paired bar met on paste5k (the T03 strict-KILL driver) with matching
+  derivation magnitude; paste8k directional. CANDIDATE TO IMPLEMENT + wire (flag SPLASH_SPLIT_INVARIANT=1 path).
+  Worktree wt-72-p29, uncommitted. NOTE for implementation: effect is ~0.12 s paste5k, inside a 0.2 s group spread —
+  ship only if the paired result survives an independent reproduction; do not overclaim speed.
 - Queue is HALTED pending user direction. Do not resume without (a) fixing the harness to force 4950M, and
   (b) explicit user confirmation after this incident.
