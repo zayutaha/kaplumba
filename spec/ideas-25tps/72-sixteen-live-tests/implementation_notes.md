@@ -25,3 +25,14 @@
 - To resume needs a coordinator decision: reset/re-baseline swap on a quiet box, and likely a redesign of the P10
   harness to avoid repeated cold loads (one server, reset between arms) — which changes the ON/OFF comparison and
   needs approval. File-cache expansion remains declined (see decision above); the free D07 census is still allowed.
+
+## 2026-11-20 — RESUME (user directive "resume everything")
+- Box recovered on its own: swap 2960 MiB, 12G PhysMem unused, no orphan procs, queue empty. Queue resumes at T01.
+- Stop-rule REVISED (user ordered resume, accepting memory risk): monitor + log every blip, let box settle between
+  tests, but HARD HALT only at CRITICAL levels — swap >10 GB, compressor >8 GB, or runner "KILLED (memory pressure
+  critical)". Rationale: strict first-blip halt makes "resume everything" impossible; root cause was the harness
+  doing a cold model load per rep, not the ideas themselves.
+- Root-cause fix for every harness: ONE server process per arm, reset between arms (never reload the model per rep).
+  This changes the ON/OFF comparison methodology slightly (document per result).
+- Queue order: P10,P12,P29,D23,D19,D05,D30,D06,D20,D07,D11,P01,D04,P06,D12,P14 — one at a time, foreground.
+  File-cache expansion still declined; free D07 census still allowed.
