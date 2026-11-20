@@ -140,3 +140,14 @@ probe. Verifier `ses_e0716092fffenzDdZJniJwGC3w`, report `verify70/v16/out/resul
 29–30. (final two agents — see conversation.)
 
 ---
+
+## Additions after initial log write (all 30 prefill reports now in)
+
+- Xprefill-22 (measurement meta): largest unmeasured bucket is follow-up Enter prefill (5.1 s recoverable at
+  d=382); only ≥30% cold candidate is GROUP_CHUNKS 3→4 at 8k (−25–40%, +129 MB memory waiver). Router
+  gguf_float_bf16_f32 has 55× actual/floor but only 1.3% of TTFT — explicitly a trap.
+- Xprefill-26: speculative commit inside hidden prefill (match-rate gated, rollback needs ~118 MB), zero-remainder
+  carryover (8.2× measured when identity broken, bitwise at d≥33), idle-lane tree verify (τ+61% derived).
+- Xprefill-27: resident-only prefill proposal front-loads 30 GB reads, ceiling 44.5% (12.33→6.84 s), practical
+  30–40% if proposal routing agreement ≥70%; wave-wise FFN 24–40% unmeasured; router predictor +20–25%.
+- Xprefill-29/30: final close and meta agents — see conversation (no new verified ≥30% result).
