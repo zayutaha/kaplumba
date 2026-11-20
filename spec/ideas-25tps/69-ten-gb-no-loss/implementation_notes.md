@@ -232,3 +232,27 @@ spread of the control (−2%, R7 spread 1.0 tok/s); TTFT overlapping. Swap did n
 So R7 delivers the **same decode speed with ~9.4 GB less app memory**. The mlock call succeeded in
 both arms (no `mlock failed` in either log). Note: the historical 15.6 tok/s baseline used the now-deleted
 packed file and the uncommitted page-cache flags; those must be restored to compare against that number.
+
+### CRITICAL FAILURE — R7 + mlock is INVALID (caught by user, 2026-11-20)
+The "5.7 GB at full speed" result above is **not a real memory saving**. `mlock` on the 9.26 GB
+file-backed arena does not appear in the app's `phys_footprint`, but it pins ~9 GB as **Wired Memory**.
+The user's Activity Monitor screenshot during a real `splash-chat` run showed:
+`splash Mem 5.32 GB` but system `Wired Memory 17.60 GB`, `Cached Files 1.16 GB`, `Swap Used 5.53 GB`,
+`Memory Used 22.75 GB / 24 GB` (only ~1.2 GB free). Killing the process returned wired memory to
+3.77 GB with 4.19 GB free — direct confirmation that the mlocked arena was the cause.
+
+So R7+mlock merely moves the bytes from the app's Memory column into Wired Memory, increases system
+pressure and swap, and fails the spirit (and the real intent) of gate A2. **Do not use it.** The
+`phys_footprint`-only probe was misleading: it excluded clean file-backed pages but mlock makes them
+wired, and `phys_footprint` did not see that.
+
+Action taken: `splash-chat` and `~/.kaplumba/bin/stack/` restored from `*.bak-r7`; engine killed;
+wired memory back to 3.77 GB. The R7 worktree remains as research evidence only.
+
+Gate correction for future work: A2 must require **Wired Memory + footprint + Cached Files** not to
+grow, and swap growth 0 — not just `Cached Files + footprint`. Measure with Activity Monitor / `vm_stat`
+(`Wired down` pages) and `sysctl vm.swapusage`, not just `footprint -p`.
+
+Without mlock, the same file-backed arena measured 5.72 GB footprint but cost 7% speed
+(8.38 vs 8.97 tok/s; `host_steps.work_ms` +21%) because the OS evicted arena pages and the GPU
+faulted them back in. That is a real, honest trade — not a win. R8/R4 etc. remain the open problem.
