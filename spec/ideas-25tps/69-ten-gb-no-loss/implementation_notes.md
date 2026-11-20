@@ -279,3 +279,15 @@ every run, not just `footprint -p`.
 Remaining honest state: the only validated win is the +1.7 tok/s page-cache flag change in the
 separate wt-59-t4i worktree (same footprint, token-identical, `c5c57a83`). The ≤10 GB / same-speed
 goal is NOT achieved.
+
+### Wired the +1.7 tok/s flags into splash-chat (user request, 2026-11-20)
+- Backups: `~/.kaplumba/bin/splash-chat.bak-precache`, `~/.kaplumba/bin/stack.bak-precache`.
+- `~/.kaplumba/bin/stack/splash` + `splash.metallib` replaced with the `wt-59-t4i` build that
+  implements `SPLASH_EXPERT_READ_CACHE` / `SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES` (verified by `strings`).
+- Launcher ENGINE_ENV gained those two flags. Its fixed `SPLASH_EXPERT_SLOTS_BY_LAYER` had three
+  values of 38, below this build's 40-slot minimum (`expertsPerToken * 4`), so those three were
+  raised to 40; everything else (6000M expert memory, isolate=1, packing path) is unchanged.
+- No model was started for this wiring; the user will test it. Machine left with 12 GB free, 3.7 GB
+  wired, no model processes.
+Caveat: the measured +1.72 tok/s was at EXPM=4950M/shared with no packed file; this launcher uses
+6000M/isolated with a fixed slot table, so the gain may differ. It still should be token-identical.
