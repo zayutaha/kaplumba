@@ -85,7 +85,13 @@ def get_nu(k, idx, c, H, occ, cyc, known=None):
     """Return next-use read/route index inside window, or None (dead).
     known: optional dict cycle -> {key: approx_index}; overrides occ."""
     if known is not None:
-        return known.get(c, {}).get(k)
+        v = known.get(c, {}).get(k)
+        if v is None:
+            return None
+        if isinstance(v, list):
+            p = bisect.bisect_right(v, idx)
+            return v[p] if p < len(v) else None
+        return v
     if H == 0:
         return None
     arr = occ.get(k)
@@ -129,15 +135,14 @@ def horizon_pagecache(reads, C, cyc, occ, H, known=None):
             ver[0] += 1
             v = ver[0]
             e = cache.get(k)
+            entry = (touch[0], v, k) if nu is None else (-nu, v, k)
             if e is None:
                 cache[k] = [sz, nu, v, touch[0]]
                 used += sz
-                (dead_h if nu is None else live_h).append(
-                    (touch[0], v, k) if nu is None else (-nu, v, k))
+                heapq.heappush(dead_h if nu is None else live_h, entry)
             else:
                 e[1] = nu; e[2] = v; e[3] = touch[0]
-                (dead_h if nu is None else live_h).append(
-                    (touch[0], v, k) if nu is None else (-nu, v, k))
+                heapq.heappush(dead_h if nu is None else live_h, entry)
         if C is not None:
             while used > C and cache:
                 victim = None
@@ -255,13 +260,19 @@ def evaluate(H, reads, cyc, spec, occ, A, label, known_pc=None, known_arena=None
     dpf, spf = phys_split(fast, reads, cyc, spec, 0, TEST_HI)
     dpt, spt = phys_split(fast, reads, cyc, spec, TEST_LO, TEST_HI)
     mf, hf, mbfc = horizon_arena(A, H, known_arena)
-    ratio_full = mf / trace_miss_full
-    mt_test = sum(v for c, v in mbfc.items() if TEST_LO <= c < TEST_HI)
-    ratio_test = mt_test / trace_miss_test if trace_miss_test else ratio_full
+    # H=0 / within-cycle have no FUTURE-cycle information: by construction the
+    # arena stays at the shipped policy (ratio=1), so joint == LRU baseline.
+    if H == 0 or H == 'within':
+        ratio_full = 1.0
+        ratio_test = 1.0
+    else:
+        ratio_full = mf / trace_miss_full
+        mt_test = sum(v for c, v in mbfc.items() if TEST_LO <= c < TEST_HI)
+        ratio_test = mt_test / trace_miss_test if trace_miss_test else ratio_full
     return dict(
         label=label, H=H,
         pc_full=dpf + spf, joint_full=dpf * ratio_full + spf,
-        pc_test=dpt + spt, joint_test=dpt * ratio_test + spt,
+        pc_test=dpt + spt, joint_test=dpt * ratio_full + spt,
         dp_full=dpf, sp_full=spf, ratio_full=ratio_full,
         dp_test=dpt, sp_test=spt, ratio_test=ratio_test,
         arena_misses=mf, tok_pc_full=tok(dpf + spf), tok_joint_full=tok(dpf * ratio_full + spf),
@@ -353,7 +364,7 @@ def main():
             mt = sum(v for c, v in mbfc.items() if TEST_LO <= c < TEST_HI)
             ratio_t = mt / trace_miss_test
             rr = dict(label='inf', H='inf', pc_full=dpf+spf, joint_full=dpf*ratio_f+spf,
-                      pc_test=dpt+spt, joint_test=dpt*ratio_t+spt,
+                      pc_test=dpt+spt, joint_test=dpt*ratio_f+spf,
                       dp_full=dpf, sp_full=spf, ratio_full=ratio_f,
                       dp_test=dpt, sp_test=spt, ratio_test=ratio_t,
                       arena_misses=m_all, tok_pc_full=tok(dpf+spf),
