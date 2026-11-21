@@ -1,0 +1,71 @@
+lines 3302026
+kinds {'route_begin': 20661, 'route_end': 20661, 'read_start': 632403, 'read_finish': 632403}
+--- distinct bytes per (block,proj) for blocks 0,1,2,47 ---
+  block  0 proj 0: {655360: 2574, 638976: 8183, 1277952: 166, 1261568: 149, 1884160: 3, 1900544: 21, 2523136: 1, 3145728: 1}
+  block  0 proj 1: {638976: 7725, 655360: 3032, 1261568: 136, 1277952: 179, 1900544: 18, 1884160: 6, 2523136: 1, 3145728: 1}
+  block  0 proj 2: {933888: 10757, 1867776: 82, 1851392: 233, 2785280: 9, 2768896: 15, 3702784: 1, 4194304: 1, 425984: 1}
+  block  1 proj 0: {540672: 6988, 557056: 195, 1064960: 44, 1081344: 1}
+  block  1 proj 1: {540672: 6876, 557056: 279, 1064960: 44, 1081344: 1}
+  block  1 proj 2: {475136: 6372, 491520: 762, 950272: 13, 933888: 32}
+  block  2 proj 0: {540672: 6418, 557056: 148, 1589248: 5, 1064960: 76, 2113536: 1, 1605632: 1, 1081344: 1}
+  block  2 proj 1: {540672: 6334, 557056: 216, 1589248: 5, 1064960: 75, 2113536: 1, 1081344: 2, 1605632: 1}
+  block  2 proj 2: {933888: 4786, 950272: 1732, 2785280: 5, 1851392: 41, 1867776: 36, 3702784: 1, 2768896: 1}
+  block 47 proj 0: {884736: 637, 1769472: 1, 901120: 62, 1753088: 1}
+  block 47 proj 1: {884736: 619, 1753088: 1, 901120: 76, 1769472: 1}
+  block 47 proj 2: {933888: 554, 1867776: 2, 950272: 136}
+--- distinct bytes across ALL (block,proj) ---
+  bytes   425984 = 26.0000 pages16k = 6.5000 pages64k : 1
+  bytes   475136 = 29.0000 pages16k = 7.2500 pages64k : 26737
+  bytes   491520 = 30.0000 pages16k = 7.5000 pages64k : 3846
+  bytes   540672 = 33.0000 pages16k = 8.2500 pages64k : 176356
+  bytes   557056 = 34.0000 pages16k = 8.5000 pages64k : 4235
+  bytes   638976 = 39.0000 pages16k = 9.7500 pages64k : 119069
+  bytes   655360 = 40.0000 pages16k = 10.0000 pages64k : 44661
+  bytes   704512 = 43.0000 pages16k = 10.7500 pages64k : 2239
+  bytes   720896 = 44.0000 pages16k = 11.0000 pages64k : 71507
+  bytes   884736 = 54.0000 pages16k = 13.5000 pages64k : 1256
+  bytes   901120 = 55.0000 pages16k = 13.7500 pages64k : 138
+  bytes   933888 = 57.0000 pages16k = 14.2500 pages64k : 136760
+  bytes   950272 = 58.0000 pages16k = 14.5000 pages64k : 41373
+  bytes  1064960 = 65.0000 pages16k = 16.2500 pages64k : 794
+  bytes  1081344 = 66.0000 pages16k = 16.5000 pages64k : 36
+  bytes  1261568 = 77.0000 pages16k = 19.2500 pages64k : 676
+  bytes  1277952 = 78.0000 pages16k = 19.5000 pages64k : 828
+  bytes  1392640 = 85.0000 pages16k = 21.2500 pages64k : 3
+  bytes  1409024 = 86.0000 pages16k = 21.5000 pages64k : 27
+  bytes  1425408 = 87.0000 pages16k = 21.7500 pages64k : 340
+  bytes  1589248 = 97.0000 pages16k = 24.2500 pages64k : 39
+  bytes  1605632 = 98.0000 pages16k = 24.5000 pages64k : 7
+  bytes  1753088 = 107.0000 pages16k = 26.7500 pages64k : 2
+  bytes  1769472 = 108.0000 pages16k = 27.0000 pages64k : 2
+  bytes  1851392 = 113.0000 pages16k = 28.2500 pages64k : 722
+  bytes  1867776 = 114.0000 pages16k = 28.5000 pages64k : 520
+  bytes  1884160 = 115.0000 pages16k = 28.7500 pages64k : 12
+  bytes  1900544 = 116.0000 pages16k = 29.0000 pages64k : 74
+  bytes  2113536 = 129.0000 pages16k = 32.2500 pages64k : 7
+  bytes  2129920 = 130.0000 pages16k = 32.5000 pages64k : 33
+  bytes  2523136 = 154.0000 pages16k = 38.5000 pages64k : 5
+  bytes  2539520 = 155.0000 pages16k = 38.7500 pages64k : 1
+  bytes  2768896 = 169.0000 pages16k = 42.2500 pages64k : 31
+  bytes  2785280 = 170.0000 pages16k = 42.5000 pages64k : 48
+  bytes  2834432 = 173.0000 pages16k = 43.2500 pages64k : 6
+  bytes  3145728 = 192.0000 pages16k = 48.0000 pages64k : 2
+  bytes  3702784 = 226.0000 pages16k = 56.5000 pages64k : 9
+  bytes  4194304 = 256.0000 pages16k = 64.0000 pages64k : 1
+--- reads per block (all / decode) top 15 ---
+  block  0: all=33295 decode=0
+  block  1: all=21607 decode=119
+  block 22: all=20542 decode=377
+  block  2: all=19886 decode=274
+  block 38: all=19433 decode=234
+  block 18: all=19326 decode=263
+  block  7: all=18896 decode=219
+  block  6: all=18521 decode=221
+  block 34: all=18065 decode=291
+  block  5: all=16466 decode=177
+  block 37: all=16384 decode=271
+  block 42: all=15568 decode=200
+  block  3: all=15224 decode=136
+  block 28: all=15100 decode=236
+  block 14: all=14766 decode=198
+--- decode read_start count total --- 7105

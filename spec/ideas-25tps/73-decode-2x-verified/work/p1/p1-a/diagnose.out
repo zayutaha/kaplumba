@@ -1,0 +1,8 @@
+Aprime residency %: 0.0
+B      residency %: 0.0
+A3           bytes= 12.504 GB reads= 18000 GB/s=6.308 lat_p50=0.776ms
+B_one        bytes= 12.504 GB reads=  6000 GB/s=8.733 lat_p50=1.580ms
+B_adjacent3  bytes= 12.504 GB reads= 18000 GB/s=10.683 lat_p50=0.517ms
+B_far3       bytes= 12.444 GB reads= 18000 GB/s=6.968 lat_p50=0.792ms
+A3           bytes= 12.504 GB reads= 18000 GB/s=6.282 lat_p50=0.776ms
+B_one        bytes= 12.504 GB reads=  6000 GB/s=10.854 lat_p50=1.218ms

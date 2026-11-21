@@ -1,0 +1,6 @@
+NORMAL structural errors: 0
+canonical (block,proj) mapping: 144/144 = 100.0%
+per-read byte category: {'packed+/-1page': 169687, 'packed': 462335, 'other': 381}
+  (packed = exact mapped page size; packed+/-1page = same logical bytes, GGUF-file alignment variant at ExpertStore.cpp:1820; other = multi-expert)
+other examples (b,p,e,cnt,bytes,packed): [(17, 1, 248, 2, 1425408, 1408512), (17, 0, 256, 2, 1425408, 1408512), (17, 1, 256, 2, 1425408, 1408512), (17, 0, 509, 2, 1425408, 1408512), (17, 1, 509, 2, 1425408, 1408512), (21, 1, 184, 2, 1425408, 1408512)]
+CHECKER: PASS

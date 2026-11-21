@@ -56,3 +56,12 @@
 - New lead (coordinator): expert-major file layout → 1 read/expert of ~2.1 MB instead of 3 × 0.7 MB. Needs an
   offline replay proof on a layer subset (disk-space limit), plus an engine change of read planning and repack
   source offsets.
+- 2026-11-21 P1 (p1-a, work/p1/p1-a.md): expert-major test file (6 blocks, 6.36 GB) vs tensor-major control at K=7:
+  12.72 vs 5.98 GB/s. But the mandatory SABOTAGE FAILED: B-split (3 separate projection reads on file B) = 12.67,
+  so the gain is ADJACENCY, not read size. Diagnose: 3 adjacent reads 10.68, 1 merged 8.73 cold / 10.85 warm,
+  3 far-apart on B 6.97. Rates above the 6.69 full-file ceiling, plus B residency swinging 0→40%, suggest a
+  small-span effect (SSD controller/SLC). NOT a verified gain. Follow-up P1b: full-span locality on the original
+  51 GB file, read-only, with random-offset sabotage. Mapping: tensor t = 3*block + {down 0, gate 1, up 2};
+  idx line = t*512 + expert; 144/144 sizes match; 26.8% of live reads take the GGUF path (+1 page).
+  Also: an expert-major rewrite can be done in place per block (a block's 3 tensors are contiguous, ~1.07 GB),
+  so the 39 GB free-disk limit is not a blocker.

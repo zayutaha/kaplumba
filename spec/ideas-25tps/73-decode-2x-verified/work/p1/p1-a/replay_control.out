@@ -1,0 +1,23 @@
+blocks: [0, 1, 2, 22, 18, 38]
+decode read_start events for 6 blocks: 121827
+orig per-read latency ms: p50=0.983 p90=1.575 (n=121827)
+groups=41010  merged(all 3)=40205 (98.0%)  size dist=Counter({3: 40205, 2: 407, 1: 398})
+--- interleaved A' B A' B A' B at K=7 ---
+A1           bytes= 84.331 GB  K= 7 th= 8 reads=121827  wall= 13393.1 ms  busy= 13393.0 ms  GB/s wall=6.297 busy=6.297  lat p50=0.774 ms p90=0.877 ms
+B1           bytes= 84.331 GB  K= 7 th= 8 reads= 41417  wall=  7004.0 ms  busy=  7003.9 ms  GB/s wall=12.040 busy=12.040  lat p50=1.129 ms p90=1.380 ms
+A2           bytes= 84.331 GB  K= 7 th= 8 reads=121827  wall= 13477.1 ms  busy= 13477.0 ms  GB/s wall=6.257 busy=6.257  lat p50=0.773 ms p90=0.875 ms
+B2           bytes= 84.331 GB  K= 7 th= 8 reads= 41417  wall=  6660.0 ms  busy=  6659.9 ms  GB/s wall=12.662 busy=12.662  lat p50=1.110 ms p90=1.198 ms
+A3           bytes= 84.331 GB  K= 7 th= 8 reads=121827  wall= 13460.2 ms  busy= 13460.1 ms  GB/s wall=6.265 busy=6.265  lat p50=0.773 ms p90=0.875 ms
+B3           bytes= 84.331 GB  K= 7 th= 8 reads= 41417  wall=  6665.2 ms  busy=  6665.1 ms  GB/s wall=12.652 busy=12.653  lat p50=1.110 ms p90=1.197 ms
+--- extra concurrency arms ---
+B_K4         bytes= 84.331 GB  K= 4 th= 8 reads= 41417  wall=  6568.3 ms  busy=  6568.2 ms  GB/s wall=12.839 busy=12.839  lat p50=0.619 ms p90=0.669 ms
+B_K12        bytes= 84.331 GB  K=12 th=12 reads= 41417  wall=  6658.4 ms  busy=  6658.3 ms  GB/s wall=12.665 busy=12.666  lat p50=1.906 ms p90=2.018 ms
+A_K12        bytes= 84.331 GB  K=12 th=12 reads=121827  wall= 13485.0 ms  busy= 13484.9 ms  GB/s wall=6.254 busy=6.254  lat p50=1.342 ms p90=1.459 ms
+--- sabotage: B file but 3 separate reads/expert ---
+Bsplit       bytes= 84.331 GB  K= 7 th= 8 reads=121827  wall=  6632.1 ms  busy=  6632.0 ms  GB/s wall=12.715 busy=12.716  lat p50=0.500 ms p90=0.557 ms
+
+--- SUMMARY rate while busy (GB/s) ---
+A' K7: [6.297, 6.257, 6.265] median 6.265 spread 0.039
+B  K7: [12.04, 12.662, 12.653] median 12.653 spread 0.622
+bytes A=84330758144 B=84330758144  B/A=1.000000  extra=0.0000%
+DERIVED: busy 742MB/6.265=118.4ms -> /12.653=58.6ms; cycle 143.4->83.6ms = 1.715x; tok/s 12.19 -> 20.90 (idle unchanged)
