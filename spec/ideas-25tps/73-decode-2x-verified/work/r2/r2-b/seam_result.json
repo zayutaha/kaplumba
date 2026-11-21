@@ -1,0 +1,57 @@
+{
+ "ncycles": 366,
+ "baseline_phys_mb": 739.5284130273224,
+ "C_gb": 2.5,
+ "tau": 2.4295,
+ "base_cycle_ms": 199.3,
+ "seam_ms_split": 10.66,
+ "gap_ms_measured": 10.590125,
+ "seam_to_route_ms": 12.689791,
+ "route_to_read_ms": 0.172625,
+ "block0_demand_phys_mb": 35.1963781260274,
+ "block1_demand_phys_mb": 10.594029063013698,
+ "block0_all_phys_mb": 36.12079482739726,
+ "block0_spec_in_seam_phys_mb": 0.924416701369863,
+ "block0_spec_in_seam_reads": 29.926027397260274,
+ "block0_read_ms": 8.281500735535857,
+ "block01_read_ms": 10.774213456244965,
+ "block0_demand_all_mb": 42.64566671780822,
+ "block0_demand_reads": 54.95342465753425,
+ "block1_demand_reads": 25.4027397260274,
+ "block0_spec_in_seam_all_mb": 22.149327605479453,
+ "oracle": {
+  "block0": {
+   "save_ms": 8.281500735535857,
+   "cycle_ms": 191.01849926446414,
+   "tok_s": 12.718663424511412,
+   "speedup": 1.0433686156284998
+  },
+  "block01": {
+   "save_ms": 10.66,
+   "cycle_ms": 188.64000000000001,
+   "tok_s": 12.879028837998302,
+   "speedup": 1.0565241048398935
+  },
+  "filled_only": {
+   "save_ms": 10.66,
+   "cycle_ms": 188.64000000000001,
+   "tok_s": 12.879028837998302,
+   "speedup": 1.0565241048398935
+  },
+  "exact_feasible": {
+   "save_ms": 0.172625,
+   "cycle_ms": 199.127375,
+   "tok_s": 12.200733324586839,
+   "speedup": 1.0008805024271403
+  }
+ },
+ "sabotage": {
+  "wrong_cycle": {
+   "save_ms": 0.0,
+   "cycle_ms": 199.3,
+   "tok_s": 12.19016557952835,
+   "speedup": 1.0000135832262798
+  },
+  "note": "prefetch cycle j+2 reads into seam j -> cycle j+1 unchanged"
+ }
+}

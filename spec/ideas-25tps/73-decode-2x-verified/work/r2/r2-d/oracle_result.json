@@ -1,0 +1,166 @@
+{
+ "trace": "spec/ideas-25tps/73-decode-2x-verified/evidence/p0/trace.slots.jsonl",
+ "ncycles": 366,
+ "nreads": 632403,
+ "cached_files_gb_measured": 4.781985576421053,
+ "lru25_sanity": {
+  "phys_mb": 739.5284130273224,
+  "fast_share": 0.2830372191878303
+ },
+ "belady_capacity_sweep": {
+  "C=2.5GB(calibrated-effective)": {
+   "phys_mb": 451.11575781420765,
+   "fast_share": 0.5626493823723928,
+   "cycles": 366
+  },
+  "C=4.74GB(arena-only)": {
+   "phys_mb": 303.11465407650275,
+   "fast_share": 0.7061344480302217,
+   "cycles": 366
+  },
+  "C=4.97GB(arena measured bytes)": {
+   "phys_mb": 292.3327286557377,
+   "fast_share": 0.7165873787033472,
+   "cycles": 366
+  },
+  "C=7.24GB(arena+eff.pagecache)": {
+   "phys_mb": 213.09652633879782,
+   "fast_share": 0.7934058037339621,
+   "cycles": 366
+  },
+  "C=9.52GB(ORACLE unified)": {
+   "phys_mb": 154.95029228415302,
+   "fast_share": 0.8497777901609842,
+   "cycles": 366
+  },
+  "C=9.75GB(unified, measured arena)": {
+   "phys_mb": 149.86529853551912,
+   "fast_share": 0.8547076227329455,
+   "cycles": 366
+  },
+  "C=12GB": {
+   "phys_mb": 112.53574225136613,
+   "fast_share": 0.890898121986937,
+   "cycles": 366
+  },
+  "C=24GB": {
+   "phys_mb": 39.08273381420765,
+   "fast_share": 0.9621098188743413,
+   "cycles": 366
+  },
+  "C=inf(compulsory floor)": {
+   "phys_mb": 32.16470172677595,
+   "fast_share": 0.9688167572904717,
+   "cycles": 366
+  }
+ },
+ "oracle_phys_mb": 154.95029228415302,
+ "compulsory_floor_mb": 32.16470172677595,
+ "sabotages": {
+  "shuffle": {
+   "phys_mb": 409.0119218360656
+  },
+  "small_c25": {
+   "phys_mb": 451.11575781420765
+  },
+  "anti_belady": {
+   "phys_mb": 1031.4739241967213
+  }
+ },
+ "tau_inputs": {
+  "p": 0.805,
+  "tau_now": 2.4295,
+  "geom_R1": 1.8050000000000002,
+  "geom_R2": 2.4530250000000002,
+  "geom_R4": 3.3946215256250007,
+  "geom_R7": 4.2238636893852295,
+  "spec30_ratio": 1.233160621761658,
+  "tau_spec30_scaled": 2.9959637305699482
+ },
+ "ledger": {
+  "baseline_P0": {
+   "phys_mb": 739.5284130273224,
+   "rate": 4.25,
+   "idle_ms": 25.3,
+   "tau": 2.4295,
+   "busy_ms": 174.00668541819348,
+   "cycle_ms": 199.3066854181935,
+   "tok_s": 12.189756680275542
+  },
+  "plus_belady": {
+   "phys_mb": 154.95029228415302,
+   "rate": 4.25,
+   "idle_ms": 25.3,
+   "tau": 2.4295,
+   "busy_ms": 36.45889230215365,
+   "cycle_ms": 61.758892302153654,
+   "tok_s": 39.338464623260066
+  },
+  "plus_ssd48": {
+   "phys_mb": 154.95029228415302,
+   "rate": 4.8,
+   "idle_ms": 25.3,
+   "tau": 2.4295,
+   "busy_ms": 32.281310892531884,
+   "cycle_ms": 57.58131089253189,
+   "tok_s": 42.19250938094044
+  },
+  "plus_idle0": {
+   "phys_mb": 154.95029228415302,
+   "rate": 4.8,
+   "idle_ms": 0.0,
+   "tau": 2.4295,
+   "busy_ms": 32.281310892531884,
+   "cycle_ms": 32.281310892531884,
+   "tok_s": 75.26026461837559
+  },
+  "tau_options": {
+   "tau=P0 2.4295": {
+    "phys_mb": 154.95029228415302,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 2.4295,
+    "busy_ms": 32.281310892531884,
+    "cycle_ms": 32.281310892531884,
+    "tok_s": 75.26026461837559
+   },
+   "tau=spec30-scaled 2.99": {
+    "phys_mb": 154.95029228415302,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 2.9959637305699482,
+    "busy_ms": 32.281310892531884,
+    "cycle_ms": 32.281310892531884,
+    "tok_s": 92.80799471074296
+   },
+   "tau=sampled-cap 3.40": {
+    "phys_mb": 154.95029228415302,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 3.3946215256250007,
+    "busy_ms": 32.281310892531884,
+    "cycle_ms": 32.281310892531884,
+    "tok_s": 105.15748684822861
+   },
+   "tau=all-positions 4.22": {
+    "phys_mb": 154.95029228415302,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 4.2238636893852295,
+    "busy_ms": 32.281310892531884,
+    "cycle_ms": 32.281310892531884,
+    "tok_s": 130.84548218772613
+   }
+  },
+  "floor_all": {
+   "phys_mb": 32.16470172677595,
+   "rate": 4.8,
+   "idle_ms": 0.0,
+   "tau": 2.4295,
+   "busy_ms": 6.700979526411657,
+   "cycle_ms": 6.700979526411657,
+   "tok_s": 362.55893491753227
+  }
+ },
+ "cached_files_note": "could not recompute: FileNotFoundError(2, 'No such file or directory')"
+}
