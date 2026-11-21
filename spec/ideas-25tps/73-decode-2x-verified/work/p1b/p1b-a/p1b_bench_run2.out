@@ -1,0 +1,49 @@
+FILE bytes=51153717248 (51.154 GB) pages=3122176
+RESIDENT at start: 0 pages (0.000 GB = 0.00%)
+decode single-exp read_starts=541204 visits=178558 candidates=178558
+avg visit bytes=2084391  nper(main)=623 nper(span)=287  planned total=16.779 GB (14 arms)
+assigned NEAR_span  287 visits (0.590 GB)
+assigned FAR_span   287 visits (0.589 GB)
+assigned NEAR_p1    623 visits (1.298 GB)
+assigned NEAR_p2    623 visits (1.295 GB)
+assigned NEAR_p3    623 visits (1.288 GB)
+assigned NEAR1      623 visits (1.284 GB)
+assigned NEAR_K4    623 visits (1.260 GB)
+assigned NEAR_K12   623 visits (1.274 GB)
+assigned SABOTAGE   623 visits (1.282 GB)
+assigned FAR_p1     623 visits (1.292 GB)
+assigned FAR_p2     623 visits (1.278 GB)
+assigned FAR_p3     623 visits (1.279 GB)
+assigned FAR_K4     623 visits (1.291 GB)
+assigned FAR_K12    623 visits (1.276 GB)
+--- K=7 interleaved FAR NEAR pairs ---
+FAR_p1     K=7  GB= 1.292 gbps= 4.407 p50=1.081 p90=1.294 resid before=0.00% after=0.00% 
+NEAR_p1    K=7  GB= 1.298 gbps= 4.760 p50=1.029 p90=1.173 resid before=0.00% after=0.00% 
+FAR_p2     K=7  GB= 1.278 gbps= 4.489 p50=1.067 p90=1.225 resid before=0.00% after=0.00% 
+NEAR_p2    K=7  GB= 1.295 gbps= 4.782 p50=1.020 p90=1.161 resid before=0.00% after=0.00% 
+FAR_p3     K=7  GB= 1.279 gbps= 4.498 p50=1.056 p90=1.231 resid before=0.00% after=0.00% 
+NEAR_p3    K=7  GB= 1.288 gbps= 4.799 p50=1.010 p90=1.160 resid before=0.00% after=0.00% 
+--- NEAR-1 and SABOTAGE at K=7 ---
+NEAR1      K=7  GB= 1.284 gbps= 4.730 p50=3.056 p90=3.400 resid before=0.00% after=49.14% VOID
+SABOTAGE   K=7  GB= 1.282 gbps= 4.517 p50=1.075 p90=1.230 resid before=0.00% after=0.00% 
+--- K=4 and K=12 ---
+FAR_K4     K=4  GB= 1.291 gbps= 4.485 p50=0.604 p90=0.725 resid before=0.00% after=0.00% 
+NEAR_K4    K=4  GB= 1.260 gbps= 4.732 p50=0.562 p90=0.675 resid before=0.00% after=0.00% 
+FAR_K12    K=12 GB= 1.276 gbps= 4.498 p50=1.810 p90=2.051 resid before=0.00% after=0.00% 
+NEAR_K12   K=12 GB= 1.274 gbps= 4.787 p50=1.706 p90=1.889 resid before=0.00% after=0.00% 
+--- span check (6 blocks) ---
+NEAR_span  K=7  GB= 0.590 gbps= 4.731 p50=1.028 p90=1.142 resid before=0.00% after=0.00% 
+FAR_span   K=7  GB= 0.589 gbps= 4.406 p50=1.103 p90=1.258 resid before=0.00% after=0.00% 
+--- VOID reruns (fresh visits) ---
+NEAR1      rerun 1: could not get 623 fresh visits
+TOTAL bytes read=16.576 GB (cap 40 GB)
+
+--- SUMMARY ---
+FAR  K7 medians/pairs: 4.489 spread 0.090 values [4.407, 4.489, 4.498]
+NEAR K7 medians/pairs: 4.782 spread 0.039 values [4.76, 4.782, 4.799]
+FAR/NEAR ratio at K7: 0.939
+NEAR-1: 4.730  SABOTAGE: 4.517  (FAR=4.489 NEAR=4.782)
+SABOTAGE/FAR ratio: 1.006 (must be ~1.0 within 10%)
+DERIVED: FAR/NEAR=0.939 (NEAR/FAR gain=1.065) -> busy 175*0.939=164.3 ms, cycle 200.0->189.3 ms = 1.057x; tok/s 12.19 -> 12.88
+VOID arms after rerun: ['NEAR1']
+VERDICT: NOT PROVEN NEAR/FAR=1.065

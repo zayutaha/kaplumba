@@ -1,0 +1,4 @@
+before: o1 normal=0.0% nocache_fd=0.0%  o2 normal=0.0%
+one 2.1MB pread got 2211840 bytes
+after 2.1MB read o1: normal=52.6% nocache_fd=52.6%
+after 3x0.7MB reads o2: normal=0.0% nocache_fd=0.0%

@@ -169,3 +169,17 @@ One run per arm, shipped binary 4,699,080 B, assert_config PASS (2362 slots / 47
 - DERIVED ledger from the trace: cycle ≈ 175 (SSD busy) + 25 (idle). At 6.69 GB/s while busy: 742/6.69 = 111 ms,
   so ~136 ms (×1.47). Plus idle filled: ~111 ms (×1.80). 2x (100 ms) further needs ~−10% physical bytes (unused
   prefetch cut or f up).
+
+## §SSD-corrected — the real random-read ceiling on experts.bin (P1b + coordinator spot-check, 2026-11-21)
+Measured on the full 51 GB file with F_NOCACHE, 0% residency, K=7, fresh regions:
+- P1b (work/p1b/p1b-a.md): FAR 4.48 GB/s, NEAR 4.78, SABOTAGE ≈ FAR. The coordinator re-ran it
+  (bench/ssd_spotcheck.py, seed 11): FAR 4.47/4.51, NEAR 4.75/4.76, MERGED 2.1 MB 4.74/4.79.
+- **The SSD delivers ~4.5–4.8 GB/s for this read mix, whatever the adjacency, merging or K (4/7/12).**
+  Live decode gets 4.25 while busy, i.e. ~90% of that.
+- **The old "6.69 GB/s ceiling" (FACTS §SSD, 72 T05) is NOT reachable for decode reads.** macOS does not honour
+  F_NOCACHE for ≥2 MB reads: one 2.1 MB F_NOCACHE pread left 52.6% of its pages resident (P1b diag_near1), so
+  large-read benches are page-cache-contaminated.
+- p1-a's 12.7 GB/s came from small-test-file caching. The expert-major layout is worth +6–7% (P1b), not 2x.
+- **Consequence for the frame:** R is essentially fixed (≤ +12% headroom). From the P0 ledger
+  (175 ms busy + 25 ms idle), 2x needs idle → 0 AND physical SSD bytes/cycle −43% at the same τ (or an equivalent
+  τ-per-byte gain). The R family (I01–I04) is capped at ~+6–12%.

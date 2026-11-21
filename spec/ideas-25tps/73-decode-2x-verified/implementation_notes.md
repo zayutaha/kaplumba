@@ -65,3 +65,7 @@
   idx line = t*512 + expert; 144/144 sizes match; 26.8% of live reads take the GGUF path (+1 page).
   Also: an expert-major rewrite can be done in place per block (a block's 3 tensors are contiguous, ~1.07 GB),
   so the 39 GB free-disk limit is not a blocker.
+- 2026-11-21 P1b: the layout lever is DEAD as a 2x lever (+6–7%). The coordinator independently confirmed it
+  (FAR 4.47–4.51, NEAR 4.75, MERGED 4.74–4.79 GB/s). The R family is capped. Round 2 pivots to physical bytes:
+  arena/page-cache exclusivity, unused-prefetch cut, τ-per-byte, plus idle fill. A trace-driven cache simulator
+  over evidence/p0 is the needed tool.
