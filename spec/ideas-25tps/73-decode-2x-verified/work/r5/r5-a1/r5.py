@@ -278,7 +278,7 @@ def evaluate(H, reads, cyc, spec, occ, A, label, known_pc=None, known_arena=None
         dp_full=dpf, sp_full=spf, ratio_full=ratio_full,
         dp_test=dpt, sp_test=spt, ratio_test=ratio_test,
         arena_misses=mf, tok_pc_full=tok(dpf + spf), tok_joint_full=tok(dpf * ratio_full + spf),
-        tok_pc_test=tok(dpt + spt), tok_joint_test=tok(dpt * ratio_test + spt),
+        tok_pc_test=tok(dpt + spt), tok_joint_test=tok(dpt * ratio_full + spt),
     )
 
 
@@ -366,12 +366,12 @@ def main():
             mt = sum(v for c, v in mbfc.items() if TEST_LO <= c < TEST_HI)
             ratio_t = mt / trace_miss_test
             rr = dict(label='inf', H='inf', pc_full=dpf+spf, joint_full=dpf*ratio_f+spf,
-                      pc_test=dpt+spt, joint_test=dpt*ratio_f+spf,
+                      pc_test=dpt+spt, joint_test=dpt*ratio_f+spt,
                       dp_full=dpf, sp_full=spf, ratio_full=ratio_f,
                       dp_test=dpt, sp_test=spt, ratio_test=ratio_t,
                       arena_misses=m_all, tok_pc_full=tok(dpf+spf),
                       tok_joint_full=tok(dpf*ratio_f+spf),
-                      tok_pc_test=tok(dpt+spt), tok_joint_test=tok(dpt*ratio_t+spt))
+                      tok_pc_test=tok(dpt+spt), tok_joint_test=tok(dpt*ratio_f+spt))
         elif H == 0:
             rr = r0
         else:

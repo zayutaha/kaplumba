@@ -91,3 +91,4 @@
 - 11:55 R4 c4 learned KILL (AUC ≤0.57); c6 hybrid 0% (the shipped plan has ρ 0.94 but only 1.5 ms lead); c5 draft-aware
   KILL as a MIN-timing predictor. Signal kept for R5: rejected draft rows → next-cycle demand p 0.333 r 0.531 (set level).
   Not yet tested as a protect-set; R5 Part 2 covers it.
+- 12:50 r5-a1 cross-check stopped unfinished (70 min, still iterating) to free the box for spec 74 Gate 0; r5-a2 stands (gates pass; consistent with r4-c3/c5/c6).

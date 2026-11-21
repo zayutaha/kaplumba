@@ -80,6 +80,8 @@ def arena_fast(A, H, known=None):
 
 def kn(k, idx, c, known, A, H):
     import bisect
+    if H == 0:
+        return None
     if known is not None:
         v = known.get(c, {}).get(k)
         if v is None: return None
