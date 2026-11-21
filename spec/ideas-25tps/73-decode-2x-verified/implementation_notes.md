@@ -49,3 +49,10 @@
   never cat big or evidence files); keeperwatch per-keeper RSS cap (KEEPER_RSS_MB, process tree of the tmux pane;
   kills only the offender); auto-restart of dead/capped keepers under lvl 1 (≤5 per part; skip-if-exists makes it
   resume-safe). Restarted 3 keepers at 07:30 with the cap at 2000 MB.
+- 2026-11-21 09:03–09:12 P0 live run done (one model process via gpujob; keepers stopped first). Result in FACTS §P0.
+  ssd_split.py first crashed: its line filter matched read_ahead_* events. Fixed to exact kinds.
+  The analyzer's `wait_ms` (route_begin → last demand slot_published) = 192.6 of 233 ms mean. It includes queueing
+  behind speculative reads, so it is not pure SSD time.
+- New lead (coordinator): expert-major file layout → 1 read/expert of ~2.1 MB instead of 3 × 0.7 MB. Needs an
+  offline replay proof on a layer subset (disk-space limit), plus an engine change of read planning and repack
+  source offsets.

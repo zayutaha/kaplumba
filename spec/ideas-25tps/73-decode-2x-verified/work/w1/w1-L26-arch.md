@@ -1,0 +1,42 @@
+# L26 — Drafter cost per cycle (archaeologist, read mode)
+
+All engine citations are from `/Users/zayaantaha/.kaplumba/dev/wt-59-t4i` (the shipped binary's tree).
+No model was loaded; no file outside this report was written.
+
+## Archaeology inventory (what is half-built / flag-gated / 15 GB-tuned)
+
+| mechanism | state | source |
+|---|---|---|
+| Serial CPU draft tail | **DONE/dead.** `encodeDraftBatchGraph` is encoded into the *same* command graph as target verify and submitted once; CPU tail 2.2 ms/cycle (1.5%), gap is GPU-side. No serial drafting left to hide. | `runtime/model/Runtime.cpp:4111-4151`; `spec/ideas-25tps/README.md:16`; `w1/w1-L24-inte.md:6` |
+| Drafter GPU work | Inside the fixed `G = 32.73 ms/cycle` block (`o≈0` today). Part of dense-GGUF 15.22 ms/cycle @15 GB bucket (lm_head + drafter); "Drafter 5.5–7 ms is a **GUESS**". | `FACTS.md:44,48,131-133` |
+| Draft geometry | Compile-time constants from the 15 GB **all-rows** era: `QUERY_ROWS=8`, `PROPOSAL_TOKENS=7`, `TARGET_VERIFY_ROWS=8`, `CANDIDATES=16`, `SELECTOR_RANK=256`. All-rows verify used 7.97 rows/cycle @15 GB. | `runtime/metal/abi/ExecutionGeometry.h:5,6,7,46,48`; `FACTS.md:29` |
+| Sampled cap at 10.7 GB | Shipped config sets `SPLASH_VERIFY_ADAPTIVE_SAMPLED=1` but **not** `SPLASH_VERIFY_SAMPLED_MAX_ROWS` → cap 4 rows (anchor + 3 proposals), including exploration cycles. So proposal positions 3–6 are computed but never verified. | `runtime/model/VerifyBudget.hpp:77`; `~/.kaplumba/bin/splash-chat:37`; `w0/w0-F6-c.md:29`; `runtime/model/Runtime.cpp:2755-2757`; kernel comment `runtime/metal/kernels/decode/sampling.metal:1577` |
+| `draft_attention_reorder` kernel | **Half-built / never measured.** One dispatch per draft layer (≈5/cycle), reorders attention output back into `proposalQkv` order before the output projection. Fable idea 2: ~0.42 ms/cycle @15 GB, PARTIAL. | `runtime/model/DFlashDraft.cpp:296-299`; `runtime/ops/DraftAttention.cpp:203-215`; `67-decode-2x/discussion/00-fable-decode-answer.md:23`; `w0/w0-F8c-c.md:11` |
+| `SPLASH_VERIFY_SEQUENTIAL_SAMPLED` | Fully built, **flag-gated OFF**; shipped config uses the global argmax. Belongs to L10/L11/L14/L15/L41 — **not re-proposed here** (those lenses already measure it flat-to-slower). | `runtime/model/VerifyBudget.cpp:99-100`; `runtime/model/VerifyBudget.hpp:118-135`; `w1/w1-L15-arch.md:5,33` |
+| `SPLASH_DRAFT_MATCH_PENALTIES` | Flag-gated OFF; killed (presence-on-draft online acceptance 0.550→0.508). | `runtime/ops/DraftSelector.cpp:35-47`; `README.md:21` |
+| int8 selector codebook | −125 MB Metal / −79 MB footprint, sampled exactness **unproven**; killed (spec 34/43). Not a speed lever. | `FACTS.md:56-62`; `w0/w0-F8a-a.md:93` |
+
+**Conclusion from inventory:** the drafter has no serial tail to hide, and its GPU cost is a small, 15 GB-era-sized slice of a fixed block. The only genuinely half-built drafter-cost items are the reorder kernel and the over-wide compile-time draft geometry. Both are quantified below.
+
+## IDEA 1 — Right-size the drafter's query rows to the 10.7 GB sampled cap
+- **lens / stance:** L26 / archaeologist (compile-time geometry tuned for the 15 GB all-rows config).
+- **mechanism:** `SPLASH_DRAFT_QUERY_ROWS=8` / `SPLASH_DRAFT_PROPOSAL_TOKENS=7` (`ExecutionGeometry.h:5,6`) were right when verify used ~8 rows @15 GB. The shipped sampled config caps verify at 4 rows, so only proposal positions 0–2 are ever consumed; yet `addDecode` pushes `rows = lanes * draftQueryRows` (=8 per lane) through all 5 draft layers each cycle (`DFlashDraft.cpp:259,265-329`). Set `draftQueryRows=4` (anchor + 3) and `PROPOSAL_TOKENS=3`, rebuild the kernels, keep the same selector/sampling weights. Removes ≈half the draft forward rows; no weight, format or flag change.
+- **exact because:** greedy always recomputes the verified rows through the target, so the number/layout of draft proposals cannot change greedy tokens; sampled speculative sampling accepts with `u·q < p` + residual resampling, which is distribution-exact for **any** proposal `q` (`FACTS.md:77`, spec 73 §User decisions "no drafter retraining" — this is a geometry change, not a retrain). Caveat: the draft's attention among the current rows (`ExecutionGeometry.h:26-28`) means q at positions 0–2 may shift; τ must be re-measured offline (could move either way). This is the one real risk.
+- **memory delta:** 0 MB. Draft weights, codebooks and scratch allocations are unchanged (scratch shrinks marginally). Total stays ≤10.7 GB.
+- **gain arithmetic:** drafter GPU = 5.5–7 ms/cycle (**GUESS**, `FACTS.md:48`); removing 4 of 8 rows ≈ 2.75–3.5 ms/cycle (**DERIVED**, assumes linear-in-rows; per-layer fixed cost makes the realistic figure ~35–45%, so treat as an upper bound). Frame: `G=32.73 ms`, `o≈0` (`FACTS.md:131-133`) ⇒ 168.2 → 164.7–165.5 ms/cycle (**DERIVED**) ⇒ at τ=2.055, 12.42–12.48 tok/s, **+0.23–0.29 tok/s (+1.9–2.4%)**. If GPU work is worth ~half face value while SSD-bound (fable E8: GPU −20% = −7 ms wall, `26-haiku-idea-sweep/out/h2-host-gpu.md:76-77`), +0.11–0.15 tok/s. **<2.5% of the +12.2 tok/s required** (`FACTS.md:31-35`).
+- **dead-list check:** closest R12 "drafter-critical-path DONE" (`README.md:16`) — that killed *serial CPU* drafting, not the draft forward rows; changed condition: sampled cap 4 (10.7 GB) vs all-rows ~8 (15 GB), cited above with numbers. Verify-width sweep (`30-verify-rows-sweep/implementation_notes.md:17`: cap 3–8 non-binding) changed the *cap*, not computed draft rows. Not a re-proposal.
+- **cheapest offline test:** Python on `~/.kaplumba/data/draft-proofreader/draft_reference.bin` (3,154 cycles × 7 × 16 raw logits+q, `FACTS.md:105`): restrict attention to 4 rows, recompute q/acceptance for positions 0–2 against the saved target top-32 probs, report τ(W) vs current; check sampled distribution against brute-force enumeration. **Sabotage:** truncate to 2 rows and confirm τ collapses and the brute-force distribution test fails if a later position is read. No model load.
+- **confidence:** **low-med** — exactness is sound, but the τ-shift sign is unmeasured and the ceiling is ≤2.5%.
+
+## IDEA 2 — Delete the per-layer `draft_attention_reorder` dispatch
+- **lens / stance:** L26 / archaeologist (half-built, PARTIAL, never measured).
+- **mechanism:** `addReorder` (`DFlashDraft.cpp:296-297`) calls `draft_attention_reorder` (`DraftAttention.cpp:203-215`) once per draft layer to permute the attention output back into `proposalQkv` row order before the output projection (`:298`). Have the attention reduce kernel write in projection order directly (the output is already row-contiguous per query at :286), removing one dispatch + one buffer round-trip per layer (≈5/cycle).
+- **exact because:** pure memory-layout permutation of identical values; every downstream kernel reads the same tensor elements. No arithmetic changes ⇒ greedy token-identical and sampled distribution identical.
+- **memory delta:** 0 MB (drops a buffer *use*, not an allocation).
+- **gain arithmetic:** 0.42 ms/cycle @15 GB (**GUESS**, fable, never measured — `00-fable-decode-answer.md:23`); at 10.7 GB the absolute saving is similar ⇒ 0.42/168.2 = 0.25% ⇒ 12.19 → 12.22 tok/s (**DERIVED**), or +0.06 tok/s at half face value. **Negligible.**
+- **dead-list check:** closest R19/dense-kernel-bandwidth KILL (isolated kernels already 182–240 GB/s, `README.md:19`) — changed condition: this removes a whole dispatch+copy, not kernel bandwidth; dispatch fusion measured only 0.041 ms/cycle (`FACTS.md:119`), which reinforces the tiny ceiling rather than contradicting it.
+- **cheapest offline test:** exactness needs none (layout-only). Count dispatches by static grep (5/cycle, cited above); time the kernel from any saved GPU trace — if none exists, **NOT FOUND**, no live run.
+- **confidence:** **high** that the kernel is real and exact; **low** that it moves tok/s.
+
+## Verdict for L26
+No path to 2× from the drafter. The honest sum of all archaeology here is ≈ +0.2–0.4 tok/s (12.4–12.6), <3 % of the +12.2 needed. Structurally: the CPU tail is already hidden (2.2 ms, R12), the GPU part is a small slice of the fixed 32.73 ms block, and both surviving micro-opts are ~0.4 ms @15 GB. Do **not** book either as an independent gain in R6; at most count IDEA 1 as a coupling term for any τ improvement coming from L10/L14. The two flag-gated mechanisms (`SEQUENTIAL_SAMPLED`, `MATCH_PENALTIES`) are already owned by other lenses and are not re-proposed.

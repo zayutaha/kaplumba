@@ -147,3 +147,25 @@ Three independent W0b models agree within ±5%.
   larger share from the existing page cache without growing Cached Files (f), and cut wasted bytes.**
   SSD busy % at 10.7 GB is NOT measured. The shipped `SPLASH_EXPERT_SLOT_TRACE` (read_start/finish events,
   ExpertStore.cpp:100) can measure it.
+
+## §P0 — SSD duty cycle at 10.7 GB, MEASURED 2026-11-21 (evidence/p0, bench/p0_trace.sh, ssd_duty.py, ssd_split.py)
+One run per arm, shipped binary 4,699,080 B, assert_config PASS (2362 slots / 4738 MiB), tg4 4×384 sampled.
+- BASE untraced: **11.22 tok/s** median (turns 11.35/11.09/12.39/9.77). This is BELOW the 12.19 of t9 (older
+  binary, n=1, spread ±1.3), so it needs ABAB before any claim. TRACE: 10.83 (−3.5% trace cost). Footprint 10.70
+  steady / 11.6 peak in both.
+- 366 decode cycles traced (trace cap 600 MB, roughly turns 1–3). Traced wall/cycle mean 199.9 ms, median 183.4.
+- Reads: 632k, **50.2% speculative**; one read per PROJECTION (gate/up/down), 448–896 KiB, mean 0.70 MB;
+  expert_count = 1 for 99.3% of reads.
+- Page-cache-served share of bytes (per-read rate > 6 GB/s): **0.268** (model f = 0.301, consistent).
+- **Physical SSD busy 87.3% of wall; rate while busy 4.25 GB/s at mean concurrency 6.6; 742 MB/cycle physical;
+  3.71 GB/s over wall.** Idle **25.3 ms/cycle**: **10.7 ms at the cycle seam** (after block 47's route: draft,
+  sample, accept), and ≤0.9 ms per block elsewhere (~14.6 ms total).
+- Why reads are small: `experts.bin` is TENSOR-MAJOR (69 bench/rebuild_packed_experts.py:47-52 loops tensor, then
+  expert; each projection is page-aligned). An expert's 3 projections sit in 3 far-apart regions, so an expert costs
+  3 reads. The SSD ceiling at 2.2 MB QD4 on this file is 6.69 (FACTS §SSD). w1b GE-04 cites contiguous preadv
+  3,270 vs 2,163 MB/s (1.51×).
+- Disk: 39 GiB free of 460 (91% full); experts.bin = 51.15 GB. A full expert-major copy does NOT fit beside the
+  original; an offline proof uses a layer subset.
+- DERIVED ledger from the trace: cycle ≈ 175 (SSD busy) + 25 (idle). At 6.69 GB/s while busy: 742/6.69 = 111 ms,
+  so ~136 ms (×1.47). Plus idle filled: ~111 ms (×1.80). 2x (100 ms) further needs ~−10% physical bytes (unused
+  prefetch cut or f up).

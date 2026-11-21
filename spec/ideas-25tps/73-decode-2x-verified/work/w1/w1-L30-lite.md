@@ -1,0 +1,31 @@
+# L30 / literature — co-activation layout: ZERO surviving ideas
+
+Lens L30 = "group co-used experts so one read fetches several; offline sim on routes".
+Stance = literature (papers/engines 2023–2026, exact only). No model loaded, no files written outside this report.
+
+## Literature scan (name, method, exact?, new here?)
+
+| Source | Method relevant to L30 | Exact? | New here? / status here |
+|---|---|---|---|
+| **LLM in a flash** (Apple, arXiv 2312.11569, Dec 2023; MLSys 2024) | **Row–column bundling**: store the rows of one layer's weight matrix next to the columns of the next layer that the same *active neuron* uses, so one contiguous fetch brings both. The canonical exact co-activation layout. | **Yes** — pure reordering of bytes, same values, same arithmetic. | Not new: same family as spec 08 / SIXTY grouped-repack. Dead here by the density numbers below (4.8% vs 98.4% needed). Their neurons are dense-FFN stable-per-token; ours are 512-way top-10 per layer, re-rolled every token. |
+| **PowerInfer-2** (OSDI 2024) | Fine-grained **neuron cluster** placement on flash: frequently co-activated weights made contiguous so each SSD read covers a useful cluster. | Yes *if used only for placement* (all needed weights still read); their frequency-based hot/cold split is also exact as long as nothing is skipped. | Not new: static "persist hot set" = SIXTY D27, KILL (`70-sixteen-at-10gb/ideas/SIXTY_SHORTLIST.md:123`). Dense hot region also competes with the shared page cache, forbidden by spec §Non-goals. |
+| **MoE-Lightning** (arXiv 2402.06682, 2024) | **Expert-activation-pattern prefetch** from SSD: learn next-layer expert usage and read ahead. | Yes (prefetch only, no output change). | Already tried: 72 D30 prefetch +5 pt hit → tok/s flat (FACTS.md:114, :26). Our shipped `READ_CACHE`+`AHEAD_READERS` already implement this shape (FACTS.md:10, :87). |
+| **MoE-Infinity** (VLDB 2023) / **Fiddler** (ASPLOS 2023) | Expert-activation snapshot / CPU–GPU orchestration with expert prefetch. | Yes (prefetch + scheduling only). | Same D30 kill; also no CPU repack path here (P15/P17 KILL, `SIXTY_SHORTLIST.md:129`). |
+| **EdgeMoE** (2023) | Meta-expert + per-expert residual reconstruction to shrink what is read. | **No** — reconstructed weights ≠ original weights; quality loss. | Excluded by spec §Non-goals (`73…/spec.md:28-29`) before any gain arithmetic. |
+| **Klotski / ExpertFlow / AdapMoE** (2024) | Expert-aware scheduling / caching, not physical layout. | Yes. | Not L30; the only overlapping piece (co-activation-aware *eviction*) gave +0.4–0.9 hit-pt (`w0-F8b-a.md:31`, `w0-F10-c.md:23`) and sim→live transfer already failed once. |
+
+## Why zero ideas (the kill is quantitative and literature-independent)
+
+1. **Routing density refutes the premise.** MEASURED from `spec/splash-iq3-sustained-42-47tps/evidence/t0.1-parent/spatial-locality.json` (2,448 cycles, 54,876 routed expert instances, read via a short `python3` summary — not loaded whole into context): `mean_density = 0.04805`, `mean_neighbor_fraction[1] = 0.0853`, `[6] = 0.3947`, `median_experts_per_cycle_block = 18`. Only **8.5%** of routed experts have a co-routed immediate ID neighbour; even a ±6 window reaches 39.5%.
+2. **Amplification bound.** To fetch two 2.1 MB experts in one 5.0 MB padded group at ≤1.20× amplification needs co-routing probability `p ≥ 98.4%` (DERIVED, `splash-iq3-sustained-42-47tps/reviews/agy-gemini-3.8-flash.md:47-54`; MEASURED 4.8% / 8.5% on `:54`). Same file: 13.325 GB × 1.2 = 15.99 GB > budget. A static 1-D reorder cannot change that a *different* ~18-expert set is used each cycle — the paper's neuron-level stability does not exist here. Contiguous-window reads of the current ID order amplify **4.10× (W=5), 4.71× (W=6), 5.82× (W=8)**, speedup 0.39/0.34/0.28 (`spatial-locality.json`, `dense_window_*`). Even a perfect ordering has no headroom below 1× here.
+3. **Byte budget makes any overread fatal.** 24.4 tok/s requires **≤185 MB/token** (FACTS.md:33) vs today's 472.6 MB/token (FACTS.md:14). A 4.10× amplification is the opposite direction.
+4. **The "fetch several" path is already built and slower.** `SPLASH_PACKED_MERGE`: 0/24,576 merge-eligible today; implemented 5-iovec merged path **1,588 MB/s = 0.73× slower** than 3,270 MB/s contiguous (`70-sixteen-at-10gb/ideas/SHORTLIST.md:85-92`, via `w0-F8c-c.md:66`). Direct-to-arena reads killed because every format needs GPU repack (`w0-F8a-b.md:44`, `w0-F8a-a.md:57`). Co-location would only pay if a single larger read could be consumed directly — it cannot.
+5. **No latency headroom to win anyway.** Device already at **4.26 GB/s inside demand waits, 0.3% idle** (`w0-F8e-a.md:44`); bigger-read transfer-only saving **1.4 ms** at 4.70 GB/s (`67-decode-2x/discussion/02-answer.md:3`) = 0.8% of 168.2 ms/cycle (FACTS.md:15). Defrag (fresh contiguous shard) already shipped at **+22.8%**, byte-identical (`w0-F8e-a.md:43`); there is no second layout win.
+6. **Nearest "unrun" item is not L30 and is archaeology.** Spec 08 hot-core-layout is PARTIAL/OPEN, never replayed, premise "1.65 GB/s effective" DERIVED not measured (`w0-F8a-b.md:13`, `w0-F8a-a.md:14`); it targets the 8 dense parts per layer, not co-used experts, and its gate (≥20% microbench then ≥+8% tg/s) has no result. No literature method maps to it that is not already covered by 1–5.
+
+## Cheapest confirmation test (kill confirmation, not a proposal)
+
+If the coordinator wants a current-10.7 GB number: reuse `69…/t3/oracle/routes.jsonl` (592 cycles × 48 layers × 8 rows × 11 routes, FACTS.md:101). Run a static 1-D clustering that maximises same-block expert pairs inside a W-expert window (W=2,5,8), then compute `amplification = read_bytes / useful_bytes` and feed bytes/cycle into `model/speed_model.py` (FACTS.md:129-131). Expected outcome: amplification ≥4× (from `spatial-locality.json` windows), well outside the ≤1.2× gate. No model load; <1 min.
+
+## Idea records
+None. Every literature method that is exact here reduces either to (a) prefetch, killed by 72 D30, (b) a static hot-set, killed by SIXTY D27, or (c) a physical co-location layout, killed by the 4.8%/98.4% density bound, the 0.73× merged path, and the already-shipped +22.8% defrag. EdgeMoE-class reconstruction is not exact and is out of scope. Confidence: **high** that L30 contributes no surviving idea at 10.7 GB.

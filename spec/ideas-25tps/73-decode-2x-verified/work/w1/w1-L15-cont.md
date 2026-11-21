@@ -1,0 +1,41 @@
+# w1-L15-cont — L15 "near-deterministic tokens verified cheaply", stance contrarian
+
+Read: WORKER-RULES, FACTS, LENSES, spec 73, dead list (ideas-25tps README, SIXTY_SHORTLIST, 72 tasks). Source spot-checks below are path:line from the read-only `wt-59-t4i` tree and `~/.kaplumba/bin/splash-chat`.
+
+## Frame in one line
+For L15 to add anything it must cut verified rows below today's ~2.3/cycle (FACTS §Baseline L15) *without* losing tokens. It cannot: (a) the shipped adaptive sampled verify already IS confidence-driven cheap verification, and is exact; (b) skipping verification needs p=1, which never holds at temp 0.7; (c) even driving rows to the exact floor of 1 bounds the lens at ~13 tok/s at current overlap — 24.4 needs ≤174 MB/token (FACTS §Frame L144), which rows alone cannot reach.
+
+---
+
+### IDEA 1 — "L15 is already shipped: adaptive-sampled rows == near-determinism"
+- lens / stance: L15 / contrarian (kill — premise already implemented).
+- mechanism: `VerifyBudget.hpp:8-16` fits logit(p)=slope·logit(confidence)+intercepts[position], where confidence is "the largest candidate probability the selector saw at its position" — i.e. exactly the near-determinism signal. `VerifyBudget.hpp:36-46,77` sampled batches pick rows from a second acceptance model; `VerifyBudget.hpp:88-92` the kSampledPrior says later positions are verified "only at a near-certain confidence" — L15's intuition is literally the prior. `VerifyBudget.cpp:126-140` the exact `sequentialRows` stop rule multiplies acceptance survival from confidence alone and stops early. Shipped config turns it ON: `~/.kaplumba/bin/splash-chat:37` `SPLASH_VERIFY_ADAPTIVE_SAMPLED=1`. There is no new lever to add; only the flag-gated `SPLASH_VERIFY_SEQUENTIAL_SAMPLED` (`VerifyBudget.hpp:122-124`) remains unshipped, and it reads the same confidence signal.
+- exact because: `VerifyBudget.hpp:44-46` — verifying a prefix of the draft block is exact under rejection sampling, so any confidence-chosen row count leaves the sampled distribution unchanged; `DraftSelector.hpp:73-75` confidence is from the filtered (temp/top-k/top-p) distribution, matching the target's verify rows.
+- memory delta: 0 MB (row choice is a host-side model; no buffer change). Total stays 10.70 GB.
+- gain arithmetic (DERIVED from FACTS): BASE m=472.6 MB/tok, τ=2.055 → B=971 MB/cycle, wall 168.2 ms → 12.19 tok/s (FACTS §Baseline L13-15). From the two FACTS verify-width points (§Speed relation L28-29) via the §Frame equation: 2.28 rows → B=(112−32.73)·4.84/0.699≈549 MB; 7.97 rows → B≈1414 MB; slope ≈152 MB/row (DERIVED, optimistic — 10.7 GB has lower hit rate so true slope is ≥ this). Exact floor 1 row: B₁≈971−1.3·152≈773 MB, τ₁≈1.9 → wall≈32.73+773·0.699/4.84≈144 ms → ≈13.2 tok/s. Even granting uncalibrated h=1 and R=6.69 (FACTS §Frame L136), §Frame needs m≤392 for 24.4; m₁≈773/1.9≈407 gives ~23 tok/s at best — a bundle with two OTHER unproven levers, not L15. **L15 alone ≤~13 tok/s (+8%), <10% of the required +100%.**
+- dead-list check: closest = verify-width sweep and D13 "abort rows = cost-min width" (FACTS §Dead L119; SIXTY_SHORTLIST KILL "D13 premise false") and D15 "sibling byte budget: union grows 2.09×" (SIXTY_SHORTLIST L127). Changed condition needed: none — the engine already implements the row-choice optimum; a re-proposal would duplicate it.
+- cheapest offline test: `dev/tests/engine/verify_budget_test.cpp` (642 lines, wt-59-t4i) already exercises acceptance-fit, sequentialRows and cost tables. Add a replay over `69…/evidence/t3/oracle/routes.jsonl` mapping confidence→row count to confirm rows already fall for high-confidence positions; sabotage by forcing constant rows and confirm the test breaks.
+- confidence: high — the mechanism, its exactness proof and its shipped-on state are all in source; the bound is DERIVED arithmetic on FACTS numbers.
+
+### IDEA 2 — "Free-commit near-deterministic tokens (skip their verify)"
+- lens / stance: L15 / contrarian (kill — violates exactness; frequency negligible).
+- mechanism: identify punctuation / `</think>` / code tokens by rule or a high-confidence threshold and commit them without a verify row. To be legal the token's target probability must be exactly 1; under the shipped preset (temp 0.7, top_p 0.8, top_k 20 — LENSES L41, `splash-chat:37` MATCH_SAMPLER=1) no sampled token has p=1, so its row must still be drawn. `VerifyBudget.hpp:38-41` acceptance is min(1,p/q) with residual resampling — a per-token random draw that cannot be replaced by a rule without changing the distribution.
+- exact because: it is NOT — greedy token-identical fails on ties/near-ties and the sampled distribution changes by the skipped token's non-zero tail mass. spec 73 L15-16 forbids this; this is the "single rule-bend" category, not an exact lever.
+- memory delta: 0 MB, but disqualified on exactness before memory matters.
+- gain arithmetic: even if (illegally) perfect, the benchmark is tg4 nothink prose, 1377 tokens, 4 turns (FACTS §Baseline L11-12); structural near-deterministic tokens (closing tags) occur ~1/turn, i.e. <1% of tokens. Touching <1% of cycles cannot move tok/s beyond the cross-run spread (±0.2–1.0, FACTS L12). Bound ≈0 measurable gain, and it is a rules violation.
+- dead-list check: self-draft phase 2 — KILLED, non-exact (FACTS §Dead L122; README L9); free-rider branches — KILLED (FACTS §Dead L122); unconditional tree verify — KILLED (FACTS §Dead L116). No changed condition; re-proposal is a straight duplicate.
+- cheapest offline test: read-only — count occurrences of structural tokens in any saved chat dump using the preset tokenizer; if <1% of output tokens, frequency premise dies without a model.
+- confidence: high — exactness violation is definitional, not empirical.
+
+### IDEA 3 — "Angle everyone missed: L15's bytes are the ones already not spent"
+- lens / stance: L15 / contrarian (new negative result — why even the byte lever is doubly null).
+- mechanism: high draft confidence ⇒ the acceptance model predicts p≈1 ⇒ the adaptive chooser already takes the minimum rows at those positions (`VerifyBudget.hpp:88-92,126-140`), so there are no spare rows there to remove. Independently, frequent/near-deterministic tokens recur, so their routed experts are the hot, resident ones (shared-pool LRFU, `splash-chat:30-31,74`; FACTS §Cache sim L93; D27 "persist hot set" killed). A row at such a position is both *unlikely to be taken* and *cheap when taken* — L15 targets bytes that are largely already zero.
+- exact because: no change is proposed, so exactness is trivially preserved; this is a bound on the lens, not an implementation.
+- memory delta: 0 MB.
+- gain arithmetic (DERIVED + GUESS): the page-cache L2 already serves f=0.301 of bytes (FACTS §Frame L131) and resized verify rows cut B by ~152 MB/row at most (IDEA 1); for high-confidence rows the residual miss bytes are a fraction of that. No path from this to the required m≤174 MB/tok (FACTS §Frame L144). GUESS label: the "hot/resident" correlation is plausible, not measured on saved traces.
+- dead-list check: D07 victim-cache mincore census (SIXTY_SHORTLIST L83-85) is the natural kill test; D27 persist-hot-set KILLED, D30 prefetch +5pp hit with flat tok/s (FACTS §Dead L114, 72 tasks L30-33) — all say "more resident hot bytes ≠ faster decode".
+- cheapest offline test: on `routes.jsonl`, bin positions by drafter confidence (not stored today — would need the draft-proofreader `draft_reference.bin`, which has q; FACTS §Datasets L104-105) and compute the union of expert slots per extra row per bin. If the extra-row union for high-q positions is ~0, the byte premise is dead — no model run.
+- confidence: med — the "rows already minimal" half is source-proven; the "experts already resident" half is a GUESS pending the offline census.
+
+## Bottom line for the coordinator
+L15 cannot contribute to 24.4. Its exact form is already shipped (adaptive sampled verify), its illegal form (free-commit) fails exactness and touches <1% of tokens, and its theoretical byte lever is bounded at ~13 tok/s (or ~23 only when bundled with uncalibrated overlap levers). Recommend KILL with no live A/B; the only item worth a cheap offline check is the confidence-vs-expert-union census in IDEA 3, and it is a bound confirmation, not a speed path.

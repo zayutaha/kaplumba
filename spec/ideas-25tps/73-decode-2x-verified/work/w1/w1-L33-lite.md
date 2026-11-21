@@ -1,0 +1,50 @@
+# w1-L33-lite — lens L33 (contrarian equation-level frame), stance literature
+
+All numbers are from FACTS.md (committed 2ef948fa) with `path:line` cited inline. Arithmetic I did is labelled DERIVED; the speed model I use is FACTS.md:131-133:
+`wall_cycle = G + B·(1−f)/R`, G = 32.73 ms/cycle, R = 4.84 GB/s effective, f = 0.301, B = MB/token × τ = 472.6 × 2.055 = 971 MB/cycle (FACTS.md:13-15,17,131-133).
+Target: 24.4 tok/s = 41.0 ms/token (FACTS.md:32) → at τ 2.055, wall_cycle ≤ **84.3 ms/cycle** (DERIVED: 41.0 × 2.055), so the SSD term must be ≤ **51.6 ms/cycle** (DERIVED: 84.3 − 32.73). Today it is ≈137 ms (DERIVED: 0.971 GB × 0.699 / 4.84 GB/s).
+
+## Frame test: every equation-level path to 24.4, checked against FACTS
+
+| path | lever value | tok/s if pushed alone | verdict |
+|---|---|---|---|
+| 1. G↓ fixed GPU+host 32.73 ms | G→0 (impossible) | 14.7 (FACTS.md:138) | necessary, nowhere near sufficient |
+| 2. B↓ via replacement | Belady 74.2% hit → 254 MB/token | 19.0 @R4.84 (FACTS.md:143); **23.9 @R6.69** (DERIVED: 0.254×2.055=0.522 GB; 32.73+0.522×0.699/6.69=86.0 ms; 2.055/0.086) | **oracle + SSD ceiling still misses 24.4**; no causal policy reaches Belady (FACTS.md:94-97,115) |
+| 3. B↓ via wasted bytes | unused prefetch 80.78 GB = 12.4% of all reads (FACTS.md:13) | 13.2 (FACTS.md:141) | minor |
+| 4. R↑ 4.84→6.69 measured ceiling (FACTS.md:86,131) | +38% | 15.3 (FACTS.md:139) | minor alone; mandatory in any stack |
+| 5. f↑ page-cache share from 0.301 | with today's B=0.971 GB: need f≈**0.743** @R4.84, f≈**0.644** @R6.69 (DERIVED: 1−f = 0.0516×R/0.971); with Belady B=0.522 GB @R6.69: only f≈**0.323** (DERIVED: 1−f = 0.0516×6.69/0.522) | — | f cannot grow via Cached Files (forbidden, FACTS.md:32,17); it can only come from *locality of the same byte stream*. Matters only after B is near Belady |
+| 6. h↑ hide G under SSD reads | h=1 → 14.7; h=1+R6.69 → 20.3; h=1+R6.69−12.4% bytes → 23.1 (FACTS.md:138-142) | ≤23.1 | biggest single lever, still short |
+
+**Contrarian conclusion (the L33 answer):** literature's headline MoE-offloading results — better cache policy (FlashMoE's "51% better hit rate"), deeper prefetch (SP-MoE, MoE-SpAc, MoE-Lightning), trained draft experts (DraftExpert) — address paths 2/3/4 only. None of them, even taken to their theoretical limit, reaches 24.4: path 2 caps at 23.9 with perfect oracle replacement AND the measured SSD ceiling. 24.4 requires a **stack** of at least (B→≈240 MB/token @R6.69,f0.30, or Belady bytes + f≥0.323) **plus** R at ceiling, with h↑ as the only spare margin. The only literature mechanisms that touch more than one equation term are bundling/co-activation layout (B↓+R↑+f↑), overlap scheduling (h↑), and L2-pollution control (f↑). The three records below are those, in that order. Prior literature sweep `26-haiku-idea-sweep/out/h4-literature.md` covered SP-MoE/DraftExpert/MoE-SpAc/FlashMoE/MoE-SpeQ/SpecMoEOff; I do not re-propose its killed rank-1 (draft-guided retention: oracle ceiling +3.5%, below the +5% gate, F8a-a).
+
+---
+
+### IDEA 1 — Co-activation bundling of routed experts on SSD
+- lens / stance: L33 (path 2+4+5) / literature — "row–column bundling" from *LLM in a flash* (arXiv 2212.15594 / 2312.11519), Expert Activation Matrix in *MoE-Infinity* (NeurIPS 2023), IoU expert grouping in *Brainstorm* (ASPLOS 2024). None of these are in FACTS.md §Dead or the h4 sweep.
+- mechanism: build a per-layer expert co-activation matrix offline from `routes.jsonl` (FACTS.md:101-103), then rewrite the on-disk routed-expert file so experts used in the same layer/block (and the gate/up/down of one expert) occupy contiguous ≥1 MB extents; rebuild the expert→file-offset index. SSD readers then fetch whole bundles sequentially instead of ~2.405 MB random extents (FACTS.md:70); keep 16 KiB alignment, QOS user-interactive and demand-first (FACTS.md:83-84).
+- exact because: only the *layout* changes. The union of experts verified per layer (FACTS.md:79) and every expert's bytes are identical; the matvec reads the same values in the same reduction order. Greedy tokens and the sampling distribution cannot change.
+- memory delta: 0 RAM (disk-only rewrite). Gate: Cached Files (≈3.7–3.9 GB, FACTS.md:17) must not rise.
+- gain arithmetic: with bytes unchanged and R 4.84→6.69 (measured ceiling, FACTS.md:86): 32.73 + 0.971×0.699/6.69 = 131.8 ms/cycle → 15.6 tok/s DERIVED. If the offline sim also proves a 20% cut in distinct miss bytes (GUESS to be proven): MB/token 472.6→378, B=776 MB/cycle → 32.73+0.776×0.699/6.69=113.8 ms → 18.1 tok/s DERIVED. Both <24.4: bundling is a **stack member**, not a winner alone. No MB/token value here is claimed as MEASURED.
+- dead-list check: closest is README.md:12 (row 08) "hot-core-layout — contiguous hot parts, fewer small reads, ~+15%, disk microbench gate" — **not killed, but unproven**; this record adds paper lineage and the R/f quantification it lacked. Also 38 co-activation *eviction* (+0.63/+0.85 hit-pt, killed as a victim policy; F8a-a) — different mechanism (layout, not victim choice); and D20 "Bundle VERIFIED small items" (median −0.02 tok/s, killed; F8d-a) — kernel-level item grouping, not disk layout. spec.md:21 explicitly permits SSD layout changes if offline numbers prove a gain.
+- cheapest offline test: from `routes.jsonl`, compute (a) per-cycle union of experts per layer, (b) current run-length distribution of consecutive file offsets, (c) reads/cycle after re-labelling offsets by co-activation cluster + sequential read-ahead. Sabotage: shuffle cluster labels; predicted read reduction must vanish. No model load.
+- confidence: med — byte effects are simulatable, but SSD throughput vs read size at 10.7 GB is NOT MEASURED here (6.69 GB/s is a rand2m figure, FACTS.md:86); the R gain is an upper bound.
+
+### IDEA 2 — Overlap independent fixed work under the SSD read window
+- lens / stance: L33 (path 6) / literature — token-level CPU–GPU scheduling in *MoE-Infinity* (NeurIPS 2023), *ExpertFlow* pipelining, async prefetch threads in *SP-MoE* (prefetch part itself dead here).
+- mechanism: issue the cycle's expert reads first, then run the dense/attention/GDN kernels that do **not** depend on pending expert outputs inside the read-wait window; split the command buffer and join with GPU event waits, combining experts in the original fixed order. Measure the previously idle SSD intervals with `SPLASH_EXPERT_SLOT_TRACE` (read_start/finish, FACTS.md:148-149).
+- exact because: reorders only data-independent work; same kernel inputs, same fp reduction order. No approximation, no change to which experts are read.
+- memory delta: 0 to a few MB (extra command buffers/events); well within 10.7 GB.
+- gain arithmetic: frame numbers are FACTS.md:138-142 (h=1 → 14.7; h=1+R6.69 → 20.3; h=1+R6.69−12.4% → 23.1). Short of 24.4; must stack with Idea 1 / near-Belady bytes. The share of G that is actually movable is NOT FOUND: no per-bucket ledger at 10.7 GB (FACTS.md:48).
+- dead-list check: closest kills are "long-context/attention overlap ≤1.2%" (F8e-b) and "drafting runs inside GPU window" (README.md:16) — both concern attention/drafting, not the 32.73 ms fixed GPU+host block that FACTS.md:133 says currently does **not** overlap SSD reads. Not a re-proposal of deeper lookahead (dead: 12.25 vs 13.37 tok/s, F8b-a).
+- cheapest offline test: parse the shipped @15 GB ledger (FACTS.md:41-47) and label kernels independent of expert outputs (dense GGUF 15.22, attention 1.01, GDN 1.11, router 0.92 ms/cycle) → upper bound on h. A live 10.7 GB trace is required to confirm; no fully offline proof exists.
+- confidence: low — the movable-ms bound is unmeasured on this config, and GPU event plumbing may cost more than it hides (dispatch fusion was only 0.041 ms/cycle, FACTS.md:119).
+
+### IDEA 3 — Stop wasted prefetch from evicting the page-cache L2 (f lever)
+- lens / stance: L33 (path 5) / literature — DRAM-cache discipline and tensor windowing in *LLM in a flash*; block-bounded prefetch in *MoE-Infinity*.
+- mechanism: the shipped config routes all expert reads through a cacheable `F_RDAHEAD` fd so the OS page cache is a de-facto L2 (f=0.301, Cached Files ≈3.7–3.9 GB; FACTS.md:17,87-88), and 80.78 GB = 12.4% of all reads is unused prefetch (FACTS.md:13). Gate or size prefetch so bytes that will not be consumed are not read, preserving useful pages; demand-first discipline stays (FACTS.md:84).
+- exact because: changes only speculative reads and page eviction pressure. Demand reads, expert values, verify and compute are untouched.
+- memory delta: 0 or negative (Cached Files may fall, which is allowed; FACTS.md:32 forbids growth only).
+- gain arithmetic: frame DERIVED above — with today's bytes, f would need ≈0.644 (R6.69) or 0.743 (R4.84), so alone this cannot work; with Belady bytes (254 MB/token, B=0.522 GB) and R6.69, only f≈0.323 vs 0.301 today. Pure byte cut of the unused prefetch gives 13.2 tok/s (FACTS.md:141). So this is the **small last-nudge that makes a near-Belady stack clear 24.4**, not a standalone gain.
+- dead-list check: D30 prefetch was killed (hit +5 pt, tok/s flat; FACTS.md:26) — changed condition with numbers: FACTS.md:135 shows D30's binary lacked READ_CACHE so f=0, whereas the shipped binary has READ_CACHE=1 (+1.72 tok/s, FACTS.md:88), so prefetch can now affect f at all. SIXTY D07 "arena/page-cache exclusive victim cache" was killed (7.25% hits, 7–7.5% slower; SIXTY_SHORTLIST) — different: D07 adds a second cache, this only stops polluting the existing one. SP-MoE cutoff-depth prefetch is dead as a byte cut; here the target is f.
+- cheapest offline test: simulate a page-cache LRU keyed by expert file offset over `routes.jsonl` plus the expert→offset map; replay with and without the unused-prefetch stream. Gate: f rises ≥0.02 at equal or lower Cached Files and MB/token unchanged. Validate the simulator by reproducing f≈0.301 from the shipped baseline first. The offset map's availability in the trace is NOT FOUND without inspection.
+- confidence: low-med — f=0.301 is a frame input, not a directly measured page-hit trace; the offline simulator must first reproduce it or the result is untrustworthy.

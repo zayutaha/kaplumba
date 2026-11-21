@@ -1,0 +1,7 @@
+w1b-GA1 OK
+w1b-GA2 OK
+w1b-GB1 OK
+w1b-GC1 OK
+w1b-GC2 OK
+w1b-GE OK
+WAVE COMPLETE
