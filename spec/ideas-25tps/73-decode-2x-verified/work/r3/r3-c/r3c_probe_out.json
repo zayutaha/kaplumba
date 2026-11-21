@@ -1,0 +1,352 @@
+{
+  "machine": {
+    "page": 16384,
+    "size_mb": 32,
+    "path": "/Users/zayaantaha/Library/Caches/k73-r3c/big.bin"
+  },
+  "nocache": {
+    "base_inc_after_MS_INVALIDATE": 0,
+    "pages": 2048,
+    "clear_rc": 0,
+    "cases": [
+      {
+        "call": "F_NOCACHE=1 pread 896 KiB",
+        "bytes": 917504,
+        "pages": 56,
+        "before_inc": 0,
+        "after_inc": 0,
+        "resident_pct": 0.0,
+        "read_us_per_MB": 486.101
+      },
+      {
+        "call": "F_NOCACHE=1 pread 2.1 MiB",
+        "bytes": 2162688,
+        "pages": 132,
+        "before_inc": 0,
+        "after_inc": 68,
+        "resident_pct": 51.5,
+        "read_us_per_MB": 287.432
+      },
+      {
+        "call": "F_NOCACHE=0 pread 896 KiB (control)",
+        "bytes": 917504,
+        "pages": 56,
+        "before_inc": 0,
+        "after_inc": 56,
+        "resident_pct": 100.0,
+        "read_us_per_MB": 415.349
+      },
+      {
+        "call": "F_NOCACHE=0 pread 2.1 MiB (control)",
+        "bytes": 2162688,
+        "pages": 132,
+        "before_inc": 0,
+        "after_inc": 132,
+        "resident_pct": 100.0,
+        "read_us_per_MB": 236.742
+      }
+    ]
+  },
+  "selective": {
+    "selective_896KiB_MS_INVALIDATE": {
+      "rc": 0,
+      "target_before": 56,
+      "target_after": 0,
+      "neighbour_before": 56,
+      "neighbour_after": 56,
+      "us_total": 141.417,
+      "us_per_MB": 154.132
+    },
+    "selective_16KiB_MS_INVALIDATE": {
+      "rc": 0,
+      "before": 1,
+      "after": 0,
+      "us_total": 2.916
+    }
+  },
+  "dirty": {
+    "MS_INVALIDATE": {
+      "rc": 0,
+      "modified_pages_before": 1,
+      "mtime_changed": true,
+      "inc_after": 0,
+      "value_after": "aa"
+    },
+    "MS_INVALIDATE|MS_SYNC": {
+      "rc": 0,
+      "modified_pages_before": 1,
+      "mtime_changed": true,
+      "inc_after": 0,
+      "value_after": "aa"
+    }
+  },
+  "global_nocache": {
+    "before": 2048,
+    "after_set1": 2048,
+    "after_reset0": 2048
+  },
+  "results": [
+    {
+      "call": "CONTROL madvise(MADV_NORMAL=0)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 0.15,
+      "refault_us_per_MB": 8.532,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "CONTROL madvise(MADV_WILLNEED=3)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 2.598,
+      "refault_us_per_MB": 8.531,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "SABOTAGE madvise(bogus=999)",
+      "rc": -1,
+      "errno": "22/EINVAL",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 0.071,
+      "refault_us_per_MB": 6.296,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "madvise(MADV_DONTNEED=4)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 4.821,
+      "refault_us_per_MB": 49.063,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "posix_madvise(POSIX_MADV_DONTNEED=4)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 4.289,
+      "refault_us_per_MB": 53.166,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "madvise(MADV_FREE=5)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 4.989,
+      "refault_us_per_MB": 53.648,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "madvise(MADV_FREE_REUSABLE=7)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 4.133,
+      "refault_us_per_MB": 56.146,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "madvise(MADV_FREE_REUSE=8) after REUSABLE",
+      "rc": 0,
+      "errno": "EINVAL",
+      "after_inc": 2048,
+      "note": "restores usability; not an eviction"
+    },
+    {
+      "call": "madvise(MADV_CAN_REUSE=9)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 0.047,
+      "refault_us_per_MB": 5.235,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "msync(MS_INVALIDATE=0x2) rw",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 0,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 47.663,
+      "refault_us_per_MB": 1089.025,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 100.0
+    },
+    {
+      "call": "msync(MS_KILLPAGES=0x4) rw",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 3.856,
+      "refault_us_per_MB": 37.935,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "msync(MS_DEACTIVATE=0x8) rw",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 3.371,
+      "refault_us_per_MB": 48.815,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "msync(MS_INVALIDATE|MS_SYNC=0x12) rw",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 0,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 30.703,
+      "refault_us_per_MB": 1294.556,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 100.0
+    },
+    {
+      "call": "msync(MS_INVALIDATE=0x2) READ-ONLY mmap",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 0,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 28.809,
+      "refault_us_per_MB": 1055.488,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 100.0
+    },
+    {
+      "call": "msync(MS_KILLPAGES=0x4) READ-ONLY mmap",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 0.114,
+      "refault_us_per_MB": 3.597,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "madvise(MADV_DONTNEED=4) READ-ONLY mmap",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 3.838,
+      "refault_us_per_MB": 44.101,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "fcntl(F_FLUSH_DATA=40)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 0.448,
+      "refault_us_per_MB": 3.893,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    },
+    {
+      "call": "fcntl(F_FULLFSYNC=51)",
+      "rc": 0,
+      "errno": "",
+      "pages": 2048,
+      "before_inc": 2048,
+      "after_inc": 2048,
+      "before_mod": 0,
+      "after_mod": 0,
+      "call_us_per_MB": 299.801,
+      "refault_us_per_MB": 8.709,
+      "mtime_changed": false,
+      "data_ok": true,
+      "dropped_pct": 0.0
+    }
+  ]
+}

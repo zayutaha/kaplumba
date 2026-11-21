@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/73-decode-2x-verified/work/r3/r3-c/r3c_probe.py", line 260, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/73-decode-2x-verified/work/r3/r3-c/r3c_probe.py", line 204, in main
+    libc.munmap(ro)
+TypeError: this function takes at least 2 arguments (1 given)

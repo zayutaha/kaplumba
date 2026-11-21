@@ -1,0 +1,38 @@
+{
+  "rc": [
+    0,
+    0
+  ],
+  "steps": [
+    [
+      "initial (never touched)",
+      0,
+      56
+    ],
+    [
+      "after cached pread via other fd",
+      56,
+      56
+    ],
+    [
+      "after msync(MS_INVALIDATE) on unused mapping",
+      0,
+      56
+    ],
+    [
+      "after F_NOCACHE pread via other fd",
+      0,
+      56
+    ],
+    [
+      "after cached pread again",
+      56,
+      56
+    ],
+    [
+      "after second msync(MS_INVALIDATE)",
+      0,
+      56
+    ]
+  ]
+}
