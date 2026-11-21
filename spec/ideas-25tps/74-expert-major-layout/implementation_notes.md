@@ -72,3 +72,42 @@
   - greedy text identical to evidence/gate0/greedy/GREEDY_1/result.json.
 - Noise: the run-median spread is 1.37 tok/s, more than 2× the +0.48 gate. T5 must compare per turn (same seeds) and
   probably needs more reps or A-B-A.
+
+## 2026-11-21 T1b (worker): FAIL, T3 skipped per coordinator rule
+- Tool: `bench/p1b_bench.py` = copy of `73-decode-2x-verified/work/p1b/p1b-a/p1b_bench.py` (no other helper imports;
+  reads the 73 trace.slots.jsonl for visit selection). Changes: replay now takes units; new arms FARU (1 visit = 3
+  separate F_NOCACHE preads of the 3 projections at their TRUE offsets, issued back to back by one worker) and NEAR1
+  (same, but 3 separate ~0.7 MB preads at ADJACENT offsets from the gate offset; NOT one merged 2.1 MB read). FAR/NEAR
+  as before (each read its own request, K=7 in flight, 8 threads). 3 interleaved rounds FAR NEAR FARU NEAR1, then
+  SABOTAGE; all visits disjoint, mincore before/after every arm; 14.2 GB read; budget per arm ~1.1 GB.
+- Command: `cd bench && python3 p1b_bench.py > ../evidence/t1b-run1.txt` (~minutes; file read-only; box idle: only
+  idle gpurunner.py daemon present, no model).
+- Result (GB/s busy, median of 3 per arm): FAR 4.487 (spread .131), NEAR 4.762 (.028), FARU 4.495 (.079),
+  NEAR1 4.485 (.043), SABOTAGE 4.497. Ratios: NEAR/FAR 1.061 (per pair 1.082, 1.054, 1.064), NEAR1/FAR 0.999,
+  NEAR1/FARU 0.998, SAB/FAR 1.002. Residency 0.00% before and after every arm: NO void arm (the 3 separate 0.7 MB
+  reads fixed the F_NOCACHE leak). VERDICT per T1b rule: FAIL (NEAR1/FAR 0.999 < 1.06).
+- Interpretation for the coordinator: with the same request structure (3 sequential preads per visit, 7 visits in
+  flight) adjacent-offset reads are exactly as fast as the true far offsets (FARU == NEAR1). The 1.061 gain seen in
+  NEAR comes only when the 3 adjacent reads are separate concurrent requests (they are consecutive in the request
+  list, so ~3 neighbours are in flight together); it is borderline (threshold 1.06, spread .13 on FAR). The engine
+  issues an expert's 3 projections as separate concurrent pieces (ExpertStore.cpp piece list, :1838-1848), which
+  resembles NEAR, not NEAR1, so the live gain may be real but is ~6% at best on rate, i.e. the forecast
+  (spec 73 PLAN S1a) is NOT confirmed by the pre-registered NEAR1 arm. Decision on the pilot is the coordinator's.
+- T3 not started (rule: if T1b fails, skip T3). Nothing written under ~/.kaplumba/models. No commit/stage.
+
+## 2026-11-21 T1b verdict (coordinator review)
+- T1b FAIL per the gate:
+  - NEAR1/FAR 0.999;
+  - NEAR/FAR 1.061 (rounds 1.082 / 1.054 / 1.064) — adjacency helps only when the 3 adjacent reads are IN FLIGHT
+    TOGETHER;
+  - FARU ≈ FAR ≈ NEAR1 ≈ SABOTAGE.
+- Engine issue order (coordinator read `ExpertStore.cpp:1828-1852`, `:3148`): without merge, a group's pieces are
+  emitted projection-major (`emitPacked(z, …)` for z = 0, 1, 2 over all k experts). They are consumed in order by the
+  reader pool (`parallel … readers->readers()`, :3148).
+  - With ~10 experts/group (×3 projections, ~0.7 MB pieces) and 8 readers, gate_k and up_k are ~10 tasks apart and
+    are usually NOT in flight together. So the shipped engine's pattern is FARU/NEAR1-like, not NEAR-like.
+  - Expert-major layout ALONE is therefore expected to give ≈0. Getting NEAR's +6% would also need k-major emission
+    (an engine change), and even then ≤ +6% rate ≈ +5% tok/s (11.38 → ~12.0), which is inside run noise (run medians
+    10.12–11.49).
+- Decision: Stage 1 as specified is STOPPED at its pre-code gate (spec 73 PLAN S1a). Nothing on disk was changed;
+  T3/T4 were not run. Next step is the user's decision.

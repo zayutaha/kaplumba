@@ -1,0 +1,45 @@
+FILE bytes=51153717248 (51.154 GB) pages=3122176
+RESIDENT at start: 0 pages (0.000 GB = 0.00%)
+decode single-exp read_starts=541204 visits=178558 candidates=178558
+avg visit bytes=2084391  nper(main)=527 nper(span)=287  planned total=14.280 GB (13 arms)
+assigned NEAR_p1    527 visits (1.091 GB)
+assigned FARU_p1    527 visits (1.135 GB)
+assigned NEAR1_p1   527 visits (1.062 GB)
+assigned NEAR_p2    527 visits (1.127 GB)
+assigned FARU_p2    527 visits (1.114 GB)
+assigned NEAR1_p2   527 visits (1.077 GB)
+assigned NEAR_p3    527 visits (1.071 GB)
+assigned FARU_p3    527 visits (1.081 GB)
+assigned NEAR1_p3   527 visits (1.067 GB)
+assigned SABOTAGE   527 visits (1.104 GB)
+assigned FAR_p1     527 visits (1.102 GB)
+assigned FAR_p2     527 visits (1.089 GB)
+assigned FAR_p3     527 visits (1.094 GB)
+--- K=7 interleaved FAR NEAR FARU NEAR1 (x3) ---
+FAR_p1     K=7  GB= 1.102 gbps= 4.388 p50=1.090 p90=1.327 resid before=0.00% after=0.00% 
+NEAR_p1    K=7  GB= 1.091 gbps= 4.747 p50=1.024 p90=1.166 resid before=0.00% after=0.00% 
+FARU_p1    K=7  GB= 1.135 gbps= 4.562 p50=3.260 p90=3.629 resid before=0.00% after=0.00% 
+NEAR1_p1   K=7  GB= 1.062 gbps= 4.490 p50=3.124 p90=3.603 resid before=0.00% after=0.00% 
+FAR_p2     K=7  GB= 1.089 gbps= 4.520 p50=1.065 p90=1.222 resid before=0.00% after=0.00% 
+NEAR_p2    K=7  GB= 1.127 gbps= 4.762 p50=1.050 p90=1.192 resid before=0.00% after=0.00% 
+FARU_p2    K=7  GB= 1.114 gbps= 4.484 p50=3.257 p90=3.783 resid before=0.00% after=0.00% 
+NEAR1_p2   K=7  GB= 1.077 gbps= 4.447 p50=3.233 p90=3.604 resid before=0.00% after=0.00% 
+FAR_p3     K=7  GB= 1.094 gbps= 4.487 p50=1.078 p90=1.257 resid before=0.00% after=0.00% 
+NEAR_p3    K=7  GB= 1.071 gbps= 4.775 p50=0.992 p90=1.144 resid before=0.00% after=0.00% 
+FARU_p3    K=7  GB= 1.081 gbps= 4.495 p50=3.189 p90=3.546 resid before=0.00% after=0.00% 
+NEAR1_p3   K=7  GB= 1.067 gbps= 4.485 p50=3.136 p90=3.504 resid before=0.00% after=0.00% 
+--- SABOTAGE ---
+SABOTAGE   K=7  GB= 1.104 gbps= 4.497 p50=1.097 p90=1.248 resid before=0.00% after=0.00% 
+TOTAL bytes read=14.214 GB (cap 40 GB)
+
+--- SUMMARY (GB/s busy, 3 values each) ---
+FAR    median 4.487 spread 0.131 values [4.388, 4.52, 4.487]
+NEAR   median 4.762 spread 0.028 values [4.747, 4.762, 4.775]
+FARU   median 4.495 spread 0.079 values [4.562, 4.484, 4.495]
+NEAR1  median 4.485 spread 0.043 values [4.49, 4.447, 4.485]
+SABOTAGE 4.497  SAB/FAR 1.002
+NEAR/FAR   1.061
+NEAR1/FAR  0.999
+NEAR1/FARU 0.998  (same request structure, adjacent vs true offsets)
+VOID arms: []
+VERDICT: FAIL
