@@ -2,7 +2,7 @@
 
 - [ ] T0 (coordinator) Gate 0 on today's layout: BASE ×3 sampled tg4 + 1 greedy (token reference) + 1 traced
   (`ssd_split.py` rate). Evidence `evidence/gate0/`. assert_config on every server.log.
-- [ ] T1 (Sonnet) Confirm the layout facts from the GGUF names and the .idx:
+- [x] T1 (4fbd2aa7; evidence/t1-layout.md: idx order down,gate,up → --order 1,2,0; max region 1.384 GB; no engine change) (Sonnet) Confirm the layout facts from the GGUF names and the .idx:
   - tensor order per block;
   - projection bytes per block;
   - that block regions are contiguous and non-overlapping;
@@ -14,7 +14,7 @@
   `73-decode-2x-verified/work/p1b/p1b-a/p1b_bench.py` placed in `bench/`; the real file is read-only. Pass: NEAR/FAR ≥ 1.06 with
   SABOTAGE ≈ FAR and no VOID arm (mincore residency ≈0 after each read). If it fails, STOP: the forecast is void
   (spec 73 PLAN S1a).
-- [ ] T2 (Sonnet) `bench/repack_expert_major.py` + `bench/test_repack.py` per plan §1/§3. All tests pass. Each
+- [x] T2 (4fbd2aa7; 17 tests OK, re-run by coordinator; coordinator sabotage of block hash compare → 2 FAIL) (Sonnet) `bench/repack_expert_major.py` + `bench/test_repack.py` per plan §1/§3. All tests pass. Each
   safety test is shown to FAIL under its sabotage, with the observed failure recorded. Synthetic files only.
 - [ ] T3 (Sonnet) Pre-pass hash of all 73,728 projections through the OLD .idx →
   `~/.kaplumba/models/splash-iq3-packed/experts.sha256` (read-only on the .bin). Record the wall time.
