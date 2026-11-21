@@ -60,6 +60,10 @@ with its cost.
   Output: predicted tok/s with a low/high band.
 - **R7 Go / no-go.** GO only if the LOW end of the band is ≥24.4 at ≤10.7 GB. Otherwise write the best exact plan
   plus the single rule-bend (named, costed) that reaches 24.4, and ask the user before implementing.
+  **Iterate before asking (user directive 2026-11-21):** a NO-GO does not end the search. Run another round —
+  new lenses derived from what the last round measured (P0/P1-style live facts, kill reasons, proof gaps), then
+  W1→W2→W3→W4 again — until a GO, or until every exact path is exhausted with written kill evidence. Only then
+  present the best exact plan and the rule-bend to the user.
 - **R8 Staged implementation (after GO and user confirmation).** One sub-spec per stage, each implemented by a
   Sonnet subagent in its own worktree off `~/.kaplumba/dev/splash-exact`. Each stage is flag-gated and default off
   until accepted. After each stage: live ABAB ≥3 pairs at the guarded 10.7 GB config, an exactness suite, and a
