@@ -133,4 +133,10 @@
   tok/s A 8.91 vs B 8.96 (+0.05, inside spread, one negative pair). Greedy identity PASS. Memory flat.
   Runtime-level 5-row scratch infeasible (bootstrap needs 40/128 rows). NOTE: SPLASH_EXPERT_DECODE_BYTES is ABSOLUTE —
   arm B used 5443451200 (4950M+253000000). No retry. wt-72-d06.
+- **T09 D20 — KILL (final, not promising)** (ses_e0537875fffeRAyHJxpw6oezuz). Guard PASS 8/8. Flag SPLASH_D20_BUNDLE.
+  CPU unit: gen-stamp set equality PASS (200 distinct, checksum 20100), sabotage collapses 200→0; R-row 1e6 draws
+  bit-identical R=1..8, sabotage (R−1) mismatches 249k–980k. Item 3 (GDN phase-B bound) correctly relabelled GUESS and
+  DROPPED — decode/gdn.metal:249-281 folds every token into persistent recurrence, so bounding by verifyRows corrupts
+  state; finite placeholders cover only discarded output rows. Greedy identity PASS (md5 identical A/B). tok/s A 8.89
+  vs B 8.87 (median −0.02, inside 0.18–0.23 spread, 2/3 pairs negative). Memory clean (swap 1578→1402 MB). wt-72-d20.
 - [Superseded: the 2026-11-20 "queue HALTED" note above — user ordered resume; queue is running again with guard.]
