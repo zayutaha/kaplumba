@@ -1,0 +1,18 @@
+#!/bin/bash
+# spec 73: memory guard + completion watcher for keeper waves. Usage: keeperwatch.sh <session:wave>...
+SPEC="$(cd "$(dirname "$0")/.." && pwd)"; LOG="$SPEC/work/keeperwatch.log"
+swap0=$(sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9.]+)M.*/\1/'); echo "$(date +%T) start swap0=${swap0}M $*" >> "$LOG"
+while true; do
+  line=$(top -l 1 -n 0 | grep PhysMem); u=$(echo "$line" | sed -E 's/.* ([0-9.]+)([KMGT]) unused.*/\1 \2/')
+  set -- $u; case $2 in K) mb=0;; M) mb=${1%.*};; G) mb=$(echo "$1*1024" | bc | cut -d. -f1);; T) mb=999999;; esac
+  sw=$(sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9.]+)M.*/\1/'); dsw=$(echo "$sw - $swap0" | bc | cut -d. -f1)
+  all_done=1; status=""
+  for sw_ in $KEEPERS; do s=${sw_%%:*}; w=${sw_##*:}; st=$("$SPEC/bin/keeper.sh" status "$w"); status="$status | $st"
+    grep -q 'WAVE COMPLETE' "$SPEC/work/$w/DONE.md" 2>/dev/null || all_done=0; done
+  echo "$(date +%T) unused=${mb}M dswap=${dsw}M $status" >> "$LOG"
+  if [ "$mb" -lt 1024 ] || [ "$dsw" -gt 2048 ]; then
+    echo "$(date +%T) CRITICAL unused=${mb}M dswap=${dsw}M -> stopping hy4k-w1" >> "$LOG"; tmux kill-session -t hy4k-w1 2>/dev/null
+    echo "CRITICAL memory: stopped hy4k-w1 (unused=${mb}M dswap=${dsw}M)"; exit 2; fi
+  [ $all_done = 1 ] && { echo "ALL WAVES COMPLETE $status"; exit 0; }
+  sleep 60
+done
