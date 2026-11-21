@@ -42,19 +42,12 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
       bytes (positive control 4096/4096 resident works), so arena∩page-cache overlap = 0 MB < 300 MB gate. The "1.9 GB
       overlap" claim refuted — F_NOCACHE default means no duplicate. Swap run1 1401→5222 MB (cold load + 464 MB slot
       trace), confirmation flat; no pressure event. No engine change. Final, no retry.
-- [ ] T11 D11 — next. T12–T16 — queued.
-- [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
-- [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
-- [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
-- [ ] T05 D19 — SSD ceiling re-measure (offline, no model). rand2m median vs 6.875 GB/s gate.
-- [ ] T06 D05 — unused lanes. rebuild width 2; slots/tok/s A/B.
-- [ ] T07 D30 — PLE gather off path. ABAB tok/s + stage_ms; invalidation gate.
-- [ ] T08 D06 — right-size scratch + lend. footprint ≤10.70 GB gate.
-- [ ] T09 D20 — bundle VERIFIED small items. ABAB×2 + ident.
-- [ ] T10 D07 — victim cache mincore census. KILL if overlap <300 MB.
-- [ ] T11 D11 — resident proofreader probe. time 8-row forward; KILL if >25 ms.
-- [ ] T12 P01 — layer-47 KV-only. ident harness + sabotage.
-- [ ] T13 D04 — high-water instrumentation. 3-turn chat; KILL if slack <150 MB.
-- [ ] T14 P06 — 256-token checkpoints. edit TTFT A/B + peak footprint.
-- [ ] T15 D12 — layer-skip self-draft. τ + draft time; KILL if <1.3×.
-- [ ] T16 P14 — thermal/powermetrics (expect sudo blocker). fallback pmset.
+- [x] T11 D11 — KILL. Guard PASS both starts. Read-only probe SPLASH_SELF_DRAFT_PROBE. Forward gate PASSES
+      (pure GPU compute 6.24/8.18 ms p50/p95, 625 cycles; <<25 ms). τ baseline 2.459 measured; probe τ NOT
+      measured (resident forward-to-logits never built) -> >=1.3x not demonstrated; q'-acceptance wiring absent.
+      Swap 2619->5249 MB (<10 GB halt). wt-72-d11, uncommitted. VARIANT: full resident forward-to-logits + q'
+      wiring, low priority. T12–T16 — queued.
+- [x] T02 P12 — KILL; T03 P29 — KEEP(after retry); T04 D23 — KILL; T05 D19 — KILL;
+      T06 D05 — KILL; T07 D30 — KILL; T08 D06 — KILL; T09 D20 — KILL; T10 D07 — KILL; T11 D11 — KILL.
+      (Full per-task verdicts + evidence are in the single checklist above and implementation_notes.md.)
+- [ ] T12 P01 — next. T13 D04, T14 P06, T15 D12, T16 P14 — queued.
