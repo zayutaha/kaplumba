@@ -1,0 +1,20 @@
+{
+ "sabotage": "C=0 (page cache disabled)",
+ "result": {
+  "name": "C=0.000",
+  "cycles": 366,
+  "total_mb": 1031.4739241967213,
+  "phys_mb": 1031.4739241967213,
+  "fast_share": 0.0,
+  "spec_share_bytes": 0.5742874987322042,
+  "spec_share_count": 0.5829409485777294,
+  "reads_per_cycle": 1466.9071038251366,
+  "fast_share_all": 0.0
+ },
+ "ledger": {
+  "busy_ms": 242.69974686981678,
+  "cycle_ms": 267.99974686981676,
+  "tok_s": 9.065488022374712,
+  "speedup": 0.7436823644277861
+ }
+}

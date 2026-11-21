@@ -1,0 +1,13 @@
+{
+ "sabotage": "shuffle expert ids within each block (per-read random)",
+ "result": {
+  "name": "shuffle-experts-per-read",
+  "cycles": 366,
+  "total_mb": 1031.4739241967213,
+  "phys_mb": 964.3451845245901,
+  "fast_share": 0.06508040397086035,
+  "spec_share_bytes": 0.5742874987322042,
+  "spec_share_count": 0.5829409485777294,
+  "reads_per_cycle": 1466.9071038251366
+ }
+}

@@ -1,0 +1,14 @@
+verdict: KILL
+
+killing fact (if KILL): The core mechanism is already shipped AND already killed. SPLASH_EXPERT_EXECUTION=overlap is ON (`/Users/zayaantaha/.kaplumba/bin/splash-chat:26`) and ResidentSplitOverlap already runs resident gate/up in the first deferred host step while reads proceed (`/Users/zayaantaha/.kaplumba/dev/wt-59-t4i/runtime/model/ExpertStore.hpp:23-24`, `ExpertStore.cpp:4093-4094`); it already hides ~14 ms/cycle of resident MoE (81.4%×17.35) and measures 11.330 vs 11.331 tok/s (~0%) (`spec/splash-overlap-expert-wait/implementation_notes.md:47,51`). The remaining missing-tile tail is only ≤3.2 ms/cycle, but one extra host step costs 1.8+1.7=3.5 ms/cycle, so D2 ("per-expert arrival gating of missing tiles") was ruled "Below gate: do not build" (`.../implementation_notes.md:48,68-69`); the same idea is KILL in `work/w0/w0-F8e-a.md:39`, `w0-F8e-c.md:126`, and spec-69/67 arrival gating is KILL at ≤+0.6 tok/s / "each extra host step ~3.5 ms/cycle" (`work/w0/w0-F8c-a.md:64`, `w0-F8c-c.md:49`, `w0-F8c-b.md:12`).
+
+recomputed gain (physics angle): N/A (history angle), but the claim fails recomputation too: I07 books 8.0 ms/cycle hideable; the measured realisable tail is ≤3.2 ms/cycle (`.../implementation_notes.md:48`). Net with mandatory host step = 168.2 − 3.2 + 3.5 = 168.5 ms/cycle → τ 2.055/0.1685 = 12.20 tok/s vs BASE 12.22 — gain ≈ 0. h=1 ceiling 14.7 tok/s, far short of 24.4. (DERIVED; ms figures from FACTS.md:15 and overlap notes cited above.)
+
+what would prove it offline (if SURVIVES/UNSURE): n/a — KILL. The only revival would need a measured h>0 at 10.7 GB plus a completion scheme with zero added host steps, which the shipped overlap trace contradicts.
+
+notes:
+- Already shipped: overlap mode + deferred-window resident compute + lookahead partial/reuse-down are all ON (`splash-chat:26,39`); I07 merely extends them to the missing set = D2, already killed.
+- Already built+rejected for the CPU-P-matrix variant: P16/T19d "CPU takes whole layers of dense projections" gave wrong md5 AND non-deterministic output ("a race or a hazard, not rounding") (`spec/ideas-25tps/70-sixteen-at-10gb/ideas/SIXTY_LOG.md:401-408`), and bitwise identity of CPU matvec across 5 of 6 expert formats is still an unproven GATE (`work/w1b/w1b-GD.md:10`).
+- README item 15 "cpu-experts-on-arrival" is PARTIAL with its two required measurements never on disk (`spec/ideas-25tps/README.md:19`); no changed condition since any of these kills invalidates them.
+- I07's own source concedes the only "changed condition" (T21b bitwise equality, idle CPU window) changes feasibility, not the bound: 16.68 ms bucket + 3.5 ms/step still cap it at ~13 tok/s (`work/w1/w1-L28-arch.md:47`).
+- Invariant blockers: one extra host step ~3.5 ms/cycle, 5% gate = 6.2 ms/cycle at 123.4 ms (`.../implementation_notes.md:58`), and h unmeasured at 10.7 GB so R6 rows must set h=0 (`work/w1b/w1b-GC2.md:17`).

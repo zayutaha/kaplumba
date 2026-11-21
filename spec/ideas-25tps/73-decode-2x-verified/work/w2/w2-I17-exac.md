@@ -1,0 +1,14 @@
+verdict: KILL
+
+killing fact (if KILL): I17 edits the ON adaptive-sampled **argmax** row chooser at `sampling.metal:1594-1606` ("`In draft_verify_rows replace params.cost[...]` ... keeping the greedy expected/cost argmax at 1594-1604`", w1-L11-inte.md:27-31; w1b-GB1.md:10). The engine itself labels that chooser "(not exact)" — `Runtime.cpp:2731-2732`: "SPLASH_VERIFY_SEQUENTIAL_SAMPLED replaces the argmax over the block (not exact) with a per-lane stopping rule fixed by history" (commit 0d2754e). Root cause: `confidence[i]` follows the *sampled* predecessor (`sampling.metal:1383,1527`), so the argmax ranks survivals that depend on x_i and later positions and is NOT a stopping time (w1-L41-arch.md:33-35); recorded distribution mismatch P(A)=0.49959 vs target 0.31581 (w0-F8e-c.md:26, "Sampled auto verify width exactness | KILL"). Swapping the cost term (wall-time -> marginal non-resident bytes) leaves the non-causal ranking intact, so the sampled distribution stays wrong. I17's exactness citation `VerifyBudget.hpp:125-139` is the *sequential* branch (`sampling.metal:1551-1571`), which I17 never touches — it is a different kernel path, off by default and owned by I22.
+
+recomputed gain (physics angle): n/a — exact angle; no gain arithmetic attempted. (Even if re-scoped, standalone ceiling is 15.3 tok/s per w1b-GB1.md:10 / +1-5%, far below 24.4.)
+
+what would prove it offline (if SURVIVES/UNSURE): not applicable (KILL). Rescue would require abandoning the argmax and building byte-pricing into the exact sequential stop rule (`SPLASH_VERIFY_SEQUENTIAL_SAMPLED` branch, sampling.metal:1551-1571; VerifyBudget::sequentialThreshold :142-148) — that is a different idea (I22), and its offline proof would be `verify_budget_test.cpp:559-621` plus a same-seed distribution check on draft_reference.bin with the byte-priced threshold.
+
+notes:
+- Exactness failure is inherited, not introduced: I17 skips no work and changes no quantisation in the exact pass; it only re-prices the non-exact selector, so A4 (distribution-exact) still fails.
+- The 0.49959 vs 0.31581 kill (w0-F8e-c.md:26) is on this exact "sampled auto width" path; I17 names no changed condition that repairs exactness — byte pricing changes the *cost*, not the future-dependent ranking that causes the mismatch.
+- "Verifying a prefix is exact" (VerifyBudget.hpp:44-46) is only true for a fixed or stopping-time prefix; the argmax's length reads sampled-predecessor confidences at/after the cut, which is why the header's broader claim is overridden by Runtime.cpp:2731-2732.
+- Presence/penalty state is also sampled-token-dependent here (sampling.metal:1407-1422), reinforcing that `confidence[i]` is not pre-cycle information.
+- Greedy lanes are unaffected by row choice (verify_rows only caps retained), so the kill is sampled-distribution-specific — but spec.md:15/75 requires distribution exactness, so it is disqualifying.
