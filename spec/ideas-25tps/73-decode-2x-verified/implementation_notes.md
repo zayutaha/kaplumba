@@ -88,3 +88,6 @@
   read-granularity Belady 361.7. That is suspicious, since an expert region's block is fixed, so cycle+block ≈ read
   order; it may be a tie-break artefact. R5 (horizon oracle, exact within-horizon ordering, gates) cross-checks it.
   User challenge: "it's not random, the drafter must help" → R5 dispatched (assign/R5.md).
+- 11:55 R4 c4 learned KILL (AUC ≤0.57); c6 hybrid 0% (the shipped plan has ρ 0.94 but only 1.5 ms lead); c5 draft-aware
+  KILL as a MIN-timing predictor. Signal kept for R5: rejected draft rows → next-cycle demand p 0.333 r 0.531 (set level).
+  Not yet tested as a protect-set; R5 Part 2 covers it.
