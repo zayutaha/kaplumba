@@ -34,7 +34,8 @@ decode resource at the 10.7 GB config. Target metric: **tg/s, multi-turn sampled
   - a journal file (≤1.2 GB, on the same volume) holds the block's original bytes, plus a state file;
   - after a kill at ANY point, a re-run finishes or restores that block and never leaves a block half-written without
     its journal.
-- R3 The new `experts.idx` (src dst bytes, same format) is written atomically (temp + rename), only after all 48 blocks
+- R3 (AMENDED 2026-11-21 after T2: per-block atomic idx rewrite after each verified block; original kept as
+  `experts.idx.tensor-major`; proven by the crash matrix + S6 sabotage.) Was: The new `experts.idx` (src dst bytes, same format) is written atomically (temp + rename), only after all 48 blocks
   are done and verified. Until then the old `.idx` must still describe the file, so ordering matters. Find a safe
   scheme and prove it. For example, keep `.idx` consistent per block, or tell the engine not to run during the repack.
 - R4 Verification: SHA-256 of every projection (48×512×3 = 73,728) read through the NEW `.idx` equals the SHA-256

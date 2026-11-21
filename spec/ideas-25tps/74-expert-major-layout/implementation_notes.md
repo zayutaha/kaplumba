@@ -4,3 +4,56 @@
   - User confirmed: Python tool OK, in-place OK.
   - History: `SPLASH_PACKED_MERGE=1` on the tensor-major file was slower (11.95/11.52 vs control; 69 notes:335-340).
   - The 69 rebuild tool loops tensor, then expert (`69…/bench/rebuild_packed_experts.py:47-52`).
+
+## 2026-11-21 T1 + T2 (worker, Sonnet)
+- T1 evidence: `evidence/t1-layout.md`. No engine change needed. New facts vs plan: idx tensor order per block is
+  down, gate, up (so expert-major z order = idx tensors `1,2,0`); max block region is 1.384 GB (journal space), not 1.2.
+  Last region's aligned end is 14,336 B past today's file size (file ends unpadded); tool pads in forward and truncates
+  in reverse so reverse(forward(x)) is byte-identical (size included).
+- T2 files: `bench/repack_expert_major.py` (modes hash|forward|reverse|verify, `--dry-run`, `--reapply`),
+  `bench/test_repack.py` (17 tests, synthetic 3 blocks x 8 experts, odd sizes, ~2 MB each).
+  Commands (from `bench/`): `S74_TMP=<scratch dir> python3 -W ignore test_repack.py` -> `Ran 17 tests ... OK` (~25 s).
+  Real-idx Plan check (no hashes needed): `Plan(load_idx(real idx),512,[1,2,0],'tensor-major','expert-major')` ->
+  48 blocks, end 51153731584, tail tensor-major 51153717248 (== current file size), expert-major 51153719296.
+- Deviation from plan/R3: instead of a single atomic idx swap at the end, the tool atomically rewrites
+  experts.idx after EVERY verified block (blocks 0..b new, rest old), so idx is always valid for every block except
+  the one inside its write window (state phases journaled..verified). The original idx is saved once as
+  `<prefix>.idx.tensor-major` (reverse saves `.idx.expert-major`). Engine still must not run during repack
+  (WeightSource::checkUnchanged also trips on size/mtime change). Tool never touches the .bin before the journal
+  is fsynced, renamed and hash-checked against --hashes (a wrong/stale hash file stops it before any write).
+- Resume rules: state.json {completed, block, phase, journal_sha}; phase None -> re-journal (bin untouched until
+  state=journaled), journaled -> rewrite from journal (journal sha re-checked), written -> verify, verified ->
+  finish. A failed verify leaves phase `written`; `--reapply` rewrites the block from the journal again.
+  Padding is rewritten as zeros (the real file's padding is zero holes from the 69 rebuild).
+- Not covered / honest limits: fsync durability under real power loss is not testable here (F_FULLFSYNC is used on
+  macOS, best-effort); hard-kill is only tested for one phase via subprocess (`os._exit(137)`), other phases use an
+  in-process injected exception. Page-cache effects (F_NOCACHE set best-effort) untested at 51 GB scale: T4 must
+  watch memory. Real run needs >= 1.384 GB free beside the .bin plus the idx copies (tool checks free+1 GiB).
+- Sabotage results (copies of the tool in scratch, `REPACK_PATH=<copy>`; original untouched; all 17 pass on the
+  real tool). Failing tests and observed message:
+  - S1 swap experts 0/1 in expert-major placement: 6 FAIL (roundtrip_and_layout, nonzero_start, crash matrix,
+    double_crash, hard_kill, verify_catches...) `AssertionError: 0 != 196608` (gate e1 dst != prev end). NOTE the
+    hash check alone does NOT catch this (placement and idx stay self-consistent); the adjacency assertions do.
+  - S10 CLI default `--order 0,1,2`: test_hard_kill_subprocess fails `0 != 98304` (down not after up). In-process
+    tests pass the order explicitly, so only the CLI-default test covers it.
+  - S2 hash compare disabled: test_verify_catches_corrupted_byte_after_write (`RepackError not raised`) and
+    test_wrong_hashes_refuse_before_any_write FAIL.
+  - S3 resume ignores phase journaled (re-journals from half-written bin): crash matrix, reverse matrix,
+    double_crash ERROR `journal-vs-hashes: HASH MISMATCH block 1 ...`; corrupt_journal and hard_kill FAIL.
+  - S4 padding written as 0xAB not 0: roundtrip_and_layout, reverse_of_forward_is_identical, reverse crash matrix
+    FAIL (bytes differ at padding).
+  - S5 dry-run does the work: test_dry_run_writes_nothing and test_dry_run_cli FAIL (snapshot differs / no
+    'nothing written').
+  - S6 per-block idx rewrite removed: 6 FAIL + 2 ERROR (idx never expert-major; reverse says `idx is not in
+    expert-major layout`).
+  - S7 journal sha check removed: test_corrupt_journal_refused_and_file_untouched FAILS (`"journal 1 is corrupt"
+    does not match "verify: HASH MISMATCH block 1 tensor 0 expert 0"`): the per-block hash verify still catches the
+    corruption, but after the bin was already overwritten, which is why the journal check matters.
+  - S8 journal-vs-hashes gate removed: test_wrong_hashes_refuse_before_any_write FAILS (error message comes from
+    verify after the write instead of before).
+  - S9 reverse truncate removed: test_reverse_of_forward_is_identical and reverse crash matrix FAIL (file is 14336 B
+    too long).
+  - S11 write reads old bytes from the bin instead of the journal: 9 ERROR + 3 FAIL (data destroyed in place).
+  Not sabotage-tested (so NOT claimed): fsync ordering/durability; free-space check; `--reapply` beyond the one
+  happy path in test_verify_catches_corrupted_byte_after_write.
+- Scratch files under .../scratchpad/s74 deleted. Nothing staged or committed; tasks.md not edited.
