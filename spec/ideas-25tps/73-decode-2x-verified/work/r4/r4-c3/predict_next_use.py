@@ -144,15 +144,16 @@ def main():
     #    predcycle[(c,b,e)] uses only sets from cycles < c  ->  implementable
     #    online in the engine.  signal = set-n-gram co-activation score.
     # =====================================================================
+    COVER = 8   # cycles of set history used as prediction candidates (coverage)
     predcycle = {}
     pred_pgap = {}
     train_pairs = []   # (pred_gap, true_gap) for accuracy on test
     for c in range(1, ncyc + 1):
         for b in blocks:
             sets_prev = [S.get((cc, b), set()) for cc in range(max(0, c - ngram), c)]
-            # union of experts that could be predicted for this block
+            sets_cov = [S.get((cc, b), set()) for cc in range(max(0, c - COVER), c)]
             cand = set()
-            for ss in sets_prev:
+            for ss in sets_cov:
                 cand |= ss
             for e in cand:
                 # set-n-gram co-activation signal averaged over last n tokens
@@ -171,14 +172,14 @@ def main():
                 gh = gap_hist.get((b, e), {})
                 g1 = gh.get(1, 0)
                 gsum = sum(gh.values())
-                p_gap1 = (g1 + 0.5) / (gsum + 1.0) if gsum else 0.30
-                p_soon = max(sig, recent * p_gap1)
-                if p_soon >= THETA:
-                    pgap = 1
-                else:
-                    base = (sum(g * v for g, v in gh.items()) / gsum) if gsum else global_mean_gap
-                    pgap = max(2, int(round(base * (1.0 - 0.25 * sig))))
-                    pgap = min(pgap, 64)
+                # calibrated expected next-use gap (p1 of reuse-next + tail mean)
+                p1 = (g1 + 0.5) / (gsum + 1.0) if gsum else 0.35
+                g2 = [(g, v) for g, v in gh.items() if g >= 2]
+                g2sum = sum(v for _, v in g2)
+                g_other = (sum(g * v for g, v in g2) / g2sum) if g2sum else global_mean_gap
+                p1_eff = min(1.0, p1 + 0.35 * sig + 0.15 * recent * p1)
+                expected = p1_eff * 1.0 + (1.0 - p1_eff) * g_other
+                pgap = max(1, min(64, int(round(expected))))
                 predcycle[(c, b, e)] = c + pgap
                 pred_pgap[(c, b, e)] = pgap
 
@@ -244,9 +245,9 @@ def main():
     # =====================================================================
     # 4. PREDICTIVE ARENA replay (MIN on predicted next-use ROUTE index).
     # =====================================================================
-    def arena_predictive(predcycle_here, only_test):
-        dsets_here = dsets
-        rts = routes
+    def arena_predictive(predfun, only_test):
+        """predfun(key, current_route_index, current_cycle) -> predicted next
+        route index.  MIN victim = argmax of that value over pool candidates."""
         block_pool = {}
         for pool, (slots, ab, blocks_p) in data['pools'].items():
             for b in blocks_p:
@@ -256,11 +257,11 @@ def main():
         touch = [0]
         misses_test = 0
         misses_c = collections.Counter()
-        for ridx, (seq, b, route, c) in enumerate(rts):
+        for ridx, (seq, b, route, c) in enumerate(routes):
             pool = block_pool.get(b, 0)
             res = resident[pool]
             miss_keys = []
-            for key in sorted(dsets_here.get(route, ())):
+            for key in sorted(dsets.get(route, ())):
                 if key in res:
                     touch[0] += 1; res[key] = touch[0]; res.move_to_end(key)
                 else:
@@ -272,22 +273,47 @@ def main():
             for key in miss_keys:
                 if len(res) >= cap[pool]:
                     cand = list(res.keys())
-                    def pnu(k, c=c):
-                        bb, ee = k
-                        pc = predcycle_here.get((c, bb, ee), c + 64)
-                        fr = first_route_of_cycle.get(min(pc, ncyc - 1), len(rts))
-                        return fr + bpos.get(bb, 0)
-                    victim = max(cand, key=pnu)
+                    victim = max(cand, key=lambda k: predfun(k, ridx, c))
                     del res[victim]
                 touch[0] += 1; res[key] = touch[0]
         return misses_test, misses_c
 
-    # predictive arena misses over test cycles
-    m_pred, mc_pred = arena_predictive(predcycle, True)
-    # trace miss count on test cycles (route_miss events whose route is a test route)
-    test_routes = {rr[2] for rr in routes if rr[3] >= NTEST_START}
-    mtr_test = sum(1 for (seq, b, e, route, slot) in data['rmiss']
-                   if route in test_routes)
+    # ---- HARNESS VALIDATION: perfect (oracle, exact next ROUTE index)
+    #      predictions must reproduce the Belady arena miss ratio 0.5970. ----
+    upcoming = collections.defaultdict(list)
+    for idx, (seq, b, route, c) in enumerate(routes):
+        for key in dsets.get(route, ()):
+            upcoming[key].append(idx)
+
+    def exact_predfun(k, ridx, c):
+        for idx in upcoming.get(k, ()):
+            if idx > ridx:
+                return idx
+        return INF
+
+    m_perf, mc_perf = arena_predictive(exact_predfun, True)
+    mpr_trace, _, _, _ = csim.arena_replay(data, spans, policy='trace')
+    mtr_test = sum(mpr_trace[rr[2]] for rr in routes if rr[3] >= NTEST_START)
+    ratio_perf_arena = m_perf / mtr_test
+    print("HARNESS-CHECK arena PERFECT(next-route) misses %d / trace %d = %.4f (Belady %.4f)" %
+          (m_perf, mtr_test, ratio_perf_arena, ratio_bel))
+
+    # true next CYCLE (for page-cache cycle-granularity validation)
+    true_next_cycle = {}
+    for (b, e), cs in used_cycles.items():
+        cs_s = sorted(cs)
+        for i, c in enumerate(cs_s):
+            if i + 1 < len(cs_s):
+                true_next_cycle[(c, b, e)] = cs_s[i + 1]
+
+    # F3 arena prediction: predicted cycle -> first route of that cycle + block pos
+    def f3_predfun(k, ridx, c):
+        bb, ee = k
+        pc = predcycle.get((c, bb, ee), c + 64)
+        fr = first_route_of_cycle.get(min(pc, ncyc - 1), len(routes))
+        return fr + bpos.get(bb, 0)
+
+    m_pred, mc_pred = arena_predictive(f3_predfun, True)
     ratio_pred_arena = m_pred / mtr_test
 
     # =====================================================================
@@ -342,6 +368,13 @@ def main():
                 del cache[kk]
         return fast, evicted_bytes, evict_c
 
+    # ---- HARNESS VALIDATION: perfect (oracle) next-use CYCLE predictions
+    #      must approach the Belady joint 361.7 (cycle-granularity MIN). ----
+    fast_perf_pc, _, _ = page_predictive(true_next_cycle)
+    dp_perfpc, sp_perfpc, joint_perfpc = joint_from(fast_perf_pc, ratio_bel, False)
+    print("HARNESS-CHECK page perfect-pred joint %.1f vs Belady %.1f (cycle-granularity MIN)" %
+          (joint_perfpc, joint_bel_f))
+
     t_pc = time.time()
     fast_pred, ev_bytes, ev_c = page_predictive(predcycle)
     t_pc = time.time() - t_pc
@@ -360,10 +393,19 @@ def main():
     vals = [predcycle[k] for k in keys_all]
     rng.shuffle(vals)
     predcycle_shuf = dict(zip(keys_all, vals))
-    m_shuf, mc_shuf = arena_predictive(predcycle_shuf, True)
+
+    def f3_predfun_shuf(k, ridx, c):
+        bb, ee = k
+        pc = predcycle_shuf.get((c, bb, ee), c + 64)
+        fr = first_route_of_cycle.get(min(pc, ncyc - 1), len(routes))
+        return fr + bpos.get(bb, 0)
+
+    m_shuf, mc_shuf = arena_predictive(f3_predfun_shuf, True)
     ratio_shuf = m_shuf / mtr_test
-    fast_shuf, _, _ = page_predictive(predcycle_shuf)
+    fast_shuf, _, ev_c_shuf = page_predictive(predcycle_shuf)
     dp_sh, sp_sh, joint_shuf_t = joint_from(fast_shuf, ratio_shuf, True)
+    ev_shuf = sum(ev_c_shuf[c] for c in range(NTEST_START, ncyc)) / 1e6 / max(1, ncyc - NTEST_START)
+    msync_shuf = ev_shuf * MSYNC_US_PER_MB / 1000.0
 
     # =====================================================================
     # 7. REPORT (test-only headline; full-trace sanity)
@@ -402,11 +444,12 @@ def main():
         sabotage=dict(
             arena_misses=m_shuf, arena_ratio=ratio_shuf,
             dem_phys=dp_sh, spec_phys=sp_sh, joint_phys=joint_shuf_t,
-            tok=ledger(joint_shuf_t)['tok_s'], gain_share_pct=share(joint_shuf_t),
-            note="shuffled predictions must be WORSE than real F3 (higher phys MB)"),
+            tok=ledger(joint_shuf_t)['tok_s'], net_tok=ledger(joint_shuf_t, msync_shuf)['tok_s'],
+            gain_share_pct=share(joint_shuf_t), msync_extra_ms=msync_shuf,
+            note="shuffled predictions must be WORSE than real F3 (higher phys MB; lower net tok/s)"),
         ledger=dict(baseline=ledger(BASE_PHYS), joint=ledger(JOINT_PHYS),
                     f3=ledger(joint_pred_t), f3_net=ledger(joint_pred_t, msync_ms),
-                    sabotage=ledger(joint_shuf_t)),
+                    sabotage=ledger(joint_shuf_t), sabotage_net=ledger(joint_shuf_t, msync_shuf)),
     )
     if outpath:
         open(outpath, 'w').write(json.dumps(out, indent=1))
@@ -427,8 +470,9 @@ def main():
         ev_test, msync_ms, ledger(joint_pred_t, msync_ms)['tok_s']))
     print("TEST FULL-TRACE F3 phys %.1f -> %.2f tok/s share %.1f%%" % (
         joint_pred_f, ledger(joint_pred_f)['tok_s'], share(joint_pred_f)))
-    print("SAB shuffle: arena m %d ratio %.4f phys %.1f -> %.2f tok/s share %.1f%%" % (
-        m_shuf, ratio_shuf, joint_shuf_t, ledger(joint_shuf_t)['tok_s'], share(joint_shuf_t)))
+    print("SAB shuffle: arena m %d ratio %.4f phys %.1f -> %.2f tok/s (net %.2f w/ +%.2f ms) share %.1f%%" % (
+        m_shuf, ratio_shuf, joint_shuf_t, ledger(joint_shuf_t)['tok_s'],
+        ledger(joint_shuf_t, msync_shuf)['tok_s'], msync_shuf, share(joint_shuf_t)))
     print("RAM est %.2f MB  page_sim %.1fs  total %.1fs" % (
         out['predictor']['ram_MB_est'], t_pc, time.time() - t_start))
 

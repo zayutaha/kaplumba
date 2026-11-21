@@ -182,6 +182,11 @@ class LearnedReuse:
             return (1.0 - p) * 1e6
         if mode == "hybrid":
             return alpha * (1.0 - p) * S
+        if mode == "bonus":
+            # LRU + learned retention bonus. BASE > max event count so no region
+            # ever becomes "overdue"; ordering = event_index - alpha*(p-0.5)*S.
+            # alpha=0 reproduces LRU exactly (control).
+            return 1e7 + alpha * (0.5 - p) * S
         raise ValueError(mode)
 
     def ram_bytes(self):
@@ -238,42 +243,46 @@ def pagecache_pred(reads, cyc, pred_nu, C, shuffle=None, seed=SEED):
     return fast, evicted
 
 
-def arena_pred(data, spans, poolmap, pred_nu_ar, trace_misses, shuffle=None, seed=SEED):
+def arena_pred(data, spans, poolmap, ar_seq, trace_misses, shuffle=None, seed=SEED):
+    """MIN-style arena replay. ar_seq maps key -> list of predicted next-use
+    values in access order (one value per demand event, updated on every hit).
+    """
     rng = random.Random(seed)
     dsets = csim.demand_sets(data)
     routes = csim.ordered_decode_routes(data, spans)
     cap = {p: data["pools"][p][0] for p in data["pools"]}
-    resident = {p: collections.OrderedDict() for p in cap}  # key -> pred_nu
+    resident = {p: {} for p in cap}               # key -> pred_nu (updated on access)
+    cursor = collections.Counter()                # key -> next index in ar_seq
     hits = misses = test_hits = test_misses = 0
     for ridx, (_, b, route, c) in enumerate(routes):
         res = resident[poolmap.get(b, 0)]
         miss_keys = []
+        pu_new = {}
         for key in sorted(dsets.get(route, ())):
+            seq = ar_seq.get(key)
+            if seq:
+                pu = float(seq[min(cursor[key], len(seq) - 1)])
+                cursor[key] += 1
+            else:
+                pu = float(1e7 - ridx)
+            if shuffle is not None:
+                pu = ridx + float(rng.choice(shuffle))
             if key in res:
-                res[key] = (res[key][0], ridx)
-                res.move_to_end(key)
+                res[key] = pu
                 hits += 1
                 if in_test(c):
                     test_hits += 1
             else:
                 miss_keys.append(key)
+                pu_new[key] = pu
                 misses += 1
                 if in_test(c):
                     test_misses += 1
         for key in miss_keys:
             if len(res) >= cap[poolmap.get(b, 0)]:
-                cand = list(res.keys())
-                victim = max(cand, key=lambda k: res[k][0])
-                # predicted next use of a candidate may need a random sabotage value
-                if shuffle is not None:
-                    victim = max(cand, key=lambda k: ridx + float(rng.choice(shuffle)))
+                victim = max(res, key=lambda k: res[k])   # farthest predicted use
                 del res[victim]
-            pu = pred_nu_ar.get(key)
-            if pu is None:
-                pu = ridx + 4000
-            if shuffle is not None:
-                pu = ridx + float(rng.choice(shuffle))
-            res[key] = (pu, ridx)
+            res[key] = pu_new[key]
     return dict(misses=misses, hits=hits, test_misses=test_misses,
                 test_hits=test_hits, ratio=misses / max(1, trace_misses))
 
@@ -393,8 +402,10 @@ def main():
     pc_model = LearnedReuse(H_bytes=C_FLOOR)
     pc_train_p = pc_model.fit(Xr[tr_mask], y_pc[tr_mask], gap_reads[tr_mask])
     p_all = pc_model.proba(Xr)
-    print("PC model fit %.1fs  train_pos %d  mean_p test %.3f" %
-          (time.time() - t1, pc_model.n_train, p_all[te_mask].mean()), flush=True)
+    assert np.isfinite(p_all).all(), "non-finite probabilities"
+    print("PC model fit %.1fs  train_pos %d  mean_p test %.3f  weights %s" %
+          (time.time() - t1, pc_model.n_train, p_all[te_mask].mean(),
+           np.round(pc_model.model.coef_[0], 3).tolist()), flush=True)
 
     # ---- ARENA FEATURES + MODEL ----
     t2 = time.time()
@@ -432,81 +443,117 @@ def main():
     )
 
     # ---- build predicted-next-use maps for a given pc/arena mode ----
-    def build_maps(pc_mode, ar_mode, alpha=1.0, S=4000.0, shuffle_p=None, seed=SEED):
+    BASE_D = 1e7   # > max event index; keeps all "predicted next uses" positive
+
+    def build_maps(pc_mode, ar_mode, pv, av, alpha=1.0, S=4000.0,
+                   shuffle_pool=None, seed=SEED):
         rng = random.Random(seed)
-        iv_pc = pc_model.interval(p_all, mode=pc_mode, alpha=alpha, S=S)
-        if shuffle_p is not None:
-            iv_pc = np.asarray([float(rng.choice(shuffle_p)) for _ in iv_pc])
+        if shuffle_pool is not None:
+            pv = np.asarray([float(rng.choice(shuffle_pool)) for _ in pv])
+            av = np.asarray([float(rng.choice(shuffle_pool)) for _ in av])
+        if pc_mode == "bonus":
+            pc_nu_flat = BASE_D - np.arange(len(reads)) + alpha * (0.5 - pv) * S
+        else:
+            iv_pc = pc_model.interval(pv, mode=pc_mode, alpha=alpha, S=S)
+            pc_nu_flat = np.arange(len(reads)) + iv_pc
         pc_nu = {}
         for i, r in enumerate(reads):
-            k = (r[5], r[6])
-            pc_nu.setdefault(k, {})[i] = float(i + iv_pc[i])
-        iv_ar = ar_model.interval(p_ar_all, mode=ar_mode, alpha=alpha, S=S)
-        ar_nu = {}
+            pc_nu.setdefault((r[5], r[6]), {})[i] = float(pc_nu_flat[i])
+        if ar_mode == "bonus":
+            ar_val = BASE_D - np.arange(len(akeys)) + alpha * (0.5 - av) * S
+        else:
+            ar_val = np.arange(len(akeys)) + ar_model.interval(
+                av, mode=ar_mode, alpha=alpha, S=S)
+        ar_seq = collections.defaultdict(list)
         for j, k in enumerate(akeys):
-            ar_nu[k] = float(j + iv_ar[j])
-        return pc_nu, ar_nu
+            ar_seq[k].append(float(ar_val[j]))
+        return pc_nu, ar_seq
 
-    MODES = [("cal", "cal", 1.0, 4000.0),
-             ("purep", "purep", 1.0, 4000.0),
-             ("hybrid", "hybrid", 1.0, 4000.0),
-             ("hybrid", "hybrid", 3.0, 4000.0),
-             ("hybrid", "hybrid", 0.3, 4000.0)]
+    idxs = [i for i in range(len(reads)) if in_test(cyc[i]) and (i % 3 == 0)]
+    tn = [float(gap_reads[i]) for i in idxs]
 
-    for pc_mode, ar_mode, alpha, S in MODES:
-        t3 = time.time()
-        pc_nu, ar_nu = build_maps(pc_mode, ar_mode, alpha, S)
-        fast_pc, ev = pagecache_pred(reads, cyc, pc_nu, C_FLOOR)
-        dp, sp, ev_mb = phys_split_test(fast_pc, reads, cyc, ev)
-        ar = arena_pred(data, spans, poolmap, ar_nu, TRACE_MISSES)
-        joint = dp * ar["ratio"] + sp
-        msync_ms = ev_mb * MSYNC_US_PER_MB / 1000.0
-        led = ledger(joint)
-        led_ser = ledger(joint, msync_ms=msync_ms)
-        share_head = ((BASE_PHYS - joint) / (BASE_PHYS - 361.7) if joint < BASE_PHYS
-                      else -(joint - BASE_PHYS) / (BASE_PHYS - 361.7))
-        share_test = (base_test - joint) / (base_test - oracle_test)
-        # accuracy (test reads, sample): predicted interval vs true interval
-        idxs = [i for i in range(len(reads)) if in_test(cyc[i]) and (i % 3 == 0)]
-        pn = [pc_nu[(reads[i][5], reads[i][6])][i] - i for i in idxs]
-        tn = [float(gap_reads[i]) for i in idxs]
-        rho_abs = spearman([p + i for p, i in zip(pn, idxs)],
-                           [t + i for t, i in zip(tn, idxs)])
-        rho_gap = spearman(pn, tn)
-        auroc = auc(y_pc[te_mask], p_all[te_mask])
-        name = "%s_%s_a%.1f" % (pc_mode, ar_mode, alpha)
-        results["variants"][name] = dict(
-            pc_mode=pc_mode, ar_mode=ar_mode, alpha=alpha, S=S,
-            pc_only_test_phys=dp + sp, dp=dp, sp=sp,
-            joint_test_phys=joint, arena_ratio=ar["ratio"], arena_test_misses=ar["test_misses"],
-            evicted_mb_per_cyc=ev_mb, msync_ms_per_cyc=msync_ms,
-            ledger=led, ledger_serialized_msync=led_ser,
-            gain_share_headline=share_head, gain_share_test=share_test,
-            rho_abs=rho_abs, rho_interval=rho_gap, auc_reuse_within_C=auroc,
-            runtime_s=time.time() - t3,
-        )
-        print("VAR %-16s joint %.1f (pc %.1f ratio %.4f) tok/s %.2f (ser %.2f) "
-              "share %.3f/%.3f rho %.3f auc %.3f evict %.0fMB %.0fs" %
-              (name, joint, dp + sp, ar["ratio"], led["tok_s"], led_ser["tok_s"],
-               share_head, share_test, rho_gap, auroc, ev_mb, time.time() - t3),
-              flush=True)
+    # ---- GBDT model (second learned family member) ----
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    t_g = time.time()
+    gb_pc = HistGradientBoostingClassifier(max_iter=30, max_leaf_nodes=15,
+                                           learning_rate=0.10, random_state=SEED)
+    gb_pc.fit(Xr[tr_mask], y_pc[tr_mask])
+    p_all_gb = gb_pc.predict_proba(Xr)[:, 1]
+    gb_ar = HistGradientBoostingClassifier(max_iter=30, max_leaf_nodes=15,
+                                           learning_rate=0.10, random_state=SEED)
+    gb_ar.fit(Xa[tr_a], gap_a[tr_a] <= 2500)
+    p_ar_gb = gb_ar.predict_proba(Xa)[:, 1]
+    print("GBDT fit %.1fs  test mean p pc %.3f ar %.3f" %
+          (time.time() - t_g, p_all_gb[te_mask].mean(), p_ar_gb[te_a].mean()),
+          flush=True)
 
-    # ---- SABOTAGE: shuffle predicted intervals (destroy ordering) ----
-    best = min(results["variants"].items(), key=lambda kv: kv[1]["joint_test_phys"])[0]
+    MODEL_SETS = [("logit", p_all, p_ar_all),
+                  ("gbdt", p_all_gb, p_ar_gb)]
+    MODES = [("bonus", "bonus", 0.0, 4000.0),      # control: exactly LRU in PC
+             ("bonus", "bonus", 500.0, 4000.0),
+             ("bonus", "bonus", 2000.0, 4000.0),
+             ("bonus", "bonus", 8000.0, 4000.0),
+             ("bonus", "bonus", 32000.0, 4000.0),
+             ("cal", "cal", 1.0, 4000.0),
+             ("purep", "purep", 1.0, 4000.0)]
+
+    for mname, pv, av in MODEL_SETS:
+        for pc_mode, ar_mode, alpha, S in MODES:
+            t3 = time.time()
+            pc_nu, ar_seq = build_maps(pc_mode, ar_mode, pv, av, alpha, S)
+            fast_pc, ev = pagecache_pred(reads, cyc, pc_nu, C_FLOOR)
+            dp, sp, ev_mb = phys_split_test(fast_pc, reads, cyc, ev)
+            ar = arena_pred(data, spans, poolmap, ar_seq, TRACE_MISSES)
+            joint = dp * ar["ratio"] + sp
+            joint_arena_shipped = dp + sp          # arena left at shipped LRFU
+            msync_ms = ev_mb * MSYNC_US_PER_MB / 1000.0
+            led = ledger(joint)
+            led_ser = ledger(joint, msync_ms=msync_ms)
+            share_head = ((BASE_PHYS - joint) / (BASE_PHYS - 361.7) if joint < BASE_PHYS
+                          else -(joint - BASE_PHYS) / (BASE_PHYS - 361.7))
+            share_test = (base_test - joint) / (base_test - oracle_test)
+            rho_signal = spearman([float(pv[i]) for i in idxs], tn)
+            auroc = auc(y_pc[te_mask], pv[te_mask])
+            name = "%s_%s_%s_a%.1f" % (mname, pc_mode, ar_mode, alpha)
+            results["variants"][name] = dict(
+                model=mname, pc_mode=pc_mode, ar_mode=ar_mode, alpha=alpha, S=S,
+                pc_only_test_phys=dp + sp, dp=dp, sp=sp,
+                joint_test_phys=joint, joint_arena_shipped_test_phys=joint_arena_shipped,
+                arena_ratio=ar["ratio"], arena_test_misses=ar["test_misses"],
+                evicted_mb_per_cyc=ev_mb, msync_ms_per_cyc=msync_ms,
+                ledger=led, ledger_serialized_msync=led_ser,
+                gain_share_headline=share_head, gain_share_test=share_test,
+                rho_signal=rho_signal, auc_reuse_within_C=auroc,
+                runtime_s=time.time() - t3,
+            )
+            print("VAR %-24s joint %.1f (pc %.1f, arena-shipped %.1f, ratio %.3f) "
+                  "tok/s %.2f (ser %.2f) share %.3f/%.3f rho %.3f auc %.3f %.0fs" %
+                  (name, joint, dp + sp, joint_arena_shipped, ar["ratio"],
+                   led["tok_s"], led_ser["tok_s"], share_head, share_test,
+                   rho_signal, auroc, time.time() - t3), flush=True)
+
+    # ---- SABOTAGE: shuffle the learned score (destroy ordering), same victim rule ----
+    # Sabotage a variant that actually USES the prediction (alpha > 0); the
+    # alpha=0 row is a no-signal control and cannot be sabotaged meaningfully.
+    pred_cands = [(k, v) for k, v in results["variants"].items() if v["alpha"] > 0]
+    best = min(pred_cands, key=lambda kv: kv[1]["joint_test_phys"])[0]
     b = results["variants"][best]
-    # distribution of predicted intervals from the recorded model
-    sab_pool = np.clip(pc_model.interval(p_all[te_mask], mode="cal"), 1, None)
-    pc_nu, ar_nu = build_maps("cal", "cal", shuffle_p=sab_pool, seed=77)
+    pv = p_all if b["model"] == "logit" else p_all_gb
+    av = p_ar_all if b["model"] == "logit" else p_ar_gb
+    sab_pool = np.asarray(pv[te_mask], dtype=np.float64)
+    pc_nu, ar_seq = build_maps(b["pc_mode"], b["ar_mode"], pv, av,
+                               alpha=b["alpha"], S=b["S"],
+                               shuffle_pool=sab_pool, seed=77)
     fast_s, ev_s = pagecache_pred(reads, cyc, pc_nu, C_FLOOR)
     dp_s, sp_s, ev_smb = phys_split_test(fast_s, reads, cyc, ev_s)
-    ar_s = arena_pred(data, spans, poolmap, ar_nu, TRACE_MISSES,
-                      shuffle=sab_pool, seed=77)
+    ar_s = arena_pred(data, spans, poolmap, ar_seq, TRACE_MISSES)
     joint_s = dp_s * ar_s["ratio"] + sp_s
     results["sabotage"] = dict(
-        best_variant=best, joint_test_phys=joint_s, pc_only_test_phys=dp_s + sp_s,
+        best_predictive_variant=best, control_joint_test_phys=804.4,
+        joint_test_phys=joint_s, pc_only_test_phys=dp_s + sp_s,
         arena_ratio=ar_s["ratio"], ledger=ledger(joint_s),
-        note="each predicted interval replaced by a random draw from the "
-             "test predicted-interval distribution; ordering destroyed")
+        note="each learned score replaced by a random draw from the test "
+             "score distribution; ordering destroyed, victim rule unchanged")
     print("SABOTAGE shuffled joint %.1f (best %s %.1f) tok/s %.2f" %
           (joint_s, best, b["joint_test_phys"], ledger(joint_s)["tok_s"]), flush=True)
 

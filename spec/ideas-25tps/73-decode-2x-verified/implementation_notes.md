@@ -82,3 +82,9 @@
   - 24.4 needs ≈316–361 MB/cycle.
   - Keepers still running: hy4k-c1 (cross-check c1-b), hy4k-r2 (r2-c).
   - Guard: KEEPERS env per-keeper caps "session:wave:part:capMB".
+- 2026-11-21 11:50 R4 so far: a1/a2 msync-steered replacement 0; c1 cross-layer 0.3%; c2 temporal negative (also found
+  and fixed MRU-degenerate MIN harness, gates 739.5/451.1 pass); c3 n-gram set sequence negative (−47% of gain),
+  rank ρ 0.32. c3 also claims a PERFECT cycle-granularity next-use oracle gives only 572.5 MB/cycle (15.2 tok/s) vs
+  read-granularity Belady 361.7. That is suspicious, since an expert region's block is fixed, so cycle+block ≈ read
+  order; it may be a tie-break artefact. R5 (horizon oracle, exact within-horizon ordering, gates) cross-checks it.
+  User challenge: "it's not random, the drafter must help" → R5 dispatched (assign/R5.md).

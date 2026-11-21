@@ -1,0 +1,12 @@
+HARNESS-CHECK arena PERFECT(next-route) misses 49473 / trace 85263 = 0.5802 (Belady 0.5970)
+HARNESS-CHECK page perfect-pred joint 572.5 vs Belady 361.7 (cycle-granularity MIN)
+ncyc 366 nreads 632403 ngram 1 theta 0.15 topsucc 8
+SANITY LRU full phys 739.5 (target 739.5 pass True) | Belady joint full 361.7 (target 361.7)
+arena: trace misses 158178  belady misses 94433  ratio 0.5970
+ACC test pairs 114443  spearman 0.3122 pearson 0.1945 MAE_gap 5.78  pred_gap 4.19 true_gap 6.54
+TEST joint-oracle phys 383.4 -> 21.03 tok/s
+TEST F3: arena m 87262/85263 ratio 1.0234  dem 403.1 spec 499.7 -> phys 912.3 -> 10.12 tok/s  share -45.7%
+TEST F3 msync evict 901.0 MB/cyc -> +27.03 ms -> NET 9.10 tok/s
+TEST FULL-TRACE F3 phys 861.4 -> 10.66 tok/s share -32.3%
+SAB shuffle: arena m 99627 ratio 1.1685 phys 958.7 -> 9.68 tok/s share -58.0%
+RAM est 16.29 MB  page_sim 1.8s  total 111.0s
