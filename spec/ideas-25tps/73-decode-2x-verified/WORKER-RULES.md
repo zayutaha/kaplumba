@@ -22,7 +22,11 @@ The project goal: make decode of the Splash chat engine 2x faster (12.19 → ≥
 7. **Dead list**: before proposing anything, check `spec/ideas-25tps/README.md`, `spec/ideas-25tps/67-decode-2x/`,
    `spec/ideas-25tps/70-sixteen-at-10gb/ideas/SIXTY_SHORTLIST.md`, `spec/ideas-25tps/72-sixteen-live-tests/tasks.md`
    and `FACTS.md` §Dead (once it exists). A re-proposal must name what changed since the kill, with numbers.
-8. Math-mode: stream big files; never load more than ~1.5 GB into RAM. Read at most 2 GB of the model file, and
+8. **Never pull a big file into your context.** Before reading any file, check its size (`wc -c`). Over 200 KB, or any
+   `.jsonl`, `.log`, `.trace` or `.json` evidence file: use `grep -m 20`, `head -n 50`, `sed -n A,Bp` or a script that
+   prints a short summary. Never `cat` it, and never read it whole with your read tool. Tool output over ~50 KB
+   bloats the keeper process for every helper and has already crashed a wave.
+9. Math-mode: stream big files; never load more than ~1.5 GB into RAM. Read at most 2 GB of the model file, and
    only as samples. Python is OK for analysis (`python3`, stdlib + numpy if present). Keep runs under 20 minutes.
 9. Be brief and concrete. No filler, no restating the assignment.
 

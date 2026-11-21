@@ -43,3 +43,9 @@
   ~7 s of prefill, with no decode cycles.
 - Prod binary is now 4,699,080 B (Nov 20 14:02), not the 4,681,080 B that measured the 12.19 baseline, so
   p0_trace.sh runs its own untraced BASE arm.
+- 2026-11-21 07:27 keeper memory blow-up: 3 W1 keepers grew from ~1 GB each to a combined +6 GB in ~1 min
+  (unused 1048→93 MB, swap +5.5 GB, pressure lvl 2). No model run was involved. The guard stopped all keepers at
+  55/225 reports. Likely cause: a helper pulled a large file into context. Fixes: WORKER-RULES §8 (size-check,
+  never cat big or evidence files); keeperwatch per-keeper RSS cap (KEEPER_RSS_MB, process tree of the tmux pane;
+  kills only the offender); auto-restart of dead/capped keepers under lvl 1 (≤5 per part; skip-if-exists makes it
+  resume-safe). Restarted 3 keepers at 07:30 with the cap at 2000 MB.
