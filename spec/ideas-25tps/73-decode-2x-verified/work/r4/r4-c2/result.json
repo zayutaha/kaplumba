@@ -1,0 +1,369 @@
+{
+ "trace": "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/73-decode-2x-verified/evidence/p0/trace.slots.jsonl",
+ "ncycles": 366,
+ "nreads": 632403,
+ "train_cycles": "1-183 (0-based 0..182)",
+ "test_cycles": "184-366 (0-based 183..365)",
+ "sanity_all_cycle_phys": 739.5284130273224,
+ "sanity_target": 739.5284130273224,
+ "recon": {
+  "distinct_experts": 21473,
+  "region_accesses": 637054
+ },
+ "baseline_test_phys": 786.4699607431694,
+ "oracle_pc_only_test_phys": 481.3435663387978,
+ "oracle_joint_test_phys": 383.4132535957699,
+ "arena_ratio_belady": 0.5970046403418933,
+ "arena_trace_misses": 158178,
+ "ledger_baseline_test": {
+  "phys_mb": 786.4699607431694,
+  "busy_ms": 185.05175546898104,
+  "idle_ms": 25.3,
+  "msync_ms": 0.0,
+  "cycle_ms": 210.35175546898105,
+  "tok_s": 11.549701568134807
+ },
+ "ledger_oracle_joint_test": {
+  "phys_mb": 383.4132535957699,
+  "busy_ms": 90.21488319900469,
+  "idle_ms": 25.3,
+  "msync_ms": 0.0,
+  "cycle_ms": 115.51488319900469,
+  "tok_s": 21.031921885031466
+ },
+ "headline": {
+  "baseline": 739.5284130273224,
+  "joint_oracle": 361.7,
+  "tau": 2.4295,
+  "note": "R3b joint oracle @ C=2.5 all-cycle"
+ },
+ "variants": {
+  "hawkeye": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1040.114514535519,
+   "joint_test_phys": 1144.2235322142838,
+   "arena_ratio": 1.230196361061589,
+   "arena_test_misses": 109332,
+   "evicted_mb_per_cyc": 1039.3735036557377,
+   "msync_ms_per_cyc": 31.181205109672135,
+   "ledger": {
+    "phys_mb": 1144.2235322142838,
+    "busy_ms": 269.2290664033609,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 294.5290664033609,
+    "tok_s": 8.24876141994343
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1144.2235322142838,
+    "busy_ms": 269.2290664033609,
+    "idle_ms": 25.3,
+    "msync_ms": 31.181205109672135,
+    "cycle_ms": 325.71027151303304,
+    "tok_s": 7.459083156064317
+   },
+   "gain_share_headline": -1.071108220645376,
+   "gain_share_test": -0.8876010872095038,
+   "rank_corr": {
+    "rho": 0.8967929773425075,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": 0.00466290276371202,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 1.5817274332286986,
+   "n_decide": 956661,
+   "runtime_s": 10.359252214431763
+  },
+  "ewma": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1078.4136813114756,
+   "joint_test_phys": 1177.8746530259427,
+   "arena_ratio": 1.213108017549849,
+   "arena_test_misses": 108223,
+   "evicted_mb_per_cyc": 1078.1722853989072,
+   "msync_ms_per_cyc": 32.34516856196722,
+   "ledger": {
+    "phys_mb": 1177.8746530259427,
+    "busy_ms": 277.14697718257474,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 302.44697718257476,
+    "tok_s": 8.032812966530035
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1177.8746530259427,
+    "busy_ms": 277.14697718257474,
+    "idle_ms": 25.3,
+    "msync_ms": 32.34516856196722,
+    "cycle_ms": 334.792145744542,
+    "tok_s": 7.256741327061456
+   },
+   "gain_share_headline": -1.160172779189377,
+   "gain_share_test": -0.9710908796256181,
+   "rank_corr": {
+    "rho": 0.8918722494491841,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": -0.0012804612768136155,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 1.3052998596158931,
+   "n_decide": 956661,
+   "runtime_s": 9.39309287071228
+  },
+  "median": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1027.582545136612,
+   "joint_test_phys": 1131.8229191134017,
+   "arena_ratio": 1.2361516772243928,
+   "arena_test_misses": 109810,
+   "evicted_mb_per_cyc": 1026.8790174808744,
+   "msync_ms_per_cyc": 30.80637052442623,
+   "ledger": {
+    "phys_mb": 1131.8229191134017,
+    "busy_ms": 266.3112750855063,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 291.6112750855063,
+    "tok_s": 8.33129651549866
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1131.8229191134017,
+    "busy_ms": 266.3112750855063,
+    "idle_ms": 25.3,
+    "msync_ms": 30.80637052442623,
+    "cycle_ms": 322.41764560993255,
+    "tok_s": 7.535257555162656
+   },
+   "gain_share_headline": -1.0382874674322358,
+   "gain_share_test": -0.8568346643191705,
+   "rank_corr": {
+    "rho": 0.8959343101795518,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": -0.02139712179266097,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 1.0459795277533004,
+   "n_decide": 956661,
+   "runtime_s": 9.274200916290283
+  },
+  "last": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1025.1253032568306,
+   "joint_test_phys": 1149.727613414324,
+   "arena_ratio": 1.2827321119245407,
+   "arena_test_misses": 111861,
+   "evicted_mb_per_cyc": 1024.4165306284153,
+   "msync_ms_per_cyc": 30.732495918852457,
+   "ledger": {
+    "phys_mb": 1149.727613414324,
+    "busy_ms": 270.5241443327821,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 295.8241443327821,
+    "tok_s": 8.212649462671909
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1149.727613414324,
+    "busy_ms": 270.5241443327821,
+    "idle_ms": 25.3,
+    "msync_ms": 30.732495918852457,
+    "cycle_ms": 326.5566402516346,
+    "tok_s": 7.439750721736669
+   },
+   "gain_share_headline": -1.0856758947806775,
+   "gain_share_test": -0.9012569353877785,
+   "rank_corr": {
+    "rho": 0.8554234820260908,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": 0.014607572938046922,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 0.7028763595463806,
+   "n_decide": 956661,
+   "runtime_s": 8.922451972961426
+  },
+  "mean": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1080.8300079562841,
+   "joint_test_phys": 1175.430206976414,
+   "arena_ratio": 1.202221547876443,
+   "arena_test_misses": 107358,
+   "evicted_mb_per_cyc": 1080.5709746229509,
+   "msync_ms_per_cyc": 32.417129238688524,
+   "ledger": {
+    "phys_mb": 1175.430206976414,
+    "busy_ms": 276.571813406215,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 301.87181340621504,
+    "tok_s": 8.04811808226273
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1175.430206976414,
+    "busy_ms": 276.571813406215,
+    "idle_ms": 25.3,
+    "msync_ms": 32.417129238688524,
+    "cycle_ms": 334.28894264490356,
+    "tok_s": 7.267664855372503
+   },
+   "gain_share_headline": -1.1537030538716253,
+   "gain_share_test": -0.9650261100629699,
+   "rank_corr": {
+    "rho": 0.8936562302673411,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": -0.007895766882859633,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 0.8049838521691591,
+   "n_decide": 956661,
+   "runtime_s": 8.564960956573486
+  },
+  "mock": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1027.859819715847,
+   "joint_test_phys": 1154.7734103647228,
+   "arena_ratio": 1.2875115376348165,
+   "arena_test_misses": 113490,
+   "evicted_mb_per_cyc": 1027.0719010765026,
+   "msync_ms_per_cyc": 30.81215703229508,
+   "ledger": {
+    "phys_mb": 1154.7734103647228,
+    "busy_ms": 271.71139067405244,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 297.01139067405245,
+    "tok_s": 8.179820964059228
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1154.7734103647228,
+    "busy_ms": 271.71139067405244,
+    "idle_ms": 25.3,
+    "msync_ms": 30.81215703229508,
+    "cycle_ms": 327.82354770634754,
+    "tok_s": 7.410999048110656
+   },
+   "gain_share_headline": -1.0990306261254428,
+   "gain_share_test": -0.91377576179836,
+   "rank_corr": {
+    "rho": 0.8868103436430832,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": -0.0686671640581167,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 2.3388294662372564,
+   "n_decide": 956661,
+   "runtime_s": 11.409068822860718
+  },
+  "inv": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1035.2024480874318,
+   "joint_test_phys": 1191.1295515435022,
+   "arena_ratio": 1.3481267938651393,
+   "arena_test_misses": 118043,
+   "evicted_mb_per_cyc": 1034.817384808743,
+   "msync_ms_per_cyc": 31.044521544262295,
+   "ledger": {
+    "phys_mb": 1191.1295515435022,
+    "busy_ms": 280.26577683376524,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 305.56577683376526,
+    "tok_s": 7.9508249424205095
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1191.1295515435022,
+    "busy_ms": 280.26577683376524,
+    "idle_ms": 25.3,
+    "msync_ms": 31.044521544262295,
+    "cycle_ms": 336.61029837802755,
+    "tok_s": 7.217545071278743
+   },
+   "gain_share_headline": -1.1952545730951225,
+   "gain_share_test": -1.003976819203128,
+   "rank_corr": {
+    "rho": 0.8957396923753306,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": -0.013548913147511736,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 0.8801484088930144,
+   "n_decide": 956661,
+   "runtime_s": 9.356271028518677
+  },
+  "pat_mean": {
+   "decay": 0.3,
+   "pc_only_test_phys": 1049.000730579235,
+   "joint_test_phys": 1183.200205437704,
+   "arena_ratio": 1.2958312786860373,
+   "arena_test_misses": 113505,
+   "evicted_mb_per_cyc": 1048.6480264262295,
+   "msync_ms_per_cyc": 31.459440792786886,
+   "ledger": {
+    "phys_mb": 1183.200205437704,
+    "busy_ms": 278.4000483382833,
+    "idle_ms": 25.3,
+    "msync_ms": 0.0,
+    "cycle_ms": 303.7000483382833,
+    "tok_s": 7.999669454427763
+   },
+   "ledger_serialized_msync": {
+    "phys_mb": 1183.200205437704,
+    "busy_ms": 278.4000483382833,
+    "idle_ms": 25.3,
+    "msync_ms": 31.459440792786886,
+    "cycle_ms": 335.1594891310702,
+    "tok_s": 7.2487877526567654
+   },
+   "gain_share_headline": -1.1742679404534297,
+   "gain_share_test": -0.9843037906560594,
+   "rank_corr": {
+    "rho": 0.8944274890041457,
+    "n": 85010
+   },
+   "rank_corr_interval": {
+    "rho": -0.009409270594604464,
+    "n": 85010
+   },
+   "ram_bytes": 22856308,
+   "cpu_us_per_decision": 1.1082416613617572,
+   "n_decide": 956661,
+   "runtime_s": 9.618185043334961
+  }
+ },
+ "sabotage": {
+  "variant": "median",
+  "pc_only_test_phys": 1045.7258107103826,
+  "joint_test_phys": 1223.6119561390892,
+  "arena_ratio": 1.3926083273274412,
+  "ledger": {
+   "phys_mb": 1223.6119561390892,
+   "busy_ms": 287.90869556213863,
+   "idle_ms": 25.3,
+   "msync_ms": 0.0,
+   "cycle_ms": 313.20869556213864,
+   "tok_s": 7.756808908640285
+  },
+  "note": "each predicted interval replaced by a random draw from the predicted-interval distribution; ordering destroyed"
+ }
+}

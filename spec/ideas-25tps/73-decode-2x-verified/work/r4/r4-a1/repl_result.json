@@ -1,0 +1,218 @@
+{
+ "trace": "../../../evidence/p0/trace.slots.jsonl",
+ "nreads": 632403,
+ "ncycles": 366,
+ "C_gb": 2.5,
+ "tau": 2.429548495247779,
+ "evict_us_per_mb": 30.0,
+ "base_phys_mb": 739.5284130273224,
+ "belady_phys_mb": 451.116,
+ "results": {
+  "lru": {
+   "phys_mb": 739.5284130273224,
+   "fast_share": 0.2830372191878303,
+   "dem_phys_mb": 348.9542658797814,
+   "spec_phys_mb": 390.574147147541,
+   "evicted_mb_per_cycle": 737.931789636612,
+   "evict_cost_ms_per_cycle": 22.13795368909836,
+   "tok_s_serial": 10.971358372196317,
+   "tok_s_overlap": 12.19,
+   "tok_s_nocost": 12.19,
+   "belady_gain_share_bytes": 0.0,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lfu": {
+   "phys_mb": 818.088260546448,
+   "fast_share": 0.2068745109736546,
+   "dem_phys_mb": 353.5562449836066,
+   "spec_phys_mb": 464.53201556284154,
+   "evicted_mb_per_cycle": 815.9721950655738,
+   "evict_cost_ms_per_cycle": 24.479165851967213,
+   "tok_s_serial": 10.028246451384861,
+   "tok_s_overlap": 11.155394531304808,
+   "tok_s_nocost": 11.155394531304808,
+   "belady_gain_share_bytes": -0.2723871926819025,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lrfu": {
+   "phys_mb": 742.4861279125683,
+   "fast_share": 0.2801697546636551,
+   "dem_phys_mb": 350.1921979453552,
+   "spec_phys_mb": 392.2939299672131,
+   "evicted_mb_per_cycle": 740.878067057377,
+   "evict_cost_ms_per_cycle": 22.22634201172131,
+   "tok_s_serial": 10.93263673414106,
+   "tok_s_overlap": 12.147583444184207,
+   "tok_s_nocost": 12.147583444184207,
+   "belady_gain_share_bytes": -0.01025515807104251,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "arc": {
+   "phys_mb": 790.2145552786885,
+   "fast_share": 0.23389769073020217,
+   "dem_phys_mb": 358.929838863388,
+   "spec_phys_mb": 431.2847164153005,
+   "evicted_mb_per_cycle": 788.518269989071,
+   "evict_cost_ms_per_cycle": 23.655548099672128,
+   "tok_s_serial": 10.343416934023782,
+   "tok_s_overlap": 11.501755764340418,
+   "tok_s_nocost": 11.501755764340418,
+   "belady_gain_share_bytes": -0.17574188891295908,
+   "arc_p_final_bytes": 37514.03547285844
+  },
+  "arena": {
+   "phys_mb": 790.7153864043717,
+   "fast_share": 0.23341214173673341,
+   "dem_phys_mb": 373.5785673442623,
+   "spec_phys_mb": 417.1368190601093,
+   "evicted_mb_per_cycle": 789.2351483306011,
+   "evict_cost_ms_per_cycle": 23.67705444991803,
+   "tok_s_serial": 10.337284277022825,
+   "tok_s_overlap": 11.49534274019457,
+   "tok_s_nocost": 11.49534274019457,
+   "belady_gain_share_bytes": -0.17747839921231187,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "reuse": {
+   "phys_mb": 971.5305981202187,
+   "fast_share": 0.05811424280374766,
+   "dem_phys_mb": 415.0837158469945,
+   "spec_phys_mb": 556.446882273224,
+   "evicted_mb_per_cycle": 971.0714442923497,
+   "evict_cost_ms_per_cycle": 29.13214332877049,
+   "tok_s_serial": 8.584140495657273,
+   "tok_s_overlap": 9.569090900219468,
+   "tok_s_nocost": 9.569090900219468,
+   "belady_gain_share_bytes": -0.8044112340994071,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "block": {
+   "phys_mb": 819.6671230601092,
+   "fast_share": 0.20534382514958904,
+   "dem_phys_mb": 351.79330867759563,
+   "spec_phys_mb": 467.8738143825136,
+   "evicted_mb_per_cycle": 817.5218707868853,
+   "evict_cost_ms_per_cycle": 24.52565612360656,
+   "tok_s_serial": 10.010974599414164,
+   "tok_s_overlap": 11.136398647051124,
+   "tok_s_nocost": 11.136398647051124,
+   "belady_gain_share_bytes": -0.27786151501459494,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "learned": {
+   "phys_mb": 959.3051348633879,
+   "fast_share": 0.06996666385874573,
+   "dem_phys_mb": 417.63948555191257,
+   "spec_phys_mb": 541.6656493114754,
+   "evicted_mb_per_cycle": 958.9450967404372,
+   "evict_cost_ms_per_cycle": 28.768352902213113,
+   "tok_s_serial": 8.683558162609254,
+   "tok_s_overlap": 9.678749003584617,
+   "tok_s_nocost": 9.678749003584617,
+   "belady_gain_share_bytes": -0.7620224092617169,
+   "weights": [
+    -0.8789440367544922,
+    0.12411936848907137,
+    -0.15964133693381316,
+    0.19596199858736976,
+    -0.03567149044669975,
+    -0.692559371667752
+   ]
+  },
+  "sample": {
+   "phys_mb": 812.3031417704918,
+   "fast_share": 0.21248310527763714,
+   "dem_phys_mb": 357.85252371584704,
+   "spec_phys_mb": 454.45061805464485,
+   "evicted_mb_per_cycle": 810.2149163907103,
+   "evict_cost_ms_per_cycle": 24.306447491721308,
+   "tok_s_serial": 10.092144320476754,
+   "tok_s_overlap": 11.225554683430651,
+   "tok_s_nocost": 11.225554683430651,
+   "belady_gain_share_bytes": -0.252328698266795,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lru_anti": {
+   "phys_mb": 961.9435855737705,
+   "fast_share": 0.06740872162822609,
+   "dem_phys_mb": 407.0261004590164,
+   "spec_phys_mb": 554.9174851147541,
+   "evicted_mb_per_cycle": 961.4947038251366,
+   "evict_cost_ms_per_cycle": 28.844841114754097,
+   "tok_s_serial": 8.66197035229784,
+   "tok_s_overlap": 9.654870880815427,
+   "tok_s_nocost": 9.654870880815427,
+   "belady_gain_share_bytes": -0.7711705963410734,
+   "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "belady_oracle": {
+   "phys_mb": 451.11575781420765,
+   "fast_share": 0.5626493823723928,
+   "tok_s_nocost": 18.483400934088547
+  },
+  "combined_resbias": {
+   "base_policy": "lru",
+   "arena_resbias_ratio": 0.8229526229943478,
+   "phys_mb": 677.7469755583742,
+   "tok_s_serial": 11.742177624839028,
+   "tok_s_overlap": 13.14905080811138,
+   "belady_gain_share_bytes": 0.21421213054063454
+  }
+ }
+}

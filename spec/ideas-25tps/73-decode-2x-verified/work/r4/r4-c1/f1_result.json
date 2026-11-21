@@ -1,0 +1,82 @@
+{
+ "train": "cycles 1..183 (0-based 0..182)",
+ "test": "cycles 184..366 (0-based 183..365)",
+ "sanity": {
+  "lru_all_cycles": 739.5284130273224,
+  "target": 739.5284130273224,
+  "pass_lru": true,
+  "joint_belady": 383.4132535957699,
+  "joint_target": 361.7,
+  "pass_joint": false,
+  "dp_bel": 243.00605551912568,
+  "sp_bel": 238.33751081967213,
+  "bel_arena_ratio": 0.5970046403418933
+ },
+ "cross_layer_probe": {
+  "self_precision": 0.3542,
+  "freq_precision": 0.2844,
+  "cross_imm_precision": 0.362,
+  "cross_all_precision": 0.3067,
+  "note": "from probe_coact.py, top-k=set-size precision on test cycles"
+ },
+ "predictor": {
+  "ram_mb": 12.634112,
+  "build_s": 0.3534069061279297,
+  "pagesim_s": 1.9945809841156006,
+  "lam": 1.0,
+  "note": "uint8 co-activation (48x512x512) + freq + cnt, capped at 255"
+ },
+ "arena": {
+  "trace_miss_test": 79089.0,
+  "pred_miss_test": 96125,
+  "lru_miss_test": 83499,
+  "arena_ratio_pred": 1.2154029005297828,
+  "arena_ratio_bel": 0.5970046403418933
+ },
+ "phys": {
+  "baseline_test": 786.4699607431694,
+  "belady_joint": 383.4132535957699,
+  "f1_predicted": 1055.7814000616124,
+  "sabotage_shuffled": 1014.411331147541,
+  "dp_pred": 424.2055749945355,
+  "sp_pred": 540.2007137923497
+ },
+ "ledger": {
+  "baseline": {
+   "phys_mb": 739.5284130273224,
+   "busy_ms": 174.00668541819348,
+   "cycle_ms": 199.3066854181935,
+   "tok_s": 12.189756680275542
+  },
+  "joint_oracle": {
+   "phys_mb": 361.7,
+   "busy_ms": 85.10588235294118,
+   "cycle_ms": 110.40588235294118,
+   "tok_s": 22.005168096329054
+  },
+  "f1_predicted": {
+   "phys_mb": 1055.7814000616124,
+   "busy_ms": 248.41915295567352,
+   "cycle_ms": 273.7191529556735,
+   "tok_s": 8.875886008581347
+  },
+  "sabotage": {
+   "phys_mb": 1014.411331147541,
+   "busy_ms": 238.68501909353904,
+   "cycle_ms": 263.98501909353905,
+   "tok_s": 9.203173757140908
+  }
+ },
+ "gain": {
+  "total_baseline_to_joint": 377.82841302732237,
+  "captured": -316.2529870342901,
+  "share_pct": -83.70280691712311,
+  "sabotage_vs_baseline": 274.8829181202186
+ },
+ "accuracy": {
+  "spearman_rho": -0.35009037527427694,
+  "n_samples": 327,
+  "note": "Spearman rank corr of predicted next-use key vs true next-use index over cached regions"
+ },
+ "timing_total_s": 18.094775915145874
+}
