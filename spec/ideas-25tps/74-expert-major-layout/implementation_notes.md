@@ -57,3 +57,18 @@
   Not sabotage-tested (so NOT claimed): fsync ordering/durability; free-space check; `--reapply` beyond the one
   happy path in test_verify_catches_corrupted_byte_after_write.
 - Scratch files under .../scratchpad/s74 deleted. Nothing staged or committed; tasks.md not edited.
+
+## 2026-11-21 13:04 T0 Gate 0 (coordinator) — evidence/gate0
+- Command: `sh bench/live.sh gate0` (gpujob; assert_config PASS ×5: 2362 slots, 4738 MiB arena; packed experts 73,728).
+- BASE sampled tg4 run medians 11.38 / 10.12 / 11.49 → **median 11.38** (per-turn 9.61–13.57; turn 3 is always high
+  12.6–13.6, turn 4 always low 9.6–10.4). GREEDY 11.62. TRACE 10.55. fp_steady 10.70 GB, peak 11.62, file cache
+  4.22–4.33 GB, swap flat at 1.97 GB (pre-existing; another app).
+- SSD (P0 convention `--fast-gbps 6`, split_fast6.txt): physical 746.6 MB/cycle (P0 742), **rate while busy 4.13 GB/s**
+  (P0 4.25), busy 0.876, idle 25.6 ms (seam 11.0). The default threshold of 12 gives 4.85 GB/s / 879 MB — do not mix
+  the two conventions.
+- R6 thresholds vs this Gate 0:
+  - tg/s ≥ 11.86;
+  - rate (fast6) ≥ 4.32 GB/s;
+  - greedy text identical to evidence/gate0/greedy/GREEDY_1/result.json.
+- Noise: the run-median spread is 1.37 tok/s, more than 2× the +0.48 gate. T5 must compare per turn (same seeds) and
+  probably needs more reps or A-B-A.
