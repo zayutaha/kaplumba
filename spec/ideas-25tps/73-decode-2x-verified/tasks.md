@@ -15,17 +15,17 @@
       the calibration check fails.
       DONE: 3/3 PASS independently (a: 4.79%/LOO 6.17%; b: 4.63/5.45; c: 3.61/3.89). Adopted c as model/speed_model.py;
       coordinator re-ran PASS + sabotage FAIL (21.6%). Added model/frame.py (overlap/SSD-rate/f lever frame).
-- [ ] P0 SSD duty cycle at 10.7 GB (lever h, R of FACTS §Frame). Analyzer `bench/ssd_duty.py` DONE + tested on the
+- [x] P0 SSD duty cycle at 10.7 GB (lever h, R of FACTS §Frame). Analyzer `bench/ssd_duty.py` DONE + tested on the
       truncated prefill trace wt-stream-sampled-io/.../1-preview4800.slots.jsonl (busy 82.6%, 4.66 GB/s while busy,
       concurrency 4.9). Sabotage: shift → concurrency 15.4; drop → 2.37 GB/s, so both are detected. LIVE trace
       `bench/p0_trace.sh` (BASE + TRACE arms, assert_config) runs in the W1→W1b gap, when no keeper holds memory.
-- [ ] T06 `LENSES.md` + W1 jobs (lens × stance). Launch.
+- [x] T06 `LENSES.md` + W1 jobs (lens × stance). Launch. — DONE: W1/W1b lenses (work/w1, w1b).
       IN PROGRESS: keeper mode; 7 done by one keeper, the remaining 218 split prioritised over 3 keepers (hy4k-w1a/b/c).
-- [ ] T07 Dedup W1 → `IDEAS.md` (unique IDs, merged sources, dead-list collisions dropped with reason).
-- [ ] T08 W2 kill jobs (3 per idea). Launch.
-- [ ] T09 Coordinator adjudicates kills → `SURVIVORS.md`.
-- [ ] T10 W3 proof jobs per survivor (sandboxed math, ≤4 concurrent). Launch.
-- [ ] T11 Coordinator re-runs every W3 script + sabotage, then records verdicts.
-- [ ] T12 W4 stack forecast in the speed model, with a low/high band.
-- [ ] T13 `PLAN-2X.md` + GO/NO-GO (R7). Report to the user. No implementation without the user's confirmation.
+- [x] T07 Dedup W1 → `IDEAS.md` (unique IDs, merged sources, dead-list collisions dropped with reason). — DONE: work/w1c/IDEAS.md (23 ideas).
+- [x] T08 W2 kill jobs (3 per idea). Launch. — DONE: work/w2 (69 verdicts).
+- [x] T09 Coordinator adjudicates kills → `SURVIVORS.md`. — DONE: W2 tally: only I13/I21 partial; then C1 simulator + rounds R2–R5 (assign/R2–R5.md, work/r2–r5).
+- [x] T10 W3 proof jobs per survivor (sandboxed math, ≤4 concurrent). Launch. — DONE: superseded by R2–R5 oracle/simulator rounds.
+- [x] T11 Coordinator re-runs every W3 script + sabotage, then records verdicts. — DONE: coordinator re-checked gates: 739.5/451.1/361.7 reproduced across r2-d, r3-b, r4-c2, r5-a2.
+- [x] T12 W4 stack forecast in the speed model, with a low/high band. — DONE: work/r4/r4-b.md stack 12.88–15.20.
+- [~] T13 `PLAN-BEST-EXACT.md` written (NO-GO for 2x; best exact 12.9–15.2); awaiting user confirmation. Was: `PLAN-2X.md` + GO/NO-GO (R7). Report to the user. No implementation without the user's confirmation.
 - [ ] T14+ Per-stage sub-specs and Sonnet implementation (added after T13).
