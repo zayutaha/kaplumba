@@ -513,9 +513,11 @@ def main():
     results["cost"] = dict(n_pred_keys=n_pred_keys,
                            ram_native_bytes=ram_native,
                            ram_native_MB=ram_native/1e6,
-                           cpu_note="draft predictor is O(1) dict lookup + 2 heaps; "
-                                    "see final report for measured Python us/decision")
-    print("COST pred_keys %d native RAM %.2f MB" % (n_pred_keys, ram_native/1e6))
+                           cpu_us_per_decision_python=cpu_us,
+                           cpu_note="pure-Python dict lookup of predicted use; "
+                                    "native O(1) map lookup is ~75x faster (GUESS)")
+    print("COST pred_keys %d native RAM %.2f MB  cpu %.3f us/decision(py)  acc%d" %
+          (n_pred_keys, ram_native/1e6, cpu_us, acc))
 
     if outpath:
         with open(outpath, "w") as f:

@@ -127,7 +127,8 @@ def make_region_pu(sig, fallback="lru", lead=16, temporal=None):
 def make_arena_pu(sig, fallback="lru", lead=16):
     pa_js, pa_as = sig["pa_js"], sig["pa_as"]
     last = {}
-    def pu_of(ridx, k):
+    stats = {"ns": 0, "n": 0}
+    def _pu(ridx, k):
         last[k] = ridx
         js = pa_js.get(k)
         if js:
@@ -144,7 +145,14 @@ def make_arena_pu(sig, fallback="lru", lead=16):
                 else:
                     return float(js[pos])
         return float(last.get(k, ridx))
+    def pu_of(ridx, k):
+        _t = time.perf_counter_ns()
+        v = _pu(ridx, k)
+        stats["ns"] += time.perf_counter_ns() - _t
+        stats["n"] += 1
+        return v
     pu_of.last = last
+    pu_of.stats = stats
     return pu_of
 
 
@@ -284,13 +292,18 @@ def main():
                    evicted_mb_per_cyc=ev_mb, msync_ms_per_cyc=msync_ms,
                    ledger=led, ledger_serialized_msync=led_ser,
                    gain_share_headline=share_h, gain_share_test=share_t,
-                   rank_corr=rc, runtime_s=time.time()-tv)
+                   rank_corr=rc, runtime_s=time.time()-tv,
+                   cpu_us_pc=(pc_pu.stats["ns"]/max(1,pc_pu.stats["n"])/1000.0)
+                             if hasattr(pc_pu, "stats") else None,
+                   cpu_us_ar=(ar_pu.stats["ns"]/max(1,ar_pu.stats["n"])/1000.0)
+                             if hasattr(ar_pu, "stats") else None)
         results["variants"][name] = out
         print("VAR %-16s joint %8.1f (pc %7.1f ratio %.3f) tok/s %5.2f (ser %5.2f) "
-              "shareH %+.3f shareT %+.3f rho %+.3f n=%d  %.0fs" %
+              "shareH %+.3f shareT %+.3f rho %+.3f n=%d cpu %.2f/%.2fus  %.0fs" %
               (name, joint, pc_only, ratio, led["tok_s"], led_ser["tok_s"],
                share_h, share_t, (rc["rho"] if rc["rho"] is not None else 0),
-               rc["n"], time.time()-tv), flush=True)
+               rc["n"], out["cpu_us_pc"] or 0, out["cpu_us_ar"] or 0,
+               time.time()-tv), flush=True)
         return out
 
     # plan_oracle (UPPER BOUND): knows all announced reads (not realisable)
