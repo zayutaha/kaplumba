@@ -139,4 +139,24 @@
   DROPPED — decode/gdn.metal:249-281 folds every token into persistent recurrence, so bounding by verifyRows corrupts
   state; finite placeholders cover only discarded output rows. Greedy identity PASS (md5 identical A/B). tok/s A 8.89
   vs B 8.87 (median −0.02, inside 0.18–0.23 spread, 2/3 pairs negative). Memory clean (swap 1578→1402 MB). wt-72-d20.
+- **T10 D07 — KILL (final, refuted)** (ses_e02d6e035ffec57Tdg3abBDgb4). Guard PASS both starts. Read-only mincore
+  census of experts.bin (51,153,717,248 B / 47.6 GiB, fresh PROT_READ|MAP_SHARED mmap, no reads through mapping):
+  resident file pages P = 0 bytes at baseline, after 4-turn chat, and 7 mid-chat samples. POSITIVE CONTROL: 64 MB
+  ctrl.bin written+read reports 4096/4096 resident under identical routine → mincore works, the 0 is real. Arena set
+  from /status (2346/2248 residents) + SPLASH_EXPERT_SLOT_TRACE; packed ranges via experts.idx. Intersection O=0 MB
+  < 300 MB gate → KILL. "1.9 GB overlap" refuted — F_NOCACHE production default leaves no duplicate in OS file cache.
+  Swap run1 1401→5222 MB (first cold load + 464 MB slot trace; +3.82 GB), confirmation flat 5103→5193 (+0.09 GB);
+  compressor peak 4112 MB (<8 GB), no KILLED event. System File-backed 2.9–3.17 GB = GGUF shards, not experts.bin.
+  Honesty caveat: run1 slot-trace lost its footer on SIGTERM (394 vs 2346 residents reconstructed) — irrelevant to
+  verdict since P=0 makes O=0 for any resident set. No engine change. Page-cache expansion stays declined. No retry.
+- **T10 D07 — KILL** (read-only census, harness in `~/.kaplumba/dev/wt-72-d07/`). Guard PASS both starts
+  (4950M, 2362 slots, 4738 MiB). Positive-control-validated mmap+mincore of experts.bin (51.15 GB,
+  3.12M pages) reports **ZERO resident file pages** — baseline, after a 4-turn chat, and 7 mid-chat
+  samples of a confirmation run — while /status shows 2346/2248 arena-resident experts (~4.63 GiB).
+  Overlap 0 MB < 300 MB gate; the unmeasured "1.9 GB" claim is refuted. System File-backed pages
+  2.9–3.17 GB (GGUF shards, not experts.bin), so the cache is not globally empty. F_NOCACHE default
+  leaves no file-page copy of arena experts; no exclusive-victim redundancy exists and no basis for
+  F_RDADVISE-on-eviction. Page-cache expansion stays declined. Swap 1401→5223 MB (first cold load;
+  confirmation run flat 5103→5193 MB), compressor peak 4112 MB, no pressure kill, no orphan proc,
+  queue empty. No engine/config change; nothing committed. Full report: SIXTY_LOG.md §D07.
 - [Superseded: the 2026-11-20 "queue HALTED" note above — user ordered resume; queue is running again with guard.]

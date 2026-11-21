@@ -38,7 +38,11 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
 - [x] T09 D20 — KILL (final, not promising). Guard PASS 8/8. Gen-stamp + R-row unit PASS + sabotage fail-as-expected;
       GDN phase-B correctly relabelled GUESS + dropped (can't be both work-saving and bitwise-identical). Greedy md5
       identical; tok/s median −0.02 (inside spread, 2/3 negative). Memory clean. wt-72-d20.
-- [ ] T10 D07 — next (mincore census). T11–T16 — queued.
+- [x] T10 D07 — KILL (final, refuted). Guard PASS. mincore census of experts.bin (47.6 GiB): resident file pages = 0
+      bytes (positive control 4096/4096 resident works), so arena∩page-cache overlap = 0 MB < 300 MB gate. The "1.9 GB
+      overlap" claim refuted — F_NOCACHE default means no duplicate. Swap run1 1401→5222 MB (cold load + 464 MB slot
+      trace), confirmation flat; no pressure event. No engine change. Final, no retry.
+- [ ] T11 D11 — next. T12–T16 — queued.
 - [ ] T02 P12 — background prefill on attach. cached_tokens + Enter TTFT A/B.
 - [ ] T03 P29 — fixed split-K. bitwise-across-M (M=1..1664) + speed ABAB.
 - [ ] T04 D23 — I1 lend scratch. run69 tg4 ABAB≥3; footprint/swap proof.
