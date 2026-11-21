@@ -19,9 +19,17 @@ Output format:
 ```
 Use gid = `<group letter><nn>` (e.g. A01).
 
-## GA — lenses L01–L09
-## GB — lenses L10–L16
-## GC — lenses L17–L24
+Amended 2026-11-21: groups split to ≤5 lenses (≤25 reports) per helper. Use gid = `<group>-<nn>` (e.g. GA1-03).
+If a source report for your lenses is missing or under 200 bytes, list it under `## Missing` at the end.
+
+## GA1 — lenses L01–L05
+## GA2 — lenses L06–L09
+## GB1 — lenses L10–L13
+## GB2 — lenses L14–L16
+## GC1 — lenses L17–L20
+## GC2 — lenses L21–L24
 ## GD — lenses L25–L29
 ## GE — lenses L30–L32
-## GF — lenses L33–L45
+## GF1 — lenses L33–L37
+## GF2 — lenses L38–L41
+## GF3 — lenses L42–L45

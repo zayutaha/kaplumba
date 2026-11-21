@@ -7,7 +7,7 @@ w1-L20-inte PENDING
 w1-L21-phys OK
 w1-L21-arch PENDING
 w1-L19-cont PENDING
-w1-L19-lite PENDING
+w1-L19-lite OK
 w1-L22-inte PENDING
 w1-L23-phys PENDING
 w1-L23-arch PENDING
