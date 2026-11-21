@@ -8,11 +8,11 @@ while true; do
   sw=$(sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9.]+)M.*/\1/'); dsw=$(echo "$sw - $swap0" | bc | cut -d. -f1)
   all_done=1; status=""
   # per-keeper RSS cap: kill only the keeper whose process tree exceeds KEEPER_RSS_MB (default 2500)
-  for k in $KEEPERS; do s=${k%%:*}; pp=$(tmux display -p -t "$s" '#{pane_pid}' 2>/dev/null) || continue
+  for k in $KEEPERS; do IFS=: read -r s _w _p kcap <<< "$k"; pp=$(tmux display -p -t "$s" '#{pane_pid}' 2>/dev/null) || continue
     pids="$pp"; frontier="$pp"; while [ -n "$frontier" ]; do nxt=""; for q in $frontier; do c=$(pgrep -P "$q" | tr '\n' ' '); nxt="$nxt $c"; done; frontier=$(echo $nxt); pids="$pids $frontier"; done
     rss=$(ps -o rss= -p $(echo $pids | tr ' ' ',') 2>/dev/null | awk '{s+=$1} END {print int(s/1024)}')
     status="$status $s=${rss}MB"
-    if [ "${rss:-0}" -gt "${KEEPER_RSS_MB:-2500}" ]; then echo "$(date +%T) RSS CAP $s=${rss}MB -> killing $s only" >> "$LOG"; tmux kill-session -t "$s"; fi
+    if [ "${rss:-0}" -gt "${kcap:-${KEEPER_RSS_MB:-2500}}" ]; then echo "$(date +%T) RSS CAP $s=${rss}MB -> killing $s only" >> "$LOG"; tmux kill-session -t "$s"; fi
   done
   for k in $KEEPERS; do IFS=: read -r s w part <<< "$k"
     n=$(find "$SPEC/work/$w" -maxdepth 1 -name 'w*.md' -size +200c | wc -l | tr -d ' '); status="$status | $s:$n"

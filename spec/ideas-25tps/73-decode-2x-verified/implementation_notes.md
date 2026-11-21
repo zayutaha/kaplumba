@@ -69,3 +69,16 @@
   (FAR 4.47–4.51, NEAR 4.75, MERGED 4.74–4.79 GB/s). The R family is capped. Round 2 pivots to physical bytes:
   arena/page-cache exclusivity, unused-prefetch cut, τ-per-byte, plus idle fill. A trace-driven cache simulator
   over evidence/p0 is the needed tool.
+- 2026-11-21 ~10:55 STATE (for a resumed session):
+  - Round 1 (W1→W1b→W1c→W2) done: 23 ideas, nearly all KILLED (work/w2). Partial: I13 resbias, I21 (exact only with
+    stop-on-non-chain, tiny).
+  - P1/P1b: layout +6–7% only; real SSD ceiling ~4.5–4.8 GB/s.
+  - C1 c1-a calibrated sim (C = 2.5 GB effective page cache): P-excl +14% worse; unused-prefetch 0; arena Belady −19%.
+  - Round 2: R2a pool rebalance 0 (320-slot floor); R2b seam prefetch 0.17 ms exact (dead); R2c pending;
+    R2d oracle ceiling 74 tok/s. KEY: Belady page-cache contents at the same 2.5 GB give −39% bytes
+    (739.5→451.1 MB/cycle).
+  - Round 3 dispatched (assign/R3.md, keeper hy4k-r3): page-cache ADMISSION control (per-read F_NOCACHE) with
+    realisable predictors (r3-a1/a2), joint two-tier oracle (r3-b), macOS page-eviction APIs (r3-c).
+  - 24.4 needs ≈316–361 MB/cycle.
+  - Keepers still running: hy4k-c1 (cross-check c1-b), hy4k-r2 (r2-c).
+  - Guard: KEEPERS env per-keeper caps "session:wave:part:capMB".

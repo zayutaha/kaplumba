@@ -130,7 +130,7 @@ Belady bound     busy 140.9  + idle 25.3 = cycle 166.2 ms → 14.62 tok/s  (×1.
 ```
 
 If the 25.3 ms idle were fully filled, baseline would be `1000×2.4295/174.0 = 13.96 tok/s`;
-Belady+filled = `1000×2.4295/140.9 = 17.25 tok/s`. Neither reaches 24.4.
+Belady+filled = `1000×2.4295/140.9 = 17.24 tok/s`. Neither reaches 24.4.
 
 **Bottom line for the coordinator**: the target needs ≈−43% physical bytes plus idle filling
 (FACTS.md:183-185). The strongest exact bound on this trace is Belady arena replacement at −19% bytes
