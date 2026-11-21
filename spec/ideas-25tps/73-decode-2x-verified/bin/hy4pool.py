@@ -83,6 +83,7 @@ def main():
     log(event="start", jobs=len(jobs), todo=len(todo), swap0_mib=swap0)
     print(f"[hy4pool] {len(todo)}/{len(jobs)} to run, swap0={swap0:.0f} MiB", flush=True)
     paused_until = 0
+    backoff = 180
 
     while todo or running:
         # reap
@@ -94,10 +95,17 @@ def main():
             if rc is None:
                 continue
             fh.close()
-            body = extract(open(out / f"{jid}.log", errors="replace").read(), jid)
+            text = open(out / f"{jid}.log", errors="replace").read()
+            body = extract(text, jid)
             if body:
                 (out / f"{jid}.md").write_text(body + "\n")
                 log(event="done", id=jid, rc=rc, secs=round(time.time() - t0))
+            elif "Free usage limit reached" in text or "rate limit" in text.lower():
+                # provider throttle: not the job's fault — requeue without spending a try, back off launches
+                todo.append(job)
+                backoff = min(900, backoff * 2) if time.time() < paused_until + 60 else 180
+                paused_until = time.time() + backoff
+                log(event="throttled", id=jid, backoff_s=backoff, running=len(running) - 1)
             else:
                 tries[jid] += 1
                 log(event="noreport", id=jid, rc=rc, secs=round(time.time() - t0), tries=tries[jid])
