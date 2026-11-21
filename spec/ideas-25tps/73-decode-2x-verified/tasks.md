@@ -10,10 +10,13 @@
       DONE: F1 totals re-derived from BASE counters; table69 re-run; F4 fit re-run (b=0.2068,a=14.76);
       Belady table checked at 69 notes:127-138; F5 byte sizes re-derived. τ=2.055 (not 1.95); 472.6 MB/tok (not 452).
 - [x] T04 Write `FACTS.md` (verified numbers + dead list) and commit.
-- [ ] T05 W0b speed model: 3 redundant math helpers build `model/speed_model.py`. The coordinator re-runs it and
+- [x] T05 W0b speed model: 3 redundant math helpers build `model/speed_model.py`. The coordinator re-runs it and
       checks the R2 calibration (12.19 ±5%, 69 sweep, D30/D23 nulls). Sabotage: perturb one input and confirm
       the calibration check fails.
+      DONE: 3/3 PASS independently (a: 4.79%/LOO 6.17%; b: 4.63/5.45; c: 3.61/3.89). Adopted c as model/speed_model.py;
+      coordinator re-ran PASS + sabotage FAIL (21.6%). Added model/frame.py (overlap/SSD-rate/f lever frame).
 - [ ] T06 `LENSES.md` + W1 jobs (lens × stance). Launch.
+      IN PROGRESS: keeper mode; 7 done by one keeper, the remaining 218 split prioritised over 3 keepers (hy4k-w1a/b/c).
 - [ ] T07 Dedup W1 → `IDEAS.md` (unique IDs, merged sources, dead-list collisions dropped with reason).
 - [ ] T08 W2 kill jobs (3 per idea). Launch.
 - [ ] T09 Coordinator adjudicates kills → `SURVIVORS.md`.

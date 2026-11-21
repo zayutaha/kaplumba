@@ -1,0 +1,59 @@
+W0b-M1-c calibrated decode speed model
+====================================================================
+wall_cycle_ms = G + (1-o)*B*(1-f)/R ;  tok/s = 1000*tau/wall_cycle_ms
+f = c*max(0, p - p0), cap 0.98 (flags ON) ; f=0 (flags OFF/ignored)
+p = source_ready_hits/read (MEASURED counter, ExpertStore.cpp:1556-1558)
+Inputs (MEASURED/DERIVED, not fitted):
+  p0 = 0.2698  MEASURED mean p over 9 flags-OFF configs (20 reps)
+  R  = 4.84 GB/s   DERIVED 1/0.20683 ms/MB (FACTS.md:20-21)
+  o  = 0.0      MEASURED gpu_ms/wall_ms=99.8% (F4-b:11); free fit pins to 0
+Fitted parameters (2 <= 3):
+  G  = 32.7255 ms/cycle   FITTED fixed GPU+host cost per cycle
+  c  = 2.0461            FITTED page-cache scale
+
+config      flags    tau  B MB/c      p       f    pred  actual    err %
+iso8300     OFF    2.216   550.9  0.273   0.000  15.123  15.130    -0.05
+shared9200  OFF    2.213   606.7  0.282   0.000  14.001  13.990    +0.08
+shared8100  OFF    2.306   745.9  0.277   0.000  12.344  12.600    -2.03
+shared7000  OFF    2.193   800.6  0.273   0.000  11.070  10.960    +1.01
+shared6000  OFF    2.107   884.1  0.267   0.000   9.783   9.680    +1.06
+shared4950  OFF    2.176   981.0  0.267   0.000   9.243   9.590    -3.61
+t9BASE      ON     2.055   971.3  0.417   0.301  11.884  12.190    -2.51
+t9TOK       ON     2.289  1054.1  0.408   0.283  12.119  11.910    +1.76
+t4A         OFF    2.081   947.0  0.268   0.000   9.113   9.140    -0.29
+t4B         ON     2.177  1008.5  0.374   0.213  11.068  10.855    +1.96
+d23A        ON     2.153  1007.6  0.380   0.225  11.096  11.290    -1.71
+d23B        ON     2.251   958.7  0.369   0.203  11.806  11.680    +1.07
+d30A        OFF    2.123   955.7  0.259   0.000   9.224   9.095    +1.42
+d30B        OFF    2.172   982.2  0.261   0.000   9.216   9.055    +1.78
+
+max in-sample |tok/s error| = 3.61%  (limit 5%)
+
+Leave-one-out (refit G,c on other 13, predict held-out):
+hold               G        c     pred    err %
+iso8300       32.742   2.0468   15.121    -0.06
+shared9200    32.700   2.0452   14.003    +0.10
+shared8100    33.228   2.0657   12.311    -2.29
+shared7000    32.486   2.0368   11.084    +1.13
+shared6000    32.497   2.0372    9.793    +1.17
+shared4950    33.392   2.0721    9.217    -3.89
+t9BASE        32.600   1.9743   11.748    -3.62
+t9TOK         32.823   2.0943   12.207    +2.49
+t4A           32.783   2.0484    9.111    -0.32
+t4B           32.648   2.0712   11.103    +2.28
+d23A          32.772   2.0220   11.062    -2.02
+d23B          32.661   2.0577   11.824    +1.23
+d30A          32.442   2.0351    9.235    +1.54
+d30B          32.379   2.0326    9.230    +1.93
+max |LOO error| = 3.89%  (limit 8%)
+
+PASS/FAIL: PASS  (in-sample 3.61%<=5%, LOO 3.89%<=8%)
+
+What-ifs (parameters held; BASE f from its MEASURED p):
+  BASE validation: tau=2.055, x=472.6, B=971.2 MB/cyc, f=0.301, pred=11.88 tok/s (actual 12.19)
+  (a) Belady 74.2% hit @2362 slots (105.5 reads/tok)   tau=2.055 x= 253.8 f=0.301 R=4.84 ->  19.02 tok/s
+  (b) unused prefetch removed (-12.4% bytes)           tau=2.055 x= 414.0 f=0.301 R=4.84 ->  13.21 tok/s
+  (c) SSD at 6.69 GB/s ceiling                         tau=2.055 x= 472.6 f=0.301 R=6.69 ->  15.32 tok/s
+  (d) tau=3.0, bytes/cycle +30%                        tau=3.000 x= 420.9 f=0.301 R=4.84 ->  13.95 tok/s
+  (d) tau=3.0, bytes/cycle +60%                        tau=3.000 x= 518.0 f=0.301 R=4.84 ->  11.67 tok/s
+  (e) bytes/tok for 24.4 tok/s @tau 2.055              tau=2.055 x= 173.6 f=0.301 R=4.84 ->  24.40 tok/s

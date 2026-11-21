@@ -124,3 +124,26 @@ Movable without output change: drafter codebook int8 (−0.125 GB, needs a sampl
 ## §Process facts
 - hy4-flash-free has a rolling account-level quota: ~35 runs were OK, then "Free usage limit reached" for all
   opencode free models, cleared after ~90 min. hy4pool now backs off. Waves are sized to ≤30 jobs per window.
+
+## §Frame — calibrated speed model (W0b, adopted 2026-11-21) — USE THIS for gain arithmetic
+`model/speed_model.py` (from w0b-M1-c; coordinator re-ran: PASS, in-sample max 3.61%, LOO 3.89%, sabotage FAILs).
+Three independent W0b models agree within ±5%.
+- **wall_cycle = G + B·(1−f)/R**, with G = 32.73 ms/cycle fixed GPU+host, R = 4.84 GB/s effective SSD, and
+  f = page-cache-served fraction (BASE 0.301). B = bytes/cycle = MB/token × τ.
+- Overlap o ≈ 0 today: the 33 ms of fixed work does NOT overlap SSD reads.
+- D23 null explained: τ rose, so bytes/cycle fell only 5%, plus arena churn. D30 null explained: its custom binary
+  lacks READ_CACHE, so f = 0.
+- `model/frame.py` (extension; h = share of G hidden under SSD reads, NOT calibrated) gives these single levers
+  from BASE:
+  - hide all fixed time (h=1): 14.7
+  - SSD at 6.69: 15.3
+  - h=1 + 6.69: 20.3
+  - −12.4% bytes (unused prefetch): 13.2
+  - h=1 + 6.69 − 12.4%: 23.1
+  - Belady alone: 19.0
+- MB/token needed for 24.4 at τ 2.055: 174 (h=0, R 4.84, f 0.30) … 392 (h=1, R 6.69, f 0.30) … 499 (h=1, R 6.69,
+  f 0.45).
+  **So the biggest lever families are: keep the SSD 100% busy at full rate during the fixed work (h, R), serve a
+  larger share from the existing page cache without growing Cached Files (f), and cut wasted bytes.**
+  SSD busy % at 10.7 GB is NOT measured. The shipped `SPLASH_EXPERT_SLOT_TRACE` (read_start/finish events,
+  ExpertStore.cpp:100) can measure it.

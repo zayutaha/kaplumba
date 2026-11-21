@@ -1,0 +1,55 @@
+speed_model.py calibration -- spec 73 W0b M1
+Model: ms/tok = G/tau + (1-o)*(1-f)*x/R ; f = k*FB if flags-ON else 0 ; tok/s = 1000/(ms/tok)
+R = 4.84 GB/s  [DERIVED: 1/0.20683, FACTS.md:20-21]   BYTES_PER_READ = 2.405 MB [DERIVED: FACTS.md:70]
+tau, x, y = DERIVED from result.json counters; FB = MEASURED from result.json sysm; tgs = MEASURED (F4-a/b/c)
+
+FITTED PARAMETERS (SABOTAGED G x1.5)
+  G = 49.7749 ms/cycle   o = 0.0000   k = 0.04950 per GB   f_BASE = 0.3076 (FB_BASE=6.213 GB)
+  (clean fit would be G=33.1833; sabotage --sabotage multiplies G by 1.5)
+
+PER-POINT CALIBRATION: predicted vs actual tok/s
+cfg            ms/tok     pred   actual       err
+iso8300         73.81   13.548   15.130   -10.46%
+shared9200      79.13   12.638   13.990    -9.66%
+shared8100      88.40   11.312   12.600   -10.22%
+shared7000      98.11   10.193   10.960    -7.00%
+shared6000     110.31    9.065    9.680    -6.35%
+shared4950     116.03    8.619    9.590   -10.13%
+t9BASE          91.83   10.890   12.190   -10.67%
+t9TOK           87.50   11.429   11.910    -4.04%
+t4A            117.92    8.480    9.140    -7.22%
+t4B            100.74    9.926   10.855    -8.56%
+D23A            98.71   10.131   11.290   -10.27%
+D23B            92.50   10.811   11.680    -7.44%
+D30A           116.46    8.587    9.095    -5.59%
+D30B           116.36    8.594    9.055    -5.09%
+  max |tok/s error| = 10.67%   (PASS threshold 5%)
+
+LEAVE-ONE-OUT (refit on 13, predict held-out; G fixed to sabotaged value if --sabotage)
+hold               G      o       k     pred   actual       err
+iso8300        49.77  0.095  0.0510   14.507   15.130     -4.12%
+shared9200     49.77  0.100  0.0495   13.612   13.990     -2.70%
+shared8100     49.77  0.100  0.0495   12.237   12.600     -2.88%
+shared7000     49.77  0.100  0.0495   11.041   10.960     +0.74%
+shared6000     49.77  0.100  0.0495    9.838    9.680     +1.64%
+shared4950     49.77  0.100  0.0495    9.371    9.590     -2.28%
+t9BASE         49.77  0.100  0.0440   11.354   12.190     -6.86%
+t9TOK          49.77  0.100  0.0495   12.358   11.910     +3.76%
+t4A            49.77  0.100  0.0495    9.215    9.140     +0.82%
+t4B            49.77  0.100  0.0495   10.758   10.855     -0.90%
+D23A           49.77  0.100  0.0495   10.971   11.290     -2.82%
+D23B           49.77  0.100  0.0495   11.701   11.680     +0.18%
+D30A           49.77  0.100  0.0500    9.332    9.095     +2.60%
+D30B           49.77  0.100  0.0495    9.344    9.055     +3.20%
+  max |LOO tok/s error| = 6.86%   (PASS threshold 8%)
+
+RESULT: FAIL  (all points <=5%: False; all LOO <=8%: True)
+
+WHAT-IFS at shipped BASE (tau=2.055, x=472.6 MB/tok, f=0.309, R=4.84, G, o)
+  BASE (shipped, for reference)                        ->  10.89 tok/s
+  (a) Belady hit 74.2%: 105.5 reads/tok = 253.8 MB/tok ->  16.52 tok/s   [reads/tok DERIVED from FACTS.md:36; 2.405 MB/read FACTS.md:70]
+  (b) unused prefetch removed: x=414.0 MB/tok (-12.4%) ->  11.98 tok/s   [-12.4% FACTS.md:13]
+  (c) SSD at 100% of 6.69 GB/s ceiling                 ->  13.67 tok/s   [R=6.69 GB/s, 72 T05 FACTS.md:86]
+  (d) tau=3.0, bytes/cycle +30% -> x=420.9 MB/tok      ->  13.02 tok/s   [bytes/cycle BASE DERIVED 971.3 MB/cyc]
+  (d) tau=3.0, bytes/cycle +60% -> x=518.0 MB/tok      ->  11.03 tok/s   [bytes/cycle BASE DERIVED 971.3 MB/cyc]
+  (e) bytes/tok for 24.4 tok/s at tau=2.055: 117.2 MB/tok (4.03x reduction) [target 24.4 tok/s spec.md:6]

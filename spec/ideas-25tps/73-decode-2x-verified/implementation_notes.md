@@ -24,3 +24,13 @@
   Concurrency is not the limiter; total usage is. Plan waves at ≤30 jobs per window.
 - Memory per helper: `opencode run` client ~150 MB (read) / ~500 MB (math, standalone); service grew to ~1.1 GB
   at 37 sessions; total ~6.4 GB at 37 concurrent.
+- 2026-11-21 W0b: 3 independent speed models all PASS. Adopted w0b-M1-c: wall = G + B(1−f)/R, G=32.73 ms/cycle,
+  R=4.84, f=c·max(0,p−p0) with p = source_ready_hits/read (counter), c=2.046, p0=0.2698. Overlap o≈0 (boundary).
+  It explains D23 (τ rose, so bytes/cycle −5%, plus arena churn) and D30: the D30 binary `wt-72-d30/build-d30` has
+  no SPLASH_EXPERT_READ_CACHE handler (md5 bac6ebcb… ≠ shipped 9a8f9647…), so f=0.
+- `model/frame.py`: from BASE, h=1 (hide fixed time) → 14.7; R 6.69 → 15.3; both → 20.3; plus −12.4% bytes → 23.1;
+  Belady alone 19.0. The SSD duty cycle at 10.7 GB is the unmeasured key unknown. The shipped binary has
+  SPLASH_EXPERT_SLOT_TRACE (ExpertStore.cpp:100) with read_start/finish events; wt-70-t1 has an unverified SsdTimeline
+  trace (STOP.txt: no measured trace).
+- Keeper throughput: ~17 reports/hour for one keeper (each subagent reads 10–20 min). Three keepers in parallel, with
+  a skip-if-exists rule.

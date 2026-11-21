@@ -7,12 +7,13 @@ while true; do
   set -- $u; case $2 in K) mb=0;; M) mb=${1%.*};; G) mb=$(echo "$1*1024" | bc | cut -d. -f1);; T) mb=999999;; esac
   sw=$(sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9.]+)M.*/\1/'); dsw=$(echo "$sw - $swap0" | bc | cut -d. -f1)
   all_done=1; status=""
-  for sw_ in $KEEPERS; do s=${sw_%%:*}; w=${sw_##*:}; st=$("$SPEC/bin/keeper.sh" status "$w"); status="$status | $st"
-    grep -q 'WAVE COMPLETE' "$SPEC/work/$w/DONE.md" 2>/dev/null || all_done=0; done
+  for k in $KEEPERS; do IFS=: read -r s w part <<< "$k"
+    n=$(find "$SPEC/work/$w" -maxdepth 1 -name 'w*.md' -size +200c | wc -l | tr -d ' '); status="$status | $s:$n"
+    grep -q 'WAVE COMPLETE' "$SPEC/work/$w/DONE$part.md" 2>/dev/null || all_done=0; done
   echo "$(date +%T) unused=${mb}M dswap=${dsw}M $status" >> "$LOG"
   if [ "$mb" -lt 1024 ] || [ "$dsw" -gt 2048 ]; then
-    echo "$(date +%T) CRITICAL unused=${mb}M dswap=${dsw}M -> stopping hy4k-w1" >> "$LOG"; tmux kill-session -t hy4k-w1 2>/dev/null
-    echo "CRITICAL memory: stopped hy4k-w1 (unused=${mb}M dswap=${dsw}M)"; exit 2; fi
+    echo "$(date +%T) CRITICAL unused=${mb}M dswap=${dsw}M -> stopping all hy4k keepers" >> "$LOG"; for k in $KEEPERS; do tmux kill-session -t "${k%%:*}" 2>/dev/null; done
+    echo "CRITICAL memory: stopped keepers (unused=${mb}M dswap=${dsw}M)"; exit 2; fi
   [ $all_done = 1 ] && { echo "ALL WAVES COMPLETE $status"; exit 0; }
   sleep 60
 done

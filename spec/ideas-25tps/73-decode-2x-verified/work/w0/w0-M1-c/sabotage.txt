@@ -1,0 +1,26 @@
+=== speed_model.py calibration (spec 73 R2 / M1) ===
+MODEL: wall_ms/tok = F/tau + (1-o)*B*(1-c)/R ; tok_s=1000/wall_ms
+FITTED PARAMETERS: F=62.608 ms/cycle, o=0.050, CACHE_SCALE=0.490   <-- SABOTAGED F x1.5
+FIXED (measured): R=4.84 GB/s (1/b flags-off sweep fit), FB0=2.34 GB (flags-off Cached Files)
+(sabotage: LOO skipped; calibration re-checked with F x1.5)
+
+point          tau  MB/tok  fb(GB)     c  actual    pred    err%  label
+iso8300      2.216   248.5    1.40 0.000  15.130  12.981  -14.20  MEASURED
+shared9200   2.213   274.1    1.49 0.000  13.990  12.181  -12.93  MEASURED
+shared8100   2.306   323.4    1.82 0.000  12.600  11.034  -12.43  MEASURED
+shared7000   2.193   365.0    2.38 0.000  10.960   9.981   -8.93  MEASURED
+shared6000   2.107   419.6    2.96 0.000   9.680   8.923   -7.82  MEASURED
+shared4950   2.176   450.8    4.67 0.000   9.590   8.528  -11.08  MEASURED
+t9_BASE      2.055   472.6    6.23 0.306  12.190  10.544  -13.50  MEASURED
+t9_TOK       2.289   460.5    6.08 0.301  11.910  11.050   -7.22  MEASURED
+t4_A         2.081   455.0    2.01 0.000   9.140   8.376   -8.36  MEASURED
+t4_B         2.176   463.2    3.80 0.188  10.855   9.749  -10.19  MEASURED
+D23_A        2.154   468.1    4.30 0.223  11.290   9.960  -11.78  MEASURED
+D23_B        2.249   426.0    4.01 0.204  11.680  10.592   -9.31  MEASURED
+D30_A        2.122   450.1    3.74 0.000   9.095   8.485   -6.71  MEASURED
+D30_B        2.172   452.2    3.65 0.000   9.055   8.504   -6.09  MEASURED
+
+MAX CALIBRATION |err| = 14.20%
+
+PASS = False  (require calibration <=5% and LOO <=8%)
+

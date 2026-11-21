@@ -1,0 +1,52 @@
+W0b-M1-c calibrated decode speed model
+====================================================================
+wall_cycle_ms = G + (1-o)*B*(1-f)/R ;  tok/s = 1000*tau/wall_cycle_ms
+f = c*max(0, p - p0), cap 0.98 (flags ON) ; f=0 (flags OFF/ignored)
+p = source_ready_hits/read (MEASURED counter, ExpertStore.cpp:1556-1558)
+Inputs (MEASURED/DERIVED, not fitted):
+  p0 = 0.2698  MEASURED mean p over 9 flags-OFF configs (20 reps)
+  R  = 4.84 GB/s   DERIVED 1/0.20683 ms/MB (FACTS.md:20-21)
+  o  = 0.0      MEASURED gpu_ms/wall_ms=99.8% (F4-b:11); free fit pins to 0
+Fitted parameters (2 <= 3):
+  G  = 32.7255 ms/cycle   FITTED fixed GPU+host cost per cycle
+  c  = 2.0461            FITTED page-cache scale
+
+*** SABOTAGE: c multiplied by 1.5: 2.0461 -> 3.0692 (G unchanged, no refit) ***
+
+config      flags    tau  B MB/c      p       f    pred  actual    err %
+iso8300     OFF    2.216   550.9  0.273   0.000  15.123  15.130    -0.05
+shared9200  OFF    2.213   606.7  0.282   0.000  14.001  13.990    +0.08
+shared8100  OFF    2.306   745.9  0.277   0.000  12.344  12.600    -2.03
+shared7000  OFF    2.193   800.6  0.273   0.000  11.070  10.960    +1.01
+shared6000  OFF    2.107   884.1  0.267   0.000   9.783   9.680    +1.06
+shared4950  OFF    2.176   981.0  0.267   0.000   9.243   9.590    -3.61
+t9BASE      ON     2.055   971.3  0.417   0.452  14.401  12.190   +18.14
+t9TOK       ON     2.289  1054.1  0.408   0.425  14.482  11.910   +21.60
+t4A         OFF    2.081   947.0  0.268   0.000   9.113   9.140    -0.29
+t4B         ON     2.177  1008.5  0.374   0.319  12.475  10.855   +14.92
+d23A        ON     2.153  1007.6  0.380   0.338  12.620  11.290   +11.78
+d23B        ON     2.251   958.7  0.369   0.304  13.196  11.680   +12.98
+d30A        OFF    2.123   955.7  0.259   0.000   9.224   9.095    +1.42
+d30B        OFF    2.172   982.2  0.261   0.000   9.216   9.055    +1.78
+
+max in-sample |tok/s error| = 21.60%  (limit 5%)
+
+Leave-one-out (refit G,c on other 13, predict held-out):
+hold               G        c     pred    err %
+iso8300       32.742   2.0468   15.121    -0.06
+shared9200    32.700   2.0452   14.003    +0.10
+shared8100    33.228   2.0657   12.311    -2.29
+shared7000    32.486   2.0368   11.084    +1.13
+shared6000    32.497   2.0372    9.793    +1.17
+shared4950    33.392   2.0721    9.217    -3.89
+t9BASE        32.600   1.9743   14.099   +15.66
+t9TOK         32.823   2.0943   14.675   +23.22
+t4A           32.783   2.0484    9.111    -0.32
+t4B           32.648   2.0712   12.539   +15.51
+d23A          32.772   2.0220   12.556   +11.21
+d23B          32.661   2.0577   13.227   +13.24
+d30A          32.442   2.0351    9.235    +1.54
+d30B          32.379   2.0326    9.230    +1.93
+max |LOO error| = 23.22%  (limit 8%)
+
+PASS/FAIL: FAIL  (in-sample 21.60%<=5%, LOO 23.22%<=8%)
