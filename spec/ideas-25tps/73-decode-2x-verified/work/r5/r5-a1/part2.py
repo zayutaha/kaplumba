@@ -30,7 +30,20 @@ def arena_fast(A, H, known=None):
     res = {p: {} for p in cap}
     dh = {p: [] for p in cap}; lh = {p: [] for p in cap}
     ver = [0]; touch = [0]; hits = misses = 0
+    prev_c = [None]
     for ridx, (_, b, route, c) in enumerate(routes):
+        if c != prev_c[0]:
+            # Refresh every cached region's priority at the cycle boundary:
+            # the horizon window slides, so a region that was "dead" in the
+            # old cycle may be "live" now.  This is the MIN-harness fix.
+            prev_c[0] = c
+            for pool in cap:
+                dh[pool] = []; lh[pool] = []
+                for k, e in res[pool].items():
+                    nu = kn(k, ridx, c, known, A, H)
+                    e[0] = nu
+                    heapq.heappush(dh[pool] if nu is None else lh[pool],
+                                   (e[2], e[1], k) if nu is None else (-nu, e[1], k))
         pool = bp.get(b, 0); R = res[pool]
         miss = []
         for k in sorted(dsets.get(route, ())):

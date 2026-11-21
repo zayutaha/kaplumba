@@ -185,6 +185,8 @@ def horizon_arena(A, H, known=None, per_cycle=False):
     mbc = collections.Counter()
 
     def nu(k, now, c):
+        if H == 0:
+            return None
         if known is not None:
             return known.get(c, {}).get(k)
         arr = upcoming.get(k)

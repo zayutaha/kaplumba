@@ -68,7 +68,7 @@ Central ≈14.1 tok/s (+15%). Only S1 has a measured gain.
 - First prove it: an accept-rule unit test against brute-force enumeration, plus a same-seed sampled regression.
 - Pilot gate: τ lift ≥ +5.25%.
 
-## Open questions (for the user, not guessed)
+## Open questions — RESOLVED 2026-11-21: (1) Python repack tool OK; (2) in-place OK. Were:
 1. If the expert-major layout ships, the installer must produce it. Is offline Python tooling OK for the repack (as
    spec 69's builder was)? Or must it be Rust/C++ per AGENTS §8?
 2. A repack rewrites the only copy of experts.bin in place, with the GGUF rebuild as rollback (~1 h). Is that

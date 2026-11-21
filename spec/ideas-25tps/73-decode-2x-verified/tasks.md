@@ -27,5 +27,7 @@
 - [x] T10 W3 proof jobs per survivor (sandboxed math, ≤4 concurrent). Launch. — DONE: superseded by R2–R5 oracle/simulator rounds.
 - [x] T11 Coordinator re-runs every W3 script + sabotage, then records verdicts. — DONE: coordinator re-checked gates: 739.5/451.1/361.7 reproduced across r2-d, r3-b, r4-c2, r5-a2.
 - [x] T12 W4 stack forecast in the speed model, with a low/high band. — DONE: work/r4/r4-b.md stack 12.88–15.20.
-- [~] T13 `PLAN-BEST-EXACT.md` written (NO-GO for 2x; best exact 12.9–15.2); awaiting user confirmation. Was: `PLAN-2X.md` + GO/NO-GO (R7). Report to the user. No implementation without the user's confirmation.
-- [ ] T14+ Per-stage sub-specs and Sonnet implementation (added after T13).
+- [x] T13 `PLAN-BEST-EXACT.md` written (NO-GO for 2x; best exact 12.9–15.2); user CONFIRMED 2026-11-21 (start S1; Python repack OK; in-place OK). Was: `PLAN-2X.md` + GO/NO-GO (R7). Report to the user. No implementation without the user's confirmation.
+- [ ] T14 Stage 1 → spec `../74-expert-major-layout` (Sonnet implements).
+- [ ] T15 Stage 2 resbias (only if T14 passes its pilot gate).
+- [ ] T16 Stage 3 I21 stop-on-non-chain (proof first).
