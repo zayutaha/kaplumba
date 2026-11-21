@@ -1,6 +1,6 @@
 # Tasks — spec 74 (update after every task: status + commit hash)
 
-- [ ] T0 (coordinator) Gate 0 on today's layout: BASE ×3 sampled tg4 + 1 greedy (token reference) + 1 traced
+- [x] T0 (058aa5e0; baseline median 11.38 tok/s [10.12–11.49], SSD fast6 4.13 GB/s, 746.6 MB/cycle) (coordinator) Gate 0 on today's layout: BASE ×3 sampled tg4 + 1 greedy (token reference) + 1 traced
   (`ssd_split.py` rate). Evidence `evidence/gate0/`. assert_config on every server.log.
 - [x] T1 (4fbd2aa7; evidence/t1-layout.md: idx order down,gate,up → --order 1,2,0; max region 1.384 GB; no engine change) (Sonnet) Confirm the layout facts from the GGUF names and the .idx:
   - tensor order per block;
