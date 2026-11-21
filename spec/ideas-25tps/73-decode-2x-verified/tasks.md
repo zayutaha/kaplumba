@@ -15,6 +15,10 @@
       the calibration check fails.
       DONE: 3/3 PASS independently (a: 4.79%/LOO 6.17%; b: 4.63/5.45; c: 3.61/3.89). Adopted c as model/speed_model.py;
       coordinator re-ran PASS + sabotage FAIL (21.6%). Added model/frame.py (overlap/SSD-rate/f lever frame).
+- [ ] P0 SSD duty cycle at 10.7 GB (lever h, R of FACTS §Frame). Analyzer `bench/ssd_duty.py` DONE + tested on the
+      truncated prefill trace wt-stream-sampled-io/.../1-preview4800.slots.jsonl (busy 82.6%, 4.66 GB/s while busy,
+      concurrency 4.9). Sabotage: shift → concurrency 15.4; drop → 2.37 GB/s, so both are detected. LIVE trace
+      `bench/p0_trace.sh` (BASE + TRACE arms, assert_config) runs in the W1→W1b gap, when no keeper holds memory.
 - [ ] T06 `LENSES.md` + W1 jobs (lens × stance). Launch.
       IN PROGRESS: keeper mode; 7 done by one keeper, the remaining 218 split prioritised over 3 keepers (hy4k-w1a/b/c).
 - [ ] T07 Dedup W1 → `IDEAS.md` (unique IDs, merged sources, dead-list collisions dropped with reason).

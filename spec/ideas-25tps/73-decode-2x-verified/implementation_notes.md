@@ -34,3 +34,12 @@
   trace (STOP.txt: no measured trace).
 - Keeper throughput: ~17 reports/hour for one keeper (each subagent reads 10–20 min). Three keepers in parallel, with
   a skip-if-exists rule.
+- 2026-11-21 P0 correction: routes.jsonl cannot give SSD timing. `inverse` = grouped position, 0xffffffff only for
+  inactive routes (MoeTrace.hpp:152-161); timestamps are a diagnostic sync. The hy4k-p0 keeper was stopped after
+  ~4 min with no reports. Replacement: the shipped `SPLASH_EXPERT_SLOT_TRACE` (strings present in
+  ~/.kaplumba/bin/stack/splash) logs read_start/finish {bytes, projection piece}, route_begin {phase, cycle},
+  route_miss, slot_published. Limit env = plain bytes (BoundedTrace.hpp:32), with a 2 GiB default.
+  The only saved slot traces (wt-stream-sampled-io/out/sampled-route-20261120-*) are truncated at 16 MiB after
+  ~7 s of prefill, with no decode cycles.
+- Prod binary is now 4,699,080 B (Nov 20 14:02), not the 4,681,080 B that measured the 12.19 baseline, so
+  p0_trace.sh runs its own untraced BASE arm.

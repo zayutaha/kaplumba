@@ -10,9 +10,10 @@ while true; do
   for k in $KEEPERS; do IFS=: read -r s w part <<< "$k"
     n=$(find "$SPEC/work/$w" -maxdepth 1 -name 'w*.md' -size +200c | wc -l | tr -d ' '); status="$status | $s:$n"
     grep -q 'WAVE COMPLETE' "$SPEC/work/$w/DONE$part.md" 2>/dev/null || all_done=0; done
-  echo "$(date +%T) unused=${mb}M dswap=${dsw}M $status" >> "$LOG"
-  if [ "$mb" -lt 1024 ] || [ "$dsw" -gt 2048 ]; then
-    echo "$(date +%T) CRITICAL unused=${mb}M dswap=${dsw}M -> stopping all hy4k keepers" >> "$LOG"; for k in $KEEPERS; do tmux kill-session -t "${k%%:*}" 2>/dev/null; done
+  echo "$(date +%T) unused=${mb}M dswap=${dsw}M lvl=$(sysctl -n kern.memorystatus_vm_pressure_level) $status" >> "$LOG"
+  lvl=$(sysctl -n kern.memorystatus_vm_pressure_level)   # 1 normal, 2 warn, 4 critical
+  if [ "$lvl" -ge 4 ] || [ "$dsw" -gt 2048 ] || { [ "$mb" -lt 300 ] && [ "$dsw" -gt 512 ]; }; then
+    echo "$(date +%T) CRITICAL lvl=$lvl unused=${mb}M dswap=${dsw}M -> stopping all hy4k keepers" >> "$LOG"; for k in $KEEPERS; do tmux kill-session -t "${k%%:*}" 2>/dev/null; done
     echo "CRITICAL memory: stopped keepers (unused=${mb}M dswap=${dsw}M)"; exit 2; fi
   [ $all_done = 1 ] && { echo "ALL WAVES COMPLETE $status"; exit 0; }
   sleep 60

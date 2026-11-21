@@ -1,0 +1,20 @@
+========================================================================================================================
+P0 — SSD duty cycle from routes.jsonl (10.7 GB config, READ_CACHE=1)
+Cycles: 592  blocks/cycle: 48  records: 28416
+2.405 MB/read (FACTS.md:70); G=32.73 ms/cycle (FACTS.md:131); prefetch 59% bytes, 21% unused (FACTS.md via task); f=0.301 page-cache (FACTS.md:131)
+========================================================================================================================
+
+BOUNDARY GAPS (block47 -> next block0), ms: n=591 median=22.220 p90=35.621 min=13.168 max=4750.942
+  small (<50ms, draft/sample/accept): n=582 median=22.190 mean=24.236
+  large (>=50ms, turn-boundary prefill): n=9 values=[2034.5, 4750.9, 51.2, 2869.1, 2875.0, 50.1, 3702.8, 54.0, 59.5]
+
+--- FITS alignment=lag (dt(L) paired with misses[L]) ---
+[lag] overall                    a=     nan ms  b=     nan ms/miss  rate=    nan MB/s (  nan GB/s)  R2=    nan  RMSE=   nan med|res|=   nan max|res|=    nan  n=27824
+[lag] attn (12attn)              a=     nan ms  b=     nan ms/miss  rate=    nan MB/s (  nan GB/s)  R2=    nan  RMSE=   nan med|res|=   nan max|res|=    nan  n=6512
+[lag] gdn (36gdn)                a=     nan ms  b=     nan ms/miss  rate=    nan MB/s (  nan GB/s)  R2=    nan  RMSE=   nan med|res|=   nan max|res|=    nan  n=21312
+  [lag] residual mean by miss bucket (0..20+):
+    {0: nan}
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/73-decode-2x-verified/work/p0/p0-b/analyze.py", line 126, in <module>
+    print(f"\n--- FITS alignment={align} (dt(L) paired with misses[L{'/' + str(L+1) if align=='lead' else ''}]) ---")
+NameError: name 'L' is not defined
