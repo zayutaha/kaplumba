@@ -14,8 +14,12 @@ Exact 2x at 10.7 GB is **NO-GO**, with written kill evidence (§3).
 The user chose "keep every rule, build the best exact gain". Stage 1 (expert-major layout, spec 74) then **failed its
 pre-code SSD gate** and was stopped before any repack.
 
-**OPEN: the user has not chosen the next step.** My question was interrupted. Ask them, in plain words (AGENTS
-§11), between:
+**RESOLVED 2026-11-21: user chose (a) — prove Stage 3 on paper first.** A read-only exactness proof for I21
+(stop-on-non-chain multi-candidate verify) is being run; no GPU/model. The spec-72 live-test queue also continues in
+parallel (no GPU conflict: only one model process at a time, all through gpujob.py). Do not build Stage 3 engine code
+until the paper proof passes.
+
+**Original open question (superseded): between:**
 - (a) prove Stage 3 on paper first (recommended);
 - (b) Stage 1 plus an engine read-order change: best case ~+5%, inside the noise, ~2 h of disk work;
 - (c) stop; exact gains at 10.7 GB are used up. Memory options: +1 GB ≈ +9% with today's policy, +5 GB ≈ 19 tok/s.

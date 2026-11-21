@@ -1,5 +1,16 @@
 # 73 implementation notes
 
+- 2026-11-21 (later) — USER CHOSE option (a) from HANDOVER: prove Stage 3 (I21 stop-on-non-chain multi-candidate
+  verify) on paper first. Result: **LIKELY-NO-GO** (read-only proof, no GPU/model). In its only exact form, I21
+  continues only when the emitted candidate == chain token, so continuation probability = target mass at chain token
+  ≈0.6991 (MEASURED top-1, bound.json:134) and is k-INDEPENDENT — it discards exactly the non-chain accepts that make
+  T7's +7.5% lift. Derived τ(W=2)=1.699 vs today 1.713 (−0.8%); W=3 ≈−1.0%; gate needs +5.25% (τ 2.557). Even a
+  generous +3 pt selector advantage gives ~+2%. Exactness proof design SOUND but must be multi-position enumeration
+  (single-position T7 test cannot exercise the stop branch — AGENTS §3 false-coverage pattern): |V|=6, 2 positions,
+  check first-marginal + length-marginal + second-conditional; PASS max|exact−target|≤1e-9; sabotage = remove stop guard
+  → length marginal moves p_chain≈0.70→a1(k)≈0.78 (error ≈0.08). Same-seed regression: greedy md5 identical, sampled
+  1e6 draws max|z|≤3, instrument "cycle ended on non-chain" ≈1−0.699. No engine code built; Stage 3 dead on paper.
+
 - 2026-11-21 spec written after the interview (answers in spec.md "User decisions"). Coordinator = Claude Opus,
   planning and verification only. Helpers = opencode `opencode/hy4-flash-free` (unlimited quota). Implementers =
   Sonnet subagents (W5 only, after GO and user confirmation).
