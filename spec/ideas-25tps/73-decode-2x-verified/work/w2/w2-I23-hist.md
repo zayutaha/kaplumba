@@ -1,0 +1,15 @@
+verdict: KILL
+
+killing fact (if KILL): I23's τ feedback — "cost table chooses more rows" — is already shipped AND already killed. Adaptive sampled verify (cost `a+b·R` feeding the row chooser) is DONE/shipped (`work/w0/w0-F8e-b.md:44`, `~/.kaplumba/bin/splash-chat:37`); the "cost-min verify width per cycle" variant was MEASURED and KILLed at 49.18→48.42 ms/token = **1.55% < 3% gate**, with auto already ~2.28 rows (`work/w0/w0-F8c-a.md:70`; sabotage W=8 → 63.85 ms/token +31.9%, `work/w0/w0-F8c-c.md:63`). The changed condition I23 claims (a host cut lowers `a` so the fitted threshold moves) is unproven, and its prerequisite host cut is itself parked below the ≥4 ms/cycle gate (~1.5 ms monolithic graph, `work/w0/w0-F8b-c.md:21`). — `work/w0/w0-F8c-a.md:70`, `work/w0/w0-F8b-c.md:21`
+
+recomputed gain (physics angle): DERIVED (additive part only; multiplicative part already bounded by past kills). Additive: grant full 1.5 ms/cycle cut → 12.19 × 168.2/(168.2−1.5) = 12.30 tok/s = +0.11 (FACTS.md:12,15; w1-L27-inte.md:9) = 0.9% of the +12.21 tok/s needed. Multiplicative τ part: already measured ≤1.55% (w0-F8c-a.md:70), cap non-binding at 2.18–2.32 rows/cyc (w0-F8a-a.md:89), and "more rows" ~9.02 vs 14.63 tok/s, cycle 237 vs 112 ms when forced (FACTS.md:28-29,119). No path to 24.4.
+
+what would prove it offline (if SURVIVES/UNSURE): N/A — KILL (already implemented and already killed). To reopen: show a host cut ≥4 ms/cycle exists at 10.7 GB (NOT FOUND; per-bucket ledger missing, FACTS.md:48) AND replay the cost-min-width measurement at 10.7 GB beating 3% — none exists.
+
+notes:
+- Already implemented: `a+b·R` fit + threshold are in the shipped engine (`VerifyBudget.cpp:142-148,169-186`); adaptive sampled verify is ON in splash-chat:37, so the feedback loop is active today with nothing to add.
+- The threshold I23 says moves is ONLY consumed when `SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1` (`Runtime.cpp:2733`), which is OFF in the shipped config (`VerifyBudget::sequentialSampled` default false, `dev/tests/engine/verify_budget_test.cpp:617`); the shipped adaptive path uses the argmax chooser that the exact/phys killers show has reversed sign.
+- Invariant: sampled cap `kSampledMaxRows=4` (`VerifyBudget.hpp:77`) and BASE already ≈2.3 rows (FACTS.md:15) / 2.28 (w0-F8c-a.md:70) — almost no headroom; verify truncation beyond cap already +0% (w0-F8a-a.md:44).
+- Prerequisite host cut is a dead-list family: monolithic graph ~1.5 ms (~1%) parked, reopen only ≥4 ms (w0-F8b-c.md:21); pre-read host planning 0.18 ms ≪ 6.2 ms gate (w0-F8e-b.md:35); pickup+signal 3.5 + gap 2.3 ms needs removing 48 host steps (w0-F8e-a.md:40).
+- L27 integrator verdict: "no L27 idea reaches 24.4" and "do not fund a host-overhead speed stage" (`work/w1/w1-L27-inte.md:11,39`); host cuts are substitutive with the h-lever that erases them (w1-L27-inte.md:9).
+- Dead-list compliance: this is a re-proposal of killed "cost-min verify width" / "more rows" with a changed condition that is unproven and, per the phys killer, has the wrong sign — no valid changed condition with numbers, so the kill stands.
