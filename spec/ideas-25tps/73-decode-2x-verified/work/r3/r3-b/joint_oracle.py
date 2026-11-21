@@ -143,7 +143,8 @@ def main():
         return dp / ncyc / 1e6, sp / ncyc / 1e6
 
     results = {}
-    for label, Cbytes in (("C=2.5GB", C_FLOOR), ("C=4.78GB", C_BIG)):
+    for label, Cbytes in (("C=2.5GB", C_FLOOR), ("C=3.5GB", 3.5e9),
+                          ("C=4.78GB", C_BIG)):
         fast_pc = oracle.belady_fast(reads, Cbytes, occ)
         dp, sp = phys_split(fast_pc)
         pc_only = dp + sp
@@ -220,7 +221,7 @@ def main():
     print("BASELINE  phys %.1f -> %.2f tok/s" % (BASE_PHYS, ledger(BASE_PHYS)["tok_s"]))
     print("ARENA-ONLY (Belady arena + LRU@2.5) phys %.1f -> %.2f tok/s" %
           (arena_only, ledger(arena_only)["tok_s"]))
-    for label in ("C=2.5GB", "C=4.78GB"):
+    for label in ("C=2.5GB", "C=3.5GB", "C=4.78GB"):
         r = results[label]
         print("--- %s ---" % label)
         print("  PC-only (arena shipped)  phys %.1f (%.1f%%) -> %.2f tok/s" %

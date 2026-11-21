@@ -61,7 +61,8 @@ def load(path=TRACE):
                 '"route_begin"' not in line and '"route_hit"' not in line and
                 '"slot_claim"' not in line and '"lease_acquire"' not in line and
                 '"lease_release"' not in line and '"read_ahead_plan"' not in line and
-                '"read_ahead_start"' not in line and '"pool_init"' not in line):
+                '"read_ahead_start"' not in line and '"pool_init"' not in line and
+                '"route_miss_source"' not in line):
                 continue
             d = json.loads(line); k = d.get("kind")
             if k == "pool_init":
@@ -102,6 +103,9 @@ def load(path=TRACE):
                                bool(d["candidate_admission"]), tuple(d["experts"])))
             elif k == "read_ahead_start":
                 events.append(('rastart', d["source_route"], d["block"], d["pool"], d["expert"]))
+            elif k == "route_miss_source":
+                events.append(('rms', d["block"], d["expert"], bool(d["predicted"]),
+                               bool(d["source_ready"])))
     cyc = []; cur = None
     for x in rb_list:
         if x[3] != "decode":
@@ -163,6 +167,7 @@ class Arena:
         self.free = {p: list(reversed(range(n))) for p, n in pools.items()}
         self.victim_n = self.agree_lrfu = self.agree_lru = 0
         self.claims = self.free_claims = 0
+        self.hooks = hooks or {}
 
     def vote(self, key):
         if self.phase != "decode":
@@ -293,11 +298,15 @@ def replay(events, spans, starts, meta, cap, pc_hooks=None, arena_hooks=None,
                 arena.claim(e[1], e[2], e[3], e[4], e[5], e[6], e[7])
         if k == 'read':
             _, t0, key, nb, sp, fast = e
-            if drop_spec_keys is not None and sp and key in drop_spec_keys:
+            if drop_spec_keys is not None and sp and (key in drop_spec_keys or t0 in drop_spec_keys):
                 continue
             pkey = key
             if shuffle_map is not None:
-                pkey = (key[0], shuffle_map[(key[0], key[1])], key[2], key[3], key[4])
+                ci = bisect.bisect_right(starts, t0) - 1 if starts else -1
+                if (ci, key[0], key[1]) in shuffle_map:
+                    pkey = (key[0], shuffle_map[(ci, key[0], key[1])], key[2], key[3], key[4])
+                else:
+                    pkey = (key[0], shuffle_map.get((key[0], key[1]), key[1]), key[2], key[3], key[4])
             hit = pc.access(pkey, nb)
             if sp:
                 spec_reads += 1; spec_bytes += nb
