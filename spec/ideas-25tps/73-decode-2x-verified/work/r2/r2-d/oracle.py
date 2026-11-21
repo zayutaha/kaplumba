@@ -300,7 +300,10 @@ def main():
         print("  %-16s %8.1f" % (k, v["phys_mb"]))
     print("--- tau inputs ---")
     for k, v in out["tau_inputs"].items():
-        print("  %-22s %.4f" % (k, v))
+        if isinstance(v, dict):
+            print("  %-22s %s" % (k, v))
+        else:
+            print("  %-22s %.4f" % (k, v))
     print("--- ORACLE LEDGER (cumulative) ---")
     for k in ("baseline_P0", "plus_belady", "plus_ssd48", "plus_idle0", "floor_all"):
         v = out["ledger"][k]

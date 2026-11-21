@@ -75,7 +75,20 @@
   "geom_R4": 3.3946215256250007,
   "geom_R7": 4.2238636893852295,
   "spec30_ratio": 1.233160621761658,
-  "tau_spec30_scaled": 2.9959637305699482
+  "tau_spec30_scaled": 2.9959637305699482,
+  "measured_cycles_log_n": 1743,
+  "measured_retained_mean": 2.4475043029259895,
+  "measured_retained_max": 8,
+  "measured_retained_dist": {
+   "1": 641,
+   "2": 546,
+   "3": 246,
+   "4": 129,
+   "5": 35,
+   "6": 23,
+   "7": 18,
+   "8": 105
+  }
  },
  "ledger": {
   "baseline_P0": {
@@ -150,6 +163,15 @@
     "busy_ms": 32.281310892531884,
     "cycle_ms": 32.281310892531884,
     "tok_s": 130.84548218772613
+   },
+   "tau=measured max retained 8": {
+    "phys_mb": 154.95029228415302,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 8,
+    "busy_ms": 32.281310892531884,
+    "cycle_ms": 32.281310892531884,
+    "tok_s": 247.82141055649507
    }
   },
   "floor_all": {
@@ -160,6 +182,41 @@
    "busy_ms": 6.700979526411657,
    "cycle_ms": 6.700979526411657,
    "tok_s": 362.55893491753227
+  },
+  "partial_cache_only": {
+   "Belady@2.5GB": {
+    "phys_mb": 451.11575781420765,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 2.4295,
+    "busy_ms": 93.9824495446266,
+    "cycle_ms": 93.9824495446266,
+    "tok_s": 25.850571162718808
+   },
+   "Belady@4.74GB": {
+    "phys_mb": 303.11465407650275,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 2.4295,
+    "busy_ms": 63.148886265938074,
+    "cycle_ms": 63.148886265938074,
+    "tok_s": 38.47257083472032
+   },
+   "Belady@7.24GB": {
+    "phys_mb": 213.09652633879782,
+    "rate": 4.8,
+    "idle_ms": 0.0,
+    "tau": 2.4295,
+    "busy_ms": 44.395109653916215,
+    "cycle_ms": 44.395109653916215,
+    "tok_s": 54.72449598478888
+   }
+  },
+  "gpu_floor": {
+   "busy_ms": 32.281310892531884,
+   "G_ms": 32.73,
+   "cycle_ms": 32.73,
+   "tok_s": 74.22853651084633
   }
  },
  "cached_files_note": "could not recompute: FileNotFoundError(2, 'No such file or directory')"

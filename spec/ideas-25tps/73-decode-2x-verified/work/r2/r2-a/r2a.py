@@ -287,11 +287,20 @@ def main():
                     speedup=tok / 12.19)
 
     # ---- optimize slot split (LRU model), fixed bytes ----
-    best_n = optimize(curves, slot_bytes, total_bytes, maximize=False)
+    # Engine floor: minimumStreamedSlots = kCycleRows(32)*top_k(10) = 320 slots
+    # per pool (ExpertStore.cpp:610-619, Model.hpp:589, targetVerifyRows Model.hpp:605).
+    # SPLASH_EXPERT_SLOTS_BY_LAYOUT rejects < minSlots, so the IMPLEMENTABLE lever
+    # has min_slots=320.  The unconstrained min_slots=1 is a theoretical bound only.
+    MIN_SLOTS = 320
+    best_n = optimize(curves, slot_bytes, total_bytes, maximize=False, min_slots=MIN_SLOTS)
     m_best_lru = sum(misses_curve(curves, p, best_n[p]) for p in pools)
-    # inverse sabotage: maximize misses under same bytes
-    inv_n = optimize(curves, slot_bytes, total_bytes, maximize=True)
+    # inverse sabotage: maximize misses under same bytes and same floor
+    inv_n = optimize(curves, slot_bytes, total_bytes, maximize=True, min_slots=MIN_SLOTS)
     m_inv_lru = sum(misses_curve(curves, p, inv_n[p]) for p in pools)
+    # unconstrained theoretical bound (NOT implementable via env var)
+    ub_n = optimize(curves, slot_bytes, total_bytes, maximize=False, min_slots=1)
+    m_ub_lru = sum(misses_curve(curves, p, ub_n[p]) for p in pools)
+    h_ub_bel, m_ub_bel = arena_misses(data, spans, ub_n, "belady")
 
     # ---- Belady miss counts at each allocation ----
     h_best_bel, m_best_bel = arena_misses(data, spans, best_n, "belady")
@@ -303,15 +312,18 @@ def main():
     rows = []
     rows.append(ledger_row("baseline LRU (2362 slots)", ml_base_lru,
                            "n=%s" % [base_slots[p] for p in pools]))
-    rows.append(ledger_row("BEST split LRU", m_best_lru,
+    rows.append(ledger_row("BEST implementable (min320) LRU", m_best_lru,
                            "n=%s" % [best_n[p] for p in pools]))
-    rows.append(ledger_row("INVERSE sabotage LRU", m_inv_lru,
+    rows.append(ledger_row("INVERSE sabotage (min320) LRU", m_inv_lru,
                            "n=%s" % [inv_n[p] for p in pools]))
+    rows.append(ledger_row("UNCONSTRAINED bound LRU (infeasible)", m_ub_lru,
+                           "n=%s" % [ub_n[p] for p in pools]))
     bel_rows = []
     for name, mb, nn in [
         ("baseline Belady", m_bel, base_slots),
-        ("BEST split Belady", m_best_bel, best_n),
-        ("INVERSE sabotage Belady", m_inv_bel, inv_n),
+        ("BEST implementable (min320) Belady", m_best_bel, best_n),
+        ("INVERSE sabotage (min320) Belady", m_inv_bel, inv_n),
+        ("UNCONSTRAINED bound Belady (infeasible)", m_ub_bel, ub_n),
     ]:
         phys = bel_phys(mb)
         busy = phys / BUSY_GBPS; cyc = busy + IDLE_MS; tok = TAU * 1000 / cyc
@@ -332,9 +344,11 @@ def main():
                      note="phys baseline anchored to csim calibrated 739.5 by using "
                           "relative miss ratio m/m_LRU_base"),
         best_split=best_n, inverse_split=inv_n,
+        unconstrained_split=ub_n, min_slots_engine=MIN_SLOTS,
         lru_rows=rows, belady_rows=bel_rows,
         best_split_bytes=sum(best_n[p] * slot_bytes[p] for p in pools),
         inverse_split_bytes=sum(inv_n[p] * slot_bytes[p] for p in pools),
+        unconstrained_bytes=sum(ub_n[p] * slot_bytes[p] for p in pools),
     )
     txt = json.dumps(out, indent=1)
     if outpath:

@@ -175,6 +175,24 @@
   "note": "phys baseline anchored to csim calibrated 739.5 by using relative miss ratio m/m_LRU_base"
  },
  "best_split": {
+  "0": 378,
+  "1": 320,
+  "2": 381,
+  "3": 320,
+  "4": 320,
+  "5": 320,
+  "6": 321
+ },
+ "inverse_split": {
+  "0": 320,
+  "1": 322,
+  "2": 320,
+  "3": 387,
+  "4": 320,
+  "5": 382,
+  "6": 320
+ },
+ "unconstrained_split": {
   "0": 686,
   "1": 334,
   "2": 710,
@@ -183,15 +201,7 @@
   "5": 55,
   "6": 68
  },
- "inverse_split": {
-  "0": 139,
-  "1": 552,
-  "2": 149,
-  "3": 959,
-  "4": 89,
-  "5": 382,
-  "6": 320
- },
+ "min_slots_engine": 320,
  "lru_rows": [
   {
    "lever": "baseline LRU (2362 slots)",
@@ -205,7 +215,29 @@
    "speedup": 0.9999899714091218
   },
   {
-   "lever": "BEST split LRU",
+   "lever": "BEST implementable (min320) LRU",
+   "lru_misses": 168615,
+   "alloc_note": "n=[378, 320, 381, 320, 320, 320, 321]",
+   "phys_mb": 739.2821688496414,
+   "delta_pct": -0.03216020531677799,
+   "busy_ms": 173.94874561168032,
+   "cycle_ms": 199.24874561168033,
+   "tok_s": 12.193301355758088,
+   "speedup": 1.0002708249186292
+  },
+  {
+   "lever": "INVERSE sabotage (min320) LRU",
+   "lru_misses": 189643,
+   "alloc_note": "n=[320, 322, 320, 387, 320, 382, 320]",
+   "phys_mb": 782.7701117169443,
+   "delta_pct": 5.848403250344036,
+   "busy_ms": 184.18120275692806,
+   "cycle_ms": 209.48120275692807,
+   "tok_s": 11.5976993067921,
+   "speedup": 0.9514109357499672
+  },
+  {
+   "lever": "UNCONSTRAINED bound LRU (infeasible)",
    "lru_misses": 135125,
    "alloc_note": "n=[686, 334, 710, 200, 360, 55, 68]",
    "phys_mb": 670.0216016713091,
@@ -214,17 +246,6 @@
    "cycle_ms": 182.9521415697198,
    "tok_s": 13.279429140074651,
    "speedup": 1.0893707251907014
-  },
-  {
-   "lever": "INVERSE sabotage LRU",
-   "lru_misses": 264245,
-   "alloc_note": "n=[139, 552, 149, 959, 89, 382, 320]",
-   "phys_mb": 937.0542810999823,
-   "delta_pct": 26.71114792027023,
-   "busy_ms": 220.48336025881937,
-   "cycle_ms": 245.78336025881939,
-   "tok_s": 9.884721233535267,
-   "speedup": 0.8108877139897676
   }
  ],
  "belady_rows": [
@@ -248,7 +269,45 @@
    "speedup": 1.2215846068809653
   },
   {
-   "lever": "BEST split Belady",
+   "lever": "BEST implementable (min320) Belady",
+   "belady_misses": 94572,
+   "alloc_note": [
+    378,
+    320,
+    381,
+    320,
+    320,
+    320,
+    321
+   ],
+   "phys_mb": 586.154065667042,
+   "delta_pct": -20.738578312007515,
+   "busy_ms": 137.91860368636281,
+   "cycle_ms": 163.21860368636283,
+   "tok_s": 14.884945374661287,
+   "speedup": 1.221078373639154
+  },
+  {
+   "lever": "INVERSE sabotage (min320) Belady",
+   "belady_misses": 101641,
+   "alloc_note": [
+    320,
+    322,
+    320,
+    387,
+    320,
+    382,
+    320
+   ],
+   "phys_mb": 600.7734430747348,
+   "delta_pct": -18.761704473883757,
+   "busy_ms": 141.35845719405526,
+   "cycle_ms": 166.65845719405527,
+   "tok_s": 14.57771805226252,
+   "speedup": 1.1958751478476228
+  },
+  {
+   "lever": "UNCONSTRAINED bound Belady (infeasible)",
    "belady_misses": 73548,
    "alloc_note": [
     686,
@@ -265,27 +324,9 @@
    "cycle_ms": 152.98809298531245,
    "tok_s": 15.880320831460022,
    "speedup": 1.302733456231339
-  },
-  {
-   "lever": "INVERSE sabotage Belady",
-   "belady_misses": 152420,
-   "alloc_note": [
-    139,
-    552,
-    149,
-    959,
-    89,
-    382,
-    320
-   ],
-   "phys_mb": 705.7893385882771,
-   "delta_pct": -4.561156075795491,
-   "busy_ms": 166.06807966782992,
-   "cycle_ms": 191.36807966782993,
-   "tok_s": 12.695429688258573,
-   "speedup": 1.0414626487496779
   }
  ],
- "best_split_bytes": 4968610700.288678,
- "inverse_split_bytes": 4968568205.983667
+ "best_split_bytes": 4967752135.613331,
+ "inverse_split_bytes": 4968307997.210329,
+ "unconstrained_bytes": 4968610700.288678
 }
