@@ -34,8 +34,10 @@ The project goal: make decode of the Splash chat engine 2x faster (12.19 → ≥
 - Saved data: `spec/ideas-25tps/69-ten-gb-no-loss/evidence/t3/oracle/routes.jsonl` (routes per cycle×block at the
   10.7 GB config), `/Users/zayaantaha/.kaplumba/data/draft-proofreader/` (drafter candidates + target probs).
 
-## Report format (your final message)
-Print exactly:
+## Report format
+If your brief names an output file: write your report to that file (create it; your job directory is the
+file's folder) and reply only `DONE <id>` (or `FAILED <id>: reason`). No markers needed in the file.
+Otherwise (launched by hy4pool), your final message must be:
 ```
 === REPORT <your-id> ===
 <your report in the format the assignment asks for>

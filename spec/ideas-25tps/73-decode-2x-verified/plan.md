@@ -46,6 +46,12 @@ Stances used in W1 (one per helper, same lens): `archaeologist` (half-built or u
   "Operation not permitted", splash-chat and make rc=126.
   Because the profile denies writes under ~/.kaplumba, `gpujob.py` cannot enqueue a model job from a helper.
 - Prompts only point to `WORKER-RULES.md` plus one assignment section (AGENTS §6: the spec is the instructions).
+- **Keeper mode (added 2026-11-21, user request, after the hy4 rolling quota stopped hy4pool):** one opencode TUI
+  in tmux session `hy4k`, under the same `math.sb` sandbox (JOBDIR = `work/`), `--standalone --auto`, model via
+  `OPENCODE_CONFIG=bin/opencode-hy4.json`. The coordinator types one line pointing at `work/<wave>/DISPATCH.md`.
+  The hy4 keeper launches one `general` subagent per task (parallel batches), each writes `work/<wave>/<id>.md`,
+  and the keeper writes `work/<wave>/DONE.md`. Smoke test `work/ktest`: 3/3 correct in 37 s. On throttle errors the
+  keeper sleeps and retries (up to 3 tries) and marks FAILED. A fresh keeper session per wave keeps context small.
 
 ## Data the helpers may use (W0 F9 confirms formats)
 - `69-ten-gb-no-loss/evidence/t3/oracle/routes.jsonl` (82 MB; per cycle×block routes, rows, verify_rows, top_k=10,

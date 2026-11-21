@@ -1,6 +1,6 @@
-# W1 lenses — one lens + one stance per helper (read-only). DRAFT until FACTS.md is committed.
+# W1 lenses — one lens + one stance per helper. FACTS.md is committed (2ef948fa).
 
-Read `FACTS.md` first: its numbers are the only ones you may build gain arithmetic on, besides numbers you cite
+Read `FACTS.md` first (especially §What 2x requires: ≤185 MB/token, and Belady alone ≈19.7 tok/s): its numbers are the only ones you may build gain arithmetic on, besides numbers you cite
 yourself. Read `FACTS.md` §Dead before proposing anything.
 
 ## Stances (your prompt names one)
