@@ -1,0 +1,11 @@
+{
+ "alpha_today": 0.7279907464981079,
+ "alpha_raw_T07_topp08": 0.7187522053718567,
+ "alpha_raw_T07_notopp": 0.7255576252937317,
+ "agree_argmax_today_vs_raw": 0.9315155358275206,
+ "frac_argmax_q_is_cand0": 0.9315155358275206,
+ "frac_argmax_logit_is_cand0": 1.0,
+ "n_valid": 3088,
+ "n_cycles": 3154,
+ "labels": "MEASURED: alpha_today and alpha_raw_* computed from dump q/p; DERIVED: fractions and means"
+}

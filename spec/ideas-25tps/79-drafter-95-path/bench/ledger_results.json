@@ -1,0 +1,53 @@
+{
+ "today (spec78 alpha1-4)": {
+  "tau_K2": 1.7132,
+  "best_K": 2,
+  "tok_s": 10.091,
+  "tok_s_K5": 8.893
+ },
+ "plan expected low": {
+  "tau_K3": 2.4678,
+  "best_K": 3,
+  "tok_s": 11.431,
+  "tok_s_K5": 11.015
+ },
+ "plan expected mid": {
+  "tau_K4": 3.1663,
+  "best_K": 4,
+  "tok_s": 12.085,
+  "tok_s_K5": 11.91
+ },
+ "plan expected high": {
+  "tau_K5": 4.0093,
+  "best_K": 5,
+  "tok_s": 13.012,
+  "tok_s_K5": 13.012
+ },
+ "support ceiling (spec78)": {
+  "tau_K5": 4.4224,
+  "best_K": 5,
+  "tok_s": 14.353,
+  "tok_s_K5": 14.353
+ },
+ "constant 0.95": {
+  "tau_K8": 6.7316,
+  "best_K": 8,
+  "tok_s": 15.077,
+  "tok_s_K5": 14.684
+ },
+ "constant 0.96": {
+  "tau_K8": 6.9653,
+  "best_K": 8,
+  "tok_s": 15.601,
+  "tok_s_K5": 14.98
+ },
+ "published_implied_alpha": {
+  "EAGLE3 V13B MTbench T=1 tau=5.42": 0.8221,
+  "EAGLE3 L31-8B MTbench T=1 tau=4.24": 0.7667,
+  "DFlash Q3-8B MTbench T=1 tau=3.80": 0.7384,
+  "DFlash Q3-8B MTbench T=0 tau=4.24": 0.7667,
+  "DFlash Q3-8B MTbench 5-L tau=3.37": 0.7184,
+  "our dump today tau1": 0.7132
+ },
+ "labels": "DERIVED: tok/s from shipped ledger; implied alpha solves tau=(1-a^(k+1))/(1-a) for a constant-alpha chain (caveat: tree/block drafts, not a chain)"
+}
