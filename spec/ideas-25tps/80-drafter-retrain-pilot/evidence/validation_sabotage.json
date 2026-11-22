@@ -1,0 +1,45 @@
+{
+ "n_cycles": 300,
+ "chain_mode": "infer",
+ "context_shift": 1,
+ "sabotage": {
+  "weight": "candidate_selector.successor_codebook.weight",
+  "row": 11,
+  "frequency": 11395,
+  "row_norm_before": 1.0805577039718628
+ },
+ "max_dq": 1.0,
+ "mean_dq": 0.23785763397812842,
+ "frac_dq_over_0.01": 0.84,
+ "alpha_ref": 0.7754909334083399,
+ "alpha_hat": 0.7744383802513282,
+ "alpha_ref_by_pos": [
+  0.7754909334083399,
+  0.5871409301211437,
+  0.4757897634555896,
+  0.3889363967627287,
+  0.34399086887637775,
+  0.2869090392937263,
+  0.2576460318515698
+ ],
+ "alpha_hat_by_pos": [
+  0.7744383802513282,
+  0.5855981627106667,
+  0.4719334253668785,
+  0.388560982098182,
+  0.3402562097460031,
+  0.28803181695441404,
+  0.2573337619503339
+ ],
+ "tau_r4_ref": [
+  2.6537671916287193,
+  0.06018199307391013
+ ],
+ "tau_r4_hat": [
+  2.6453009847053273,
+  0.06033621623510026
+ ],
+ "labels": "MEASURED: q from dump + this forward; DERIVED: alpha means and max|dq|",
+ "alpha_gate_delta": 0.001052553157011693,
+ "alpha_gate_pass": true
+}
