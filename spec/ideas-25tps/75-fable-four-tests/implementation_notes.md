@@ -12,3 +12,11 @@
   "fewer rows", which is already adaptive (see T1). Its absolute MB proxy is ~5× too high.
 - T3: NOT row-invariant. The dense GGUF tile choice depends on rows/lanes (`LinearGguf.cpp:195-206`, verified by the
   coordinator). The two-wave split and the seam row-0 pre-roll are blocked until a fixed-tile variant is proven bitwise.
+- T4: KILL. Part A 2Q arena bypass best +7.0 MB/cycle (S=16, W=4), below the 15 kill line. Sabotage S=0 reproduces
+  739.53. Part B live overlap measured 0.000 GB over the first ~96 s. That CONFLICTS with the engine config: expert
+  reads use a cacheable descriptor (`SPLASH_EXPERT_READ_CACHE=1` + `SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES=unbounded`,
+  `splash-chat:35`; `WeightSource.cpp:102-128`; `ExpertStore.cpp:386-395`). Gate0 shows 27.7% fast (>6 GB/s) read
+  bytes and 4.3 GB file cache. The sidecar or the analysis is suspect (not resolved). The verdict does not depend on
+  it, since Part A is a kill on its own.
+- Spec 75 result: all four KILL or blocked. T1 is already shipped, T2 is just fewer rows, T3 is not row-invariant,
+  T4 gains ≤ 7 MB.

@@ -1,0 +1,192 @@
+{
+ "live": "/Users/zayaantaha/.kaplumba/dev/wt-75-t4/spec/ideas-25tps/75-fable-four-tests/evidence/t4/live",
+ "n_claims": 182250,
+ "arena_slots": 2362,
+ "arena_GB": 4.969,
+ "trace_first_ts": 432144327918708,
+ "trace_last_ts": 432243336618250,
+ "sampler_start_mono_ns": 432129626431916,
+ "clock_offset_ns": 6184831863250,
+ "rows": [
+  {
+   "i": 0,
+   "t_rel_s": -14.7,
+   "resident_GB": 0.219,
+   "arena_slots_in_use": 0,
+   "arena_distinct_experts": 0,
+   "arena_GB_in_use": 0.0,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 1,
+   "t_rel_s": -8.84,
+   "resident_GB": 0.219,
+   "arena_slots_in_use": 0,
+   "arena_distinct_experts": 0,
+   "arena_GB_in_use": 0.0,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 2,
+   "t_rel_s": -2.93,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 0,
+   "arena_distinct_experts": 0,
+   "arena_GB_in_use": 0.0,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 3,
+   "t_rel_s": 2.9,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 0,
+   "arena_distinct_experts": 0,
+   "arena_GB_in_use": 0.0,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 4,
+   "t_rel_s": 8.71,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 1243,
+   "arena_distinct_experts": 1243,
+   "arena_GB_in_use": 2.615,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 5,
+   "t_rel_s": 14.53,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 1945,
+   "arena_distinct_experts": 1945,
+   "arena_GB_in_use": 4.092,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 6,
+   "t_rel_s": 20.36,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2115,
+   "arena_distinct_experts": 2115,
+   "arena_GB_in_use": 4.449,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 7,
+   "t_rel_s": 26.19,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2235,
+   "arena_distinct_experts": 2235,
+   "arena_GB_in_use": 4.702,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 8,
+   "t_rel_s": 32.01,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2249,
+   "arena_distinct_experts": 2249,
+   "arena_GB_in_use": 4.731,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 9,
+   "t_rel_s": 37.83,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2280,
+   "arena_distinct_experts": 2280,
+   "arena_GB_in_use": 4.796,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 10,
+   "t_rel_s": 43.65,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2296,
+   "arena_distinct_experts": 2296,
+   "arena_GB_in_use": 4.83,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 11,
+   "t_rel_s": 49.46,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2310,
+   "arena_distinct_experts": 2310,
+   "arena_GB_in_use": 4.86,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 12,
+   "t_rel_s": 55.27,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2318,
+   "arena_distinct_experts": 2318,
+   "arena_GB_in_use": 4.876,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 13,
+   "t_rel_s": 61.08,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2326,
+   "arena_distinct_experts": 2326,
+   "arena_GB_in_use": 4.893,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 14,
+   "t_rel_s": 66.9,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2336,
+   "arena_distinct_experts": 2336,
+   "arena_GB_in_use": 4.914,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 15,
+   "t_rel_s": 72.71,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2343,
+   "arena_distinct_experts": 2343,
+   "arena_GB_in_use": 4.929,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 16,
+   "t_rel_s": 78.52,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2351,
+   "arena_distinct_experts": 2351,
+   "arena_GB_in_use": 4.946,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 17,
+   "t_rel_s": 84.33,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2358,
+   "arena_distinct_experts": 2358,
+   "arena_GB_in_use": 4.961,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 18,
+   "t_rel_s": 90.15,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2362,
+   "arena_distinct_experts": 2362,
+   "arena_GB_in_use": 4.969,
+   "overlap_upper_bound_GB": 0.0
+  },
+  {
+   "i": 19,
+   "t_rel_s": 95.97,
+   "resident_GB": 0.0,
+   "arena_slots_in_use": 2362,
+   "arena_distinct_experts": 2362,
+   "arena_GB_in_use": 4.969,
+   "overlap_upper_bound_GB": 0.0
+  }
+ ]
+}
