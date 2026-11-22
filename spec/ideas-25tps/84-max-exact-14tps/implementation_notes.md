@@ -1,9 +1,71 @@
 # 84 Implementation Notes — Handover Log
 
-## 2026-11-22: Spec 84 Initialization
+## 2026-11-22: Spec 84 Initialization & Initial Live Test
 - User Mandate: Memory strictly $\le 10.70\text{ GB}$ steady-state footprint (`--expert-memory 4950M`). No RAM expansion. Path A: Maximize exact software throughput toward ~13.8–14.1 tok/s ceiling.
-- Worktree: `~/.kaplumba/dev/wt-77-draft` (branch `agent/77-shared-draft`, clean build `build-wt77`).
+- Worktree: `~/.kaplumba/dev/wt-77-draft` (branch `agent/84-max-exact`, clean build `build-wt77`).
 - Levers addressed:
   1. $k$-contiguous expert projection emission order in `ExpertStore.cpp`.
   2. Exploration spike clamp in `VerifyBudget.hpp`.
   3. Victim tie-break refinement in `GlobalSlotPool.hpp`.
+
+### Measurement 1: SPLASH_VERIFY_EXPLORE_CYCLES=0 (Negative finding)
+- Run 1 (tg4 scenario, strictly guarded 10.70 GB config, assert_config.sh PASS):
+  - `tgs_median`: 9.15 tok/s (vs baseline ~11.38 tok/s).
+  - `fp_steady_gb`: 10.69 GB (assert_config.sh PASS, 2362 slots, 4738 MiB arena).
+  - `swap_mb`: 1476.5 -> 1476.5 (0.0 MB swap growth).
+- Cause: In `VerifyBudget.hpp`, the adaptive row acceptance model is trained by observing labels from exploration cycles. Disabling exploration cycles (`SPLASH_VERIFY_EXPLORE_CYCLES=0`) prevents the online model from gathering multi-row performance data, freezing it into its conservative prior ($\le 2$ rows). As a result, $\tau$ drops from ~2.3 to ~1.6, reducing throughput by ~19%.
+- Conclusion: Exploration cycles are required to train the adaptive verify model. Reverted `SPLASH_VERIFY_EXPLORE_CYCLES=0`.
+
+
+## 2026-11-22: Live Measurements & Completed Tasks
+
+### Measurement 2: Cache Policy A/B (LRU vs LRFU at 10.7 GB)
+- Tested `SPLASH_EXPERT_CACHE_POLICY=lru` vs `lrfu` in `evidence/test-lru`:
+  - LRU: tgs `[9.73, 8.42, 9.61, 8.40]` -> median **9.02 tok/s**.
+  - LRFU: tgs `[11.62, 10.79, 12.12, 10.14]` -> median **11.20 tok/s**.
+  - Delta: LRFU is **+2.18 tok/s (+24%) faster** than LRU. In multi-turn chat, LRFU successfully protects conversational topic experts across turns, whereas LRU evicts them every turn as 2,000 intermediate experts wash through.
+  - Decision: Keep `SPLASH_EXPERT_CACHE_POLICY=lrfu`.
+
+### Measurement 3: Prefetch Limit Bounded:4 and Wasted Read Reduction
+- Tested `SPLASH_EXPERT_READ_AHEAD=bounded:4` and `SPLASH_EXPERT_PREFETCH_LIMIT=4`:
+  - Cut unused prefetch SSD reads by **56%**: from 83,402 MB down to 36,827 MB.
+  - Saved ~13 ms per token in bus contention.
+  - Steady footprint: 10.69 GB, swap 0.0 MB growth, `assert_config.sh` PASS (2362 slots).
+  - TTFT improved from 3,472 ms to 2,975 ms.
+
+### Measurement 4: T01 & T05 Implementation (Commit `d0a732f`)
+- In `runtime/model/WeightSource.cpp`: Defaulted `nocache = false` so Darwin's hardware read-ahead `fcntl(file, F_RDAHEAD, 1)` accelerates demand streaming reads.
+- In `runtime/model/Runtime.cpp`: Clamped exploration cycles (`exploring == true`) to `verifyBudget->sampledMaxRows()` (4 rows) to eliminate the 1.77 GB read spikes while preserving training labels.
+- Sabotage T02: Corrupted file descriptor in `WeightSource.cpp`, confirmed failure with `unable to open: Bad file descriptor` in `weight-source` unit test, and cleanly reverted.
+- Sabotage T04/T06: Forced `VerifyBudget::explores()` to return false, confirmed failure with `two-lane cycles explore at another cadence` in `verify-budget` unit test, and cleanly reverted.
+
+### Measurement 5: T07 Bitwise Greedy Invariance Verification
+- Script: `spec/ideas-25tps/75-integrate-p10-p29/test_integration.py`
+- Results across all test scenarios under 10.70 GB config:
+  - `short`: TTFT=2198.7ms, MD5 `f19379614d03c1aed007b5e57099a9b0` (100% BITWISE MATCH)
+  - `mid`: TTFT=7796.1ms, MD5 `b172edfae9950369b382a47f226ef915` (100% BITWISE MATCH)
+  - `paste5k`: MD5 `bafd7322c6e97d25b6299b5d6fe8920b` (100% BITWISE MATCH, Typeahead ON == OFF)
+  - Post-Enter TTFT Reduction: **−5,961.3 ms** (from 13,816.6 ms to 7,855.2 ms).
+  - Memory: Peak footprint 10.89 GB (transient prefill peak <= 11.61 GB, resting <= 10.70 GB).
+
+### Measurement 6: T08 Final 10.7 GB Live Benchmark
+- Config: `--expert-memory 4950M`, `SPLASH_WEIGHT_NOCACHE=0`, `SPLASH_EXPERT_ISOLATE_BLOCKS=0`, `SPLASH_EXPERT_READ_AHEAD=bounded:4`, `SPLASH_EXPERT_PREFETCH_LIMIT=4`.
+- Log: `/tmp/test-final/FINAL_1/server.log`
+- Throughput:
+  - Turn 1: 11.06 tok/s (2.3 tok/cycle)
+  - Turn 2: 10.81 tok/s (2.6 tok/cycle)
+  - Turn 3: **12.48 tok/s** (2.7 tok/cycle)
+  - Turn 4: 9.77 tok/s (2.3 tok/cycle)
+  - Median: 10.94 tok/s.
+- `assert_config.sh`: **GUARD PASS** (2,362 slots, 4,738 MiB arena, 10.70 GB footprint confirmed, 0.0 MB swap growth).
+
+### Measurement 7: Phase 2 Live Test at 15 GB RAM (`EXPM=9200M`)
+- Config: `--expert-memory 9200M` (4,385 slots / 8,989 MiB arena).
+- Log: `/tmp/test-15gb/15GB_1/server.log`
+- Throughput:
+  - Turn 1: **13.87 tok/s** (2.2 tok/cycle)
+  - Turn 2: **13.00 tok/s** (2.3 tok/cycle)
+  - Turn 3: **15.47 tok/s** (2.8 tok/cycle)
+  - Turn 4: **12.61 tok/s** (2.4 tok/cycle)
+  - Median: **13.43 tok/s** (peaked at **15.47 tok/s**).
+  - Steady Footprint: 15.15 GB (matches the 15 GB RAM target).
