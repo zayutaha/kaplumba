@@ -57,6 +57,24 @@ research report, not code. The user asked for this with opencode + hy4-flash as 
     copies, page-cache use), with MB saved and path:line.
   - (d) Name the lowest memory at which 15 tok/s is plausible, or say plainly that it is not.
 
+- R6 (added 2026-11-22, user directive: "focus on getting the perfect drafter, figure a way out"). THIS IS NOW THE
+  PRIMARY REQUIREMENT. Work out how to get a drafter whose guesses are accepted almost always
+  (per-position α ≥ 0.9, ideally ≥ 0.95, in sampled chat), within the memory limit. Think radically and do not stop
+  at incremental tweaks. Directions to evaluate seriously, each with numbers:
+  - self-speculation: the target model itself as drafter (layer skipping, early exit, only the experts already
+    resident in the arena / hot experts, low-bit copy of hot experts only);
+  - a drafter that reads the target's own state (hidden states / KV of the accepted prefix) more fully;
+  - tree / multi-candidate drafting that fits inside the SAME verify rows;
+  - lookup and copy from the conversation (multi-turn chat repeats text);
+  - how acceptance is measured: drawing the proposal so that exact rejection sampling accepts more often
+    (e.g. q closer to the filtered target p).
+  For each direction:
+  - give the best realistic α1..α4 and the memory it costs, with path:line or paper citations;
+  - give the tok/s via the ledger at today's row budget (Bytes = 222 + 196·K MB/cycle);
+  - give the cheapest test.
+  End with ONE recommended path to near-perfect acceptance, plus the reasons the earlier fine-tunes failed and how
+  this path avoids them.
+
 ## Acceptance
 `spec/ideas-25tps/77-drafter-acceptance-research/evidence/report.md` meets R1–R4. Every number is labelled
 MEASURED (path:line) / DERIVED / GUESS. The coordinator spot-checks two citations.
