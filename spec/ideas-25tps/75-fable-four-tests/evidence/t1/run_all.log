@@ -1,0 +1,84 @@
+{"cycles": 592, "records": 28416, "k_scale": 0.1999, "lam": 0.81475, "v_mean_all": 2.9662, "commit_R8_mean": 2.9825, "best_fixed": "fixed_R3", "p_row_accept": [1.0, 0.8649, 0.4578, 0.2534, 0.1689, 0.1064, 0.0693, 0.0456]}
+fixed_R2               R= 2.000 tau= 1.523 MB=   165.3 tok/s= 23.724 vsR8= +95.84% vsBest=  -2.86% miss=0.505
+fixed_R3               R= 3.000 tau= 1.900 MB=   223.2 tok/s= 24.421 vsR8=+101.59% vsBest=  +0.00% miss=0.5035
+fixed_R4               R= 4.000 tau= 2.110 MB=   350.2 tok/s= 19.586 vsR8= +61.68% vsBest= -19.80% miss=0.6391
+fixed_R5               R= 5.000 tau= 2.248 MB=   472.2 tok/s= 16.478 vsR8= +36.02% vsBest= -32.53% miss=0.7424
+fixed_R6               R= 6.000 tau= 2.336 MB=   561.6 tok/s= 14.838 vsR8= +22.49% vsBest= -39.24% miss=0.7748
+fixed_R7               R= 7.000 tau= 2.393 MB=   660.7 tok/s= 13.238 vsR8=  +9.28% vsBest= -45.79% miss=0.8129
+fixed_R8               R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -50.40% miss=0.8366
+oracle                 R= 3.114 tau= 2.430 MB=   255.3 tok/s= 28.461 vsR8=+134.94% vsBest= +16.54% miss=0.5845
+P1_prev_accept         R= 3.937 tau= 2.031 MB=   332.1 tok/s= 19.635 vsR8= +62.09% vsBest= -19.60% miss=0.6279
+P2_ema                 R= 3.965 tau= 2.102 MB=   343.5 tok/s= 19.809 vsR8= +63.52% vsBest= -18.88% miss=0.6345
+L_ledger_marginal      R= 2.000 tau= 1.523 MB=   165.3 tok/s= 23.720 vsR8= +95.81% vsBest=  -2.87% miss=0.5323
+S1_mirror_P1           R= 6.063 tau= 2.259 MB=   567.7 tok/s= 14.218 vsR8= +17.37% vsBest= -41.78% miss=0.7815
+S2_mirror_L            R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  -0.00% vsBest= -50.40% miss=0.8324
+{"cycles": 592, "records": 28416, "k_scale": 0.48233, "lam": 0.81475, "v_mean_all": 2.9662, "commit_R8_mean": 2.9825, "best_fixed": "fixed_R2", "p_row_accept": [1.0, 0.8649, 0.4578, 0.2534, 0.1689, 0.1064, 0.0693, 0.0456]}
+fixed_R2               R= 2.000 tau= 1.523 MB=   261.3 tok/s= 17.544 vsR8= +44.82% vsBest=  +0.00% miss=0.3317
+fixed_R3               R= 3.000 tau= 1.900 MB=   362.4 tok/s= 17.185 vsR8= +41.86% vsBest=  -2.05% miss=0.3388
+fixed_R4               R= 4.000 tau= 2.110 MB=   450.0 tok/s= 16.081 vsR8= +32.75% vsBest=  -8.34% miss=0.3407
+fixed_R5               R= 5.000 tau= 2.248 MB=   532.2 tok/s= 14.933 vsR8= +23.27% vsBest= -14.88% miss=0.3448
+fixed_R6               R= 6.000 tau= 2.336 MB=   619.3 tok/s= 13.660 vsR8= +12.76% vsBest= -22.14% miss=0.3544
+fixed_R7               R= 7.000 tau= 2.393 MB=   689.8 tok/s= 12.755 vsR8=  +5.29% vsBest= -27.30% miss=0.3553
+fixed_R8               R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -30.95% miss=0.352
+oracle                 R= 3.114 tau= 2.430 MB=   377.1 tok/s= 21.312 vsR8= +75.93% vsBest= +21.48% miss=0.3577
+P1_prev_accept         R= 3.937 tau= 2.031 MB=   456.3 tok/s= 15.310 vsR8= +26.38% vsBest= -12.73% miss=0.3575
+P2_ema                 R= 3.965 tau= 2.102 MB=   450.0 tok/s= 16.026 vsR8= +32.29% vsBest=  -8.65% miss=0.3449
+L_ledger_marginal      R= 2.000 tau= 1.523 MB=   260.8 tok/s= 17.571 vsR8= +45.04% vsBest=  +0.15% miss=0.3337
+S1_mirror_P1           R= 6.063 tau= 2.259 MB=   618.7 tok/s= 13.221 vsR8=  +9.14% vsBest= -24.64% miss=0.3553
+S2_mirror_L            R= 8.000 tau= 2.430 MB=   746.3 tok/s= 12.096 vsR8=  -0.15% vsBest= -31.06% miss=0.3519
+{"cycles": 592, "records": 28416, "k_scale": 1.04451, "lam": 0.81475, "v_mean_all": 2.9662, "commit_R8_mean": 2.9825, "best_fixed": "fixed_R2", "p_row_accept": [1.0, 0.8649, 0.4578, 0.2534, 0.1689, 0.1064, 0.0693, 0.0456]}
+fixed_R2               R= 2.000 tau= 1.523 MB=   278.6 tok/s= 16.759 vsR8= +38.35% vsBest=  +0.00% miss=0.1689
+fixed_R3               R= 3.000 tau= 1.900 MB=   381.3 tok/s= 16.520 vsR8= +36.37% vsBest=  -1.43% miss=0.1689
+fixed_R4               R= 4.000 tau= 2.110 MB=   473.0 tok/s= 15.445 vsR8= +27.50% vsBest=  -7.84% miss=0.1687
+fixed_R5               R= 5.000 tau= 2.248 MB=   555.6 tok/s= 14.405 vsR8= +18.91% vsBest= -14.05% miss=0.1689
+fixed_R6               R= 6.000 tau= 2.336 MB=   627.9 tok/s= 13.499 vsR8= +11.44% vsBest= -19.45% miss=0.1681
+fixed_R7               R= 7.000 tau= 2.393 MB=   690.9 tok/s= 12.738 vsR8=  +5.15% vsBest= -24.00% miss=0.1662
+fixed_R8               R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -27.72% miss=0.1642
+oracle                 R= 3.114 tau= 2.430 MB=   391.3 tok/s= 20.703 vsR8= +70.90% vsBest= +23.53% miss=0.1758
+P1_prev_accept         R= 3.937 tau= 2.031 MB=   478.2 tok/s= 14.737 vsR8= +21.65% vsBest= -12.07% miss=0.1767
+P2_ema                 R= 3.965 tau= 2.102 MB=   471.7 tok/s= 15.426 vsR8= +27.34% vsBest=  -7.96% miss=0.1705
+L_ledger_marginal      R= 2.000 tau= 1.523 MB=   277.1 tok/s= 16.825 vsR8= +38.89% vsBest=  +0.39% miss=0.1682
+S1_mirror_P1           R= 6.063 tau= 2.259 MB=   627.6 tok/s= 13.060 vsR8=  +7.81% vsBest= -22.08% miss=0.1685
+S2_mirror_L            R= 8.000 tau= 2.430 MB=   749.5 tok/s= 12.050 vsR8=  -0.53% vsBest= -28.10% miss=0.1651
+{"cycles": 592, "records": 28416, "k_scale": 4.4477, "lam": 0.81475, "v_mean_all": 2.9662, "commit_R8_mean": 2.9825, "best_fixed": "fixed_R3", "p_row_accept": [1.0, 0.8649, 0.4578, 0.2534, 0.1689, 0.1064, 0.0693, 0.0456]}
+fixed_R2               R= 2.000 tau= 1.523 MB=   347.3 tok/s= 14.227 vsR8= +17.45% vsBest=  -4.02% miss=0.0592
+fixed_R3               R= 3.000 tau= 1.900 MB=   437.3 tok/s= 14.823 vsR8= +22.36% vsBest=  +0.00% miss=0.0541
+fixed_R4               R= 4.000 tau= 2.110 MB=   513.3 tok/s= 14.442 vsR8= +19.22% vsBest=  -2.57% miss=0.0508
+fixed_R5               R= 5.000 tau= 2.248 MB=   592.5 tok/s= 13.647 vsR8= +12.65% vsBest=  -7.94% miss=0.0493
+fixed_R6               R= 6.000 tau= 2.336 MB=   656.4 tok/s= 12.995 vsR8=  +7.28% vsBest= -12.33% miss=0.0478
+fixed_R7               R= 7.000 tau= 2.393 MB=   704.7 tok/s= 12.521 vsR8=  +3.36% vsBest= -15.53% miss=0.0459
+fixed_R8               R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -18.28% miss=0.0443
+oracle                 R= 3.114 tau= 2.430 MB=   454.7 tok/s= 18.370 vsR8= +51.64% vsBest= +23.93% miss=0.0562
+P1_prev_accept         R= 3.937 tau= 2.031 MB=   532.5 tok/s= 13.489 vsR8= +11.35% vsBest=  -9.00% miss=0.0541
+P2_ema                 R= 3.965 tau= 2.102 MB=   518.0 tok/s= 14.284 vsR8= +17.92% vsBest=  -3.63% miss=0.0518
+L_ledger_marginal      R= 2.000 tau= 1.523 MB=   317.5 tok/s= 15.226 vsR8= +25.69% vsBest=  +2.72% miss=0.0586
+S1_mirror_P1           R= 6.063 tau= 2.259 MB=   652.5 tok/s= 12.633 vsR8=  +4.28% vsBest= -14.78% miss=0.0477
+S2_mirror_L            R= 8.000 tau= 2.430 MB=   781.0 tok/s= 11.623 vsR8=  -4.05% vsBest= -21.59% miss=0.0445
+{"cycles": 592, "records": 28416, "k_scale": 0.1999, "lam": 0.81475, "v_mean_all": 2.9662, "commit_R8_mean": 2.9825, "best_fixed": "fixed_R3", "p_row_accept": [1.0, 0.8649, 0.4578, 0.2534, 0.1689, 0.1064, 0.0693, 0.0456]}
+fixed_R2               R= 2.000 tau= 1.523 MB=   165.3 tok/s= 23.724 vsR8= +95.84% vsBest=  -2.86% miss=0.505
+fixed_R3               R= 3.000 tau= 1.900 MB=   223.2 tok/s= 24.421 vsR8=+101.59% vsBest=  +0.00% miss=0.5035
+fixed_R4               R= 4.000 tau= 2.110 MB=   350.2 tok/s= 19.586 vsR8= +61.68% vsBest= -19.80% miss=0.6391
+fixed_R5               R= 5.000 tau= 2.248 MB=   472.2 tok/s= 16.478 vsR8= +36.02% vsBest= -32.53% miss=0.7424
+fixed_R6               R= 6.000 tau= 2.336 MB=   561.6 tok/s= 14.838 vsR8= +22.49% vsBest= -39.24% miss=0.7748
+fixed_R7               R= 7.000 tau= 2.393 MB=   660.7 tok/s= 13.238 vsR8=  +9.28% vsBest= -45.79% miss=0.8129
+fixed_R8               R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -50.40% miss=0.8366
+oracle                 R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -50.40% miss=0.8366
+P1_prev_accept         R= 3.937 tau= 2.031 MB=   332.1 tok/s= 19.635 vsR8= +62.09% vsBest= -19.60% miss=0.6279
+P2_ema                 R= 3.965 tau= 2.102 MB=   343.5 tok/s= 19.809 vsR8= +63.52% vsBest= -18.88% miss=0.6345
+L_ledger_marginal      R= 2.000 tau= 1.523 MB=   165.3 tok/s= 23.720 vsR8= +95.81% vsBest=  -2.87% miss=0.5323
+S1_mirror_P1           R= 6.063 tau= 2.259 MB=   567.7 tok/s= 14.218 vsR8= +17.37% vsBest= -41.78% miss=0.7815
+S2_mirror_L            R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  -0.00% vsBest= -50.40% miss=0.8324
+{"cycles": 592, "records": 28416, "k_scale": 0.17075, "lam": 0.81475, "v_mean_all": 2.9662, "commit_R8_mean": 2.9825, "best_fixed": "fixed_R2", "p_row_accept": [1.0, 0.8649, 0.4578, 0.2534, 0.1689, 0.1064, 0.0693, 0.0456]}
+fixed_R2               R= 2.000 tau= 1.523 MB=   279.1 tok/s= 16.738 vsR8= +38.17% vsBest=  +0.00% miss=1.0
+fixed_R3               R= 3.000 tau= 1.900 MB=   377.1 tok/s= 16.662 vsR8= +37.55% vsBest=  -0.45% miss=1.0
+fixed_R4               R= 4.000 tau= 2.110 MB=   465.1 tok/s= 15.656 vsR8= +29.24% vsBest=  -6.46% miss=1.0
+fixed_R5               R= 5.000 tau= 2.248 MB=   543.2 tok/s= 14.680 vsR8= +21.18% vsBest= -12.29% miss=1.0
+fixed_R6               R= 6.000 tau= 2.336 MB=   615.3 tok/s= 13.735 vsR8= +13.38% vsBest= -17.94% miss=1.0
+fixed_R7               R= 7.000 tau= 2.393 MB=   683.5 tok/s= 12.857 vsR8=  +6.14% vsBest= -23.18% miss=1.0
+fixed_R8               R= 8.000 tau= 2.430 MB=   745.0 tok/s= 12.114 vsR8=  +0.00% vsBest= -27.62% miss=1.0
+oracle                 R= 3.114 tau= 2.430 MB=   371.6 tok/s= 21.555 vsR8= +77.94% vsBest= +28.78% miss=1.0
+P1_prev_accept         R= 3.937 tau= 2.031 MB=   448.8 tok/s= 15.518 vsR8= +28.10% vsBest=  -7.29% miss=1.0
+P2_ema                 R= 3.965 tau= 2.102 MB=   459.6 tok/s= 15.755 vsR8= +30.06% vsBest=  -5.87% miss=1.0
+L_ledger_marginal      R= 2.014 tau= 1.524 MB=   280.7 tok/s= 16.685 vsR8= +37.73% vsBest=  -0.32% miss=1.0
+S1_mirror_P1           R= 6.063 tau= 2.259 MB=   613.4 tok/s= 13.318 vsR8=  +9.94% vsBest= -20.43% miss=1.0
+S2_mirror_L            R= 7.986 tau= 2.430 MB=   744.2 tok/s= 12.126 vsR8=  +0.10% vsBest= -27.55% miss=1.0
