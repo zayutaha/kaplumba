@@ -1,0 +1,19 @@
+STEP S A -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_A_1
+RC 0 gpujob: queued (4 ahead); waiting for the GPU runner RUN A 1 {"tgs_median": 11.27, "tgs": [11.86, 10.82, 11.64, 10.89], "ttft_ms": [3022, 2811, 2897, 3236], "fp_peak_gb": 11.61, "fp_steady_gb": 10.69, "fp_idle_gb": 10.69, "filecache_gb": 4.09, "swap_mb": [2819.0, 2803.0]} 
+PhysMem: 14G used (3378M wired, 3879M compressor), 10G unused.
+STEP S B -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/fused83-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_B_3
+RC 0 gpujob: queued (0 ahead); waiting for the GPU runner RUN B 1 {"tgs_median": 11.48, "tgs": [11.75, 11.22, 12.41, 10.66], "ttft_ms": [2872, 2832, 2973, 3269], "fp_peak_gb": 11.6, "fp_steady_gb": 10.72, "fp_idle_gb": 10.69, "filecache_gb": 3.89, "swap_mb": [2803.0, 2779.0]} 
+PhysMem: 13G used (3379M wired, 3950M compressor), 10G unused.
+STEP S A -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_A_3
+RC 0 gpujob: queued (0 ahead); waiting for the GPU runner RUN A 1 {"tgs_median": 11.35, "tgs": [11.59, 11.11, 11.72, 10.28], "ttft_ms": [3125, 2913, 3225, 3250], "fp_peak_gb": 11.61, "fp_steady_gb": 10.69, "fp_idle_gb": 10.67, "filecache_gb": 4.12, "swap_mb": [2779.0, 2731.0]} 
+PhysMem: 13G used (3367M wired, 3917M compressor), 10G unused.
+STEP S B -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/fused83-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_B_4
+RC 0 gpujob: queued (0 ahead); waiting for the GPU runner RUN B 1 {"tgs_median": 11.17, "tgs": [11.44, 10.9, 12.17, 10.18], "ttft_ms": [3078, 2995, 2934, 3189], "fp_peak_gb": 11.63, "fp_steady_gb": 10.72, "fp_idle_gb": 10.7, "filecache_gb": 4.1, "swap_mb": [2731.0, 2707.0]} 
+PhysMem: 13G used (3381M wired, 4020M compressor), 10G unused.
+STEP G A -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/G_A_2
+RC 0 gpujob: queued (0 ahead); waiting for the GPU runner RUN A 1 {"tgs_median": 11.75, "tgs": [12.03, 11.46, 12.64, 10.57], "ttft_ms": [3056, 3032, 2927, 3519], "fp_peak_gb": 11.61, "fp_steady_gb": 10.7, "fp_idle_gb": 10.59, "filecache_gb": 4.86, "swap_mb": [2707.0, 2707.0]} 
+PhysMem: 13G used (3399M wired, 2699M compressor), 10G unused.
+STEP G B -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/fused83-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/G_B_1
+RC 0 gpujob: queued (0 ahead); waiting for the GPU runner RUN B 1 {"tgs_median": 11.93, "tgs": [12.49, 11.07, 12.84, 11.37], "ttft_ms": [2859, 2878, 2786, 2946], "fp_peak_gb": 11.63, "fp_steady_gb": 10.72, "fp_idle_gb": 10.58, "filecache_gb": 4.66, "swap_mb": [2699.0, 2691.0]} 
+PhysMem: 16G used (3436M wired, 2837M compressor), 7642M unused.
+AB-DONE

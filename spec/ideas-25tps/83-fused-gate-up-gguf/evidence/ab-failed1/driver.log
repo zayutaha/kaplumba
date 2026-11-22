@@ -1,0 +1,12 @@
+STEP S A -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_A_1
+RC 241 [gpurunner] job killed: memory pressure critical gpujob: job ended: memory pressure critical 
+STEP S B -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/fused83-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_B_1
+Terminated: 15
+RC 143 gpujob: queued (0 ahead); waiting for the GPU runner 
+STEP S A -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_A_2
+Terminated: 15
+RC 143 gpujob: queued (1 ahead); waiting for the GPU runner 
+STEP S B -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/fused83-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/S_B_2
+Terminated: 15
+RC 143 gpujob: queued (2 ahead); waiting for the GPU runner 
+STEP G A -> /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf dir /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/83-fused-gate-up-gguf/evidence/ab/G_A_1

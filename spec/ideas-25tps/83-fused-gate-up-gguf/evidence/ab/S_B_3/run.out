@@ -1,0 +1,2 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN B 1 {"tgs_median": 11.48, "tgs": [11.75, 11.22, 12.41, 10.66], "ttft_ms": [2872, 2832, 2973, 3269], "fp_peak_gb": 11.6, "fp_steady_gb": 10.72, "fp_idle_gb": 10.69, "filecache_gb": 3.89, "swap_mb": [2803.0, 2779.0]}
