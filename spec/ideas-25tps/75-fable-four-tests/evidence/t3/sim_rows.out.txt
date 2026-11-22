@@ -1,0 +1,14 @@
+RULE A  verify attention visible-token count for query row i (committed=100)
+  correct   active_rows= 8  row0..row7 visible = [1, 2, 3, 4, 5, 6, 7, 8]
+  correct   active_rows=16  row0..row7 visible = [1, 2, 3, 4, 5, 6, 7, 8]
+  correct   active_rows=24  row0..row7 visible = [1, 2, 3, 4, 5, 6, 7, 8]
+  correct   active_rows=32  row0..row7 visible = [1, 2, 3, 4, 5, 6, 7, 8]
+  sabotage  active_rows= 8  row0..row7 visible = [8, 8, 8, 8, 8, 8, 8, 8]
+  sabotage  active_rows=16  row0..row7 visible = [16, 16, 16, 16, 16, 16, 16, 16]
+  sabotage  active_rows=24  row0..row7 visible = [24, 24, 24, 24, 24, 24, 24, 24]
+  sabotage  active_rows=32  row0..row7 visible = [32, 32, 32, 32, 32, 32, 32, 32]
+  row i independent of active_rows: correct=True  sabotage=False
+
+RULE B  Apple9 dense projection tile kind by workload rows
+  IQ2_XXS-class (apple9StagesFormat) {8: 'staged', 16: 'staged', 24: 'register', 32: 'staged'}
+  Q4_K-class (not listed)            {8: 'register', 16: 'register', 24: 'register', 32: 'register'}
