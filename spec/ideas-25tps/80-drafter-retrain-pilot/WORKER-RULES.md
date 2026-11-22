@@ -1,6 +1,6 @@
 # Worker rules (spec 80). Read all of this first.
 1. Your task is spec/ideas-25tps/80-drafter-retrain-pilot/spec.md. The spec is the instructions.
-2. Write ONLY spec/ideas-25tps/80-drafter-retrain-pilot/bench/ and spec/ideas-25tps/80-drafter-retrain-pilot/evidence/ inside this worktree.
+2. Write ONLY inside spec/ideas-25tps/80-drafter-retrain-pilot/ (W1: prompts/, collect/, evidence/w1.md; W2: trainer/, evidence/w2.md) in this worktree. Reading ~/.kaplumba/data and ~/.kaplumba/models is allowed; writing is allowed only under ~/.kaplumba/data/draft-ft80/ (scratch outputs).
 3. Never edit engine source, never build, never load the model, and never run splash/server binaries or gpujob. Python analysis scripts on the data files are allowed.
 4. Never run git commands that change anything (no commit, add, checkout or reset).
 5. No new hardware ideas. No idea that changes outputs (verification must stay exact).
