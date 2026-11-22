@@ -1,0 +1,100 @@
+{
+ "labels": {
+  "MEASURED": "dump files (offsets in report.md); safetensors weights",
+  "DERIVED": "arithmetic over MEASURED; surrogate map stated in report.md",
+  "GUESS": "low-rank surrogate of the unary path; med_norm=sqrt(H)"
+ },
+ "seed": 0,
+ "med_residual_norm": 50.59644256269407,
+ "surrogate": "score_delta_i = (succ_cb[c_i] + pred_cb[prev]*succ_cb[c_i]) . selp . W_down[:,n] * dose*med_norm/||W_down[:,n]||",
+ "split": {
+  "n_train_req": 13,
+  "n_test_req": 6
+ },
+ "per_position": {
+  "1": {
+   "n_train": 2171,
+   "n_test": 983,
+   "alpha_test_today": 0.7242779786852951,
+   "n_candidates": 800,
+   "shortlist_best_heldout": {
+    "L": 4,
+    "n": 863,
+    "dose": -0.75,
+    "alpha_test": 0.7229636530460529,
+    "delta_alpha": -0.0013143256392421643
+   },
+   "shortlist_mean_heldout": 0.7212336810998111,
+   "random_control": {
+    "mean_alpha_test": 0.723159411868808,
+    "std_alpha_test": 0.0012682141332961392,
+    "max_alpha_test": 0.7248951462475474,
+    "delta_mean": -0.0011185668164870322
+   },
+   "gain_vs_random_control": -0.00019575882275513212
+  },
+  "2": {
+   "n_train": 1349,
+   "n_test": 628,
+   "alpha_test_today": 0.6461819116097347,
+   "n_candidates": 800,
+   "shortlist_best_heldout": {
+    "L": 4,
+    "n": 843,
+    "dose": -1.0,
+    "alpha_test": 0.6503206022561236,
+    "delta_alpha": 0.004138690646388943
+   },
+   "shortlist_mean_heldout": 0.6483517586378502,
+   "random_control": {
+    "mean_alpha_test": 0.6450155877499398,
+    "std_alpha_test": 0.001870721763919299,
+    "max_alpha_test": 0.649326168563832,
+    "delta_mean": -0.001166323859794871
+   },
+   "gain_vs_random_control": 0.005305014506183814
+  },
+  "3": {
+   "n_train": 557,
+   "n_test": 232,
+   "alpha_test_today": 0.7217634065590542,
+   "n_candidates": 800,
+   "shortlist_best_heldout": {
+    "L": 3,
+    "n": 1410,
+    "dose": -0.75,
+    "alpha_test": 0.7201375444150503,
+    "delta_alpha": -0.0016258621440039533
+   },
+   "shortlist_mean_heldout": 0.717387602458335,
+   "random_control": {
+    "mean_alpha_test": 0.7210652012232158,
+    "std_alpha_test": 0.0019343509349326327,
+    "max_alpha_test": 0.7258577427032168,
+    "delta_mean": -0.0006982053358384199
+   },
+   "gain_vs_random_control": -0.0009276568081655334
+  },
+  "4": {
+   "n_train": 233,
+   "n_test": 103,
+   "alpha_test_today": 0.7431070396622408,
+   "n_candidates": 800,
+   "shortlist_best_heldout": {
+    "L": 2,
+    "n": 350,
+    "dose": 0.75,
+    "alpha_test": 0.7459443142060108,
+    "delta_alpha": 0.0028372745437700297
+   },
+   "shortlist_mean_heldout": 0.7388275935811959,
+   "random_control": {
+    "mean_alpha_test": 0.7413786052802888,
+    "std_alpha_test": 0.0018067846510610992,
+    "max_alpha_test": 0.7451817924891329,
+    "delta_mean": -0.0017284343819520265
+   },
+   "gain_vs_random_control": 0.004565708925722056
+  }
+ }
+}

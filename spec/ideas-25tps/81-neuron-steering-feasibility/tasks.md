@@ -1,3 +1,3 @@
 # Tasks — spec 81
-- [ ] T1 feasibility report (opencode)
-- [ ] T2 coordinator check + user report
+- [x] T1 report (opencode): NO-GO
+- [x] T2 coordinator check
