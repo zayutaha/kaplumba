@@ -1,0 +1,32 @@
+cycles 592 records 28416 malformed 0
+model physical MB/cycle (demand only, arena+PC proxy): 3808.8
+mean verify_rows v: 2.966
+sabotage=none  overall Pearson r=0.590  Spearman rho=0.581  n=4144
+  row 1: r=0.454 rho=0.469 mean early=39.5 late=203.7
+  row 2: r=0.532 rho=0.516 mean early=36.4 late=186.7
+  row 3: r=0.503 rho=0.498 mean early=33.8 late=167.5
+  row 4: r=0.525 rho=0.535 mean early=31.9 late=147.9
+  row 5: r=0.555 rho=0.514 mean early=30.2 late=138.1
+  row 6: r=0.562 rho=0.572 mean early=29.9 late=132.9
+  row 7: r=0.533 rho=0.539 mean early=28.1 late=121.4
+R2 gate (r<0.25 kill, r>=0.40 simulate): ABORT_SIM
+  theta=  0.0 abort=1.00 saved(model)=2447.1 MB saved(scaled)=478.7 lost tok=1.966 net=9.31 tok/s (-23.13%)
+  theta=  3.0 abort=1.00 saved(model)=2446.1 MB saved(scaled)=478.4 lost tok=1.963 net=9.34 tok/s (-22.91%)
+  theta=  6.0 abort=1.00 saved(model)=2446.1 MB saved(scaled)=478.4 lost tok=1.963 net=9.34 tok/s (-22.91%)
+  theta=  9.0 abort=1.00 saved(model)=2446.1 MB saved(scaled)=478.4 lost tok=1.963 net=9.34 tok/s (-22.91%)
+  theta= 12.0 abort=1.00 saved(model)=2446.1 MB saved(scaled)=478.4 lost tok=1.963 net=9.34 tok/s (-22.91%)
+  theta= 15.0 abort=1.00 saved(model)=2444.8 MB saved(scaled)=478.2 lost tok=1.958 net=9.38 tok/s (-22.57%)
+  theta= 18.0 abort=1.00 saved(model)=2438.2 MB saved(scaled)=476.9 lost tok=1.939 net=9.52 tok/s (-21.42%)
+  theta= 21.0 abort=1.00 saved(model)=2426.6 MB saved(scaled)=474.6 lost tok=1.909 net=9.74 tok/s (-19.58%)
+  theta= 24.0 abort=1.00 saved(model)=2406.8 MB saved(scaled)=470.8 lost tok=1.861 net=10.08 tok/s (-16.83%)
+  theta= 27.0 abort=1.00 saved(model)=2361.5 MB saved(scaled)=461.9 lost tok=1.780 net=10.57 tok/s (-12.75%)
+  theta= 30.0 abort=1.00 saved(model)=2322.2 MB saved(scaled)=454.2 lost tok=1.696 net=11.10 tok/s (-8.34%)
+  theta= 32.0 abort=1.00 saved(model)=2287.0 MB saved(scaled)=447.3 lost tok=1.628 net=11.50 tok/s (-5.10%)
+  theta= 35.0 abort=0.99 saved(model)=2205.6 MB saved(scaled)=431.4 lost tok=1.500 net=12.12 tok/s (+0.07%)
+  theta= 38.0 abort=0.97 saved(model)=2097.3 MB saved(scaled)=410.2 lost tok=1.385 net=12.45 tok/s (+2.74%)
+  theta= 41.0 abort=0.92 saved(model)=1928.4 MB saved(scaled)=377.2 lost tok=1.238 net=12.66 tok/s (+4.48%)
+  theta= 44.0 abort=0.82 saved(model)=1678.7 MB saved(scaled)=328.4 lost tok=1.041 net=12.79 tok/s (+5.59%)
+  theta= 47.0 abort=0.63 saved(model)=1277.1 MB saved(scaled)=249.8 lost tok=0.833 net=12.32 tok/s (+1.73%)
+  theta= 50.0 abort=0.36 saved(model)=731.6 MB saved(scaled)=143.1 lost tok=0.463 net=12.29 tok/s (+1.42%)
+  theta= 53.0 abort=0.15 saved(model)=277.5 MB saved(scaled)=54.3 lost tok=0.150 net=12.28 tok/s (+1.39%)
+  theta= 56.0 abort=0.04 saved(model)=92.4 MB saved(scaled)=18.1 lost tok=0.064 net=12.11 tok/s (-0.04%)
