@@ -59,7 +59,7 @@ research report, not code. The user asked for this with opencode + hy4-flash as 
 
 - R6 (added 2026-11-22, user directive: "focus on getting the perfect drafter, figure a way out"). THIS IS NOW THE
   PRIMARY REQUIREMENT. Work out how to get a drafter whose guesses are accepted almost always
-  (per-position α ≥ 0.9, ideally ≥ 0.95, in sampled chat), within the memory limit. Think radically and do not stop
+  (GOAL SET BY USER: per-position acceptance α ≥ 0.95 in sampled chat; report the gap if unreachable), within the memory limit. Think radically and do not stop
   at incremental tweaks. Directions to evaluate seriously, each with numbers:
   - self-speculation: the target model itself as drafter (layer skipping, early exit, only the experts already
     resident in the arena / hot experts, low-bit copy of hot experts only);
