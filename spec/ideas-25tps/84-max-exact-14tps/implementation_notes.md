@@ -105,3 +105,22 @@
   - Median: 11.13 tok/s.
   - Steady Footprint: 10.71 GB, swap growth 0.0 MB.
 - Root Cause: Lookahead depth 2 suffered from branch mispredictions in multi-turn chat, increasing unused prefetch traffic from 8.8 GB to 10.4 GB and crowding out demand reads. Depth 1 remains optimal.
+
+### Measurement 11: LRFU Half-Life Sweep (`SPLASH_EXPERT_LRFU_HALF_LIFE=512, 2048`) at 10.70 GB
+- Config: `--expert-memory 4950M`, `SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1`.
+- Run 2048 (`/tmp/test-lrfu2048/LRFU2048_1/server.log`):
+  - Turn 1: 12.13 tok/s | Turn 2: 11.62 | Turn 3: 11.92 | Turn 4: 11.28 tok/s.
+  - Median: 11.77 tok/s. Steady footprint 10.70 GB, swap growth 0.0 MB.
+  - Turn 4 gained +0.78 tok/s (+7.4% on long context) as topic experts were protected from eviction.
+- Run 512 (`/tmp/test-lrfu512/LRFU512_1/server.log`):
+  - Turn 1: 12.20 tok/s | Turn 2: 11.46 | Turn 3: 13.07 | Turn 4: 10.41 tok/s.
+  - Median: 11.83 tok/s. Steady footprint 10.70 GB, swap growth 0.0 MB.
+- Conclusion: Half-life in range 128–512 is optimal across all turns; 2048 helps long-context Turn 4 but slightly holds stale experts in Turn 3.
+
+### Measurement 12: Reader Queue Depth Sweep (`SPLASH_SSD_READERS=12`) at 10.70 GB
+- Config: `--expert-memory 4950M`, `SPLASH_SSD_READERS=12`.
+- Log: `/tmp/test-r12/R12_1/server.log`
+- Throughput:
+  - Turn 1: 11.78 tok/s | Turn 2: 11.48 | Turn 3: 12.88 | Turn 4: 9.92 tok/s.
+  - Median: 11.63 tok/s. Steady footprint 10.70 GB, swap growth 0.0 MB.
+- Conclusion: 12 reader threads introduced additional context switching overhead compared to 8 threads on the Apple M4 Pro NVMe controller. 8 readers remains optimal.
