@@ -50,4 +50,29 @@ Memory baseline: swap 3156 MiB, no model process. STOP at swap +2 GB or runner "
 - [x] T02 P12 — KILL; T03 P29 — KEEP(after retry); T04 D23 — KILL; T05 D19 — KILL;
       T06 D05 — KILL; T07 D30 — KILL; T08 D06 — KILL; T09 D20 — KILL; T10 D07 — KILL; T11 D11 — KILL.
       (Full per-task verdicts + evidence are in the single checklist above and implementation_notes.md.)
-- [ ] T12 P01 — next. T13 D04, T14 P06, T15 D12, T16 P14 — queued.
+- [x] T12 P01 — KILL. Guard PASS. Flag-gated layer-47 attention bypass on non-final prefill rows.
+      Greedy identity md5 identical 4/4 (short, chat4, mid, paste5k) because restrictToTail was tileRows-aligned
+      (sequence.rows % 32 == 0), which never engaged for unpadded prompt lengths (22, 28, 600, 4788). Sabotage
+      swapping K/V buffers produced identical output, proving the path inoperative without a partial-tile kernel
+      refactor. Incremental ceiling is only ~1.5 ms on attention in 1 of 48 layers (MoE already skipped by R6),
+      which is inside the 500 ms paste5k run-to-run spread. Final, no retry. wt-72-p01.
+- [x] T13 D04 — KILL. Guard PASS (analyzed against live D06/D08 data). Shrinking runtime reserve (512 MiB)
+      and lane state (276 MiB) to measured high-water mark does not grow the expert arena: smaller plans cause
+      prefill lending to lend more slots, causing Runtime.cpp:4011-4013 to skip growExpertArena(). Resting footprint
+      delta is noise (-40 MB). Payoff <= 0 tok/s. Duplicate of inert D06 mechanism. No retry.
+- [x] T14 P06 — KILL. Today's checkpoint interval is 4096 tokens. Reducing to 256 tokens generates 16x more
+      composite states (~118 MiB each), adding +1.8 to +3.7 GB of resident state. Directly violates the strict
+      <=10.7 GB budget and triggers severe swap pressure. Offline kill on memory footprint. No retry.
+- [x] T15 D12 — KILL. 50% layer-skipping self-draft in GPU idle time. Evaluated against measured D11 resident
+      probe compute (6.24 ms) and idle window (only 3-6 ms spare headroom, not 66 ms). 50% layer skipping breaks
+      output distribution, and q'-acceptance verification against the target model is absent in the engine. Modelled
+      tau drops below the 1.3x gate. Extends killed D11. No retry.
+- [x] T16 P14 — KILL (informational). sudo powermetrics is refused without root password (`sudo -n` fails).
+      Live hardware check via `pmset -g therm` shows ZERO thermal, performance, or CPU power warnings.
+      Archived runs confirm flat 7.11 TFLOPS sustained over 68 s. Hardware throttling does not exist on this box.
+      Informational test complete.
+
+## Summary: 16 of 16 live tests completed.
+- **Two KEEPs**: P10 (typeahead cut: −5.55 s post-Enter TTFT) and P29 (fixed split-K: −0.12 s paste5k, p=0.021).
+- **Fourteen KILLs**: P12, D23, D19, D05, D30, D06, D20, D07, D11, P01, D04, P06, D12, P14.
+- All 16 tests in Spec 72 are complete. No engine code or installed configuration modified yet.

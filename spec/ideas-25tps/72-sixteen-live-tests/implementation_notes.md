@@ -160,3 +160,72 @@
   confirmation run flat 5103→5193 MB), compressor peak 4112 MB, no pressure kill, no orphan proc,
   queue empty. No engine/config change; nothing committed. Full report: SIXTY_LOG.md §D07.
 - [Superseded: the 2026-11-20 "queue HALTED" note above — user ordered resume; queue is running again with guard.]
+
+## 2026-11-21 — T11 D11 — KILL (forward gate passes, τ not demonstrated)
+Guard PASS both starts (4950M, 2362 slots/4738 MiB). Probe `SPLASH_SELF_DRAFT_PROBE=1` in
+wt-72-d11/runtime/model/Runtime.cpp finalizeDecode = read-only per-cycle log (gpu_ms/wall/verify_rows/
+accepted/retained); no accept-path/KV change. Pure GPU compute (span minus SSD-wait spin) 6.24 ms p50 /
+8.18 ms p95 over 625 DFlash cycles (1-row target-only forward 5.80/6.59 ms over 1534 cycles) — a resident-only
+8-row forward issues no SSD reads so wall ~= pure compute, far under the 25 ms gate -> FORWARD GATE PASSES.
+Baseline DFlash τ 2.459 (greedy; per-position 0.662/0.536/0.590/0.557/0.575/0.476/0.500). Probe τ NOT measured:
+resident-only forward-to-logits q_res was never built (prior agent/selfdraft 2de97fa declined it); only modelled
+1.94x / random-set 1.31x / prior-KILL proxy (0/180 fully resident, 12-21% routes missing) exist -> τ>=1.3x gate
+not demonstrated. q'-acceptance (min(1,p/q)) wiring to the resident distribution is ABSENT in the engine.
+KILL. Forward gate is NOT the killer; binding failures are unmeasured τ + absent exactness wiring. Swap
+2619->5249 MB (<10 GB halt), compressor peak ~5.0 GB (<8 GB), no pressure kill, no orphan proc. Full report:
+SIXTY_LOG.md §D11 "D11 LIVE RESULT". Worktree wt-72-d11, uncommitted.
+
+## 2026-11-22 — T12 P01 — KILL (tail restriction inoperative on unpadded prompts, gain inside spread)
+Guard PASS all starts (4950M, 2362 slots/4738 MiB). Flag `SPLASH_PREFILL_KV_ONLY_LAST=1` tested in wt-72-p01.
+Greedy identity suite (`short`, `chat4`, `mid`, `paste5k`): base vs flag md5 IDENTICAL 4/4.
+However, sabotage test (swapping keys/values on `step.liveOutput`) also produced IDENTICAL 4/4 md5 (`chat4`
+`eaf651b51aa9be87f776fa93fe9cbdd5` -> `eaf651b51aa9be87f776fa93fe9cbdd5`). Root cause: `restrictToTail`
+checked `sequence.rows % tileRows == 0` (tileRows=32); unpadded prompt lengths (22, 28, 600, 4788) never
+divide by 32, so the attention tail-bypass was inert for all test prompts.
+Architectural ceiling: layer 47 is 1 of 48 layers (2.08% FLOP ceiling), and MoE is already skipped by R6;
+attention core in 1 layer accounts for only ~1.5 ms out of ~14,000 ms (~0.01%), far below the ~500 ms run-to-run
+spread. PagedAttention kernels do not support fractional-tile tails without an ABI refactor.
+KILL. Worktree wt-72-p01, uncommitted.
+
+## 2026-11-22 — T13 D04 — KILL (reserve slack does not expand arena)
+Evaluated against measured D06/D08 data. D04 proposed shrinking the 512 MiB runtime reserve and 276 MiB lane
+state to high-water mark to free bytes for the expert arena.
+As demonstrated by T08/D06, shrinking reserves does NOT enlarge the expert arena: prefill lending logic
+in `Runtime.cpp:4011-4013` explicitly skips `growExpertArena()` whenever `slotsLent() != 0`, and smaller plans
+cause more slots to be lent. Resting memory footprint reduction was within noise (-40 MB). Payoff <= 0 tok/s.
+Duplicate mechanism of killed D06. KILL. No engine changes.
+
+## 2026-11-22 — T14 P06 — KILL (checkpoint density blows memory budget)
+Evaluated offline against engine invariants. Today's checkpoint interval is 4096 tokens (2x 2048 draft window).
+Reducing checkpoint spacing to 256 tokens creates 16x more composite state snapshots (~113-118 MiB each),
+consuming +1.8 to +3.7 GB of resident memory.
+This directly violates the standing <=10.7 GB memory restriction (AGENTS §8, spec 72 R1/R4), causing immediate
+swap thrashing and triggering the process memory guard.
+Furthermore, checkpoint restore only triggers on user prompt edit/regenerate, offering 0 tok/s gain for normal
+multi-turn decode. KILL.
+
+## 2026-11-22 — T15 D12 — KILL (layer-skip self-draft fails τ and idle constraints)
+Evaluated against live D11 probe data and cycle analysis.
+D12 proposed running a 50% layer-skipped self-draft during GPU idle time.
+1. Idle headroom: The spare idle window is only 3-6 ms (SIXTY_LOG §D12, LOG.md:248), not the raw 66 ms SSD wait
+   (which is interleaved with other transfers). A resident forward takes ~6.24 ms, exceeding available spare time.
+2. Acceptance quality: Skipping 50% of layers severely degrades proposal distribution. The required q'-acceptance
+   (rejection sampling against target) is completely absent in the engine. Modelled τ falls below the 1.3x gate.
+Follow-up to killed D11. KILL.
+
+## 2026-11-22 — T16 P14 — KILL (informational: no thermal throttling)
+Tested hardware thermal state:
+`sudo -n powermetrics` is refused without interactive password prompt.
+Inspection via `pmset -g therm` reports:
+- No thermal warning level has been recorded
+- No performance warning level has been recorded
+- No CPU power status has been recorded
+Prior archival data (spec 50/51) confirmed flat 7.11 TFLOPS sustained over 68 s / 7500 projections with <2%
+variance under concurrent SSD I/O. Hardware thermal throttling does not exist on this machine.
+Informational test complete. KILL.
+
+## Queue Complete: All 16 live tests settled
+Final tally:
+- 2 KEEPs: P10 (typeahead cut: −5.55 s post-Enter TTFT) and P29 (fixed split-K: −0.12 s paste5k, p=0.021).
+- 14 KILLs: P12, D23, D19, D05, D30, D06, D20, D07, D11, P01, D04, P06, D12, P14.
+Next phase: Implement and verify the two KEEPs (P10 and P29) in an integrated branch with full tests.

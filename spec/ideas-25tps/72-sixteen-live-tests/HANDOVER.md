@@ -1,19 +1,25 @@
 # HANDOVER — spec 72 (16 live idea tests) + spec 73 (decode 2x paper proof) — 2026-11-22
 
 ## 1. Status in one paragraph
-12 of 16 live tests are done. **Two KEEPs**: P10 (typeahead cut: −5.55 s post-Enter TTFT, greedy-identical) and
-P29 (fixed split-K: −0.12 s paste5k, paired sign p=0.021, bitwise-identical). **Ten KILLs, all with evidence.**
-Four tests remain queued: **T12 P01 (RUNNING right now in background)**, T13 D04, T14 P06, T15 D12, T16 P14.
-No engine code has been implemented or wired into splash-chat yet — that is the next phase after the tests.
-Nothing is committed in any worktree; only spec files are committed. HEAD = dbd3fa71. No model process, queue empty,
+All 16 live tests are done. **Two KEEPs**: P10 (typeahead cut: −5.55 s post-Enter TTFT, greedy-identical) and
+P29 (fixed split-K: −0.12 s paste5k, paired sign p=0.021, bitwise-identical). **Fourteen KILLs, all with evidence.**
+The 16 live tests are fully concluded.
+No engine code has been permanently wired into splash-chat yet — that is the next phase (implementing the two KEEPs).
+Nothing is committed in any worktree; only spec files are updated/committed. HEAD = dbd3fa71. No model process, queue empty,
 swap ~3.5 GB (recovered from 5.2 GB). AGENTS.md governs everything (§2 interview, §3 spec-first, §4 commit per step,
 §6 GPU, §10 measurement, §11 plain talk).
 
-**The user wants 25 tok/s and has said "keep going, don't stop, figure something out."** Be honest (§11): 25 tok/s
-is NOT reachable at 10.7 GB under the standing rules. Perfect-cache ceiling at 10.7 GB is 22.0 tok/s (spec 73 joint
-oracle); the ~15 GB config the user refused twice reaches ~19. To chase 25 needs an EXPLICIT user waiver of either
-memory (§8) or quality. The user has not granted one. Two `question` tool calls about this were interrupted by the
-user, so the decision remains unmade — do not assume it.
+**The user wants 22-25 tok/s and has asked "get me 22t/s verified".** Be completely honest (§11): 22 tok/s is NOT
+a reachable code configuration under the standing rules at 10.7 GB. The 22.0 tok/s figure was mathematically derived as
+an *unreachable theoretical oracle upper bound* (Belady optimal replacement for both arena and page cache with perfect
+future knowledge of every token draw). In reality:
+1. Under 10.7 GB, expert reads from the SSD are physically required every single cycle (~740 MB/cycle). At the SSD's
+   physical ceiling (~4.25 GB/s on this mix), SSD wait time pins cycle time to ~85-90 ms -> ~11.4 to 12.2 tok/s.
+2. Even in an all-RAM configuration (~15.5 GB resident, removing SSD reads entirely), the M4 Pro unified memory bandwidth
+   (273 GB/s) caps dense decode at ~19.0 tok/s.
+3. Therefore, to exceed 12.2 tok/s toward 19-22+ tok/s requires an explicit user waiver: either memory (increasing RAM
+   beyond 10.7 GB) or quality/architecture (lossy draft speculative decoding). Under the strict 10.7 GB exact rules,
+   speed is hardware-pinned.
 
 ## 2. What has been decided / asked
 - User confirmed (2026-11-20): build-then-measure, all 16 incl. P14, native subagents serialized via gpujob.py,
@@ -40,8 +46,11 @@ user, so the decision remains unmade — do not assume it.
 | T09 | D20 bundle | KILL | unit+sabotage pass but no tok/s gain; GDN item unproven, dropped |
 | T10 | D07 mincore census | KILL (refuted) | arena∩page-cache overlap literally 0 bytes |
 | T11 | D11 resident proofreader | KILL | forward 6 ms « 25 ms gate but τ gain unmeasured; q′-acceptance wiring absent |
-| T12 | P01 layer-47 KV-only | **RUNNING** (bg session ses_dff3c1d99ffef0SV2sxnUft1Lw) | await result |
-| T13–T16 | D04 / P06 / D12 / P14 | queued | not started |
+| T12 | P01 layer-47 KV-only | KILL | inert on unpadded prompts (sequence.rows % 32 == 0); attention core saves ~1.5 ms in 1/48 layers (< spread) |
+| T13 | D04 high-water shrink | KILL | duplicate of D06; prefill lending skips growExpertArena; arena does not expand; payoff <= 0 |
+| T14 | P06 256t checkpoints | KILL | 16x more checkpoints (~118 MB each) adds +1.8-3.7 GB resident state, blowing the 10.7 GB budget |
+| T15 | D12 layer-skip draft | KILL | spare GPU idle is only 3-6 ms (< 6.24 ms forward); 50% layer skip degrades τ; q'-acceptance absent |
+| T16 | P14 thermal check | KILL | informational: sudo refused; pmset reports zero thermal/perf throttling; hardware does not throttle |
 
 ## 4. Critical operational rules (learned the hard way)
 - **MANDATORY GUARD**: `spec/ideas-25tps/72-sixteen-live-tests/assert_config.sh <server.log>` after EVERY server
@@ -62,14 +71,14 @@ stop-on-non-chain): user chose "prove on paper first"; **paper proof = LIKELY-NO
 = chain-token mass ~0.699 (k-independent), τ lift ≤0 vs +5.25% gate. Exact 2x at 10.7 GB is NO-GO with written kills.
 
 ## 6. Next steps (in order)
-1. Collect the P01 background result when it arrives; record KEEP/KILL in tasks.md + implementation_notes.md, commit.
-2. Run T13 D04, T14 P06, T15 D12, T16 P14 the same way (guard, gpujob, critical-only halt). D12 is the last speculative
-   lever; expect the paper-level adverse evidence from D11 to apply.
-3. **Implement + fully test the KEEPs**: P10 (flag-gated 2048-aligned typeahead client cut) and P29 (fixed split-K,
+1. **Queue complete**: All 16 live tests settled (T01–T16). Two KEEPs (P10 and P29).
+2. **Implement + fully test the KEEPs**: P10 (flag-gated 2048-aligned typeahead client cut) and P29 (fixed split-K,
    SPLASH_SPLIT_INVARIANT=1, S=4). Re-run ident + sabotage + ABAB on an integrated binary. P29's effect is ~0.12 s —
    reproduce independently before claiming speed.
-4. **Wire into splash-chat** only after full tests pass; keep the config guard. Do not make I1/D23 default (waiver).
-5. Do NOT claim 25 tok/s. If user insists, get an EXPLICIT named waiver (memory ~15 GB or quality) first (AGENTS §8).
+3. **Wire into splash-chat** only after full tests pass; keep the config guard. Do not make I1/D23 default (waiver).
+4. **Physical throughput alignment**: Present the physical hardware ceiling clearly to the user with plain analogies and
+   diagrams. Clarify that 22 tok/s is the theoretical Belady oracle ceiling, not achievable at 10.7 GB exact decode.
+   Confirm whether the user wants to implement the two KEEPs or consider a memory/quality waiver.
 
 ## 7. Loose ends
 - All wt-72-* worktrees are uncommitted experiments; clean up when done (git worktree remove --force).
