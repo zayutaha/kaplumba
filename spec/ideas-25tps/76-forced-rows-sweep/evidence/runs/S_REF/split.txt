@@ -1,0 +1,17 @@
+cycles 364  reads 569083  piece MB mean 0.703
+per-read rate GB/s: p10 0.43 p50 0.74 p90 13.34
+fast(>6.0 GB/s) share of bytes f_trace = 0.267   (model BASE f = 0.301)
+wall/cycle mean 197.7 ms median 181.3
+PHYSICAL SSD busy 173.1 ms = 0.876 of wall; idle 24.5 ms
+physical MB/cycle 746.7; rate while busy 4.31 GB/s; over wall 3.78 GB/s; concurrency 6.58
+idle per cycle 24.5 ms; top locations (ms/cycle):
+   boundary(47->next)    10.54
+   b46                    0.86
+   b38                    0.75
+   b20                    0.73
+   b22                    0.67
+   b19                    0.47
+   b14                    0.45
+   b29                    0.42
+   b21                    0.42
+   b00                    0.41

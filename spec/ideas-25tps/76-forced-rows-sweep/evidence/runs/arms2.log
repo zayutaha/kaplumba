@@ -1,0 +1,13 @@
+ARM S_K2 greedy='' cfg='VERIFY_ROWS=auto;SPLASH_VERIFY_ROWS=fixed2;SPLASH_EXPERT_SLOT_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K2/trace.slots.jsonl;SPLASH_EXPERT_SLOT_TRACE_LIMIT_BYTES=629145600;SPLASH_DECODE_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K2/trace.decode.jsonl;SPLASH_DECODE_TRACE_LIMIT_BYTES=536870912'
+RC S_K2 0
+ARM S_K1 greedy='' cfg='VERIFY_ROWS=auto;SPLASH_VERIFY_ROWS=fixed1;SPLASH_EXPERT_SLOT_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K1/trace.slots.jsonl;SPLASH_EXPERT_SLOT_TRACE_LIMIT_BYTES=629145600;SPLASH_DECODE_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K1/trace.decode.jsonl;SPLASH_DECODE_TRACE_LIMIT_BYTES=536870912'
+RC S_K1 0
+ARM S_K3 greedy='' cfg='VERIFY_ROWS=auto;SPLASH_VERIFY_ROWS=fixed3;SPLASH_EXPERT_SLOT_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K3/trace.slots.jsonl;SPLASH_EXPERT_SLOT_TRACE_LIMIT_BYTES=629145600;SPLASH_DECODE_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K3/trace.decode.jsonl;SPLASH_DECODE_TRACE_LIMIT_BYTES=536870912'
+RC S_K3 0
+ARM G_REF greedy='--greedy' cfg='VERIFY_ROWS=auto;SPLASH_EXPERT_SLOT_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/G_REF/trace.slots.jsonl;SPLASH_EXPERT_SLOT_TRACE_LIMIT_BYTES=629145600;SPLASH_DECODE_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/G_REF/trace.decode.jsonl;SPLASH_DECODE_TRACE_LIMIT_BYTES=536870912'
+RC G_REF 0
+ARM S_REF_NOTRACE greedy='' cfg='VERIFY_ROWS=auto'
+RC S_REF_NOTRACE 0
+ARM S_RELAX greedy='' cfg='VERIFY_ROWS=auto;SPLASH_DRAFT_MATCH_SAMPLER=0;SPLASH_EXPERT_SLOT_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_RELAX/trace.slots.jsonl;SPLASH_EXPERT_SLOT_TRACE_LIMIT_BYTES=629145600;SPLASH_DECODE_TRACE=/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_RELAX/trace.decode.jsonl;SPLASH_DECODE_TRACE_LIMIT_BYTES=536870912'
+RC S_RELAX 0
+ARMS-DONE

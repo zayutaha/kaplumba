@@ -1,0 +1,2 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN S_RELAX 1 {"tgs_median": 10.64, "tgs": [10.49, 10.79, 11.8, 10.02], "ttft_ms": [3216, 3136, 3206, 3755], "fp_peak_gb": 11.61, "fp_steady_gb": 10.7, "fp_idle_gb": 10.69, "filecache_gb": 4.23, "swap_mb": [2070.38, 2070.38]}

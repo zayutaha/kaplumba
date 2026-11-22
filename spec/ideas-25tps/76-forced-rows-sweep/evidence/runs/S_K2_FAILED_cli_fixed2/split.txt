@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/73-decode-2x-verified/bench/ssd_split.py", line 87, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/73-decode-2x-verified/bench/ssd_split.py", line 18, in main
+    for line in open(path):
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/76-forced-rows-sweep/evidence/runs/S_K2/trace.slots.jsonl'

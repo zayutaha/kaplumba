@@ -1,0 +1,2 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN S_K8 1 {"tgs_median": 6.94, "tgs": [7.19, 6.68, 8.58, 6.39], "ttft_ms": [3266, 3162, 3324, 4830], "fp_peak_gb": 11.61, "fp_steady_gb": 10.7, "fp_idle_gb": 10.56, "filecache_gb": 4.56, "swap_mb": [2088.88, 2088.88]}

@@ -1,0 +1,2 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN S_REF_NOTRACE 1 {"tgs_median": 11.22, "tgs": [11.61, 10.83, 12.59, 9.71], "ttft_ms": [3266, 3067, 3359, 3869], "fp_peak_gb": 11.61, "fp_steady_gb": 10.7, "fp_idle_gb": 10.69, "filecache_gb": 4.18, "swap_mb": [2078.38, 2070.38]}
