@@ -69,3 +69,39 @@
   - Turn 4: **12.61 tok/s** (2.4 tok/cycle)
   - Median: **13.43 tok/s** (peaked at **15.47 tok/s**).
   - Steady Footprint: 15.15 GB (matches the 15 GB RAM target).
+
+### Measurement 8: Sequential Verification Rule (`SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1`) at 10.70 GB
+- Config: `--expert-memory 4950M`, `SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1`.
+- Log: `/tmp/test-seq/SEQ_1/server.log`
+- Throughput:
+  - Turn 1: **12.30 tok/s** (2.5 tok/cycle)
+  - Turn 2: **11.91 tok/s** (2.5 tok/cycle)
+  - Turn 3: **13.30 tok/s** (2.8 tok/cycle)
+  - Turn 4: **10.72 tok/s** (2.4 tok/cycle)
+  - Median: **12.11 tok/s** (peaked at **13.30 tok/s**).
+  - Steady Footprint: 10.70 GB (`assert_config.sh` PASS, 2362 slots, 0.0 MB swap growth).
+- Analysis: Sequential stopping rule replaces block argmax with per-lane stopping time based on cumulative survival probability vs cost ratio. Raised median from 10.94 to 12.11 tok/s without quality loss.
+
+### Measurement 9: Prior Widening (`SPLASH_VERIFY_PRIOR=wide`) at 10.70 GB (Negative Finding)
+- Config: `--expert-memory 4950M`, `SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1`, `SPLASH_VERIFY_PRIOR=wide`.
+- Log: `/tmp/test-wide/WIDE_1/server.log`
+- Throughput:
+  - Turn 1: 11.77 tok/s (2.6 tok/cycle)
+  - Turn 2: 11.15 tok/s (2.6 tok/cycle)
+  - Turn 3: 11.78 tok/s (2.9 tok/cycle)
+  - Turn 4: 10.82 tok/s (2.4 tok/cycle)
+  - Median: 11.46 tok/s.
+  - Steady Footprint: 10.70 GB, swap growth 0.0 MB.
+- Root Cause: While tok/cycle increased from 2.5 to 2.9, verifying more rows required loading 11.6 GB more expert weights from SSD (110.8 GB vs 99.2 GB in Turn 3). At 4.25 GB/s, reading 11.6 GB extra weights took 2.7s of extra I/O stall, reducing throughput. Selective prior remains superior under 10.70 GB memory limits.
+
+### Measurement 10: Multi-layer Lookahead (`SPLASH_LOOKAHEAD_DEPTH=2`) at 10.70 GB (Negative Finding)
+- Config: `--expert-memory 4950M`, `SPLASH_LOOKAHEAD_DEPTH=2`.
+- Log: `/tmp/test-depth2/D2_1/server.log`
+- Throughput:
+  - Turn 1: 12.21 tok/s
+  - Turn 2: 10.86 tok/s
+  - Turn 3: 11.40 tok/s
+  - Turn 4: 10.63 tok/s
+  - Median: 11.13 tok/s.
+  - Steady Footprint: 10.71 GB, swap growth 0.0 MB.
+- Root Cause: Lookahead depth 2 suffered from branch mispredictions in multi-turn chat, increasing unused prefetch traffic from 8.8 GB to 10.4 GB and crowding out demand reads. Depth 1 remains optimal.
