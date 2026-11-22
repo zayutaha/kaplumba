@@ -46,6 +46,17 @@ research report, not code. The user asked for this with opencode + hy4-flash as 
   - drafter alignment to the IQ3_S target.
 - R4 Rank by expected tok/s gain ÷ effort; mark the top 2 to test first.
 
+- R5 (added 2026-11-22, user directive: "focus on lowering the memory even more; we need 15 tok/s at even less
+  memory"). The real target is now **≥ 15 tok/s sampled multi-turn at LESS than 10.7 GB total**.
+  - (a) From existing measurements (specs 69 and 70 sweeps, e.g. `69-ten-gb-no-loss/evidence/t2/sweep/`, and spec
+    70 notes), find how MB/cycle and tok/s change as the expert arena shrinks. Give the curve with citations:
+    e.g. 10.7 / 9.7 / 8.7 GB → MB/cycle.
+  - (b) For each R3 idea, state the τ (words kept per cycle) needed to hit 15 tok/s at each memory point via the
+    ledger, and whether the idea can plausibly reach it.
+  - (c) List memory-only savings that do not cost speed (drafter footprint, KV/scratch buffers, duplicate
+    copies, page-cache use), with MB saved and path:line.
+  - (d) Name the lowest memory at which 15 tok/s is plausible, or say plainly that it is not.
+
 ## Acceptance
 `spec/ideas-25tps/77-drafter-acceptance-research/evidence/report.md` meets R1–R4. Every number is labelled
 MEASURED (path:line) / DERIVED / GUESS. The coordinator spot-checks two citations.
