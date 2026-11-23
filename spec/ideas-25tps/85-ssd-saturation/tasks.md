@@ -1,6 +1,6 @@
 # Spec 85 — Tasks
 
-- [ ] **T0 Worktree.** Create `~/.kaplumba/dev/wt-85-ssd` (branch `agent/85-ssd` @ `9315894`),
+- [x] **T0 Worktree.** (done 2026-11-23: binary bit-identical to deployed; metallib mismatch noted in implementation_notes.md — live baseline folded into T1(b)) Create `~/.kaplumba/dev/wt-85-ssd` (branch `agent/85-ssd` @ `9315894`),
   `WORKER-RULES.md`, build `build-wt85`; confirm built `splash` matches deployed behaviour
   (one tg4 run, `assert_config.sh` PASS). Owner: coordinator.
 - [ ] **T1 Diagnose (agy, no fix).** Files: `ExpertStore.cpp`, `WeightSource.cpp` (trace only, behind

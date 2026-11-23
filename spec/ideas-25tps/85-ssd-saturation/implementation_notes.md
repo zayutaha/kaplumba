@@ -11,3 +11,11 @@
 - Bench: `69-ten-gb-no-loss/bench/run69.py OUTDIR REPS --bin PATH --expert-memory 4950M --scen tg4 NAME:K=V`
   under `bench_common/gpujob.py`; guard `72-sixteen-live-tests/assert_config.sh <server.log>`;
   identity `75-integrate-p10-p29/test_integration.py`.
+
+## 2026-11-23 T0
+- Worktree `~/.kaplumba/dev/wt-85-ssd`, branch `agent/85-ssd` @ `9315894`; `make BUILD=build-wt85 -j10` 33 s, EXIT 0.
+- MEASURED: `build-wt85/splash` sha1 `f6f2c240f1da22e6…` == deployed `~/.kaplumba/bin/stack/splash` (bit-identical).
+- MEASURED mismatch: deployed `~/.kaplumba/bin/stack/splash.metallib` is 111,948,595 B (20 Nov 14:02), but
+  `build-wt77` and `build-wt85` metallibs are 100,196,237 B (identical to each other). The 05:01 install copied
+  the binary only. splash-chat therefore runs wt77 host code + an older kernel library. T1 must baseline
+  BOTH the deployed dir and build-wt85 (trace off) and report whether tok/s or tokens differ.
