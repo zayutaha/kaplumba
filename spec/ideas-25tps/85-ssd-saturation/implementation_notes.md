@@ -25,3 +25,11 @@
 - Metallib mismatch is harmless: deployed dir 11.66/11.04/11.31 vs build-wt85 11.21/11.34/11.20 (ABAB 3).
 - Peak footprint 11.49–11.61 GB during turns (steady 10.69–10.70) in both arms — pre-existing, not a regression.
 - T2a `SPLASH_L0_SPEC_OFF=1`: +0.04 tok/s (KILL). T2b `SPLASH_KMAJOR_EMIT=1`: −0.04 (KILL). Both stay default-off.
+
+## 2026-11-23 T2c (agy, `wt-85-ssd/out/t2c/report.md`)
+- MEASURED (slot trace, 60 cycles): wall 248 ms/cycle, SSD busy 200 ms (80.8%), idle 47.6 ms = seam 11.7 +
+  in-block 35.9 (≤1.8 ms per block); GPU/host compute 5.65 ms, overlap with reads 0.74 ms. Spec 73's 33 ms GPU
+  term is wrong for decode. 1456 MB/cycle read incl. 390 MB speculative (26.8%).
+- `SPLASH_INBLOCK_FILL=1`: 11.30 vs 11.35 tok/s (KILL), identity PASS, sabotage md5 mismatch caught.
+- Spec 85 status: every SSD-side lever measured ≈ 0 (T2a/b/c) or killed at design (T2d). Remaining gap to 18
+  tok/s needs τ (drafter) — a user decision (spec 80 paused). Spec 85 code stays default-off in wt-85-ssd.

@@ -27,7 +27,7 @@
   test_integration.py scenarios flag off vs on + sabotage. Out: `out/t2a/report.md`.
 - [x] **T2b — KILL** (agy s85-t2b OK: ON 11.29 vs OFF 11.33, inside spread; identity PASS; misses already staged as single-expert groups). k-major emission (agy).** `ExpertStore.cpp` / `WeightSource.cpp` flag `SPLASH_KMAJOR_EMIT=1`. Same ABAB +
   identity + sabotage. Out: `out/t2b/report.md`.
-- [ ] **T2c Overlap check + in-block fill (agy).** One traced tg4 run (`SPLASH_EXPERT_SLOT_TRACE`, existing) →
+- [x] **T2c — KILL** (agy s85-t2c OK: SSD busy 80.8%, GPU 5.65 ms/cycle, overlap 0.74 ms; seam 11.7 ms + in-block 35.9 ms idle not fillable with known routes; `SPLASH_INBLOCK_FILL` 11.30 vs 11.35, identity PASS + sabotage). Overlap check + in-block fill (agy).** One traced tg4 run (`SPLASH_EXPERT_SLOT_TRACE`, existing) →
   overlap of GPU/host vs SSD-busy per cycle; if exact-fillable serial gap ≥5 ms/cycle, implement
   `SPLASH_INBLOCK_FILL=1` + ABAB + identity; else report and stop. Out: `out/t2c/report.md`.
 - [x] **T2d I21 — KILL at design** (Δτ = 0 at flat rows; see spec 86 implementation_notes.md).
