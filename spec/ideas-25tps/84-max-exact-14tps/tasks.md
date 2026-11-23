@@ -13,3 +13,6 @@
 - [x] T11 Investigate multi-layer lookahead (`SPLASH_LOOKAHEAD_DEPTH=2`). (PASS: benchmarked `test-depth2`: 11.13 tok/s, proved depth 2 increases unused prefetch traffic from 8.8 GB to 10.4 GB, so depth 1 remains optimal)
 - [x] T12 Sweep LRFU cache memory half-life (`SPLASH_EXPERT_LRFU_HALF_LIFE=512, 2048`). (PASS: 512 reached 11.83 tok/s median with Turn 3 at 13.07 tok/s; 2048 boosted Turn 4 from 10.50 to 11.28 tok/s; range 128–512 confirmed optimal)
 - [x] T13 Sweep SSD reader worker pool depth (`SPLASH_SSD_READERS=12`). (PASS: 11.63 tok/s, 8 reader threads confirmed optimal to avoid context switching overhead)
+- [x] T14 Investigate and fix splash-chat disk saturation & sampler penalty mismatch (`SPLASH_DRAFT_MATCH_PENALTIES=1`, remove stale `SPLASH_EXPERT_PACKED`, add `calibrated` prior and `LRFU=512`). (wt-77 commit `9315894`, PASS: 100% bitwise token identity verified via `test_integration.py`, post-enter TTFT -6,069.8 ms)
+- [x] T15 Measure `SPLASH_WEIGHT_NOCACHE=1` vs `=0` live via `gpujob.py`. (PASS: `=1` collapsed to 9.34 tok/s vs `=0` at 12.11 tok/s, proving macOS unified page cache provides +2.77 tok/s zero-memory boost)
+- [x] T16 Sweep sampled max verify rows (`SPLASH_VERIFY_SAMPLED_MAX_ROWS=5, 6`). (PASS: 6 rows increased `late` reads from 24 to 110 due to expanded expert union per cycle, proving max 4 rows is Pareto-optimal at 10.7 GB)

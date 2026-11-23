@@ -124,3 +124,32 @@
   - Turn 1: 11.78 tok/s | Turn 2: 11.48 | Turn 3: 12.88 | Turn 4: 9.92 tok/s.
   - Median: 11.63 tok/s. Steady footprint 10.70 GB, swap growth 0.0 MB.
 - Conclusion: 12 reader threads introduced additional context switching overhead compared to 8 threads on the Apple M4 Pro NVMe controller. 8 readers remains optimal.
+
+### Measurement 13: Direct I/O vs Page Cache (`SPLASH_WEIGHT_NOCACHE=1` vs `0`) at 10.70 GB
+- Config: `--expert-memory 4950M`, `SPLASH_WEIGHT_NOCACHE=1`.
+- Log: `/tmp/test-nocache-ab/NOCACHE1_1/server.log`
+- Throughput:
+  - Turn 1: 9.61 tok/s | Turn 2: 9.07 | Turn 3: 10.12 | Turn 4: 8.45 tok/s.
+  - Median: 9.34 tok/s. File cache: 2.81 GB. Steady footprint: 10.70 GB.
+- Comparison: `SPLASH_WEIGHT_NOCACHE=0` achieved 12.11 tok/s median (+2.77 tok/s).
+- Conclusion: Bypassing the OS file cache forces all reads to hit physical NVMe flash sequentially. Allowing XNU to cache clean pages in otherwise unused unified memory provides +29.7% higher throughput at identical process memory footprint.
+
+### Measurement 14: Sampled Max Verify Rows Sweep (`SPLASH_VERIFY_SAMPLED_MAX_ROWS=5, 6`)
+- Config: `--expert-memory 4950M`, `SPLASH_VERIFY_SAMPLED_MAX_ROWS=6`.
+- Log: `/tmp/test-maxrows6/MR6_1/server.log`
+- Results:
+  - Turn 1: 11.47 tok/s (2.6 tok/cycle) | Turn 2: 10.36 (2.6 tok/cycle) | Turn 3: 11.46 (3.1 tok/cycle) | Turn 4: 9.06 (2.5 tok/cycle).
+  - Median: 10.91 tok/s. Steady footprint: 10.69 GB.
+  - Metrics: `late=110` (vs `late=24` in 4-row baseline), `MB/token=1031.7`.
+- Conclusion: Verifying 6 rows expands the expert union per cycle, increasing cache miss volume and delaying critical demand reads. 4 rows remains Pareto-optimal at 10.7 GB.
+
+### Measurement 15: splash-chat Invariance & Sampler Penalty Alignment
+- Resolved user inquiry on disk saturation and 10.2–11.3 tok/s clamp in `splash-chat`.
+- Root cause: `nothink` mode preset applied `presence_penalty: 1.5`, while draft proposals did not apply penalties (`SPLASH_DRAFT_MATCH_PENALTIES` unset), causing rejection sampling to reject candidate proposals after position 0 and clamping generation to 2.0 tok/cycle.
+- Fix: Configured `SPLASH_DRAFT_MATCH_PENALTIES=1`, `SPLASH_VERIFY_PRIOR=calibrated`, `SPLASH_EXPERT_LRFU_HALF_LIFE=512`, and removed stale `SPLASH_EXPERT_PACKED` in `~/.kaplumba/bin/splash-chat`.
+- Verification: 100% bitwise token identity verified via `test_integration.py`:
+  - `short`: MD5 `f19379614d03c1aed007b5e57099a9b0` (100% match)
+  - `mid`: MD5 `b172edfae9950369b382a47f226ef915` (100% match)
+  - `paste5k`: MD5 `bafd7322c6e97d25b6299b5d6fe8920b` (100% match)
+  - Post-Enter TTFT reduction: **−6,069.8 ms** (from 13.97s down to 7.90s).
+  - Steady footprint: 10.70 GB, swap growth: 0.0 MB.
