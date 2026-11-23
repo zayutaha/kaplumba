@@ -55,3 +55,12 @@ ExpertBlockPolicy.hpp:48). MEASURED with both flags: "2356 slots … in 4736 MiB
 ## 2026-11-24 T6 KILLED — SPLASH_RESIZE_ORDER=1 raised fp_peak 11.80 → 11.89 (3/3 runs, out/s89/screen RO vs S88).
 Hypothesis wrong (the peak is not set by the order of the shrink loop; likely by the admit request = growth + max
 transient, reserved up front). Flag stays default off. Peak +0.2 GB vs OFF remains open for spec 88.
+
+## 2026-11-24 peak investigation (SPLASH_EXPERT_GROW_LOG=1, `wt-85-ssd/out/s88peak/run/{ON,OFF}_1/server.log`)
+Per prompt both arms do the same lend: pools shrink arena 4.97 → 3.21 GB (lent ~1.10 GB to prefill scratch
+1.35 GB, planned 0.52), staging 80 → 320 places (+0.66 GB), then grow back. ON and OFF lend identical bytes, so the
++0.2 GB peak is the per-pool transient (old + new arena of one pool alive at once): ON's largest pool is 669 slots
+×2.18 MB = 1.46 GB (new ≈ 0.94 GB) vs OFF's largest 0.85 GB. Ordering does not help (T6). Real fixes need the pool
+arena split into chunks (drop chunks to shrink, no copy) or in-place compaction with a releasable allocation — both
+touch arena addressing; not started. Alternative cheap probe: exclude pools > X GB from lending (lend more from the
+small pools) — check that the small pools can cover 1.1 GB (they total ~0.99 GB at 90%: NO, insufficient alone).
