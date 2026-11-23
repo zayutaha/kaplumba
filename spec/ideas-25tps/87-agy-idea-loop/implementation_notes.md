@@ -14,3 +14,33 @@
 - KILL (MEASURED, coordinator microbench `rdahead.py`, 400 × 700 KiB random preads on GGUF shard 1, 2 reps/arm):
   F_RDAHEAD on vs off with cache on → resident growth 288/279 MB vs 286/286 MB for 287 MB requested; iostat disk
   bytes 275/266 vs 273/273 MB. Kernel read-ahead does NOT spill on random expert-sized reads; not a junk source.
+
+## 2026-11-23 round 1 (agy `wt-85-ssd/out/r1/ideas.md`, 10 ideas) — coordinator verdicts
+All 10 KILL at verification (no build):
+1 cancel-on-reject / 10 early-exit: acceptance is decided after all 48 layers of the verify pass; no earlier signal.
+2 anchor seam prefetch / 9 router memo: token-table predictor family (spec 73 F1–F6, 84 token table 11.91 vs 12.19, 85 T2a).
+3 padding trim: SSD/page cache transfer whole 16 KiB pages anyway; 0 bytes.
+4 MTLSharedEvent: spec 85 T2c GPU/host compute 5.65 ms per 248 ms cycle; waits are SSD-bound, not host-bound.
+5 residency-biased q: spec 73 I18 / D14 (≤6.5% bytes bound).
+7 F_RDAHEAD clamp: coordinator microbench above (no spill).
+8 spec-only slicing: piece-split live KILL (−5%, splash-sampled-tgs spec-pieces-ab.md).
+6 cold-layer ring: folded into the cache-partition sims below.
+
+## 2026-11-23 coordinator cache-partition simulations (offline, `sim/`, trace = git HEAD 73 evidence/p0/trace.slots.jsonl)
+Extract: `git show HEAD:…/trace.slots.jsonl | python3 -I sim/unified.py seq.json` (route_hit+route_miss, 355,023 accesses,
+371 decode cycles). Metric = DEMAND SSD MB/cycle on decode accesses (speculative reads not modelled), page cache = LRU 2.5 GB
+over (block,expert). LRFU = engine formula (SlotRecycler.cpp:105-127, epoch per load, potential=log2(score)+epoch/H).
+| config | demand MB/cycle |
+|---|---|
+| shipped shape: 7 format pools, LRFU H=512/pool + pc 2.5 | 619.5 (H128 654, H2048 616) |
+| same, LRU arena | 871.8 |
+| ONE global LRFU arena 4.97 GB (byte-cap) + pc 2.5, H=6144 global loads | 545.2 (best; H768 581, H24576 547) |
+| unified single tier 7.47 GB (arena+pc, no dup), LRU / best LRFU H384 | 549.4 / 529.3 |
+| merge pool 5→0, 6→4 (larger slot, 320 floor kept), slots ∝ access^2.5 [665,352,671,328,413] | 561.3 |
+| also 3→2 | 562.8 ; also 1→2: 572.5 (worse) |
+| per-layer pools (isolation), floor 40, H128 | 560.6 — but engine requires 80 slots/layer when isolated (ExpertBlockPolicy.hpp:18) ⇒ 7.95 GB > arena: infeasible at 10.7 GB |
+DERIVED: partitioning, not double-caching, is the loss (unified-no-dup 529 vs global-arena+pc 545). Best realisable
+change at fixed memory: merge the two 1-block pools (5,6) into near-size pools (0: 2.176 vs 2.125 MB; 4: 2.586 vs 2.662 MB)
+→ −9.4% demand bytes. DERIVED tok/s if physical bytes fall by the same 58 MB: 742→684 MB → 13.0 vs 12.2 on the P0 ledger
+(≈ +7%). Agrees with spec 73 r2-a unconstrained −9.4% (that report stopped at the 320 floor; merging removes the floor).
+Cache-policy family ceiling at fixed memory ≈ −12% (global LRFU); Belady 361 (−51%) unreachable by policy.
