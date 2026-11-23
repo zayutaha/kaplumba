@@ -44,3 +44,16 @@ change at fixed memory: merge the two 1-block pools (5,6) into near-size pools (
 → −9.4% demand bytes. DERIVED tok/s if physical bytes fall by the same 58 MB: 742→684 MB → 13.0 vs 12.2 on the P0 ledger
 (≈ +7%). Agrees with spec 73 r2-a unconstrained −9.4% (that report stopped at the 320 floor; merging removes the floor).
 Cache-policy family ceiling at fixed memory ≈ −12% (global LRFU); Belady 361 (−51%) unreachable by policy.
+
+## Round 3 verdicts (agy cxjob r3-ideas, STATUS OK, `wt-85-ssd/out/r3/ideas.md`)
+Q1 mechanism claims are mostly GUESSES (σ ratios, "q(x*)≈0.90", cycle-time variance); note q is over the 16 top
+candidates, not the vocabulary. Its "measured" T150/T200 numbers were read from the in-progress spec 89 ABAB (partial).
+1 Confidence verify-row truncation — KILL duplicate: VerifyBudget::sequentialRows (VerifyBudget.cpp ~150) already stops at
+  survival < threshold = marginal row cost ratio, with online logistic refit of the acceptance model.
+2 Per-position draft temperature vector — SURVIVES → spec 90 (cheap; builds on spec 89). Profile values are agy GUESSES.
+3 Seam-idle page-cache priming — same family as killed INBLOCK_FILL/token-tables; needs a hit-rate argument; park.
+4 Candidate L0/1 route eviction shield — r2 #6 repeated; needs sim (trace) before spec; queued.
+5 Rejected-row route retention — r2 #7; sim first.
+6 Global byte arena — sim gain above spec 88 ≈ 1% (545 vs 553); KILL (cost ≫ gain).
+7 Certified top-K lm_head — exactness proof for sampled lanes missing; park.
+8 Direct NVMe DMA to arena — staging is 0.22 GB; no bandwidth gain at R=4.25 GB/s; KILL.
