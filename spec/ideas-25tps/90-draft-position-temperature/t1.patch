@@ -1,0 +1,102 @@
+diff --git a/runtime/metal/abi/Sampling.h b/runtime/metal/abi/Sampling.h
+index b227980..64b10df 100644
+--- a/runtime/metal/abi/Sampling.h
++++ b/runtime/metal/abi/Sampling.h
+@@ -195,10 +195,12 @@ struct SelectorBatchParams {
+   float repetition_inverse[SPLASH_MAXIMUM_BATCH_WIDTH];
+   float presence[SPLASH_MAXIMUM_BATCH_WIDTH];
+   float frequency[SPLASH_MAXIMUM_BATCH_WIDTH];
++  // Spec 90: the draft temperature at proposal position k is temperature[lane] * position_scale[k] (1.0 = unscaled).
++  float position_scale[8];
+ };
+ 
+-static_assert(sizeof(SelectorBatchParams) == 24 + 40 * SPLASH_MAXIMUM_BATCH_WIDTH,
+-              "Draft selector parameters are 24 + 40 bytes a lane on both sides");
++static_assert(sizeof(SelectorBatchParams) == 24 + 40 * SPLASH_MAXIMUM_BATCH_WIDTH + 32,
++              "Draft selector parameters are 24 + 40 bytes a lane + 32 bytes of position scales on both sides");
+ 
+ // The rows of its block each lane of a decode cycle verifies (its verify
+ // rows, draft_verify_rows), chosen for the whole batch by expected accepted
+diff --git a/runtime/metal/kernels/decode/sampling.metal b/runtime/metal/kernels/decode/sampling.metal
+index 8fc7222..b9e76cc 100644
+--- a/runtime/metal/kernels/decode/sampling.metal
++++ b/runtime/metal/kernels/decode/sampling.metal
+@@ -1427,7 +1427,8 @@ kernel void draft_select_dflash(
+       float sum = 0.0f;
+       for (uint i = 0; i < Candidates; ++i) {
+         float probability =
+-            exp((scores[i] - maximum) / params.temperature[batch]);
++            exp((scores[i] - maximum) /
++                (params.temperature[batch] * params.position_scale[position]));
+         q_probs[position * Candidates + i] = probability;
+         sum += probability;
+       }
+diff --git a/runtime/ops/DraftSelector.cpp b/runtime/ops/DraftSelector.cpp
+index df7d163..8d9d626 100644
+--- a/runtime/ops/DraftSelector.cpp
++++ b/runtime/ops/DraftSelector.cpp
+@@ -3,6 +3,7 @@
+ #include "metal/abi/Sampling.h"
+ #include "ops/BufferExtent.hpp"
+ 
++#include <array>
+ #include <bit>
+ #include <cmath>
+ #include <algorithm>
+@@ -31,6 +32,40 @@ bool DraftSelector::matchSamplerFromEnvironment() {
+   return enabled;
+ }
+ 
++static float draftTemperatureScale() {
++  static const float scale = [] {
++    const char *value = std::getenv("SPLASH_DRAFT_TEMP_SCALE");
++    if (!value || !*value) return 1.0f;
++    char *end = nullptr;
++    const float parsed = std::strtof(value, &end);
++    if (!end || *end || !(parsed > 0.0f) || !(parsed <= 8.0f))
++      throw std::invalid_argument("SPLASH_DRAFT_TEMP_SCALE must be a number in (0, 8]");
++    return parsed;
++  }();
++  return scale;
++}
++
++// SPLASH_DRAFT_TEMP_POSITIONS="s1,...,s7" (spec 90, default all 1): per proposal position temperature factors.
++static const std::array<float, 8> &draftPositionScales() {
++  static const std::array<float, 8> scales = [] {
++    std::array<float, 8> parsed;
++    parsed.fill(1.0f);
++    const char *value = std::getenv("SPLASH_DRAFT_TEMP_POSITIONS");
++    if (!value || !*value) return parsed;
++    const char *cursor = value;
++    for (uint32_t k = 0; k < kPositions; ++k) {
++      char *end = nullptr;
++      const float scale = std::strtof(cursor, &end);
++      if (end == cursor || !(scale > 0.0f) || !(scale <= 8.0f) || (k + 1 < kPositions ? *end != ',' : *end != '\0'))
++        throw std::invalid_argument("SPLASH_DRAFT_TEMP_POSITIONS must be 7 comma-separated numbers in (0, 8]");
++      parsed[k] = scale;
++      cursor = end + 1;
++    }
++    return parsed;
++  }();
++  return scales;
++}
++
+ bool DraftSelector::matchPenaltiesFromEnvironment() {
+   static const bool enabled = [] {
+     const char *value = std::getenv("SPLASH_DRAFT_MATCH_PENALTIES");
+@@ -78,9 +113,14 @@ void DraftSelector::add(metal::CommandGraph &graph,
+   SelectorBatchParams params{};
+   params.lanes = lanes;
+   params.vocabulary = vocabulary_;
++  for (uint32_t k = 0; k < 8; ++k) params.position_scale[k] = draftPositionScales()[k];
+   for (uint32_t lane = 0; lane < lanes; ++lane) {
+     params.anchor[lane] = anchors[lane];
+-    params.temperature[lane] = policies[lane].temperature;
++    // SPLASH_DRAFT_TEMP_SCALE (spec 89, default 1): the draft proposal q and the
++    // draw from it use temperature x scale. Exact for any scale > 0: the draft
++    // token is drawn from exactly the q written to q_probs, which the verify's
++    // acceptance (u*q < p, residual p-q) reads; greedy lanes ignore temperature.
++    params.temperature[lane] = policies[lane].temperature * draftTemperatureScale();
+     if (policies[lane].samples()) {
+       params.sampling_mask |= uint32_t{1} << lane;
+       if (matchSampler_) {
