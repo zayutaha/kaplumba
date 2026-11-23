@@ -73,3 +73,6 @@ memory limit; other apps are what bound the page cache, not model-file pollution
   from page cache), not 55 MB/cycle physical; spec 84 T03 already bounded prefetch (83.4 → 36.7 GB).
 6 coalesced preadv — KILL duplicate: spec 74 expert-major layout / spec 83 measured the layout-rate lever.
 7 rejected-row retention — open; sim pending on trace.
+4, 7 (candidate shield, rejected-row retention) — KILL by prior result: spec 27 verdict C "draft-guided retention":
+  even a perfect next-cycle oracle gave +3.5% (ideas-25tps/27-sim-row-ideas/implementation_notes.md:70). The trace has
+  no per-row routes anyway. Round 4: 0 survivors.
