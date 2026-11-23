@@ -59,3 +59,20 @@ written from T1's ranking → T3 measure → T4 identity → T5 ship. One agy jo
 | R5 | T4 |
 | R6 | T3 |
 | R7 | T5 |
+
+## Amendment 2026-11-23 (after T1r, `research/t1r-report.md`)
+
+T1r found the SSD busy 87% at 4.25 GB/s (best measured 4.78); 18 tok/s needs SSD saturation + ~12% fewer
+bytes + τ gain stacked. Fix tasks, each behind its own default-off flag, run by agy one after another in this
+worktree (each job snapshots its diff to `out/<task>.patch`; coordinator commits per task from the patches):
+
+- T2a `SPLASH_L0_SPEC_OFF=1`: drop block-0 unscored speculative reads (7.7 MB/cycle, 96% wasted;
+  `ExpertStore.cpp:3211`). Also A/B deployed metallib vs build-wt85 metallib (data-quality flag 1).
+- T2b `SPLASH_KMAJOR_EMIT=1`: issue each expert's gate/up/down reads adjacently (NEAR pattern, +6% rate in
+  microbench) instead of tensor-major order.
+- T2c Overlap check + fix: measure from one existing-format trace whether GPU/host time overlaps SSD-busy
+  windows (resolves T1r §1 contradiction); if a serial gap ≥ 5 ms/cycle exists that exact reads can fill,
+  implement `SPLASH_INBLOCK_FILL=1`.
+- T2d I21 multi-candidate verify — only after T2a–c land; separate spec if large.
+
+Mapping: R2 → T2a–T2d; R3/R4/R6 → each T2x's ABAB; R5 → each T2x's identity check.
