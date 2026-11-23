@@ -23,3 +23,8 @@ temperature changes acceptance per row without changing rows scheduled. Not need
 Exactness: sampled — distribution-exact by construction (draw and verify read the same q_probs, any q>0 on the 16
 candidates; residual from p−q). Greedy — temperature 0 lanes: 0×1.2 = 0 and sampling_mask unset, identical path.
 T2 identity run NOT done separately (owed if deployed as default).
+
+## 2026-11-24 T2 greedy identity, combined flags (`wt-85-ssd/out/s89id/`, build-wt85b)
+OFF (defaults) vs ON (FLOOR_LANES=1 + STREAM_ALL_BLOCKS=1 + DRAFT_TEMP_SCALE=1.2): short, chat4, mid, paste5k — all
+4 MD5 bit-identical (PASS). Harness sensitivity: same harness as spec 88 T3 (its sabotage note applies; a code-path
+sabotage remains owed before default-on). Sampled exactness rests on construction (draw and verify share q_probs).
