@@ -30,7 +30,7 @@
 - [ ] **T2c Overlap check + in-block fill (agy).** One traced tg4 run (`SPLASH_EXPERT_SLOT_TRACE`, existing) →
   overlap of GPU/host vs SSD-busy per cycle; if exact-fillable serial gap ≥5 ms/cycle, implement
   `SPLASH_INBLOCK_FILL=1` + ABAB + identity; else report and stop. Out: `out/t2c/report.md`.
-- [ ] **T2d I21 multi-candidate verify.** Defined after T2a–c.
+- [x] **T2d I21 — KILL at design** (Δτ = 0 at flat rows; see spec 86 implementation_notes.md).
 - [ ] **T3 Measure.** ABAB ≥ 5 tg4 flag off/on via `run69.py`, plus followup/paste5k TTFT.
 - [ ] **T4 Identity.** `test_integration.py` scenarios flag off vs on, plus a sabotage run.
 - [ ] **T5 Ship.** Tell user, install binary + flag in splash-chat, keep backups.
