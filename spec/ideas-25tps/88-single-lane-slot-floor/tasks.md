@@ -7,4 +7,4 @@
 - [x] T5 re-bench with STREAM_ALL_BLOCKS: ON 12.30 vs OFF 11.80, every ON > every OFF; peak +0.19 GB open.
 - [x] T6 KILLED: RESIZE_ORDER raised peak 11.80→11.89; peak +0.2 vs OFF still open
 - [x] T7 KILLED: lend-skip lent 6.6 MB not 1.1 GB → peak 12.23 (worse)
-- [ ] T8 ON(88+89) at --expert-memory 4750M vs OFF 4950M: fp_peak ≤ OFF, steady < OFF, speed > OFF?
+- [x] T8 KEEP: ON@4700M 12.80 vs OFF 11.50, peak 11.42 vs 11.59, steady 10.42 vs 10.68

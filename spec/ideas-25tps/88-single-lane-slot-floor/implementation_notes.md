@@ -71,3 +71,12 @@ Cause (GROW_LOG SK_1): small pools only freed 0.67 GB (arena 4.97 → 4.30; 0.9 
 0.66 GB, so the prefill scratch got 6.6 MB lent instead of 1.10 GB and was allocated fresh → peak +0.4. The lend is
 what keeps the prefill peak down; it must stay ~1.1 GB. Next: T8 — ON at a smaller --expert-memory so fp_peak ≤ OFF
 (steady then drops below OFF); measure whether the speed gain survives.
+
+## 2026-11-24 T8 KEEP — ON(88+89) at a smaller expert budget beats OFF on speed AND both memory figures
+`wt-85-ssd/out/s88t8/run/`, ×3 interleaved, build-wt85b, tg4. ON = FLOOR_LANES=1 + STREAM_ALL_BLOCKS=1 + DRAFT_TEMP_SCALE=1.2.
+- OFF @4950M:  11.50 (11.25 11.5 11.5) | fp_peak 11.46–11.60 | fp_steady 10.67–10.68
+- ON  @4750M:  12.30 (12.05 12.3 12.8) | fp_peak 11.48–11.50 | fp_steady 10.47
+- ON  @4700M:  12.80 (12.0 12.85 12.8) | fp_peak 11.41–11.43 | fp_steady 10.41–10.42
+Every ON run (min 12.0) > every OFF run (max 11.5). CHOSEN CONFIG: ON @ --expert-memory 4700M → +11% tok/s,
+steady −0.26 GB, peak −0.03 to −0.17 GB vs today. Greedy identity 4/4 measured at 4950M (out/s89id); the budget does
+not change outputs (residency only) but re-run identity at 4700M + the owed sabotage before default-on.
