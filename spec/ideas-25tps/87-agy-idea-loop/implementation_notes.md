@@ -76,3 +76,13 @@ memory limit; other apps are what bound the page cache, not model-file pollution
 4, 7 (candidate shield, rejected-row retention) — KILL by prior result: spec 27 verdict C "draft-guided retention":
   even a perfect next-cycle oracle gave +3.5% (ideas-25tps/27-sim-row-ideas/implementation_notes.md:70). The trace has
   no per-row routes anyway. Round 4: 0 survivors.
+
+## Round 5 (agy r5, `wt-85-ssd/out/r5/ideas.md`) — agy verdict: 18 exact at ≤10.70 GB unreachable on this box
+agy's argument: SSD transfer of 684 MB/cycle ≥ 143–161 ms vs 144 ms total budget for 18 at τ 2.6; every byte-cutting
+family closed. Its 3 highest-ceiling ideas, all checked:
+1 in-block attention/MoE overlap (ceiling ~15) — KILL: in-block SSD idle is waiting for the NEXT block's routes; filling
+  it needs those routes early = predictor family (spec 73) or INBLOCK_FILL (spec 85, killed).
+2 purge misrouted speculative prefetch — KILL (MEASURED on spec 73 P0 trace, decode phase): speculative reads 219.9 GB
+  logical, of which 216.3 GB later used; never-used 3.65 GB ≈ 1.0% of 382.8 GB decode reads. Ceiling < +1%.
+3 NVMe queue saturation — KILL duplicate: spec 84 M12, 12 readers 11.63 vs 8 readers 12.11 tok/s (t1r-report.md:59).
+Round 5: 0 survivors. Five rounds, ~40 agy ideas: 2 kept (spec 88 +4.2%, spec 89 +6.3%) → ~12.8–12.95 tok/s measured.
