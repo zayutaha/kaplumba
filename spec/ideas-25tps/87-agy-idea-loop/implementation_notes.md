@@ -57,3 +57,19 @@ candidates, not the vocabulary. Its "measured" T150/T200 numbers were read from 
 6 Global byte arena — sim gain above spec 88 ≈ 1% (545 vs 553); KILL (cost ≫ gain).
 7 Certified top-K lm_head — exactness proof for sampled lanes missing; park.
 8 Direct NVMe DMA to arena — staging is 0.22 GB; no bandwidth gain at R=4.25 GB/s; KILL.
+
+## Round 4 verdicts (agy r4, `wt-85-ssd/out/r4/ideas.md`)
+Q1/Q2 decomposition useful: T_cycle ≈ 200–208 ms; SSD ≈ 80%; idle→0 alone caps at ~16 tok/s; 18 needs MB_phys
+684 → ≤450–506 MB/cycle (−26 to −34%) at τ 2.6.
+MEASURED page-cache census (`wt-85-ssd/out/s87census/`, census_t.py = GGUF tensor-range mincore, 15 s samples during a
+tg4 run with 88+89 flags): experts 2.86–5.46 GB resident (typ. 3.3–4.0), PLE ≤0.011 GB, token_embd/dense/lm_head/draft
+0. Idle box after run: experts 3.64 GB. PhysMem during run: 89–136 MB unused, compressor 3.9–4.2 GB (box is at the
+memory limit; other apps are what bound the page cache, not model-file pollution).
+1 merge pools 5→0, 6→4 — KILL: sim 561 vs spec 88's 553 MB/cycle (no gain on top of 88).
+2 F_NOCACHE on non-expert files — KILL (MEASURED above: no non-expert pollution exists).
+3 seam layer-0/1 streaming — KILL duplicate: spec 73 R2b measured exact seam prefetch 0.17 ms (dead).
+4 candidate eviction shield — open, needs candidate routes (not in trace); sim pending.
+5 survival-gated lookahead — KILL as sized: "unused 32.8 GB" is cumulative per run (~5% of logical decode reads, most
+  from page cache), not 55 MB/cycle physical; spec 84 T03 already bounded prefetch (83.4 → 36.7 GB).
+6 coalesced preadv — KILL duplicate: spec 74 expert-major layout / spec 83 measured the layout-rate lever.
+7 rejected-row retention — open; sim pending on trace.
