@@ -33,3 +33,6 @@
 - `SPLASH_INBLOCK_FILL=1`: 11.30 vs 11.35 tok/s (KILL), identity PASS, sabotage md5 mismatch caught.
 - Spec 85 status: every SSD-side lever measured ≈ 0 (T2a/b/c) or killed at design (T2d). Remaining gap to 18
   tok/s needs τ (drafter) — a user decision (spec 80 paused). Spec 85 code stays default-off in wt-85-ssd.
+
+## 2026-11-23 T3r (Haiku, `research/t3r-bytes.md`)
+- Lossless recode of expert bytes: zstd -1 ratio 0.9906 (MEASURED, 33 MB sample), entropy bound 0.995; zstd decode 4.8 GB/s/core. Net ≈ +0.1 tok/s at best — NO-GO. Agrees with spec 64 x1 (1.009x); spec 47 3.9% not reproduced.
