@@ -3,7 +3,16 @@
 - [x] **T0 Worktree.** (done 2026-11-23: binary bit-identical to deployed; metallib mismatch noted in implementation_notes.md — live baseline folded into T1(b)) Create `~/.kaplumba/dev/wt-85-ssd` (branch `agent/85-ssd` @ `9315894`),
   `WORKER-RULES.md`, build `build-wt85`; confirm built `splash` matches deployed behaviour
   (one tg4 run, `assert_config.sh` PASS). Owner: coordinator.
-- [ ] **T1 Diagnose (agy, no fix).** Files: `ExpertStore.cpp`, `WeightSource.cpp` (trace only, behind
+- [ ] **T1r Research from existing evidence (Haiku subagent; NO new measurements, no model runs, no code).**
+  User 2026-11-23: "we've already measured all this". Mine `spec/ideas-25tps/*` (esp. 60-84),
+  `implementation_notes.md` files, evidence logs (`[lookahead]`, `[expert-store]` lines, result.json) and the
+  memory notes. Deliver `research/t1r-report.md` in this spec folder:
+  (1) every measured fact about SSD reads during decode (GB/s achieved, device ceiling, late/unused MB,
+  readers, idle gaps), with source path:line; (2) every lever already tried toward decode tok/s at
+  ≤ 10.7 GB with its result (kept / rejected, numbers); (3) the measured or derived tok/s ceilings and
+  their assumptions; (4) levers NOT yet tried, ranked by expected tok/s gain with evidence; (5) whether
+  18 tok/s at 10.7 GB exact has been ruled out anywhere, and on what basis. Label MEASURED/DERIVED/GUESS.
+- [~] **T1 Diagnose (agy, no fix).** SUPERSEDED by T1r (agy job s85-t1 killed 2026-11-23 before any edit). Files: `ExpertStore.cpp`, `WeightSource.cpp` (trace only, behind
   `SPLASH_SSD_TRACE=1`, default off). Deliver in `out/t1/`:
   (a) device ceilings measured on this box: sequential and random 1.4 MiB reads at queue depth 1/4/8/16
   against the model file (read-only, page cache dropped via `F_NOCACHE` reads);
