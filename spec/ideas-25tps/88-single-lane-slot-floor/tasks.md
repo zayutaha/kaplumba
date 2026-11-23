@@ -4,3 +4,5 @@
 - [x] T3 (identity 4/4; weak sabotage) Build; greedy identity on/off + sabotage that fails.
 - [x] T4 ABAB×5: OFF 11.65 vs ON 10.80 (−7.3%) — slower; root cause under investigation
 - [ ] T5 Verdict KEEP/KILL in implementation_notes.md with medians/spread.
+- [x] T5 re-bench with STREAM_ALL_BLOCKS: ON 12.30 vs OFF 11.80, every ON > every OFF; peak +0.19 GB open.
+- [ ] T6 SPLASH_RESIZE_ORDER=1 to bring fp_peak back ≤ OFF (11.59); measured in out/s89/screen arm RO.

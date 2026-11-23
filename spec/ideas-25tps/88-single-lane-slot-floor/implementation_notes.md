@@ -40,3 +40,14 @@ makes the minimum fit → streamAll=false → `Geometry::streams()` returns fals
 expert, starving the 46 other layers. Opposite of the intent. Fix: also set SPLASH_STREAM_ALL_BLOCKS=1 (existing flag,
 ExpertBlockPolicy.hpp:48). MEASURED with both flags: "2356 slots … in 4736 MiB" = the reconstructed split
 [669,238,716,143,430,80,80] (sim 553 MB/cycle). Re-bench: `out/s88/run_bench_s88b.py` → `bench_s88b/`.
+
+## 2026-11-24 T5 re-bench (FLOOR_LANES=1 + STREAM_ALL_BLOCKS=1) — SPEED KEEP, peak footprint caveat
+`out/s88/bench_s88b/`, `bench_b.log`, ABAB×5 tg4 4950M build-wt85:
+- OFF median 11.80 (spread 0.95: 11.14–12.09); ON 12.30 (spread 0.20: 12.20–12.39). Δ +0.50 (+4.2%).
+  Rule "gain > spread" fails on the OFF arm's spread, but ALL 5 ON runs > ALL 5 OFF runs (p = 1/252 by rank).
+- Mechanism confirmed: logical MB/token OFF 1146–1215 (med 1171) → ON 1025–1106 (med 1046), −10.7% = sim prediction.
+- Memory: fp_steady 10.68 both (on_4 10.80 once, with TTFT 9.3 s turn 4 — outlier); swap flat.
+  fp_peak (time -l) OFF 11.59 ×5 vs ON 11.77–11.79 (+0.19 GB) [on_4 12.19]. Cause (DERIVED): resizePools transient =
+  one pool's old+new arena alive at once; pool 2 is now 716 slots (1.41 GB) vs max 0.85 GB before.
+- T6 (new): SPLASH_RESIZE_ORDER=1 — shrinks first smallest-new-first, grows largest-new-first; exact (same slots,
+  same drops). Built build-wt85b; screened in spec 89 screen (arm RO vs S88) for fp_peak.
