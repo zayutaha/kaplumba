@@ -22,10 +22,10 @@
   (d) `report.md` ranking causes by ms of decode lost, with MEASURED/DERIVED/GUESS labels, and 1–3
   concrete fix proposals per top cause (no implementation). Test: trace off ⇒ identical tokens and
   tok/s within spread; sabotage the trace (drop demand records) and show the analysis flags it.
-- [ ] **T2a L0 spec off + metallib A/B (agy).** `ExpertStore.cpp` flag `SPLASH_L0_SPEC_OFF=1`. ABAB ≥5 tg4 off/on
+- [x] **T2a — KILL** (agy s85-t2a OK: ON 11.38 vs OFF 11.34 tok/s, spread 0.39–0.75; identity PASS + sabotage; metallib A/B deployed vs wt85 ≈ equal, ~11.3 both; patch `wt-85-ssd/out/t2a/t2a.patch`). L0 spec off + metallib A/B (agy).** `ExpertStore.cpp` flag `SPLASH_L0_SPEC_OFF=1`. ABAB ≥5 tg4 off/on
   (run69.py, build-wt85 + its metallib) + one ABAB ≥3 deployed-dir vs build-wt85 (flag off). Identity: greedy
   test_integration.py scenarios flag off vs on + sabotage. Out: `out/t2a/report.md`.
-- [ ] **T2b k-major emission (agy).** `ExpertStore.cpp` / `WeightSource.cpp` flag `SPLASH_KMAJOR_EMIT=1`. Same ABAB +
+- [x] **T2b — KILL** (agy s85-t2b OK: ON 11.29 vs OFF 11.33, inside spread; identity PASS; misses already staged as single-expert groups). k-major emission (agy).** `ExpertStore.cpp` / `WeightSource.cpp` flag `SPLASH_KMAJOR_EMIT=1`. Same ABAB +
   identity + sabotage. Out: `out/t2b/report.md`.
 - [ ] **T2c Overlap check + in-block fill (agy).** One traced tg4 run (`SPLASH_EXPERT_SLOT_TRACE`, existing) →
   overlap of GPU/host vs SSD-busy per cycle; if exact-fillable serial gap ≥5 ms/cycle, implement

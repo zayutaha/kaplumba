@@ -19,3 +19,9 @@
   `build-wt77` and `build-wt85` metallibs are 100,196,237 B (identical to each other). The 05:01 install copied
   the binary only. splash-chat therefore runs wt77 host code + an older kernel library. T1 must baseline
   BOTH the deployed dir and build-wt85 (trace off) and report whether tok/s or tokens differ.
+
+## 2026-11-23 T2a/T2b (agy, reports in ~/.kaplumba/dev/wt-85-ssd/out/t2{a,b}/report.md)
+- MEASURED baseline today ≈ 11.3 tok/s tg4 median (not spec 84's 12.11): same binary, day-to-day box noise.
+- Metallib mismatch is harmless: deployed dir 11.66/11.04/11.31 vs build-wt85 11.21/11.34/11.20 (ABAB 3).
+- Peak footprint 11.49–11.61 GB during turns (steady 10.69–10.70) in both arms — pre-existing, not a regression.
+- T2a `SPLASH_L0_SPEC_OFF=1`: +0.04 tok/s (KILL). T2b `SPLASH_KMAJOR_EMIT=1`: −0.04 (KILL). Both stay default-off.
