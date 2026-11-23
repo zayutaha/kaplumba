@@ -20,3 +20,14 @@
   accepts the slot difference only when arena MiB is 4600–4900.
 - Mishap: ident_s88.py (copied from t2c) wrote its summary to out/t2c/identity_summary.json, overwriting spec 85 T2c's;
   moved to out/s88/. T2c's numbers remain in out/t2c/report.md.
+
+## 2026-11-24 T4 MEASURED — flag ON is SLOWER (provisional KILL, root cause open)
+run69 tg4 ABAB ×5, build-wt85, 4950M (`wt-85-ssd/out/s88/bench_s88/`, `bench.log`):
+- OFF median 11.65 tok/s (spread 0.60); ON median 10.80 (spread 0.50); Δ −0.85 (−7.3%). Every ON run slower.
+- τ unchanged (tok/cycle per turn ~2.3–2.9 both arms). Footprint ON steady 10.68 GB, peak 11.25; swap flat.
+- `[lookahead]` per run: logical MB/token OFF 1137–1221 (≈1184 median) vs ON 1198–1270 (≈1238): MORE bytes read with
+  ON, although unused prefetch fell (OFF 27.5–30.3 GB, ON 18.5–21.3 GB). Turn 1 already slower (12.0 vs 11.1), so it is
+  decode residency, not prefill churn. TTFT +0.1–0.3 s ON.
+- Contradiction: sim (sim9.py) predicts 553 vs 619 demand MB/cycle for the planner split I reconstructed
+  [669,238,716,143,430,80,80] = 2356 slots, but the engine logged 2240 slots → the real split differs. Traced run
+  (`out/s88/trace_on.jsonl`) queued to get pool_init and replay the real access stream.
