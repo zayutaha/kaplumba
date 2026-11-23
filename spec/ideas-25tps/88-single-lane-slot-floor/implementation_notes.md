@@ -80,3 +80,16 @@ what keeps the prefill peak down; it must stay ~1.1 GB. Next: T8 — ON at a sma
 Every ON run (min 12.0) > every OFF run (max 11.5). CHOSEN CONFIG: ON @ --expert-memory 4700M → +11% tok/s,
 steady −0.26 GB, peak −0.03 to −0.17 GB vs today. Greedy identity 4/4 measured at 4950M (out/s89id); the budget does
 not change outputs (residency only) but re-run identity at 4700M + the owed sabotage before default-on.
+
+## 2026-11-24 T9 identity at the chosen config + sabotage (`wt-85-ssd/out/s88t9/`)
+- ident.py: OFF @4950M defaults vs ON @4700M (FLOOR_LANES=1, STREAM_ALL_BLOCKS=1, DRAFT_TEMP_SCALE=1.2; 2232 slots,
+  4489 MiB): short/chat4/mid/paste5k all MD5 bit-identical — PASS.
+- ident_sabotage.py: ON arm's short prompt changed ("in order" → "in reverse order"): harness reported
+  `FAIL: short OFF=b9aa…d5b != ON=d8a2…5a2`, other 3 PASS, exit 1. The comparison can fail → coverage claim holds for
+  output-level identity. (Not a code-path sabotage of the flags themselves; those are residency/q-temperature only.)
+
+## SHIPPABLE CONFIG (spec 88 + 89), 2026-11-24
+`SPLASH_EXPERT_FLOOR_LANES=1 SPLASH_STREAM_ALL_BLOCKS=1 SPLASH_DRAFT_TEMP_SCALE=1.2 --expert-memory 4700M`
+(code: wt-85-ssd branch agent/85-ssd, patches DraftSelector.cpp temp scale + ExpertStore.cpp floorCycleRows; RESIZE_ORDER,
+LEND_SKIP_ABOVE_MB and spec 90 position scales are default-off dead code — strip before merge).
+tg4: 11.50 → 12.80 tok/s (+11%); fp_steady 10.68 → 10.42 GB; fp_peak 11.59 → 11.42 GB; greedy 4/4 identical.

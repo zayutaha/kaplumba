@@ -8,3 +8,4 @@
 - [x] T6 KILLED: RESIZE_ORDER raised peak 11.80→11.89; peak +0.2 vs OFF still open
 - [x] T7 KILLED: lend-skip lent 6.6 MB not 1.1 GB → peak 12.23 (worse)
 - [x] T8 KEEP: ON@4700M 12.80 vs OFF 11.50, peak 11.42 vs 11.59, steady 10.42 vs 10.68
+- [x] T9 identity @4700M 4/4 PASS; sabotage (prompt change) caught → FAIL as expected
