@@ -51,3 +51,7 @@ ExpertBlockPolicy.hpp:48). MEASURED with both flags: "2356 slots … in 4736 MiB
   one pool's old+new arena alive at once; pool 2 is now 716 slots (1.41 GB) vs max 0.85 GB before.
 - T6 (new): SPLASH_RESIZE_ORDER=1 — shrinks first smallest-new-first, grows largest-new-first; exact (same slots,
   same drops). Built build-wt85b; screened in spec 89 screen (arm RO vs S88) for fp_peak.
+
+## 2026-11-24 T6 KILLED — SPLASH_RESIZE_ORDER=1 raised fp_peak 11.80 → 11.89 (3/3 runs, out/s89/screen RO vs S88).
+Hypothesis wrong (the peak is not set by the order of the shrink loop; likely by the admit request = growth + max
+transient, reserved up front). Flag stays default off. Peak +0.2 GB vs OFF remains open for spec 88.
