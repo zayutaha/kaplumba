@@ -153,3 +153,23 @@
   - `paste5k`: MD5 `bafd7322c6e97d25b6299b5d6fe8920b` (100% match)
   - Post-Enter TTFT reduction: **−6,069.8 ms** (from 13.97s down to 7.90s).
   - Steady footprint: 10.70 GB, swap growth: 0.0 MB.
+
+## 2026-11-23: T17-T21 Exhaustive Knobs Sweep (All live via gpujob.py at 10.70 GB)
+- **T17 Mode 2 Draft Penalties (`SPLASH_DRAFT_MATCH_PENALTIES=2`)**:
+  - Exactness: 100% bitwise token identity verified via `test_integration.py` across `short`, `mid`, `paste5k`.
+  - Multi-turn decode speed (`tg4`): median collapsed to **10.76 tok/s** (`[10.78, 10.74, 11.72, 10.33]`) vs **12.11 tok/s** with Mode 1. Mode 1 confirmed optimal.
+- **T18 Reduced Prefetch Limit (`SPLASH_EXPERT_PREFETCH_LIMIT=3`, `AHEAD_READERS=3`)**:
+  - Multi-turn decode speed (`tg4`): median **10.60 tok/s** (`[10.76, 10.44, 11.19, 10.02]`) vs **12.11 tok/s** with limit 4. Lower limit causes demand misses to spike, proving limit 4 is the exact sweet spot.
+- **T19 Sabotage Test: Lookahead Rows (`SPLASH_LOOKAHEAD_ROWS=4`)**:
+  - Result: threw `invalid linear table geometry` because table kernels require 8-row tile alignment, verifying kernel assertion.
+- **T20 Zero Exploration Cycles (`SPLASH_VERIFY_EXPLORE_CYCLES=0`)**:
+  - Multi-turn decode speed (`tg4`): median **11.00 tok/s** (`[11.16, 10.84, 12.35, 10.63]`). Without periodic exploration, the adaptive budget model remains locked at 2 rows.
+- **T21 High Acceptance Prior (`SPLASH_VERIFY_PRIOR=fixed_high`)**:
+  - Multi-turn decode speed (`tg4`): median **10.95 tok/s** (`[10.84, 11.05, 11.34, 8.63]`). Over-predicting acceptance caused excessive prefetch on later turns.
+- **Summary of Optimal Configuration at 10.70 GB**:
+  - `SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1`, `SPLASH_VERIFY_SAMPLED_MAX_ROWS=4`
+  - `SPLASH_VERIFY_PRIOR=calibrated`, `SPLASH_EXPERT_LRFU_HALF_LIFE=512`
+  - `SPLASH_DRAFT_MATCH_PENALTIES=1`, `SPLASH_DRAFT_MATCH_SAMPLER=1`
+  - `SPLASH_EXPERT_PREFETCH_LIMIT=4`, `SPLASH_AHEAD_READERS=4`, `SPLASH_SSD_READERS=8`
+  - `SPLASH_WEIGHT_NOCACHE=0`, `SPLASH_EXPERT_EARLY_AHEAD=1`
+  - Measured throughput: **12.11 tok/s median, peaking at 13.30 tok/s** (strictly 10.69-10.70 GB footprint, 0.0 MB swap growth).
