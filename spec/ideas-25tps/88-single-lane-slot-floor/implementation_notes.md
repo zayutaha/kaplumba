@@ -64,3 +64,10 @@ Per prompt both arms do the same lend: pools shrink arena 4.97 → 3.21 GB (lent
 arena split into chunks (drop chunks to shrink, no copy) or in-place compaction with a releasable allocation — both
 touch arena addressing; not started. Alternative cheap probe: exclude pools > X GB from lending (lend more from the
 small pools) — check that the small pools can cover 1.1 GB (they total ~0.99 GB at 90%: NO, insufficient alone).
+
+## 2026-11-24 T7 KILLED — SPLASH_LEND_SKIP_ABOVE_MB=1000 (`wt-85-ssd/out/s88t7/`, ×3 interleaved, build-wt85b)
+OFF 11.60 tok/s peak 11.46–11.59 | ON(88+89) 12.75 peak 11.79–11.80 | SK 12.75 peak 12.22–12.30. Steady 10.68 all.
+Cause (GROW_LOG SK_1): small pools only freed 0.67 GB (arena 4.97 → 4.30; 0.9 fraction cap + 40-slot floor), staging took
+0.66 GB, so the prefill scratch got 6.6 MB lent instead of 1.10 GB and was allocated fresh → peak +0.4. The lend is
+what keeps the prefill peak down; it must stay ~1.1 GB. Next: T8 — ON at a smaller --expert-memory so fp_peak ≤ OFF
+(steady then drops below OFF); measure whether the speed gain survives.
