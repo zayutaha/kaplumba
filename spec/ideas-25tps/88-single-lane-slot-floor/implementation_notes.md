@@ -31,3 +31,12 @@ run69 tg4 ABAB ×5, build-wt85, 4950M (`wt-85-ssd/out/s88/bench_s88/`, `bench.lo
 - Contradiction: sim (sim9.py) predicts 553 vs 619 demand MB/cycle for the planner split I reconstructed
   [669,238,716,143,430,80,80] = 2356 slots, but the engine logged 2240 slots → the real split differs. Traced run
   (`out/s88/trace_on.jsonl`) queued to get pool_init and replay the real access stream.
+
+## 2026-11-24 ROOT CAUSE of the T4 loss (MEASURED, slot-trace pool_init, flag ON only)
+pool_init with SPLASH_EXPERT_FLOOR_LANES=1 alone: [354,128,379,128,227,512,512] — pools 5 and 6 (1 block each) hold ALL
+512 experts (1.09 + 1.36 GB). Mechanism: `makeGeometry` sets `streamAll` only when memoryBytes < minimumBytesOf(g); the
+4-lane floor made the minimum exceed the budget, so today streamAll=true and 1-block layouts stream. The lower floor
+makes the minimum fit → streamAll=false → `Geometry::streams()` returns false for 1-block layouts → they hold every
+expert, starving the 46 other layers. Opposite of the intent. Fix: also set SPLASH_STREAM_ALL_BLOCKS=1 (existing flag,
+ExpertBlockPolicy.hpp:48). MEASURED with both flags: "2356 slots … in 4736 MiB" = the reconstructed split
+[669,238,716,143,430,80,80] (sim 553 MB/cycle). Re-bench: `out/s88/run_bench_s88b.py` → `bench_s88b/`.
