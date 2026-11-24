@@ -1,0 +1,7 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+RUN M4540 1 {"tgs_median": 13.34, "tgs": [13.27, 13.4], "ttft_ms": [3240, 3020], "fp_peak_gb": 11.35, "fp_steady_gb": 10.41, "fp_idle_gb": 10.27, "filecache_gb": 5.8, "swap_mb": [2740.5, 2740.5]}
+RUN M4040 1 {"tgs_median": 12.75, "tgs": [13.08, 12.41], "ttft_ms": [3154, 2985], "fp_peak_gb": 10.6, "fp_steady_gb": 9.89, "fp_idle_gb": 9.75, "filecache_gb": 6.23, "swap_mb": [2740.5, 2740.5]}
+RUN M3540 1 {"tgs_median": 12.37, "tgs": [12.46, 12.27], "ttft_ms": [3021, 2967], "fp_peak_gb": 9.93, "fp_steady_gb": 9.36, "fp_idle_gb": 9.24, "filecache_gb": 6.19, "swap_mb": [2700.5, 2700.5]}
+RUN M4540 2 {"tgs_median": 13.23, "tgs": [13.13, 13.32], "ttft_ms": [3043, 2747], "fp_peak_gb": 11.34, "fp_steady_gb": 10.41, "fp_idle_gb": 10.27, "filecache_gb": 5.72, "swap_mb": [2700.5, 2700.5]}
+RUN M4040 2 {"tgs_median": 12.65, "tgs": [13.06, 12.24], "ttft_ms": [2922, 2815], "fp_peak_gb": 10.61, "fp_steady_gb": 9.89, "fp_idle_gb": 9.75, "filecache_gb": 6.03, "swap_mb": [2700.5, 2700.5]}
+RUN M3540 2 {"tgs_median": 12.25, "tgs": [12.63, 11.86], "ttft_ms": [2978, 2924], "fp_peak_gb": 9.92, "fp_steady_gb": 9.36, "fp_idle_gb": 9.22, "filecache_gb": 6.45, "swap_mb": [2700.5, 2700.5]}
