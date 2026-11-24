@@ -160,3 +160,19 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   4950M → 4700M. Smoke via splash-chat start_server (typeahead on): ready 17 s, two 384-token answers 13.16 / 13.90 tok/s,
   arena 4489 MiB. NOTE: run69.py imports ENGINE_ENV from splash-chat, so every later run69 baseline arm now carries
   these flags (PROD_BIN still bin/stack/splash, which ignores 88/89 flags) — pass --bin and explicit arms.
+
+## 2026-11-24 committed + critical-path anatomy
+- Engine committed on agent/85-ssd: dc4058c spec 88 (ExpertStore.cpp incl. default-off T6/T7 flags), 2e8c108 spec 89
+  (DraftSelector.cpp). Spec 90 reverted (its t1.patch was cumulative and also carried spec 89, re-applied by hand).
+  Clean build-wt85d vs deployed build-wt85b (which carried dead spec-90 code): greedy 4/4 bit-identical, sabotage
+  caught (out/s91id2). Deployed build-wt85d to bin/stack-s91 (PROVENANCE.txt names commit 2e8c108).
+- Per-block anatomy (s91p0 trace, L4, blk2.py): decode route_begin→next route_begin median 3.28 / mean 3.90 ms;
+  route → last own read finish median 2.05 / mean 2.54 ms; last read → next route (GPU-only tail: block L experts +
+  L+1 mixers/router) median 1.28 / mean 1.37 ms ⇒ ~62 ms/cycle of GPU tail on the critical path; next block's bytes
+  already landed at its route: median 8.1 MB. Every decode route carries 8 rows (verify tile).
+- Decode lookups (pred.py): arena hit 52.4%; miss predicted+ready 13.1%; predicted not ready 1.5%; UNPREDICTED 32.9%.
+  Only ~31% of misses were prefetched at limit 4. appendLookahead caps depth-1 at PREFETCH_LIMIT (max 16) per block
+  union. SPLASH_LOOKAHEAD_DEPTH=2..6 exists (spec 84 M10: depth 2 11.13 vs 12.1 when SSD was saturated) — re-sweep
+  queued at 77% duty (out/s91la: BASE, D2, D2+DEEP_LIMIT16, D3, all with PARTIAL_LOG for P/R).
+- Queued also: s91sw (G6 verify rows 6, A8 ahead readers 8, M4850), s91dup (live arena∩page-cache census),
+  s91op (SPLASH_OP_TRACE per-kernel GPU µs for the tail).
