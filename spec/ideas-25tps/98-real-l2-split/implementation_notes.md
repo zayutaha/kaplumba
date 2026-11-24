@@ -1,2 +1,3 @@
 # implementation notes
 - Lever 1 LIVE (MEASURED, stack-s93 quick tg4, 2 reps interleaved): 4540M 13.48/13.57 (steady 10.41 GB); 4000M 12.38/12.71 (9.85); 3500M 13.00/12.96 (9.32 GB, filecache 7.4 vs 6.6–6.9). ⇒ agy's +21.9% DERIVED did not hold: −4% speed for −1.1 GB. Re-test 3500M together with spec 99 fast lane (page cache serves more there).
+- Codex idea hunt (codex-ideas.md): #1 resident-first = spec 99 (killed −13%), #3 repack ≤0.07%. #2 LIVE (MEASURED, stack-s93, 2 reps): AHEAD_READERS 4 (deployed) 13.05/13.48; 8 12.91/13.05; 12 12.62/12.48; 8+PIPE 12.57/12.91 ⇒ 4 stays. PIPE's +1.8% in spec 99 did not reproduce. All read/cache levers of 2026-11-24 closed; deployed config is a local optimum.
