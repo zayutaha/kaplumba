@@ -1,5 +1,5 @@
 # tasks
-- [ ] R1 faithful forward
-- [ ] R2 oracle deltas
-- [ ] R3 closed-form maps + neuron variants
-- [ ] R4 verdict + iterations
+- [x] R1 faithful forward
+- [x] R2 oracle deltas
+- [x] R3 closed-form maps + neuron variants
+- [x] R4 verdict + iterations
