@@ -1,0 +1,9 @@
+args {'layers': '4', 'n': 64, 'steps': 4, 'lr': 0.001, 'random': False, 'limit_train': 20, 'attr_cycles': 5, 'tag': 'smoke', 'eval_every': 2, 'limit_test': 20, 'window': 0}
+cycles train 20 test 20  load 1s
+args {'layers': '4', 'n': 64, 'steps': 4, 'lr': 0.001, 'random': False, 'limit_train': 20, 'attr_cycles': 5, 'tag': 'smoke', 'eval_every': 2, 'limit_test': 20, 'window': 0}
+cycles train 20 test 20  load 0s
+neurons per layer 64 layers [4] edited params 491520 t=1s
+BASE held-out {1: 0.796, 2: 0.6585, 3: 0.7198, 4: 0.6838} ledger 10.75
+step 2 loss 2.2106 held-out {1: 0.7682, 2: 0.6585, 3: 0.7227, 4: 0.855} ledger 10.53 (base 10.75) t=2s
+step 4 loss 0.0000 held-out {1: 0.6401, 2: 0.5992, 3: 0.6903, 4: 1.0} ledger 9.66 (base 10.75) t=2s
+BEST (10.747188479134818, 0) base 10.75

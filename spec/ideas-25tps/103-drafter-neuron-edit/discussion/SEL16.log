@@ -1,0 +1,14 @@
+args {'layers': '4', 'n': 16, 'steps': 400, 'lr': 0.0001, 'random': False, 'limit_train': 0, 'attr_cycles': 150, 'tag': 'SEL16', 'eval_every': 100, 'limit_test': 0, 'accum': 8, 'down_only': False, 'window': 0, 'selector': True}
+cycles train 2171 test 983  load 1s
+selector rows 16 of 256
+BASE train300 ledger 10.59
+BASE held-out {1: 0.7217, 2: 0.6155, 3: 0.6937, 4: 0.6601} ledger 10.14
+  train300 ledger 10.62 a1 0.7741
+step 100 loss 1.2309 held-out {1: 0.7167, 2: 0.6043, 3: 0.684, 4: 0.6721} ledger 10.11 (base 10.14) t=53s
+  train300 ledger 10.61 a1 0.7755
+step 200 loss 0.8208 held-out {1: 0.7176, 2: 0.6064, 3: 0.6907, 4: 0.6654} ledger 10.12 (base 10.14) t=80s
+  train300 ledger 10.66 a1 0.7803
+step 300 loss 0.5387 held-out {1: 0.7191, 2: 0.6105, 3: 0.6969, 4: 0.6765} ledger 10.13 (base 10.14) t=107s
+  train300 ledger 10.73 a1 0.7861
+step 400 loss 0.6833 held-out {1: 0.72, 2: 0.6096, 3: 0.6963, 4: 0.678} ledger 10.13 (base 10.14) t=134s
+BEST (10.141352937391998, 0) base 10.14

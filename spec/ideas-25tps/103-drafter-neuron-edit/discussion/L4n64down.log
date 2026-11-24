@@ -1,0 +1,7 @@
+args {'layers': '4', 'n': 64, 'steps': 400, 'lr': 3e-05, 'random': False, 'limit_train': 0, 'attr_cycles': 150, 'tag': 'L4n64down', 'eval_every': 100, 'limit_test': 0, 'accum': 8, 'down_only': True, 'window': 0}
+cycles train 2171 test 983  load 1s
+neurons per layer 64 layers [4] edited params 491520 t=5s
+BASE train300 ledger 10.59
+BASE held-out {1: 0.7217, 2: 0.6155, 3: 0.6937, 4: 0.6601} ledger 10.14
+  train300 ledger 10.66 a1 0.7829
+step 100 loss 0.8619 held-out {1: 0.7215, 2: 0.6152, 3: 0.6925, 4: 0.6601} ledger 10.14 (base 10.14) t=66s

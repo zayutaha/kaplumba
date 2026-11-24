@@ -1,0 +1,10 @@
+args {'layers': '4', 'n': 256, 'steps': 1500, 'lr': 0.0001, 'random': False, 'limit_train': 0, 'attr_cycles': 150, 'tag': 'L4n256', 'eval_every': 300, 'limit_test': 0, 'window': 0}
+cycles train 2171 test 983  load 0s
+neurons per layer 256 layers [4] edited params 1966080 t=5s
+BASE held-out {1: 0.7217, 2: 0.6155, 3: 0.6937, 4: 0.6601} ledger 10.14
+step 300 loss 0.0000 held-out {1: 0.6906, 2: 0.587, 3: 0.6753, 4: 0.6714} ledger 9.96 (base 10.14) t=55s
+step 600 loss 1.7369 held-out {1: 0.6988, 2: 0.6067, 3: 0.6791, 4: 0.6534} ledger 10.01 (base 10.14) t=85s
+step 900 loss 0.7509 held-out {1: 0.7088, 2: 0.6069, 3: 0.6902, 4: 0.6651} ledger 10.07 (base 10.14) t=116s
+step 1200 loss 1.9628 held-out {1: 0.7073, 2: 0.607, 3: 0.6848, 4: 0.6703} ledger 10.06 (base 10.14) t=148s
+step 1500 loss 2.2885 held-out {1: 0.7035, 2: 0.6072, 3: 0.6825, 4: 0.6573} ledger 10.03 (base 10.14) t=181s
+BEST (10.141352937391998, 0) base 10.14
