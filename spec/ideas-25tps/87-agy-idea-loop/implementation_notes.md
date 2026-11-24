@@ -185,3 +185,10 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   #2 DEFER_AHEAD_WAIT already 1 in splash-chat (premise wrong); #3 recentRouted fill for blocks > 0
   (ExpertStore.cpp:3547 restricts to block 0) — OPEN, needs code; #4 F_RDADVISE page-cache priming of low-rank
   candidates — OPEN, needs code; #5 LOOKAHEAD_DEPTH=2 — queued (s91la). Added s91ch: LOOKAHEAD_CHAIN=full (exists).
+- L12 trace (MEASURED, out/s91p1, build-wt85d, traced 12.89 tok/s): lookups hit 51.9%, miss pred+ready 19.5%,
+  pred NOT ready 10.8%, unpredicted 17.8% (was 13.1/1.5/32.9 at L4). Physical MB/cycle 651 → 849 (+30%: wrong-guess
+  prefetch), SSD busy 89%, idle 23.9 ms (seam 11.5). GPU tail 1.42 ms/block median; next-block bytes landed 12.1 MB.
+  ⇒ The lever is now prefetch PRECISION (same recall, fewer wasted bytes) and the late 10.8%.
+- Code: SPLASH_EXPERT_RECENT_FILL=N (default 0; appendRecent in ExpertStore.cpp, after appendLookahead in both
+  prefetch paths) appends up to N non-resident recently-routed experts of the next block. Built build-wt85e; A/B
+  queued (s91rf: BASE, RF4, RF8 with READ_AHEAD bounded:16 so the extra groups are not capped).
