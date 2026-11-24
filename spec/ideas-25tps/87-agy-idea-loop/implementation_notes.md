@@ -214,3 +214,8 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   spec 91 fast repack (agy, wt-91-repack), spec 92 pipelined decode load (Copilot, wt-92-pipe; overlap landed experts'
   repack+compute with remaining demand reads), s91nw A/B: BASE / REP2 (repack cost) / SPEC_PIECE_BYTES 512K, 256K
   (smaller speculative pieces ⇒ wrong in-flight guesses cancel sooner ⇒ fewer wasted bytes).
+- Census #2 (MEASURED, s91dup run2.log, correct clock, after turns 1–3): arena 4.55–4.58 GB (2219–2231 experts);
+  page cache 1.43–2.71 GB of experts; overlap 0.29–0.35 GB (142–172 experts) ⇒ ~11% of the page cache duplicates the
+  arena. Sim slope ⇒ removing it ≈ −3% bytes. PARKED (small) behind spec 91/92.
+- spec 92 follow-up: pipeline now eligible with LOOKAHEAD_PARTIAL=1 + REUSE_DOWN; A/B ab2 queued (3 reps, chat config
+  BASE / PIPE2 / PIPE3), snapshot build-92la.
