@@ -1,5 +1,5 @@
 # tasks
-- [ ] T1 counters (R1)
-- [ ] T2 twin fd + per-read choice (R2,R3)
-- [ ] T3 tests + sabotage (R4)
-- [ ] T4 build + log (R5)
+- [x] T1 counters (R1)
+- [x] T2 twin fd + per-read choice (R2,R3)
+- [x] T3 tests + sabotage (R4)
+- [x] T4 build + log (R5)
