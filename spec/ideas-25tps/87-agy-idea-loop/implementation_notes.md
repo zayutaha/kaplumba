@@ -109,3 +109,8 @@ Round 5: 0 survivors. Five rounds, ~40 agy ideas: 2 kept (spec 88 +4.2%, spec 89
   queued (out/s91p0), first attempt refused at load: oMLX app (not ours) held 19 GB wired.
 - Stack estimate of everything still open: 12.8 × ≤1.12 (idle fill) × 1.01 (peak headroom 170 MB)
   ≈ ≤ 14.5 tok/s. Round 6 (stacking) sent to agy: workers/r6-ideas.md.
+- Mid-forward rejection probe (D13 "no mid-forward information" was asserted, never measured) — KILL, now MEASURED
+  offline: draft-proofreader dump, positions 1–4, 6256 samples / 19 requests, request-grouped 5-fold ridge predicting
+  α_j = Σmin(p,q) (q at scale 1.2) from the target hidden of row j−1. Drafter-only (max q + position) R² 0.305;
+  + layer 5/15/25/35 features best R² 0.261/0.256/0.307/0.313 (no gain); + layer 45 0.405 (signal only 3 layers
+  before the head ⇒ saves ≤ 6% of a wasted row's bytes). Mid-forward row abort has no early signal. Script: scratchpad probe.py.
