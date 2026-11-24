@@ -130,3 +130,16 @@ ssd_split.py --fast-gbps 6: 325 cycles; wall/cycle mean 198.8 ms (median 186.1);
 (was 25.3): seam (after block 47 route) 11.8 ms + in-block ~33.8 ms (b00 1.50, b12 1.07, b13 1.05, … ≈0.7 ms/block).
 Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now worth up to ≈ +20% (199 → ~160 ms if idle
 → ~8 ms), not +12%. Zero-idle ceiling at this byte count: 2.6/0.153 ≈ 17 tok/s.
+
+## External engines checked (2026-11-24)
+- atomic-engine (AtomicBot-ai, llama.cpp fork): pread + LRU expert store + OS page cache + next-layer preview +
+  7-proposal drafter, greedy only (--temp 0), q4_0 KV. Nothing we lack; its numbers are M4/M5 Max with RAM ≥ model.
+- kapitsa (nace-ai, Apache-2.0; benchmarks against "Splash 1.5.0", tie at 48 GB M5 Pro 61.3 vs 56.5 greedy):
+  KFlash = best-first tree over DFlash2's 16 candidates/position, exact by "accept iff the draft equals the token the
+  target samples with the plain RNG". Offline on the draft-proofreader dump (scratchpad tree.py, depth-independent
+  approximation): match-rule p(rank1) 0.700/0.611/0.670/0.742 vs our spec-sampling α 0.717/0.617/0.681/0.748; sibling
+  mass only +0.11 (rank2). Best-first tree at R drafted rows: R=1 1.700, 3 2.414, 7 3.016 tokens/cycle vs our chain
+  1.717 / 2.461 / 3.076 — the best-first tree IS the chain (siblings never win a row) and the match rule is ~1–2% worse.
+  KILL for SSD-bound decode: its gains (+3–17%) come from resident models where 8–16 rows are nearly free.
+- Prefetch depth re-sweep at the shippable config queued (out/s91pf: L4 vs L6 vs L8, 2 reps): the old sweeps were at
+  87% SSD duty; now 77%, so deeper read-ahead may fill idle.
