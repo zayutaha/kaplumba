@@ -229,3 +229,10 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   CHAT (EXPM 4700M) 12.25 / 12.13 / 12.55; Q8F (DRAFT_Q8=1 + CODEBOOK_INT8=1, EXPM 4540M) 13.16 / 13.19 / 13.19
   ⇒ +6.5%, non-overlapping. Steady 10.42 → 10.41 GB, peak 11.43 → 11.35 GB. WIN. Identity (greedy, OFF = deployed
   stack-s91 chat config, ON = Q8F) running: out92/id.
+- DEPLOYED 2026-11-24b: ~/.kaplumba/bin/stack-s92 (= wt-92-pipe build-92q8, agent/92-pipe dce25d2); splash-chat
+  BIN → stack-s92, + SPLASH_DRAFT_Q8=1 SPLASH_DRAFT_CODEBOOK_INT8=1, --expert-memory 4700M → 4540M (backup
+  splash-chat.bak-20261124b). Identity out92/id: 4/4 MD5 bit-identical vs stack-s91 chat config; sabotage caught
+  (the guard's "expected 2362 slots" line is a stale expectation from s88t9, printed for both arms). Smoke through
+  splash-chat: 13.71 / 13.29 tok/s at 384 tokens, 2150 slots / 4325 MiB.
+- Strata sampling check (user request): presets identical (nothink 0.7/0.8/20/presence 1.5; think 1.0/0.95/20/0);
+  difference = Strata's penalty_last_n=64 window over answer tokens vs ours whole answer ⇒ spec 93 (agy, wt-93-pen).
