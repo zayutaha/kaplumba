@@ -18,3 +18,4 @@ User 2026-11-24: "train a model that makes the cache perfect... extremely fast t
   @9.89 GB (−4.5%); 3540M 12.37/12.25 @9.36 GB (−7.5%).
 - Plan: if the longer trace (sc2) confirms, implement the LINEAR model as SPLASH_EXPERT_CACHE_POLICY=learned (15-feature
   dot product per candidate) and ship at ~4.0 GB expert memory (≈ today's speed, −0.5 GB).
+- 2026-11-24 Sonnet worker T1–T4 done; committed agent/94-learned (see git log). Features match learn.py (max diff 4.8e-6); 9 sabotages caught; eviction 1.6–1.7 µs MEASURED. Open: routingWeights host-readability at route(), prefetched-unrouted slots score −inf, cross-block score comparison. Live A/B deferred until spec 95's 33 research agents finish (CPU load would skew timing).
