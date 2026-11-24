@@ -114,3 +114,11 @@ Round 5: 0 survivors. Five rounds, ~40 agy ideas: 2 kept (spec 88 +4.2%, spec 89
   α_j = Σmin(p,q) (q at scale 1.2) from the target hidden of row j−1. Drafter-only (max q + position) R² 0.305;
   + layer 5/15/25/35 features best R² 0.261/0.256/0.307/0.313 (no gain); + layer 45 0.405 (signal only 3 layers
   before the head ⇒ saves ≤ 6% of a wasted row's bytes). Mid-forward row abort has no early signal. Script: scratchpad probe.py.
+
+## Round 6 (agy r6, `wt-85-ssd/out/r6/ideas.md`, STATUS OK) — stacking round; agy verdict: best stack 14.3–15.6, 18 impossible
+1 BF16 exponent compaction +0.5 GB — KILL: premise wrong, hc_* already Q8_0 at load (correction above).
+2 dormant-buffer reclaim (qwen-state-staging 113 MB if SSD spill disabled; expert staging) + Q8_0/Q6_K entropy pack —
+  OPEN small: buffer part ≈ +0.1–0.2 GB ⇒ ≈ +1–1.5%; needs a check that the buffers really are dormant in splash-chat.
+3 seam dispatch turnaround (pre-encoded next-cycle draft graph + fused logsumexp), claimed −6 ms of the 10.6 ms seam
+  ⇒ ≈ +3%. OPEN: decided by the fresh P0 trace (out/s91p0) seam bucket.
+Two independent analyses (coordinator ≤14.5, agy ≤15.6) agree: 18 exact is out of reach without a rule bend.
