@@ -209,3 +209,8 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
 - s91la (MEASURED, wt85d, 2 reps interleaved): BASE 13.87 / 12.75; D2 12.25 / 11.03; D2L16 12.62 / 11.67; D3 11.88 /
   11.59 ⇒ LOOKAHEAD_DEPTH≥2 KILLED (−10%). Lookahead log (block 47): provisional P≈0.41 R≈0.57; depth-1 "today"
   P≈0.49 R≈0.56 — deeper opinions are no more accurate and add wrong-guess bytes.
+- 2026-11-24 USER DIRECTIVE: "forget the guessing; focus on no wasted / no wrong experts". Cancelled s91ch (CHAIN=full),
+  s91rf (RECENT_FILL), s91wm (WARM_CANDIDATES) — all add guesses. Kept: s91dup2 (dedup census). New zero-waste work:
+  spec 91 fast repack (agy, wt-91-repack), spec 92 pipelined decode load (Copilot, wt-92-pipe; overlap landed experts'
+  repack+compute with remaining demand reads), s91nw A/B: BASE / REP2 (repack cost) / SPEC_PIECE_BYTES 512K, 256K
+  (smaller speculative pieces ⇒ wrong in-flight guesses cancel sooner ⇒ fewer wasted bytes).
