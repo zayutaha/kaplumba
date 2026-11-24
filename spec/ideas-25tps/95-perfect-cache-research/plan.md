@@ -42,3 +42,17 @@ a29 Belady-gap decomposition: which experts/layers/positions account for the gap
     long-period experts); report where the remaining points are.
 a30 hybrid prefetch-aware eviction: evict experts that the existing next-layer lookahead (P≈0.49, R≈0.56 from spec 87)
     would refetch anyway vs ones it would miss; quantify value using the trace's routes as the prediction proxy.
+
+## Target extension (user 2026-11-24: "we need 80% with 4 GB"): a31–a33, opencode hy4
+Single-tier Belady at 4–4.5 GB is 69–74% (provable optimum for one cache), so ≥80% at a 4 GB arena requires counting
+the OS page cache (outside our footprint, already holding 1.4–2.7 GB of experts) as an exclusive second tier.
+Metric for a31–a33: % of decode lookups served WITHOUT the SSD (arena hit + page-cache hit), arena = 40 slots/layer
+(~4 GB), page-cache tier modelled as an LRU of P GB (P = 2, 3, 4) that only holds what the arena does not
+(exclusive: reads into the arena are not kept by the page cache; arena evictions are inserted into the tier).
+a31 exclusive two-tier simulation: today-style arena + exclusive LRU tier vs inclusive (today); best realistic policy
+    pair; Belady two-tier bound.
+a32 learned placement for two tiers: which evicted experts deserve the page-cache tier vs dropping (use spec 94
+    features); target ≥80% SSD-free at 4 GB arena + ≤3 GB tier.
+a33 engine mechanics on macOS: how to make the page cache exclusive and steerable without growing it — F_NOCACHE
+    reads for arena-bound experts, F_RDADVISE / pre-reads to place evicted experts, madvise/fcntl limits, what macOS
+    actually does (cite docs/source; code reading only, no model runs). Estimate the achievable SSD-free rate.

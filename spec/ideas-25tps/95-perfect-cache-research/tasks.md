@@ -29,3 +29,6 @@
 - [ ] a28 (opencode hy4, tasks/a28.md) → ~/.kaplumba/dev/r95/a28/out/report.md
 - [ ] a29 (opencode hy4, tasks/a29.md) → ~/.kaplumba/dev/r95/a29/out/report.md
 - [ ] a30 (opencode hy4, tasks/a30.md) → ~/.kaplumba/dev/r95/a30/out/report.md
+- [ ] a31 (opencode hy4, two-tier 80% target) → ~/.kaplumba/dev/r95/a31/out/report.md
+- [ ] a32 (opencode hy4, two-tier 80% target) → ~/.kaplumba/dev/r95/a32/out/report.md
+- [ ] a33 (opencode hy4, two-tier 80% target) → ~/.kaplumba/dev/r95/a33/out/report.md
