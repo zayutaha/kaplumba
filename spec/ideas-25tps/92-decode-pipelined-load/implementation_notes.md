@@ -16,3 +16,9 @@
   the chat config with prediction (~14.1 tg4). q2 queued: P3 / P4 / P3+DEMAND_PIECE 1M / 512K.
 - gpujob gotcha: killing a gpujob.py client does NOT remove its ~/.kaplumba/gpujobs/queue/*.json; the runner still
   runs it. Delete the queue file too.
+- q3 (MEASURED, chat config WITH prediction, quick harness, 2 reps): CHAT 12.87 / 12.73; CHAT_P3 12.81 / 12.66;
+  CHAT_P3_SP512 12.82 / 12.30 ⇒ pipeline = 0 with prefetch on (experts already landed; little wait left to overlap),
+  steady +70 MB. SPEC_PIECE_BYTES=512K no gain. VERDICT: spec 92 not deployed (helps only the no-prediction config).
+- Expert bytes are incompressible: 128 MiB of shard 1 → zstd -19 0.995, lz4 1.000 ⇒ compressed arena KILLED.
+- Next (q4): spec 43 drafter Q8 + codebook int8 cherry-picked onto agent/92-pipe (0ddc7a3, dce25d2), arms CHAT /
+  Q8 / Q8M (+200M expert memory to reuse the freed drafter bytes).
