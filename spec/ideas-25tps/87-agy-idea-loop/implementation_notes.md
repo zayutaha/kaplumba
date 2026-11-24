@@ -96,7 +96,9 @@ Round 5: 0 survivors. Five rounds, ~40 agy ideas: 2 kept (spec 88 +4.2%, spec 89
   125.8, ple_key 52.4, indexer.q_proj 31.5, ple_value 13.1, ssm_alpha/beta 17.6, output_hc 13.2. Exponent entropy
   2.6–3.1 bits/value (lossless ideal 66–69% size); top-16 exponents cover 99.95–99.98%. Q8_0: ssm_out 601.6,
   attn_output 200.5, ffn_down_shexp 83.6 MB. Lossless repack of BF16 frees ≤ ~0.5 GB ⇒ ≈ −4% bytes ≈ +3–4% tok/s
-  (DERIVED). Script: scratchpad dense.py / bf16ent.py (numpy, read-only on the GGUF).
+  (DERIVED). CORRECTION: the hc_* BF16 projections are already prepared as Q8_0 at load (GgufImage.cpp:433-447
+  hyperImage → quantizedOrQ8_0), so resident hc is ~0.67 GB Q8_0, not 1.26 GB BF16. Repack of the int8 quants saves
+  ≤ ~0.2 GB ⇒ ≈ +1.5% — KILL (cost ≫ gain). Script: scratchpad dense.py / bf16ent.py (numpy, read-only on the GGUF).
 - Confidence-adaptive draft temperature — KILL (offline, draft-proofreader dump via spec 81 common.py loader):
   per-position α is flat over scale 0.8–1.3 (pos1 0.717 at all), and the per-confidence-quintile oracle best scale lifts
   α by ≤ 0.003 (pos2 0.6173→0.6203). Caveat: the dump's recorded q does not match sampler(logit) (max diff 1.0), so the
@@ -105,5 +107,5 @@ Round 5: 0 survivors. Five rounds, ~40 agy ideas: 2 kept (spec 88 +4.2%, spec 89
   idle filled. Spec 73 P0 idle 25 ms/cycle = seam 10.6 + ≤0.9 ms/block; ⇒ ≤ +12%. Spec 13 wavefront (lanes trail by a
   layer to cancel rejected work) is a different mechanism (cancellation, ≤2%). Fresh P0 trace at the shippable config
   queued (out/s91p0), first attempt refused at load: oMLX app (not ours) held 19 GB wired.
-- Stack estimate of everything still open: 12.8 × 1.04 (repack) × ≤1.12 (idle fill) × 1.01 (peak headroom 170 MB)
-  ≈ ≤ 15.1 tok/s. Round 6 (stacking) sent to agy: workers/r6-ideas.md.
+- Stack estimate of everything still open: 12.8 × ≤1.12 (idle fill) × 1.01 (peak headroom 170 MB)
+  ≈ ≤ 14.5 tok/s. Round 6 (stacking) sent to agy: workers/r6-ideas.md.
