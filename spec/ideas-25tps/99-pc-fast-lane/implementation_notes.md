@@ -1,1 +1,2 @@
 # implementation notes
+- LIVE A/B (MEASURED, quick tg4, 2 reps interleaved, build-99, PIPE = SPLASH_DECODE_PIPELINE=1 ROUNDS=2): OFF 13.64/13.43; PIPE 13.80/13.73 (+1.8%, near noise); LANE(+PIPE) 11.41/12.00 (−13%); LANE @3500M 11.38/11.18. Lane log: resident pieces mean wait 0.197 ms (the lane does remove their queue wait) yet the cycle gets slower ⇒ the 31 ms 'PC wait' in spec 98 was not on the critical path, and resident-first reordering displaces the most-likely-first SSD order. KILLED.
