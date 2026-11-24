@@ -1,0 +1,823 @@
+{
+  "identity": {
+    "pass": true,
+    "scenarios": {
+      "short": {
+        "base_md5": "bac214fdd07c8300b9e19d3bb5ec935a",
+        "108_def_md5": "bac214fdd07c8300b9e19d3bb5ec935a",
+        "108_spin_md5": "bac214fdd07c8300b9e19d3bb5ec935a",
+        "match": true
+      },
+      "chat4": {
+        "base_md5": "3edfadedd9089d20d2053c6e7b726343",
+        "108_def_md5": "3edfadedd9089d20d2053c6e7b726343",
+        "108_spin_md5": "3edfadedd9089d20d2053c6e7b726343",
+        "match": true
+      },
+      "mid": {
+        "base_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "108_def_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "108_spin_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "match": true
+      },
+      "paste5k": {
+        "base_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "108_def_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "108_spin_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "match": true
+      }
+    },
+    "sabotage": {
+      "caught": true,
+      "message": "Sabotage assertion triggered: MD5 mismatch on short (BASE=bac214fdd07c8300b9e19d3bb5ec935a vs SABOTAGED=d48e9f55e084c52bb71794f4b5ea9481)"
+    }
+  },
+  "benchmark": {
+    "arms": {
+      "BASE": [
+        {
+          "rep": 1,
+          "median_tgs": 12.684999999999999,
+          "median_ttft_ms": 3035.75,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3229.0,
+              "wall_s": 13.509,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.35
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2818.5,
+              "wall_s": 12.325,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.36
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2842.5,
+              "wall_s": 12.599,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.02
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3336.5,
+              "wall_s": 14.664,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.21
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.4 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 2.8s \u00b7 13.4 tok/s \u00b7 2.8 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.8s \u00b7 13.0 tok/s \u00b7 2.5 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.2 tok/s \u00b7 2.6 tok/cycle"
+          ]
+        },
+        {
+          "rep": 2,
+          "median_tgs": 12.405000000000001,
+          "median_ttft_ms": 3033.35,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3105.1,
+              "wall_s": 13.599,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.1
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2958.9,
+              "wall_s": 12.954,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.71
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2961.6,
+              "wall_s": 12.642,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.12
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3269.5,
+              "wall_s": 14.457,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.35
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 12.1 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 12.7 tok/s \u00b7 2.8 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.1 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.4 tok/s \u00b7 2.6 tok/cycle"
+          ]
+        },
+        {
+          "rep": 3,
+          "median_tgs": 12.524999999999999,
+          "median_ttft_ms": 3168.55,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3344.9,
+              "wall_s": 13.495,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.51
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data layout, I/O patterns, and maintenance overhead.\n\n### 1. Fundamental Differences in Read Performance\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Layout** | **In-place updates.** Data is stored in sorted pages. A key exists in exactly one location. | **Append-only logs.** Data is written to",
+              "ttft_ms": 2992.2,
+              "wall_s": 13.12,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 161
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.54
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and a write-ahead log (WAL) for durability.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    /// Wrapped in Arc<Mutex> to allow shared access if needed (though single-user).\n    data: Arc<Mutex<BTreeMap<Vec<u8>,",
+              "ttft_ms": 2981.1,
+              "wall_s": 12.861,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.85
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` implementation. Since the previous code snippet was incomplete, this plan assumes a standard robust implementation where:\n1.  **WAL (Write-Ahead Log)** is used for durability.\n2.  **Recovery** replays the WAL on startup.\n3.  **Atomicity** is ensured via checksums or atomic file operations.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness (Happy Path)\n*   **Test:** Basic CRUD operations.\n*   **Method:**\n    *   `put(\"",
+              "ttft_ms": 3466.9,
+              "wall_s": 14.815,
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 128,
+                "total_tokens": 676,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.19
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 12.5 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 161 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 12.5 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 12.9 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 548 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.5s \u00b7 11.2 tok/s \u00b7 2.4 tok/cycle"
+          ]
+        }
+      ],
+      "SPIN500": [
+        {
+          "rep": 1,
+          "median_tgs": 12.825,
+          "median_ttft_ms": 3067.8500000000004,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3183.3,
+              "wall_s": 13.369,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.47
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2952.4,
+              "wall_s": 12.54,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.25
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2936.4,
+              "wall_s": 12.57,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.18
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3380.6,
+              "wall_s": 14.618,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.3
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.5 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.2 tok/s \u00b7 3.0 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.2 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 11.3 tok/s \u00b7 2.6 tok/cycle"
+          ]
+        },
+        {
+          "rep": 2,
+          "median_tgs": 12.83,
+          "median_ttft_ms": 3034.45,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3137.6,
+              "wall_s": 13.139,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.7
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2925.1,
+              "wall_s": 12.684,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.01
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2931.3,
+              "wall_s": 12.734,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.96
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3412.5,
+              "wall_s": 14.686,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.27
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 12.7 tok/s \u00b7 2.8 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.0 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.0 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 11.3 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        },
+        {
+          "rep": 3,
+          "median_tgs": 12.805,
+          "median_ttft_ms": 3105.6499999999996,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3307.6,
+              "wall_s": 13.425,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.55
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2840.7,
+              "wall_s": 12.399,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.29
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2903.7,
+              "wall_s": 12.631,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.06
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3321.2,
+              "wall_s": 14.753,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.11
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 12.6 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 2.8s \u00b7 13.3 tok/s \u00b7 3.0 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.1 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.1 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        }
+      ],
+      "SPIN1000": [
+        {
+          "rep": 1,
+          "median_tgs": 12.49,
+          "median_ttft_ms": 3126.3999999999996,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3153.2,
+              "wall_s": 13.373,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.43
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data layout, I/O patterns, and maintenance overhead.\n\n### 1. Fundamental Differences in Read Performance\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Layout** | **In-place updates.** Data is stored in sorted pages. A key exists in exactly one location. | **Append-only logs.** Data is written to",
+              "ttft_ms": 3056.5,
+              "wall_s": 13.173,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 161
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.55
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and a write-ahead log (WAL) for durability.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    /// Wrapped in Arc<Mutex> to allow shared access if needed (though single-user).\n    data: Arc<Mutex<BTreeMap<Vec<u8>,",
+              "ttft_ms": 3099.6,
+              "wall_s": 12.88,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.99
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` implementation. Since the previous code snippet was incomplete, this plan assumes a standard robust implementation where:\n1.  **WAL (Write-Ahead Log)** is used for durability.\n2.  **Recovery** replays the WAL on startup.\n3.  **Atomicity** is ensured via checksums or atomic file operations.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness (Happy Path)\n*   **Test:** Basic CRUD operations.\n*   **Method:**\n    *   `put(\"",
+              "ttft_ms": 3440.6,
+              "wall_s": 14.206,
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 128,
+                "total_tokens": 676,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.8
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 12.4 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 161 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 12.6 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 13.0 tok/s \u00b7 2.5 tok/cycle",
+            "Done \u00b7 input 548 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 11.8 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        },
+        {
+          "rep": 2,
+          "median_tgs": 12.385,
+          "median_ttft_ms": 3169.25,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3161.6,
+              "wall_s": 13.57,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.2
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data layout, I/O patterns, and maintenance overhead.\n\n### 1. Fundamental Differences in Read Performance\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Layout** | **In-place updates.** Data is stored in sorted pages. A key exists in exactly one location. | **Append-only logs.** Data is written to",
+              "ttft_ms": 3034.9,
+              "wall_s": 13.138,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 161
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.57
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and a write-ahead log (WAL) for durability.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    /// Wrapped in Arc<Mutex> to allow shared access if needed (though single-user).\n    data: Arc<Mutex<BTreeMap<Vec<u8>,",
+              "ttft_ms": 3176.9,
+              "wall_s": 12.892,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.07
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` implementation. Since the previous code snippet was incomplete, this plan assumes a standard robust implementation where:\n1.  **WAL (Write-Ahead Log)** is used for durability.\n2.  **Recovery** replays the WAL on startup.\n3.  **Atomicity** is ensured via checksums or atomic file operations.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness (Happy Path)\n*   **Test:** Basic CRUD operations.\n*   **Method:**\n    *   `put(\"",
+              "ttft_ms": 3510.2,
+              "wall_s": 14.191,
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 128,
+                "total_tokens": 676,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.89
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.2 tok/s \u00b7 2.8 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 161 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 12.6 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 13.1 tok/s \u00b7 2.5 tok/cycle",
+            "Done \u00b7 input 548 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.5s \u00b7 11.9 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        },
+        {
+          "rep": 3,
+          "median_tgs": 12.385,
+          "median_ttft_ms": 3072.9,
+          "peak_footprint_bytes": 0,
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3136.4,
+              "wall_s": 13.342,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.44
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 3009.4,
+              "wall_s": 13.309,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.33
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2968.6,
+              "wall_s": 12.417,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.44
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3372.6,
+              "wall_s": 14.722,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.19
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 12.4 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 12.3 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.4 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 11.2 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        }
+      ]
+    },
+    "summary": {
+      "BASE": {
+        "name": "BASE",
+        "rep_medians_tgs": [
+          12.684999999999999,
+          12.405000000000001,
+          12.524999999999999
+        ],
+        "aggregate_median_tgs": 12.52,
+        "spread_tgs": 0.28,
+        "median_ttft_ms": 3035.8,
+        "peak_rss_mb": 0.0
+      },
+      "SPIN500": {
+        "name": "SPIN500",
+        "rep_medians_tgs": [
+          12.825,
+          12.83,
+          12.805
+        ],
+        "aggregate_median_tgs": 12.82,
+        "spread_tgs": 0.03,
+        "median_ttft_ms": 3067.9,
+        "peak_rss_mb": 0.0
+      },
+      "SPIN1000": {
+        "name": "SPIN1000",
+        "rep_medians_tgs": [
+          12.49,
+          12.385,
+          12.385
+        ],
+        "aggregate_median_tgs": 12.38,
+        "spread_tgs": 0.11,
+        "median_ttft_ms": 3126.4,
+        "peak_rss_mb": 0.0
+      },
+      "diff_spin500_pct": 2.4,
+      "diff_spin1000_pct": -1.12
+    }
+  }
+}
