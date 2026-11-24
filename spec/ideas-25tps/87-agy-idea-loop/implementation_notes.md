@@ -236,3 +236,8 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   splash-chat: 13.71 / 13.29 tok/s at 384 tokens, 2150 slots / 4325 MiB.
 - Strata sampling check (user request): presets identical (nothink 0.7/0.8/20/presence 1.5; think 1.0/0.95/20/0);
   difference = Strata's penalty_last_n=64 window over answer tokens vs ours whole answer ⇒ spec 93 (agy, wt-93-pen).
+- q6 (MEASURED, stack-s92, quick, 2 reps): T12 12.41/13.07, T11 13.08/12.51, T135 13.19/12.50 (noise) ⇒ keep 1.2;
+  CBF (BF16 codebooks, EXPM 4460M) 11.46/12.25 ⇒ worse, keep CODEBOOK_INT8=1.
+- Cache efficiency at TODAY's size (sim17.rb on out/s91p1 trace via conv17.py, 45 slots/layer, layer scope, 276
+  decode cycles): LRU hit 54.2% (≈ live 52%), 1189 MB/cycle; LFU 48.2%; **Belady 74.0%, 676 MB/cycle (−43%)**.
+  ⇒ policy gap 20 pts; misses 1.76x optimal. (Spec 17 at 93 slots/layer: LRU 75 vs Belady 87.6.)
