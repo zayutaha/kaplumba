@@ -1,0 +1,20 @@
+{
+  "label": "copartner",
+  "texts": {
+    "short": "The eight planets in our solar system, listed in order of their distance from the Sun, are:\n\n1. **Mercury**\n2. **V",
+    "chat4": [
+      "A Log-Structured Merge Tree (LSM-Tree) is a data structure optimized for high write throughput by buffering incoming data in an in-memory component called a",
+      "Unlike B-trees, which perform in-place updates that can cause random I/O and fragmentation, LSM-trees append writes to sequential logs and merge them in the",
+      "```rust\nstruct KvStore {\n    memtable: std::collections::BTreeMap<String, String>,\n    sstables: Vec<std::",
+      "1. **Crash during flush**: Simulate a process crash while the memtable is being written to disk to ensure no data is lost and the WAL ("
+    ],
+    "mid": "The provided code excerpt does not compile because the `Program` constructor declaration is syntactically incomplete, ending abruptly with an unclosed `std::span<const uint",
+    "paste5k": "No"
+  },
+  "md5": {
+    "short": "b9aa183c04f7fd4d85d04dfae6104d5b",
+    "chat4": "a64dc8ea4c81d8399a0283fc1ecf47f3",
+    "mid": "19e1412ac2dca1d51789d6845b5afe82",
+    "paste5k": "8b3c0854a2df352fc430ac78fe9479fb"
+  }
+}

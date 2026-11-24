@@ -17,7 +17,7 @@ name = "%d-%d-%s" % (time.time() * 1000, os.getpid(), "".join(c if c.isalnum() e
 logp = os.path.join(Q, "logs", name + ".log")
 tmp = os.path.join(Q, "queue", name + ".tmp")
 json.dump({"who": who, "cmd": cmd, "cwd": os.getcwd(), "log": logp, "timeout": timeout}, open(tmp, "w")); os.rename(tmp, tmp[:-4] + ".json")
-subprocess.Popen([sys.executable, os.path.join(HERE, "gpurunner.py")], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+subprocess.Popen([sys.executable, os.path.join(HERE, "gpurunner.py")], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 done = os.path.join(Q, "done", name + ".json"); said = False
 while not os.path.exists(done):
     if not said:

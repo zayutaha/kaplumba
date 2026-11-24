@@ -38,7 +38,7 @@ def run(job_path):
     env = dict(os.environ, GPURUNNER_JOB="1")
     out = open(job["log"], "w")
     log("%s: start %s" % (name, job["cmd"][:3]))
-    p = subprocess.Popen(job["cmd"], cwd=job.get("cwd") or None, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+    p = subprocess.Popen(job["cmd"], cwd=job.get("cwd") or None, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
     crit = 0; why = None; limit = job.get("timeout", 4 * 3600)
     while p.poll() is None:
         time.sleep(1)
