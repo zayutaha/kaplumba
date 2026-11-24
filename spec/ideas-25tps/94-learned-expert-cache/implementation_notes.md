@@ -19,3 +19,10 @@ User 2026-11-24: "train a model that makes the cache perfect... extremely fast t
 - Plan: if the longer trace (sc2) confirms, implement the LINEAR model as SPLASH_EXPERT_CACHE_POLICY=learned (15-feature
   dot product per candidate) and ship at ~4.0 GB expert memory (≈ today's speed, −0.5 GB).
 - 2026-11-24 Sonnet worker T1–T4 done; committed agent/94-learned (see git log). Features match learn.py (max diff 4.8e-6); 9 sabotages caught; eviction 1.6–1.7 µs MEASURED. Open: routingWeights host-readability at route(), prefetched-unrouted slots score −inf, cross-block score comparison. Live A/B deferred until spec 95's 33 research agents finish (CPU load would skew timing).
+- LIVE A/B (MEASURED, quick tg4, old server root via run69q92.py; build-94 = agent/92-pipe base):
+  ab2: LRFU 12.98/13.42, learned 11.65/11.46 (−13%), learned@4040M 10.91/11.32.
+  Variant (fresh loads score +inf instead of −inf, so prefetched slots survive): ab3 LRFU 13.48/13.63,
+  learned 11.53/11.46 (−15%). Not the cause.
+- VERDICT: KILLED. The engine's LRFU is better than the sim's lfud0 proxy (it also carries lookahead "votes"/potential
+  and interacts with the page cache); a +2-pt sim gain over a proxy does not survive. Sim-only cache wins are not
+  trustworthy on this box (see also spec 97).
