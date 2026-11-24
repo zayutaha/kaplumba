@@ -192,3 +192,9 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
 - Code: SPLASH_EXPERT_RECENT_FILL=N (default 0; appendRecent in ExpertStore.cpp, after appendLookahead in both
   prefetch paths) appends up to N non-resident recently-routed experts of the next block. Built build-wt85e; A/B
   queued (s91rf: BASE, RF4, RF8 with READ_AHEAD bounded:16 so the extra groups are not capped).
+- Prefetch precision (prec.py: decode speculative read bytes whose expert was routed in that block's next route):
+  L4 used 106.5 / wasted 18.0 GB (P 0.855); L12 used 165.7 / wasted 43.3 GB (P 0.793). Waste ≈ 21% of speculative
+  bytes at L12.
+- Census #1 (s91dup) used the wrong clock (CLOCK_UPTIME_RAW vs engine steady_clock = CLOCK_MONOTONIC_RAW) ⇒ arena
+  reconstructed empty; only valid figure: OS page cache held 4.05–4.92 GB of expert bytes (1994–2416 experts) after
+  turns 1–3. Fixed and re-queued (run2.log, pc_snaps.json saved).
