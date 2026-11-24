@@ -9,3 +9,23 @@
 - [ ] a08 (see tasks/a08.md) → ~/.kaplumba/dev/r95/a08/out/report.md
 - [ ] a09 (see tasks/a09.md) → ~/.kaplumba/dev/r95/a09/out/report.md
 - [ ] a10 (see tasks/a10.md) → ~/.kaplumba/dev/r95/a10/out/report.md
+- [ ] a11 (opencode hy4, tasks/a11.md) → ~/.kaplumba/dev/r95/a11/out/report.md
+- [ ] a12 (opencode hy4, tasks/a12.md) → ~/.kaplumba/dev/r95/a12/out/report.md
+- [ ] a13 (opencode hy4, tasks/a13.md) → ~/.kaplumba/dev/r95/a13/out/report.md
+- [ ] a14 (opencode hy4, tasks/a14.md) → ~/.kaplumba/dev/r95/a14/out/report.md
+- [ ] a15 (opencode hy4, tasks/a15.md) → ~/.kaplumba/dev/r95/a15/out/report.md
+- [ ] a16 (opencode hy4, tasks/a16.md) → ~/.kaplumba/dev/r95/a16/out/report.md
+- [ ] a17 (opencode hy4, tasks/a17.md) → ~/.kaplumba/dev/r95/a17/out/report.md
+- [ ] a18 (opencode hy4, tasks/a18.md) → ~/.kaplumba/dev/r95/a18/out/report.md
+- [ ] a19 (opencode hy4, tasks/a19.md) → ~/.kaplumba/dev/r95/a19/out/report.md
+- [ ] a20 (opencode hy4, tasks/a20.md) → ~/.kaplumba/dev/r95/a20/out/report.md
+- [ ] a21 (opencode hy4, tasks/a21.md) → ~/.kaplumba/dev/r95/a21/out/report.md
+- [ ] a22 (opencode hy4, tasks/a22.md) → ~/.kaplumba/dev/r95/a22/out/report.md
+- [ ] a23 (opencode hy4, tasks/a23.md) → ~/.kaplumba/dev/r95/a23/out/report.md
+- [ ] a24 (opencode hy4, tasks/a24.md) → ~/.kaplumba/dev/r95/a24/out/report.md
+- [ ] a25 (opencode hy4, tasks/a25.md) → ~/.kaplumba/dev/r95/a25/out/report.md
+- [ ] a26 (opencode hy4, tasks/a26.md) → ~/.kaplumba/dev/r95/a26/out/report.md
+- [ ] a27 (opencode hy4, tasks/a27.md) → ~/.kaplumba/dev/r95/a27/out/report.md
+- [ ] a28 (opencode hy4, tasks/a28.md) → ~/.kaplumba/dev/r95/a28/out/report.md
+- [ ] a29 (opencode hy4, tasks/a29.md) → ~/.kaplumba/dev/r95/a29/out/report.md
+- [ ] a30 (opencode hy4, tasks/a30.md) → ~/.kaplumba/dev/r95/a30/out/report.md

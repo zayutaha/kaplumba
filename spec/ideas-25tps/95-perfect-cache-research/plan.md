@@ -16,3 +16,29 @@ a09 token/draft signals: whether row_contexts / verify rows / draft structure in
     signal: lookahead predictions, draft tokens) predict next-cycle expert sets; quantify information available.
 a10 topic/phase signals: conversation-level drift (sliding expert-usage vectors, change detection) to predict
     medium-horizon (5–50 cycle) reuse — the part a 1-cycle oracle misses.
+
+## Round extension (user 2026-11-24: "also opencode hy4 free — deploy 30 agents"): a11–a30 on opencode/hy4-flash-free
+a11 ARC (adaptive replacement cache) and CAR, tuned per layer.
+a12 LIRS / LIRS2 (inter-reference recency).
+a13 CLOCK-Pro and S3-FIFO (small/main/ghost FIFO queues).
+a14 online mixture of experts-of-policies (LeCaR / CACHEUS regret-weighted LRU+LFU mixing).
+a15 cross-conversation popularity priors: static pinned hot set per layer + dynamic rest; pin-set size sweep.
+a16 bigger GBM / feature engineering on spec 94's learn.py (interactions, more decay rates, ranks within cycle).
+a17 small attention/transformer over a window of the last N cycles' usage for each layer.
+a18 rejected-draft-row signal: do experts picked by draft rows (rows > accepted) in cycle t predict cycle t+1 picks?
+a19 router-weight-mass soft-LFU: decayed sum of routing weights instead of counts; grid over decay and mixing.
+a20 within-layer expert co-occurrence graph: if A is used now, which B follow within k cycles; graph-boosted retention.
+a21 reply-position effects: early vs late in a reply, turn boundaries, cycles after prefill; position-aware policy.
+a22 optimal static per-layer slot allocation from traces (hot layers more slots) + per-layer LRFU half-life tuning.
+a23 cost-aware eviction (GreedyDual-Size-Frequency): refetch cost differs if the expert is likely still in the OS page
+    cache; evict cheap-to-refetch ones first; score in SSD bytes, not hits.
+a24 offline reinforcement learning / contextual bandit eviction trained on traces (reward = future hits).
+a25 nearest-neighbour cycles: find past cycles with similar usage vectors; predict next-cycle sets from what followed.
+a26 first-order Markov model of expert sets per layer: P(e at t+1 | set at t), learned transitions as retention score.
+a27 minimal feature set / distillation: smallest engine-cheap policy keeping ≥90% of the best learned gain.
+a28 learning curves & generalisation: train size vs gain; sc1→sc2 transfer; overfitting diagnostics; what data volume
+    is needed.
+a29 Belady-gap decomposition: which experts/layers/positions account for the gap (one-shot experts, bursty experts,
+    long-period experts); report where the remaining points are.
+a30 hybrid prefetch-aware eviction: evict experts that the existing next-layer lookahead (P≈0.49, R≈0.56 from spec 87)
+    would refetch anyway vs ones it would miss; quantify value using the trace's routes as the prediction proxy.
