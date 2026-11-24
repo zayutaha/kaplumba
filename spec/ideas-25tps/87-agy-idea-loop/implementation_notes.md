@@ -122,3 +122,11 @@ Round 5: 0 survivors. Five rounds, ~40 agy ideas: 2 kept (spec 88 +4.2%, spec 89
 3 seam dispatch turnaround (pre-encoded next-cycle draft graph + fused logsumexp), claimed −6 ms of the 10.6 ms seam
   ⇒ ≈ +3%. OPEN: decided by the fresh P0 trace (out/s91p0) seam bucket.
 Two independent analyses (coordinator ≤14.5, agy ≤15.6) agree: 18 exact is out of reach without a rule bend.
+
+## 2026-11-24 fresh P0 trace at the SHIPPABLE config (MEASURED, wt-85-ssd/out/s91p0, build-wt85b, EXPM 4700M,
+FLOOR_LANES=1, STREAM_ALL_BLOCKS=1, DRAFT_TEMP_SCALE=1.2; tg4 12.56 tok/s traced, fp steady 10.42 / peak 11.41)
+ssd_split.py --fast-gbps 6: 325 cycles; wall/cycle mean 198.8 ms (median 186.1); page-cache-fast share of bytes 0.399
+(was 0.268); physical 651.2 MB/cycle at 4.25 GB/s while busy; **SSD busy 153.1 ms = 77% of wall, idle 45.6 ms/cycle**
+(was 25.3): seam (after block 47 route) 11.8 ms + in-block ~33.8 ms (b00 1.50, b12 1.07, b13 1.05, … ≈0.7 ms/block).
+Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now worth up to ≈ +20% (199 → ~160 ms if idle
+→ ~8 ms), not +12%. Zero-idle ceiling at this byte count: 2.6/0.153 ≈ 17 tok/s.
