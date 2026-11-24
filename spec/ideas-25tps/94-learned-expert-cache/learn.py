@@ -65,6 +65,7 @@ elif TARGET.startswith('lin'):
     from sklearn.preprocessing import StandardScaler
     sc = StandardScaler().fit(X); lr = LogisticRegression(max_iter=300).fit(sc.transform(X), (y <= 1).astype(int))
     score = lambda F: -lr.decision_function(sc.transform(F))
+    json.dump({'features': ['age','log1p_age','lifetime_freq','dec0.5','dec0.8','dec0.95','layer','used_now','rows_now','wsum_now','row0_now','wdec0.5','wdec0.85','prefill','prefill_share'], 'mean': sc.mean_.tolist(), 'scale': sc.scale_.tolist(), 'coef': lr.coef_[0].tolist(), 'intercept': float(lr.intercept_[0])}, open('linear_weights.json','w'), indent=1)
     print('coef', np.round(lr.coef_[0], 2).tolist())
 else:
     h = int(TARGET[4:] or 1)          # nextH: used within the next H cycles
