@@ -148,3 +148,7 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   (L8 +6.8% mean, both reps above both L4). fp steady 10.42 all arms; peak 11.40–11.44. Arms set PREFETCH_LIMIT and
   READ_AHEAD=bounded:N together (limit max 16, ExpertStore.cpp:2159). Exact by construction (timing only). Sweep #2
   (L4 L8 L12 L16) running: out/s91pf2.
+- Prefetch re-sweep #2 (MEASURED, out/s91pf2, 2 reps L4 L8 L12 L16): L4 13.38 / 13.00; L8 13.92 / 14.19;
+  L12 14.21 / 14.11; L16 13.86 / 13.91. Pooled with #1: L4 median ≈ 13.2 (4 reps), L8 ≈ 14.05 (4), L12 14.16 (2),
+  L16 13.9 (2). Plateau 8–12, +7%; 16 slips. Memory flat (steady 10.42, peak 11.40–11.44). Chosen: L12
+  (PREFETCH_LIMIT=12 + READ_AHEAD=bounded:12). Greedy identity L4 vs L12 running (out/s91id, copy of s88t9 ident.py).
