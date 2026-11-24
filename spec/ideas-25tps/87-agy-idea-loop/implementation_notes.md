@@ -152,3 +152,11 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   L12 14.21 / 14.11; L16 13.86 / 13.91. Pooled with #1: L4 median ≈ 13.2 (4 reps), L8 ≈ 14.05 (4), L12 14.16 (2),
   L16 13.9 (2). Plateau 8–12, +7%; 16 slips. Memory flat (steady 10.42, peak 11.40–11.44). Chosen: L12
   (PREFETCH_LIMIT=12 + READ_AHEAD=bounded:12). Greedy identity L4 vs L12 running (out/s91id, copy of s88t9 ident.py).
+- Greedy identity L4 vs L12 (MEASURED, out/s91id/ident.log): short/chat4/mid/paste5k MD5 bit-identical 4/4; sabotage
+  arm caught (short MD5 mismatch). Guard PASS (2232 slots, 4489 MiB).
+- DEPLOYED 2026-11-24 to ~/.kaplumba/bin/splash-chat (backup splash-chat.bak-20261124): BIN → ~/.kaplumba/bin/stack-s91/
+  splash (frozen copy of wt-85-ssd/build-wt85b + metallibs, PROVENANCE.txt, source-wt85-ssd.diff); env adds
+  FLOOR_LANES=1, STREAM_ALL_BLOCKS=1, DRAFT_TEMP_SCALE=1.2, READ_AHEAD=bounded:12, PREFETCH_LIMIT=12; --expert-memory
+  4950M → 4700M. Smoke via splash-chat start_server (typeahead on): ready 17 s, two 384-token answers 13.16 / 13.90 tok/s,
+  arena 4489 MiB. NOTE: run69.py imports ENGINE_ENV from splash-chat, so every later run69 baseline arm now carries
+  these flags (PROD_BIN still bin/stack/splash, which ignores 88/89 flags) — pass --bin and explicit arms.
