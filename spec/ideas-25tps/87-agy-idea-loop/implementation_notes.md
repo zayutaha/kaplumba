@@ -176,3 +176,12 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   queued at 77% duty (out/s91la: BASE, D2, D2+DEEP_LIMIT16, D3, all with PARTIAL_LOG for P/R).
 - Queued also: s91sw (G6 verify rows 6, A8 ahead readers 8, M4850), s91dup (live arena∩page-cache census),
   s91op (SPLASH_OP_TRACE per-kernel GPU µs for the tail).
+- Sweep s91sw (MEASURED, build-wt85d, L12 base, 2 reps): BASE 13.75 / 13.67; G6 (VERIFY_SAMPLED_MAX_ROWS=6) 13.80 /
+  13.77 (noise); A8 (AHEAD_READERS=8) 13.03 / 11.93 (KILL); M4850 13.85 / 12.86 (noise). Base drifted ~0.4 below
+  the s91pf2 L12 runs (box drift; interleaving matters). Turn 4 of tg4 is always slowest (test-plan prose; content,
+  not a systemic cost).
+- agy r7 (out/r7/ideas.md) checked against code: #1 survival-weighted ranking INVALID (rankedExperts
+  ExpertStore.cpp:2238 already skips unverified rows; every verified row's experts are demand reads anyway);
+  #2 DEFER_AHEAD_WAIT already 1 in splash-chat (premise wrong); #3 recentRouted fill for blocks > 0
+  (ExpertStore.cpp:3547 restricts to block 0) — OPEN, needs code; #4 F_RDADVISE page-cache priming of low-rank
+  candidates — OPEN, needs code; #5 LOOKAHEAD_DEPTH=2 — queued (s91la). Added s91ch: LOOKAHEAD_CHAIN=full (exists).
