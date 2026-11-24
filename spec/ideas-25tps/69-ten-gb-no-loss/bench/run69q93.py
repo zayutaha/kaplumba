@@ -201,11 +201,12 @@ def stream(srv, messages, seed, ntok, greedy, tmo=1800):
                     if first is None:
                         first = time.monotonic() - t0
                     text += t
+                    holder.setdefault("st", []).append(round(time.monotonic() - t0, 4))
     finally:
         done.set()
     if srv.poll() is not None:
         raise RuntimeError("server died mid-request")
-    return dict(text=text, ttft=first, wall=time.monotonic() - t0, usage=usage)
+    return dict(text=text, ttft=first, wall=time.monotonic() - t0, usage=usage, stamps=holder.get("st", []))
 
 
 def numeric(d, pre=""):

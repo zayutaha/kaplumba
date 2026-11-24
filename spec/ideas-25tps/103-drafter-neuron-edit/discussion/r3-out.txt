@@ -1,0 +1,188 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a20d74-aa9c-7732-b1d2-0b12b886e183
+--------
+user
+Good. Block-verify replay goes first. But your three stack to ~17, and we need 20.
+
+Push harder on the dominant term. SSD misses cost 148 ms per 190 ms cycle and are ~30% of lookups. Ideas must attack it, with exactness kept. Think about:
+(a) Changing WHAT we verify: draft shapes/trees chosen to reuse experts already resident (choose among equally-likely drafts by residency, while keeping verify exact).
+(b) Changing WHEN reads happen: across cycles and turns, e.g. idle time while the user types or reads.
+(c) Changing HOW MANY bytes per expert: lossless re-encoding of IQ3_S expert bytes on disk (entropy coding with fast GPU/CPU decode) to cut SSD bytes. Is IQ3_S compressible at all?
+(d) Anything structural about MoE routing (shared-expert-only early exit is NOT exact, so forbidden).
+
+Give the 2 ideas you believe could each be worth >= +15%. Show the arithmetic from the measured numbers, list the exactness risk, and give a <=15 min kill test. Be honest if none exists. <=450 words.
+codex
+I’ll check which ideas have enough headroom to save the roughly 25 ms per cycle needed for a 15% speedup.
+web search: 
+exec
+/bin/zsh -lc "cat ../../14-idle-turn-prefetch/{spec.md,implementation_notes.md}
+sed -n '1,110p' ../../44-residency-biased-drafter/implementation_notes.md
+rg -n -i 'belady|oracle|bound' ../../95-perfect-cache-research --glob '*.md' | cut -c1-250 | head -30
+sed -n '1,28p' ../../67-decode-2x/discussion/01-codex-answer.md" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+# 14 idle-turn-prefetch — use the seconds while the user is typing
+## Goal
+After a reply the SSD is idle while the user reads and types. The next reply reuses this conversation's parts, but
+prefill of the new message evicts many of them. Reload the conversation's hottest parts during the idle gap and keep
+them through prefill, so the reply's first hundred words don't stall. Target: +10% on the first 200 tokens of each
+turn (multi-turn is the goal metric). Modest but free and exact.
+## Restrictions
+Exact; no memory increase (same cache); must stop instantly when a request arrives.
+## Requirements
+R1 Idle-time reload of top-frequency parts. R2 Pinning through prefill. R3 Scripted 3-turn ABAB x3.
+## Acceptance
+First-200-token tg/s ≥+8% on turns 2–3, no loss elsewhere; committed.
+# implementation notes
+# Implementation notes (44)
+## 2026-11-15 agent session (worktree ~/.kaplumba/dev/wt-qtilde, branch agent/qtilde @ eb38354; baseline build OK, no engine change made)
+Build: `cd ~/.kaplumba/dev/wt-qtilde && make -j8 build/splash` (builds clean from eb38354; bin/stack/splash is this binary + metallibs).
+### R0 premise (sampling.metal in eb38354): TRUE
+- draft_select_dflash (1359-1560): scores[i]=unary+edge; sampled lane writes probability=exp((s-max)/T) to q_probs (1431), min_p/top_k/top_p filter rewrites q_probs (1513), normalizes by sum, draws `selected` from exactly those normalized q_probs with uniforms[PROPOSALS+position] (1514-1520) -> proposal token and q_probs are one distribution.
+- Acceptance: accept_sampled_lane (1649-1670) reads q via sparse_lookup(draft_ids,draft_probs) and tests u*q<p. Residual draw reads scratch.draft_probabilities (748-765). Greedy lane: argmax of scores (no q use); greedy acceptance is token equality, independent of q magnitudes. So q~ in both places would be exact.
+### R1 offline bound -> KILL before implementation
+Candidate tokens are not in any capture joined with routes (draft-dump-topk is Nov 7, different run, no residency), so a per-beta tau/miss sweep is not computable from captures. Instead a hard UPPER BOUND on what ANY TokenExpertTable-based bias can avoid: the table only covers the first few layers (SPLASH_EXPERT_TOKEN_TABLE=<layers>; default off, NOT in production env), since only those route on the token alone. From r38 cap4/cap5 precise.bin (rows>=1 = draft rows, misses vs live residency bitmap, evidence/ub_layers.py):
+ share of draft-row misses in layers <1/<2/<3/<4/<8: cap4 3.4/6.2/8.8/10.2/18.5 %, cap5 3.4/6.1/8.5/9.8/17.8 %.
+Even a perfect bias that made EVERY draft candidate's covered-layer experts resident (impossible: only a 16-candidate choice, and acceptance drops) removes <=8.8% of draft misses (3 layers). Draft rows are ~74% of demand misses (agy r44/m1, hypothesis) -> <=6.5% of bytes ceiling, realistically a third of that (~2%) before the acceptance loss. Below the +3% keep bar, with noise ~ the same size. agy's +5-8% needs residency in ALL 48 layers per candidate, which a token-only table cannot predict (adjacent-position routes share <1 expert; deeper layers depend on hidden state).
+Also blocked: the table and slot residency live in ExpertStore::Impl (private, ExpertStore.cpp, owned by spec 45); a read-only accessor needs a .cpp edit.
+Dead end recorded: no kernel/host code written, no model run, no footprint measured (nothing changes by construction). Not tested live: this is a bound argument, not a measured tg/s result.
+Rerun: `cd ~/.kaplumba/scratch/r38 && python3 <spec>/evidence/ub_layers.py cap4/precise.bin`
+../../95-perfect-cache-research/spec.md:5:streamed MoE experts) today hits ~53–55% at ~45 slots/layer (4.5 GB) on decode; Belady (perfect future knowledge)
+../../95-perfect-cache-research/spec.md:7:gets only +2 pts over the LRFU-like baseline; a 1-cycle oracle is worth only ~+2.3 pts (spec 27). Find what closes
+../../95-perfect-cache-research/spec.md:8:MORE of the Belady gap, offline, with a common evaluation, so the coordinator can pick what to build.
+../../95-perfect-cache-research/spec.md:27:  lfud0 (≈ engine LRFU) and belady from the same scorer, as a table. Also report cross-trace: train sc1 → test sc2.
+../../95-perfect-cache-research/plan.md:4:a01 horizon value: k-cycle oracles (k=1,2,4,8,16,32) — how much of Belady needs how much future; upper bounds.
+../../95-perfect-cache-research/plan.md:5:a02 Belady imitation: train on Belady's eviction decisions (pairwise/listwise ranking, LRB/PARROT-style), not next1.
+../../95-perfect-cache-research/plan.md:18:    medium-horizon (5–50 cycle) reuse — the part a 1-cycle oracle misses.
+../../95-perfect-cache-research/plan.md:31:a21 reply-position effects: early vs late in a reply, turn boundaries, cycles after prefill; position-aware policy.
+../../95-perfect-cache-research/plan.md:41:a29 Belady-gap decomposition: which experts/layers/positions account for the gap (one-shot experts, bursty experts,
+../../95-perfect-cache-research/plan.md:47:Single-tier Belady at 4–4.5 GB is 69–74% (provable optimum for one cache), so ≥80% at a 4 GB arena requires counting
+../../95-perfect-cache-research/plan.md:53:    pair; Belady two-tier bound.
+../../95-perfect-cache-research/plan.md:57:    reads for arena-bound experts, F_RDADVISE / pre-reads to place evicted experts, madvise/fcntl limits, what macOS
+../../95-perfect-cache-research/tasks/a28.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a18.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a08.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a19.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a09.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a29.md:2:Your task (a29) — ONLY this angle: Belady-gap decomposition: which experts/layers/positions account for the gap (one-shot experts, bursty experts, long-period experts); report where the remaining points 
+../../95-perfect-cache-research/tasks/a29.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a16.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a22.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a32.md:6:today-style, your method and the two-tier Belady bound, plus a sabotage check and a verdict. 5-line summary at the end.
+../../95-perfect-cache-research/tasks/a06.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a26.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a12.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a02.md:2:Your task (a02) — ONLY this angle: Belady imitation: train on Belady's eviction decisions (pairwise/listwise ranking, LRB/PARROT-style), not next1.
+../../95-perfect-cache-research/tasks/a02.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a27.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a13.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+../../95-perfect-cache-research/tasks/a03.md:5:Stop when ./out/report.md has the common table (S=20,45; sc1, sc2, sc1->sc2; lfud0, belady, yours), cost estimate,
+**My bet is a drafter that conditions on its own first guess, a proposal policy that favors cheaper expert routes, and earlier GPU access to expert weights already arriving from disk.** I give the combination a **GUESS 5% chance** of doubling sampled chat speed at today’s memory footprint. The biggest risk is getting enough *accepted* tokens per cycle without making verification proportionally more expensive.
+
+**MEASURED baseline:** 1.881 emitted tokens in 123.41 ms, or 15.24 tok/s. **DERIVED target:** at 3.0 tokens/cycle, a true doubling to 30.48 tok/s requires **98.43 ms/cycle**. The engine therefore has to emit more tokens *and* save 24.98 ms, plus whatever the wider verification costs. I would budget using the **MEASURED 4.53 GB/s** random expert-read rate. The headline SSD rate overstates what this workload gets. [Cycle ledger, lines 2–20](spec/ideas-25tps/67-decode-2x/discussion/00-fable-decode-answer.md#L2) · [Read measurements, lines 39–45](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L39)
+
+### 1. Condition the later draft guesses on the first sampled guess
+
+The drafter fills future input positions with mask embeddings. On cycles where the first guess is credible, try a second draft pass with that actual token in place, then verify the resulting chain. This changes what the later guesses know. Earlier experiments widened verification of the original guesses or adjusted sampler settings. **MEASURED:** fixed-width verification gained only 6% yield for 19% more cycle time. [Runtime.cpp:2554](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/Runtime.cpp:2554>) · [DFlashDraft.cpp:348](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/DFlashDraft.cpp:348>) · [Earlier results, lines 41–47](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L41)
+
+**Exactness and memory.** Retain the first proposal’s actual probability and each later proposal’s conditional distribution for the existing rejection and residual sampler. Greedy commits only target-confirmed tokens. Reuse the existing draft rows and scratch after preserving the required distributions. **GUESS budget:** 3.0 emitted tokens, +5 ms drafting and +15 ms wider verification, or **DERIVED 3.0/143.41 ms = 20.9 tok/s** alone. **Cheapest kill:** replay saved target hidden states through the frozen drafter with the first token filled in. Score actual accepted prefixes at chat sampling settings. Kill if even an optimistic row selector cannot reach the 3.0 yield budget. The frozen drafter may simply be bad at this input pattern. [Runtime.cpp:2634](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/Runtime.cpp:2634>) · [Runtime.cpp:3030](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/Runtime.cpp:3030>)
+
+### 2. Favor draft tokens whose verification shares existing expert reads
+
+Before sampling a later proposal, rescore candidate tokens by predicted **additional cold expert bytes** beyond the earlier rows’ routes. An expert already scheduled for another row is cheap even when absent from memory. This extends spec 32’s residency-biased proposal to score the **union of reads across rows**. Its reported **DERIVED oracle ceiling of 87%** applies only to draft-only misses and assumes zero acceptance cost. [Earlier result, line 47](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L47) · [ExpertStore.cpp:3192](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/ExpertStore.cpp:3192>)
+
+Use the actual rescored proposal distribution throughout exact verification. Reuse the existing predictor and candidate scratch, charging any extra storage against existing buffers. **GUESS budget:** preserve 3.0 tokens/cycle and eliminate 70 MB of *exposed* reads per wider cycle. At the **DERIVED baseline effective rate of 2.72 GB/s**, that is **25.7 ms**, taking 143.4 to 117.7 ms. **Cheapest kill:** replay candidate captures with oracle routes and charge for lost acceptance. If even perfect route knowledge misses that joint yield-and-bytes budget, stop before building a predictor. [Demand accounting, lines 35–45](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L35)
+
+### 3. Release cold experts to the GPU individually as their reads finish
+
+The runtime already overlaps **resident** experts with SSD reads. Extend that boundary inside the **missing** set. Launch the same expert kernels for ready groups while stragglers are still arriving. Write each result to its original slot and preserve the final reduction order, all selected experts, and the existing staging capacity. Reuse bounded completion descriptors. [MoE.cpp:520](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/ops/MoE.cpp:520>) · [SsdReaders.cpp:316](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/SsdReaders.cpp:316>) · [Prior overlap result, line 39](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L39)
+
+**GUESS budget:** unchanged yield, another 20 ms hidden. **DERIVED combined result: 3.0/97.7 ms = 30.7 tok/s.** This is the weakest time assumption. The entire baseline MoE GPU bucket was only **MEASURED 16.7 ms** on a separate profile. **Cheapest kill:** replay per-piece completion timestamps against wider-row expert GPU timings **after removing the reads credited to idea 2**. Give dispatch zero cost. If that optimistic schedule hides less than **DERIVED 19.3 ms**, the combination misses doubling even before real dispatch overhead. [GPU breakdown, lines 22–25](spec/ideas-25tps/60-decode-speed-freebuff/ideas.md#L22)
+
+I’d run that last replay first. It can disprove the combined arithmetic without changing the engine. This was a read-only review using existing measurements.
+web search: EcoSpec expert cost aware speculative decoding MoE expert reuse arxiv draft paths proposal distribution
+exec
+/bin/zsh -lc "sed -n '32,55p;90,105p' ../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md
+rg -n -i 'idle|carryover' ../../45-multiturn-cache-carryover/implementation_notes.md | tail -14
+rg -n -i 'compare|compress' ../../85-ssd-saturation/research/t3r-bytes.md | head -15" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+
+## Decode agents (30) — condensed
+
+1. Tree layouts: naive multi-candidate saturates; best idea = siblings in 3 idle lanes chosen for expert-set
+   overlap, gate bytes(4 lanes) ≤1.5× bytes(1 lane); sequential stopping + R-rows only +1–5%.
+2. Drafter no retrain: **resident-expert self-draft VERIFIED 1.94× τ** (see headline); edge-table tail reseed
+   +0.3–0.8 τ but needs a second target forward; tree in idle lanes byte-flat gate; proof no reuse-only exact
+   change reaches 30% without a waiver.
+3. Belady gap: row-persistence-weighted retention (AUC test ≥0.58), per-key reuse-period EWMA (CV ≤0.8),
+   one global byte pool (0–6 pt), decode-quarantine tier (+2–4%). Full 21 pt offline-only; minimum waiver +4 GB.
+4. Halve SSD bytes: IQ3_S scale-demultiplex (−7..−21% bytes, byte-check TEST RUNNING as v17), lossless slot
+   compression (+30–60% if entropy ratio <0.75), top-k 10→6 (quality waiver), blob interning.
+5. Persistent kernel: one command buffer + reader-signalled events = +3–5% only (host gap 5.8 ms/cycle);
+   pre-issue all 48 layers' reads = +35% but needs +52.8 GB residency (killed); spin-idle contested.
+6. Cross-cycle shadow reads: +30% ceiling if ≥50% of 66 ms wait overlapped, needs +150–250 MB side arena;
+   forked A/B lane state +43 MiB/lane; device-side acceptance kernel unlocks 48.4 tok/s ceiling.
+7. Dequant: SIMD4 scale broadcast ≤5%, K-quant meta pre-shift ≤3%, fp16 transcode would need +9 GB and
+   changes 82–88% of scale products (hard NO). No exact ≥30%.
+8. Expert merge exact: shared expert folded as K+1 (+4–8%), duplicate-expert interning (+10–25% if any),
+   top-k pruning +20% (quality waiver), shared-gate skip +3–4% (quality waiver).
+9. Memory↔speed: +2.25 GB → +20–25%, +3.2–4.3 GB → +25–30% (to ~15 GB, user previously rejected);
+   isolated pools +0.5 tok/s at same footprint. Belady gap causally unreachable.
+10. Quality trade bound: proofreader top-8 +30–58% but changes 4–7% of tokens; top-k 10→6 +35–60%;
+    3→2 bpw +40–60% diffuse damage; layer skip worst ratio. Best: proofreader if waiver allowed.
+    headroom but gate likely NO-GO; forbidden shortcut (accept unverified) would break quality.
+29. Format repack: expert-major +50% est, needs read microbench ≥3.5 GB/s; 4-byte trellis alignment startup-only
+    (0.07 s); 3-bit repack lossy (13 of 16 bits dropped) KILL.
+30. Stack ceiling: exact stack +4.9% generous ceiling; min waiver +5 GB or exactness.
+
+## Prefill agents (30) — condensed
+
+1. Halve math: dense at 81–104% of 8.30 TFLOPS ceiling; attention free = +26% <30%; key-split flash ≤26%;
+   minimum waiver for ≥30% = bounded ULP drift (≤2 ULP) enabling pruning.
+2. Halve bytes: lossless 1.016–1.019×, 42.1/46.3 GB unique → ≤9% dedup; IQ3 scale dedup ≤3.6%; blob interning
+   needs ≥50% duplicates (unlikely); expert-major defrag +22.8% live already applied; real ≥30% is fan-in/
+   chunk/typeahead, not read bytes.
+3. Perfect overlap: carry-ahead+320+live-last MEASURED +31% pp/s (17.65→13.47 s) but already default-on since
+   spec 55; ≤3% remains; short-prefill extension +30–45% PROJECTED with gate places≥2×72.
+4. Prefix cache: exact hash-chained restore >2× when >50% shared (already delta-prefills); typeahead d≥33
+   8.2× measured when broken, split-invariant at d≥33 (+35/+5 ms flag tax); tail page 0.2–1 s; hybrid
+10:**NO-GO.** Lossless recoding of routed-expert bytes saves about **1%** of SSD bytes. The best case is about **+0.1 tok/s** (11.35 → ~11.46), and decompress CPU cost eats part of that. 18 tok/s needs +59%. This lever cannot reach the goal.
+19:tok/s at 1% fewer bytes (DERIVED): 11.35 -> 11.46 (+0.1), before decompress cost
+23:## 1. Compressibility of routed-expert bytes (item 1)
+63:- The qs and signs fields are at entropy (ratio 1.000). Only d and scales compress, and they are 5.5% of IQ3_S bytes. Field-aware coding of all IQ3_S bytes gives about 1.5% of IQ3_S, which is about 0.25% of all expert bytes (DERIVED, IQ3_S = 17% of sample bytes).
+66:### 1e. Decompress cost (MEASURED, `zstd -b1`, sample, one core)
+68:| Coder | Compress | Decompress |
+74:- Per cycle (DERIVED): 1,456 MB physical (T2c) at 4.76 GB/s decompress takes **306 ms of one core**. The T2c cycle wall is 248 ms (MEASURED). So decompress needs about 1.3 cores busy for the whole cycle, spread across reader threads, while those threads already wait on SSD.
+75:- Per piece: a 0.7 MB slice decompresses in ~0.15 ms, and its SSD read takes ~0.16 ms at 4.25 GB/s. The two are the same size, so decompress would sit on the read path unless pipelined across readers. This adds latency at every demand read (DERIVED).
+83:| `spec/ideas-25tps/64-radical-prefill-tests/x1-report.md:7` | Apple Compression, zlib/LZFSE after byte shuffle: weighted c = **1.0091×** (ratio 0.991) | Agrees with my 0.9906 (MEASURED there). Round trip bit-exact. Read-side: LZFSE decode ~7.7 GB/s total with CPU load. |
+85:| `spec/ideas-25tps/58-prefill-800-exact/ane_prefill.md:93-103` | ANE decompress to FP16 | Rejected: +3.5–6 GB memory. Not the same as lossless recode to disk. |
+87:| `spec/ideas-25tps/73-decode-2x-verified/PLAN-BEST-EXACT.md:19` | "compression (spec bars it, ≈0.7% ceiling)" | Consistent with this measurement. |
+89:| Memory `model-files-layout.md`; `spec/ideas-25tps/82-slim-gguf-holes/spec.md` | Packed `experts.idx` was never hit (0/73,728 lookups); the engine reads the GGUF. Packed file deleted 2026-11-22 | No hidden packed copy to compress. Only the GGUF is read. |
+92:Grep for "compress|zstd|lz4|entropy" across `spec/ideas-25tps/*.md` found the hits above only.
+115:| Case | Byte ratio | tok/s before decompress cost | Net (decompress assumed fully hidden) | Net (decompress on read path) |
+122:- Realistic net: **+0 to +0.1 tok/s**, and below 11.3 if decompress is on the read path. Spec 38's "bytes cut, tok/s flat" result says the upper bound is not reached anyway.
+
+codex
+**I see one plausible +15% lever for sustained decode and one for short follow-up replies. Neither has cleared that bar.** At the same tokens per cycle, +15% means **190 → 165 ms**. That takes **25 ms**, or **17% of the 148 ms SSD stall**, off the critical path. Reaching 20 tok/s at the same yield takes 56 ms.
+
+1. **Choose drafts by the extra SSD reads they would trigger.** Reweight the existing candidates before sampling. Favor near-ties whose routes reuse resident experts or reads already needed by the verified prefix. Score the union of cold reads across layers. The old token-only approach covered three layers and had a **6.5% miss-byte ceiling**. The upside here depends on finding overlap deeper in the model. **Exactness risk:** the choice changes the proposal distribution even for a tie. Use the actual reweighted conditional probabilities in acceptance and correction, and run every target-selected expert. **≤15 min kill test:** replay any existing joined candidate, route, and residency traces with perfect route knowledge, charging the change in emitted tokens. Kill below **1.15×** projected throughput. A 5% yield loss raises the required SSD saving to **33 ms/cycle**. If the traces contain only the chosen candidate, they cannot establish the upside. [Earlier residency bound](../44-residency-biased-drafter/implementation_notes.md) · [Cost-aware draft selection](https://arxiv.org/abs/2607.12696)
+
+2. **Use typing time to warm the next reply’s expert working set.** Use the previous reply’s route trace to warm likely first-reply experts within the existing arena and page cache. Replay the incoming prompt’s prefill too, because it can evict the warmed weights before decode starts. **Exactness risk:** a cancelled read must never publish a partial expert or overwrite a live slot. Actual routing and sampling use the original weights. **≤15 min kill test:** replay three recorded turn transitions with an idle interval, the existing memory cap, and actual prefill accesses. First give the warmer perfect knowledge of the next turn. Kill if even that saves **<25 ms/cycle averaged across the whole reply**. If it passes, rerun with only previous-turn information. Saving 50 ms on the first half and zero thereafter would just clear the bar. [Idle-turn prefetch design](../14-idle-turn-prefetch/spec.md)
+
+**Kill IQ3_S recoding for this target.** The repo’s field-aware measurement found about **1.5%** savings on IQ3_S itself. Even if every SSD byte were IQ3_S, that buys **2.2 ms/cycle**, about **+1.2%** before decoding overhead. [Compression measurements](../85-ssd-saturation/research/t3r-bytes.md)
+tokens used
+1,03,338
+**I see one plausible +15% lever for sustained decode and one for short follow-up replies. Neither has cleared that bar.** At the same tokens per cycle, +15% means **190 → 165 ms**. That takes **25 ms**, or **17% of the 148 ms SSD stall**, off the critical path. Reaching 20 tok/s at the same yield takes 56 ms.
+
+1. **Choose drafts by the extra SSD reads they would trigger.** Reweight the existing candidates before sampling. Favor near-ties whose routes reuse resident experts or reads already needed by the verified prefix. Score the union of cold reads across layers. The old token-only approach covered three layers and had a **6.5% miss-byte ceiling**. The upside here depends on finding overlap deeper in the model. **Exactness risk:** the choice changes the proposal distribution even for a tie. Use the actual reweighted conditional probabilities in acceptance and correction, and run every target-selected expert. **≤15 min kill test:** replay any existing joined candidate, route, and residency traces with perfect route knowledge, charging the change in emitted tokens. Kill below **1.15×** projected throughput. A 5% yield loss raises the required SSD saving to **33 ms/cycle**. If the traces contain only the chosen candidate, they cannot establish the upside. [Earlier residency bound](../44-residency-biased-drafter/implementation_notes.md) · [Cost-aware draft selection](https://arxiv.org/abs/2607.12696)
+
+2. **Use typing time to warm the next reply’s expert working set.** Use the previous reply’s route trace to warm likely first-reply experts within the existing arena and page cache. Replay the incoming prompt’s prefill too, because it can evict the warmed weights before decode starts. **Exactness risk:** a cancelled read must never publish a partial expert or overwrite a live slot. Actual routing and sampling use the original weights. **≤15 min kill test:** replay three recorded turn transitions with an idle interval, the existing memory cap, and actual prefill accesses. First give the warmer perfect knowledge of the next turn. Kill if even that saves **<25 ms/cycle averaged across the whole reply**. If it passes, rerun with only previous-turn information. Saving 50 ms on the first half and zero thereafter would just clear the bar. [Idle-turn prefetch design](../14-idle-turn-prefetch/spec.md)
+
+**Kill IQ3_S recoding for this target.** The repo’s field-aware measurement found about **1.5%** savings on IQ3_S itself. Even if every SSD byte were IQ3_S, that buys **2.2 ms/cycle**, about **+1.2%** before decoding overhead. [Compression measurements](../85-ssd-saturation/research/t3r-bytes.md)

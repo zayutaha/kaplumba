@@ -13,3 +13,13 @@ Pattern: every edit fits train, none moves held-out; attributed == random. With 
 Codex gpt-6.2-astra r1 (discussion/r1-out.txt): body edits a dead end; selector edit one bounded try, needs ~40k fresh
 cycles split by conversation; max upside ~+5% ledger (10.65). Selector try on existing data: NO gain.
 Remaining open lever: collect ~40k cycles (multi-hour engine dump run) and repeat SEL16 — not run (user: short tests only).
+
+## 2026-11-24 Codex astra rounds 2-5 (discussion/r2..r5)
+- r2 ideas: block verification (Sun ICLR'25), down-proj tiles on arrival (0-4%), lossless KV compression (0-6%).
+- r3: residency-steered drafts (already bounded by spec 44, ~2%) and idle-turn warm; IQ3_S recode killed (1.5% bytes, spec 85).
+- Block-verify replay (blockverify_replay.py, Lemma-3 estimator, paired draws): +0.04..0.06% joined cycles, +0.12..0.55%
+  independent chains. Sabotage (w = token-wise product) gives exactly +0.00%. KILLED (bar +5%).
+- Idle-warm opportunity (run69q93 + per-chunk stamps, ~/.kaplumba/dev/r103/warm1, s101 BASE, 3x400 tok):
+  first 50 tok 11.0-13.2 tok/s vs 14.0-16.3 after. A perfect warm is <=~4% per 400-token reply. KILLED (bar 15%).
+- r5 verdict: SSD-bound at 14-15 for the current implementation. Paper ceiling with continuous SSD reads: 18.4-20.7 tok/s
+  (637 MB/cycle from the spec 98 trace; conditional). Unused prefetch is 58 MB/cycle (~9%).

@@ -1,0 +1,674 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a20d74-aa9c-7732-b1d2-0b12b886e183
+--------
+user
+Selector edit result (your plan, on existing 3.1k cycles): train ledger 10.59->10.73, held-out 10.14->10.13. The random-rows control was the same, so it is overfit. Full retrain is forbidden; 1M-token data would cost ~26 h.
+
+New question: step back from the drafter. Propose 3 NEW ideas (not on the killed list) to go from 14.1 to 20 tok/s.
+Rules: exact output; no RAM increase; software only on this M4 Pro (24 GB, 273 GB/s, SSD ~5-6 GB/s).
+
+MEASURED cycle anatomy (one draft+verify cycle, ~190 ms):
+- Expert lookups: 40% hit the locked 4.3 GB arena, 30% the OS page cache (31 ms wait), 30% the SSD (148 ms wait = 82% of all waiting).
+- Prefetch is 87% useful. The OS page cache holds 4.6-4.8 GB of experts; free RAM is ~0.1 GB.
+- Lookahead (router_{L+1} on h_L) recall: 66.6% @top10, 79.5% @top16. The limit is SSD bytes, not prediction.
+- Each verify row costs ~196 MB of expert reads.
+
+KILLED (live measured):
+- learned eviction -13%;
+- page-cache admission control -21..-31%;
+- smaller arena 3.5 GB -4%;
+- "fast lane" -13%;
+- more SSD readers: worse;
+- elastic extra cache tier -24%;
+- trained expert predictor: no gain;
+- drafter steering / neuron edits: 0.
+Already ON: mlock arena, lookahead prefetch, penalty window, 8-bit drafter.
+
+For each idea give:
+- the mechanism;
+- why it cuts SSD bytes per accepted token or overlaps them better;
+- a cheap <=15 min test with a go/kill number;
+- your expected gain.
+<=500 words.
+warning: This session was recorded with model `gpt-6.2-astra` but is resuming with `gpt-6.2-sol`. Consider switching back to `gpt-6.2-astra` as it may affect Codex performance.
+codex
+The selector edit lost 0.01 tok/s on held-out data and matched the random control. I’ll check the existing verifier and SSD work before choosing three tests.
+web search: 
+exec
+/bin/zsh -lc "rg -n -i -m 2 'dedup|union|adaptive k|adaptive.*(draft|verify)|early exit|lossless|read amplification|coalesc|verify.*row' ../.. --glob '*.md' | head -100" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 174ms:
+../../53-prefill-fewer-experts/spec.md:8:- Decode, verify and short prompts (< 512 rows) unchanged. No new hardware. Memory must not rise.
+../../95-perfect-cache-research/spec.md:22:  "rows","selected" (rows x 11 incl. shared id 512),"weight_bits" (float32 bits),"verify_rows" (live rows per
+../../67-decode-2x/discussion/02-prompt.md:12:  C. **Tree/multi-candidate verification,** where the routes' union shares reads across rows. Does a byte-per-token
+../../67-decode-2x/discussion/02-prompt.md:13:     curve vs verify width exist in the evidence (30-verify-rows-sweep)?
+../../78-drafter-tv-audit/evidence/report.md:71:**Limitation (`M`).** The dump is sampled with adaptive verify rows (`collect.py:45,171`), so a
+../../91-fast-expert-repack/worker-notes.md:38:   - **128-bit Coalesced Store:** Wrote all 4 words simultaneously via `((device uint4 *)out0)[0] = uint4(w0, w1, w2, w3)`. Because 32 consecutive threads in each SIMD warp process consecutive rows of the same tile group, their 16-byte stores coalesce into 512-byte contiguous memory writes.
+../../88-single-lane-slot-floor/spec.md:9:  (`runtime/model/ExpertStore.cpp:581-588`). `kCycleRows` = maximumBatchWidth (4 lanes) × targetVerifyRows (8)
+../../11-token-table-prefetch/plan.md:2:SPLASH_EXPERT_TOKEN_TABLE exists (ExpertStore.cpp:893,1085,3202) but only scores; kMaxLayers=16. Raise the cap to all layers, make it an online predictor (token id -> top experts per layer, bounded entries), and at step start issue reads for the drafted block's tokens for layers 1..N where table confidence >= c, deduped against resident/in-flight and the existing 1-layer lookahead. Memory: table carved from the expert budget (report bytes). Sweep c and layer range.
+../../95-perfect-cache-research/plan.md:15:a09 token/draft signals: whether row_contexts / verify rows / draft structure in the trace (or a documented engine
+../../84-max-exact-14tps/implementation_notes.md:16:- Cause: In `VerifyBudget.hpp`, the adaptive row acceptance model is trained by observing labels from exploration cycles. Disabling exploration cycles (`SPLASH_VERIFY_EXPLORE_CYCLES=0`) prevents the online model from gathering multi-row performance data, freezing it into its conservative prior ($\le 2$ rows). As a result, $\tau$ drops from ~2.3 to ~1.6, reducing throughput by ~19%.
+../../84-max-exact-14tps/implementation_notes.md:17:- Conclusion: Exploration cycles are required to train the adaptive verify model. Reverted `SPLASH_VERIFY_EXPLORE_CYCLES=0`.
+../../11-token-table-prefetch/tasks.md:2:- [ ] T1 lift kMaxLayers; measure table top-k precision per layer from one run (offline)\n- [ ] T2 step-start prefetch from table for drafted tokens, confidence-gated, deduped\n- [ ] T3 carve table bytes from expert budget; footprint check\n- [ ] T4 sweep c/layers ABAB; commit default off
+../../94-learned-expert-cache/worker-notes.md:34:- live-row filter uses per-lane `row % SPLASH_TARGET_VERIFY_ROWS < verify_rows[lane]`; learn.py uses `range(min(sum(verify_rows), rows))` (identical for one lane, which is the single-user case).
+../../30-verify-rows-sweep/implementation_notes.md:6:  `rc29-harness/splash_rc29.py` (ENGINE_ENV, PRESETS, LOG, lock) and only changes `--verify-rows` and extra env.
+../../30-verify-rows-sweep/implementation_notes.md:14:- `--verify-rows` choices in the server are only `auto` and `all` (`wt-rc29/server/serve_options.py`, the `--verify-rows` option).
+../../91-fast-expert-repack/plan.md:4:consecutive rows of a QUANT_TILE_ROWS tile for one g (coalesced stores, strided reads: each thread reads ~14 B of a
+../../91-fast-expert-repack/plan.md:5:different row ⇒ poor read coalescing). Per-thread work in gguf_repack_group: per-format extraction + quant_slot
+../../84-max-exact-14tps/spec.md:17:- **R3 Exploration Spike Smoothing**: In `VerifyBudget.hpp`, smooth the 8-row exploration spikes in sampled decoding without starving the online adaptive model of training labels.
+../../94-learned-expert-cache/implementation_notes.md:6:  Runs in 3–7 s. Input: SPLASH_MOE_TRACE routes.jsonl (needs weight_bits/verify_rows) or conv17.py output.
+../../30-verify-rows-sweep/spec.md:1:# 30 Verify-rows sweep: is the adaptive budget starving tau?
+../../30-verify-rows-sweep/spec.md:3:Spec 29 measured production: tau 1.88, only 2.16 verify rows/cycle (1.16 drafts), 123 ms cycle, 15.2 tg/s. Online acceptance 90/61/35% means 3 drafts would give tau ~2.6. Find the verify-row setting that maximises sampled tg/s. Settings only, no code.
+../../84-max-exact-14tps/plan.md:20:  3. Adaptive Verify Row Exploration Smoothing:
+../../84-max-exact-14tps/plan.md:38:   - In `VerifyBudget::shouldUseAdaptiveRows`, smooth exploration spikes to prevent 1,773 MB read penalties while continuing to supply online reward feedback.
+../../94-learned-expert-cache/spec.md:19:    use count / cycles, decayed counts (rates 0.5, 0.8, 0.95), and this cycle's per-row stats over LIVE verify rows:
+../../33-resident-row-gate/implementation_notes.md:11:  - `VerifyBudget::shouldUseAdaptiveRows` (`VerifyBudget.hpp`, decl) picks adaptive rows unless target-only greedy,
+../../33-resident-row-gate/implementation_notes.md:13:  - Adaptive rows: `verify = {acceptance.slope, intercepts, costs(lanes, constrained), false}` (`Runtime.cpp:2590-2592`);
+../../17-cache-policy-simulator/implementation_notes.md:7:- `verify_rows` is a constant `[3]` in 467/468 cycles, so it does NOT encode committed tokens. Tokens per cycle is therefore an assumption (2.46, from `~/.kaplumba/scratch/draft-ft/data200k/full_run.log`).
+../../17-cache-policy-simulator/implementation_notes.md:14:- Demand unit = one routes record (union of experts across its 8 rows, which is what the engine loads per layer per cycle). Prefill accesses warm the cache unscored.
+../../67-decode-2x/discussion/01-codex-answer.md:13:Before sampling a later proposal, rescore candidate tokens by predicted **additional cold expert bytes** beyond the earlier rows’ routes. An expert already scheduled for another row is cheap even when absent from memory. This extends spec 32’s residency-biased proposal to score the **union of reads across rows**. Its reported **DERIVED oracle ceiling of 87%** applies only to draft-only misses and assumes zero acceptance cost. [Earlier result, line 47](spec/ideas-25tps/SESSION-2026-11-15-insights.md#L47) · [ExpertStore.cpp:3192](</Users/zayaantaha/.kaplumba/dev/wt-64a/runtime/model/ExpertStore.cpp:3192>)
+../../94-learned-expert-cache/plan.md:2:Read ExpertStore.cpp route() (~1495: per-tile routed experts, recentRouted), SlotRecycler (search class SlotRecycler; lru/lrfu), replacementPolicy parse, PartTiles/verifyRows (live rows per lane), routing weights availability on host (weights buffer per row/route, as rankedExperts reads predictionWeights; for the demand route use the part selected/weights the trace uses: MoeTrace weight_bits source). Features stored in Impl (vector<float> per block*512*F). Score only candidates at eviction. Tasks: T1 feature state + update; T2 scoring + policy; T3 tests/sabotage; T4 build/regressions.
+../../30-verify-rows-sweep/tasks.md:5:- [x] T4 sweep.md + recommendation: keep production `--verify-rows auto`; no settings change.
+../../84-max-exact-14tps/tasks.md:7:- [x] T05 Smooth sampled exploration verify rows in `runtime/model/VerifyBudget.hpp`. (commit `d0a732f`, clamped exploration cycles to `kSampledMaxRows = 4` to eliminate 1.77 GB read penalties)
+../../84-max-exact-14tps/tasks.md:11:- [x] T09 Implement and benchmark sequential verification with exact stopping rule (`SPLASH_VERIFY_SEQUENTIAL_SAMPLED=1`). (PASS: lifted median throughput to 12.11 tok/s, peaking at 13.30 tok/s on Turn 3 under strictly 10.70 GB footprint and 0.0 MB swap growth)
+../../33-resident-row-gate/spec.md:1:# 33 resident-row-gate — verify extra draft rows only when their experts are already resident (agy r42 turn2 #4)
+../../33-resident-row-gate/spec.md:3:"+2.5 ms per resident row" are GUESS; 30-verify-rows-sweep measured 'all' rows = 2.0x cycle for +0.45 tau. Prior ledger
+../../95-perfect-cache-research/tasks/a09.md:2:Your task (a09) — ONLY this angle: token/draft signals: whether row_contexts / verify rows / draft structure in the trace (or a documented engine signal: lookahead predictions, draft tokens) predict next-cycle expert sets; quantify information available.
+../../67-decode-2x/discussion/02-answer.md:9:**C. Trees.** Spec 30 gives a **chain-width** curve. **DERIVED demand MB/emitted token:** auto **179.8/1.93 = 93** versus all **616.4/2.38 = 259**. **MEASURED:** median cycles grew **112→237 ms**. A sibling can rescue an alternative token, but additional siblings at the same depth cannot extend the longest verified path. **Cheapest bound:** replay the exact target sample through an oracle candidate tree in the existing row budget. Count matched depth plus the correction/bonus and initially price sibling reads at zero. Existing free-rider branches reported only **1–5%**; spec 30 contains no sibling-route byte curve. [30 sweep:19–38](spec/ideas-25tps/30-verify-rows-sweep/evidence/sweep.md#L19) · [Prior tree work:28–30](spec/ideas-25tps/README.md#L28)
+../../06-wrapper-overhead-audit/implementation_notes.md:4:- Production command taken from ~/.kaplumba/bin/splash-chat (start_server): lockf -k -t 0 /private/tmp/claude-501/kaplumba-disk.lock, python -m server.server with ENGINE_ENV, --port 18821, --ple-memory 25165824, --expert-memory 9200M, --max-context 8192, --kv-format int8, --state-format fp32, --verify-rows auto. Engine binary ~/.kaplumba/bin/stack/splash; server package ~/.kaplumba/dev/wt-stack/server (branch agent/stack), not ~/.kaplumba/splash-runtime (which holds only the venv, harness and server-src-9513de3).
+../../65-prefill-8s/implementation_notes.md:31:  - Keep the chunks for the rest of the layer; merge only the routed work. The loader already takes the union
+../../30-verify-rows-sweep/evidence/sweep.md:1:# Spec 30 evidence: verify-rows sweep
+../../30-verify-rows-sweep/evidence/sweep.md:13:- rows/cyc: mean CYC `verify_rows=` (target rows verified per cycle).
+../../89-draft-temperature-scale/implementation_notes.md:10:  flatter q changes which candidates are drawn; verify rows chosen from confidence at T=1, unchanged)
+../../89-draft-temperature-scale/implementation_notes.md:21:Mechanism unresolved (agy's cycle-variance story is a GUESS); verify-row choice reads confidence at T=1, so the q
+../../65-prefill-8s/spec.md:10:Bitwise-identical output on the 6 ident.py prompts (fixed verify rows). Peak phys_footprint ≤ baseline + 500 MB.
+../../65-prefill-8s/spec.md:36:- Exactness unchanged: greedy output token-identical at temperature 0 (6 ident.py prompts bitwise, fixed verify rows).
+../../65-prefill-8s/plan.md:8:attention (flash, O(L)) + dense projections on GPU → routed experts: union of needed experts read from the packed
+../../89-draft-temperature-scale/spec.md:30:- Does the VerifyBudget acceptance model (fitted at s=1) mis-price rows at other s? If gain appears only with a refit,
+../../42-ttft-gap/implementation_notes.md:15:Greedy identity: 2 prompts x 40 tok, 6/6 sessions identical md5 (base x3, new x3). Weak evidence: --verify-rows auto makes greedy nondeterministic in principle, prompts are ~24 tokens (4-5 prefill commands), so it exercises multi-row prefill only lightly. No sabotage test was run on this identity check, so do not read it as proven coverage.
+../../62-faster-model-load/t6d-combined-gate.md:73:The combined flags are **not safe to make default based on T6d**: identity, launch, follow-up, and footprint pass, but first-request paste5k/paste8k TTFT regress beyond the OFF spreads, and deferred warmup does not remove that regression. T6d measured the six specified greedy identity prompts and the listed warm timing paths. Cold-load behavior, other request mixes, T4/T5, and Part 3 were not measured; Part 3 was intentionally skipped because its variation cause is already known to be adaptive verify rows in the splash-chat environment.
+../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md:42:4. Halve SSD bytes: IQ3_S scale-demultiplex (−7..−21% bytes, byte-check TEST RUNNING as v17), lossless slot
+../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md:66:16. Coalescing: pre-aligned 3-bit state gives 3.6× GEMV but needs ~64 GB (killed); lm_head 4-byte alignment
+../../29-cycle-reconcile/spec.md:8:R2 Per cycle log: wall start/end (monotonic), committed tokens, verify rows, drafter time, target verify time, SSD wait, GPU busy, host gaps, bytes read. Use existing trace flags (spec 20 / gap20 BLK/CMD stamps, agent/gap20) where they exist; add only minimal env-gated stamps otherwise.
+../../86-multi-candidate-verify/implementation_notes.md:26:- Verify rows: `VerifyBudget.hpp:77` (kSampledMaxRows = 4), `:118-127` env, `:133` sequentialRows, `:150`
+../../86-multi-candidate-verify/implementation_notes.md:27:  shouldUseAdaptiveRows; env parse `VerifyBudget.cpp:85,108,125-134`.
+../../70-sixteen-at-10gb/ideas/LOG.md:65:**Idea 3 — Value a verify row by the correction token it yields, not only accept probability.**
+../../70-sixteen-at-10gb/ideas/LOG.md:189:4. Bound GDN phase B by verifyRows (`gdn.metal:106-174,249-281`): DERIVED (8−R)/8 work; GUESS 1–4%;
+../../86-multi-candidate-verify/spec.md:1:# Spec 86 — Multi-candidate verify (I21): exact τ lift at flat verify rows
+../../86-multi-candidate-verify/spec.md:9:letting the 16 drafter candidates per position be tested for acceptance, while the verify row set and its expert
+../../29-cycle-reconcile/tasks.md:2:- [x] T1 inventory existing stamps. Done: existing BLK/CMD (MetalBackend.mm), RD (ExpertStore.cpp stage), TAIL submit/wait/cmd_done/finalize (Runtime.cpp) cover the cycle; missing: per-cycle committed/verify rows, demand bytes in RD, host spin/wait per command. Commit: 9cef9759 (T1 inventory recorded in implementation_notes.md)
+../../29-cycle-reconcile/tasks.md:3:- [x] T2 add missing env-gated stamps (engine repo, branch agent/rc29, worktree ~/.kaplumba/dev/wt-rc29): CYC line in finalizeDecode (committed, accepted, verify_rows), demand_bytes on RD line, SPIN line in finishCommand. No behaviour change, all env-gated. Commit: 2eed4b6 (splash repo, agent/rc29)
+../../70-sixteen-at-10gb/ideas/SIXTY.md:27:1. **[EXACT] Lossless BF16 exponent coding (DFloat11-style) for 1.45 GB of BF16 dense** (HC 1.26 GB + router +
+../../70-sixteen-at-10gb/ideas/SIXTY.md:69:13. **[EXACT] Abort rows mid-forward by their actual miss cost.** After each layer's router, drop trailing verify rows
+../../86-multi-candidate-verify/plan.md:37:family (spec 73 D15: union 2.09x, +0.5–0.6 GB/cycle; `work/w0/w0-F8d-a.md:19`).
+../../86-multi-candidate-verify/plan.md:54:rows:    VerifyBudget picks rows per lane (VerifyBudget.hpp:77 kSampledMaxRows=4;
+../../29-cycle-reconcile/evidence/reconcile.md:38:| Verify rows per cycle (mean) | 2.16 | 2.33 |
+../../29-cycle-reconcile/evidence/reconcile.md:119:- `cycles-run-b.tsv`, `cycles-run-d.tsv`: raw per-command table (header line; one row per Metal command in the request window; `decode=1` marks decode cycles). Columns: row, decode, gap_ms, span_ms, cmd_gpu_ms, cmd_wall_ms, rd_read_ms, rd_demand_bytes, blk_steps, blk_pickup_ms, blk_work_ms, blk_signal_ms, finalize_ms, (unused), committed, accepted, verify_rows, finalize_end_ms, spin_ms, host_wait_ms.
+../../70-sixteen-at-10gb/ideas/SIXTY_LOG.md:14:## D01 — Lossless BF16 exponent coding — KILL
+../../70-sixteen-at-10gb/ideas/SIXTY_LOG.md:17:`GgufPreparation.cpp:61,226-245,336`). Q8_0 is already 1.06 B/value vs lossless exponent coding ~1.34 B/value,
+../../70-sixteen-at-10gb/ideas/SIXTY_SHORTLIST.md:128:  union grows 2.09×), D17 (P(all accepted) 3.5–7.2% < 25%), D18 (readers already P-core), P11 (layer-0 prior ~0 on
+../../77-drafter-acceptance-research/spec.md:9:- Every extra verify row costs ~196 MB of physical SSD reads (fit 222 + 196·K MB/cycle; ledger
+../../77-drafter-acceptance-research/spec.md:10:  tok/s = τ·1000/(MB/4.25 + 25.3)). Today's shipped adaptive verify: τ 2.27, 747 MB/cycle, 11.16 tok/s.
+../../70-sixteen-at-10gb/ideas/SHORTLIST.md:55:## CONDITIONAL — skip unused verify rows in dense projections (dense-kernels idea 2)
+../../70-sixteen-at-10gb/ideas/SHORTLIST.md:58:  committed traces: `verifyRows` 1→513, 2→795, 3→315, 4→107, 5→42, 6→12, 7→13, 8→58; mean **2.32**;
+../../77-drafter-acceptance-research/evidence/report.md:15:`tok/s = τ·1000 / (MB/4.25 + 25.3)`, with physical bytes `MB(K) = 222 + 196·K` for `K` verify rows
+../../77-drafter-acceptance-research/evidence/report.md:60:   verify rows.
+../../70-sixteen-at-10gb/ideas/PREFILL_LOG.md:28:4. Abolish speculative-vs-demand for prefill; stream known set with 64 readers / 4 MB coalescing; DERIVED
+../../70-sixteen-at-10gb/ideas/PREFILL_LOG.md:62:(prefix KV reuse works). Re-computed: every new row ×48 layers, template tail, last ≤31 reply tokens, SSD union.
+../../70-sixteen-at-10gb/implementation_notes.md:20:  kSampledMaxRows=4 (VerifyBudget.hpp:77); parseSampledMaxRows already accepts 1..8 (VerifyBudget.cpp:115-124).
+../../70-sixteen-at-10gb/implementation_notes.md:41:  (only +22% over today) to reach 16 tok/s — tight; R7 likely NO-GO unless sibling expert-union
+../../97-page-cache-admission/worker-notes.md:5:  Fed in ExpertStore::Impl::route (ExpertStore.cpp, after `pendingBlock = index;`): routed experts of the route, deduped, observed BEFORE any read of that route is planned. Shared expert (id >= shape.experts) excluded.
+../../70-sixteen-at-10gb/spec.md:48:  10.7 GB config, including sibling rows (same position, different token) — their expert-union overlap decides
+../../70-sixteen-at-10gb/spec.md:52:- R8 **Phase 2 engine**: multi-candidate verify (tree attention mask over sibling rows, KV/state commit of the
+../../62-faster-model-load/t9-e2e.md:17:The imported launcher starts the server with `--verify-rows auto`. Installed artifact hashes match the T9 build record: `splash` `cfb422bf1d2829956ed6259b40c87eed65ec1668bd05d9212be6fd9f05d269c6`, `splash.metallib` `6f842b8c8adb37166fb79c43cfd66f3327474e0b0e928f266c58747b7ba49181`, and `host-step.metallib` `9f94af73a1a7ab440d381268281989cb80698b3921ebec95772e2b889fc54ffb`.
+../../63-fable-experiments/spec.md:8:- Prefill is LAYER-MAJOR across chunks: per layer, every chunk's routing, then ONE load of the union of experts any
+../../96-cache-swarm/board/teams/T05/wave03.md:22:  Replacing the strict next-cycle successor label with the union of the next H cycles
+../../96-cache-swarm/board/teams/T05/wave03.md:24:  monotonically for H>=5, falling to 67.29 at H=50. A literal 5–50-cycle union is
+../../70-sixteen-at-10gb/workers/t18-scratch-lend.md:19:   reported footprint). Verify with `SPLASH_EXPERT_GROW_LOG=1` that the arena actually grows and stays grown
+../../70-sixteen-at-10gb/workers/t10-t12-tree-verify.md:12:  * VerifyBudget.hpp:77 kSampledMaxRows=4; VerifyBudget.cpp:115-124 parseSampledMaxRows accepts 1..8.
+../../70-sixteen-at-10gb/workers/t10-t12-tree-verify.md:30:   Extend the verify attention kernel with a per-row visible-end/parent mask (tree mask). Test: a tree of
+../../70-sixteen-at-10gb/workers/t7-offline-bound.md:28:3. Compute τ (expected accepted tokens per verify cycle) for k = 1,2,4,8 and W = 2..8 rows (W = number of
+../../65-prefill-8s/evidence/s3b/s3b-report.md:66:Evaluated using `out/s3b_ident.py` across all six standard validation scenarios on fresh server instances with `--verify-rows all` (`expert-memory 9200M`, `max-context 16384`):
+../../70-sixteen-at-10gb/workers/t1-t3-ssd-timeline.md:29:- SSD-busy % = union of [start_ns, done_ns] intervals / decode wall (report wall definition).
+../../65-prefill-8s/evidence/s3c/s3c-report.md:87:Tested across all six standard validation scenarios on fresh server instances (`expert-memory 9200M`, `--verify-rows all`):
+../../70-sixteen-at-10gb/workers/t8-row-cost.md:1:# Assignment T8 — verify row cost at the 10.7 GB config (R6)
+../../70-sixteen-at-10gb/workers/t8-row-cost.md:3:Goal: measure how much a verify cycle costs as the number of verified rows W grows from 1 to 8,
+../../96-cache-swarm/board/findings/T07-w01-s2.md:4:Isolate the "how many live verify rows picked this expert" signal (stats[0]) from
+../../96-cache-swarm/board/findings/T07-w01-s2.md:12:Hypothesis (DERIVED): experts chosen by more live verify rows have more downstream
+../../32-agy-r42-verify/implementation_notes.md:8:- Replay: per-layer LRU, 93 slots/layer (spec 17 pool model), prefill warms unscored, decode scored by union per record.
+../../32-agy-r42-verify/implementation_notes.md:9:- Results: draft-row expert resident 83.2% (1,307,794/1,572,480) vs anchor-row 86.6% (194,515/224,640); 87.1% of demand misses (202,857/232,982 unioned misses) are on experts used only by draft rows.
+../../96-cache-swarm/board/teams/T07/wave01.md:1:# T07 wave 01 — draft/verify-row signals in stats + arena/tier sizing
+
+web search: speculative decoding dynamic lookahead exact speculative sampling Hugging Face paper dynamic speculation SSD MoE expert lossless compression flash
+exec
+/bin/zsh -lc "rg -n -i -m 2 'certif|logit bound|zig.zag|split.*(gate|down)|gate.*down.*overlap|tile.*read|coalesc.*(ssd|disk)|scale.demultiplex|dedup.*(block|weight)|compressed.*expert|prefix.*memo' ../../{70*,73*,9*,10*} --glob '*.md' | head -105" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md:42:4. Halve SSD bytes: IQ3_S scale-demultiplex (−7..−21% bytes, byte-check TEST RUNNING as v17), lossless slot
+../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md:84:25. Quality bound: R-best ratio but <30%, certified skipping 30.4% traffic gate UNMET, top-k and bpw damage.
+../../94-learned-expert-cache/plan.md:2:Read ExpertStore.cpp route() (~1495: per-tile routed experts, recentRouted), SlotRecycler (search class SlotRecycler; lru/lrfu), replacementPolicy parse, PartTiles/verifyRows (live rows per lane), routing weights availability on host (weights buffer per row/route, as rankedExperts reads predictionWeights; for the demand route use the part selected/weights the trace uses: MoeTrace weight_bits source). Features stored in Impl (vector<float> per block*512*F). Score only candidates at eviction. Tasks: T1 feature state + update; T2 scoring + policy; T3 tests/sabotage; T4 build/regressions.
+../../91-fast-expert-repack/plan.md:4:consecutive rows of a QUANT_TILE_ROWS tile for one g (coalesced stores, strided reads: each thread reads ~14 B of a
+../../91-fast-expert-repack/plan.md:10:   tile into threadgroup memory with coalesced 16-byte loads, barrier, then each thread runs the same per-group repack
+../../70-sixteen-at-10gb/ideas/LOG.md:135:   Falsify: compute oracle static layout split at 2,362 with `r29_slot_table_gate.cpp:42-80`; kill if <2%.
+../../99-pc-fast-lane/worker-notes.md:17:  split gate holds (pipeRounds>1, no deferred, !carried.active, pieces, staged>=2): classify groups, permute now.groups, now.pieces (group index remapped),
+../../70-sixteen-at-10gb/ideas/SHORTLIST.md:155:  prefetch==final case (not type-ahead). SPLASH_SPLIT_INVARIANT is a kernel flag, not a tokenizer gate.
+../../70-sixteen-at-10gb/ideas/PREFILL_LOG.md:27:   −0.1–0.2 s (~1%), bounded by 692 ms wait. Falsify: trace-sim GPU tile demand vs numeric read order.
+../../70-sixteen-at-10gb/ideas/PREFILL_LOG.md:30:5. Exact cross-turn prefix route memoization (`QwenPrefillPrefetch` carries history); GUESS large TTFT on
+../../101-mlock-elastic-cache/worker-notes-B.md:10:  - Purge detection: only via the previous state returned by setPurgeableState(NonVolatile); Empty -> every entry of the chunk dropped, hit refused (miss path reads the file).
+../../10-demand-priority-reads/plan.md:2:Measure demand-read latency with speculative/lookahead reads disabled vs enabled (one run each, same prompt). If latency rises with speculation on, split into two queues: demand reads bypass to the front (or a dedicated reader thread); lookahead/speculative reads are cancellable when the step passes their layer. Flag-gated; ABAB.
+
+exec
+/bin/zsh -lc "ls ../..
+rg -n -i -m 2 'demultiplex|lossless.*(iq3|expert)|gate.up.*down|down.*gate.up|disk layout|filesystem fragment|physical.*offset|reuse.*rejected|rejected.*reuse|rollback.*reuse' ../.. --glob '*.md' | cut -c1-280 | head -100" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+01-gpu-step-diet
+02-prompt-lookup-codrafter
+03-expert-aware-candidates
+04-self-draft-phase2
+05-shadow-routing-prefetch
+06-wrapper-overhead-audit
+07-layer-aware-eviction
+08-hot-core-layout
+09-margin-aware-overprefetch
+10-demand-priority-reads
+100-trained-expert-predictor
+101-mlock-elastic-cache
+102-dynamic-drafter-steering
+103-drafter-neuron-edit
+11-token-table-prefetch
+12-drafter-critical-path
+13-wavefront-verify
+14-idle-turn-prefetch
+15-cpu-experts-on-arrival
+16-elastic-kv-budget
+17-cache-policy-simulator
+18-ane-drafter
+19-dense-kernel-bandwidth
+20-missing-33ms
+21-drafter-sampler-alignment
+22-cache-size-curve
+23-prompt-lookup-offline
+24-memory-overhead-audit
+25-ple-read-path
+26-haiku-idea-sweep
+27-sim-row-ideas
+28-per-layer-slots
+29-cycle-reconcile
+30-verify-rows-sweep
+31-direct-arena-reads
+32-agy-r42-verify
+33-resident-row-gate
+34-memory-split
+35-late-prediction-rescue
+36-late-read-trace
+37-cache-hit-rate
+38-precise-prefetch-95
+39-submit-before-deferred-wait
+40-agy-offline-sims
+41-lost-and-duplicate-reads
+42-ttft-gap
+43-dflash-8bit-multiturn
+44-residency-biased-drafter
+45-multiturn-cache-carryover
+46-ready-95-stack
+47-cache-99-bound
+48-harvest-buffers-into-slots
+49-prefill-465-ttft-500
+50-prefill-gpu-20pct
+51-prefill-cpu-sme-cocompute
+52-prefill-gpu-floor
+53-prefill-fewer-experts
+54-prefill-cache-offload-800tps
+55-moe-gather-fusion-and-cpu-split
+56-dual-engine-cpu-gpu-cocompute
+57-moe-kloop-nobarrier-and-2layer-ahead
+58-prefill-800-exact
+59-followup-ttft-300ms
+60-decode-speed-freebuff
+61-decode-one-command-buffer
+62-faster-model-load
+63-fable-experiments
+64-radical-prefill-tests
+65-prefill-8s
+66-exact-800
+66-idea-sweep
+67-decode-2x
+68-draft-proofreader
+69-ten-gb-no-loss
+70-sixteen-at-10gb
+71-sixty-killtests
+72-sixteen-live-tests
+73-decode-2x-verified
+74-expert-major-layout
+75-fable-four-tests
+75-integrate-p10-p29
+76-context-elastic-arena
+76-forced-rows-sweep
+77-drafter-acceptance-research
+77-shared-expert-draft
+78-drafter-tv-audit
+79-drafter-95-path
+80-drafter-retrain-pilot
+81-neuron-steering-feasibility
+82-slim-gguf-holes
+83-fused-gate-up-gguf
+84-max-exact-14tps
+85-ssd-saturation
+86-multi-candidate-verify
+87-agy-idea-loop
+88-single-lane-slot-floor
+89-draft-temperature-scale
+90-draft-position-temperature
+91-fast-expert-repack
+92-decode-pipelined-load
+93-penalty-window-strata
+94-learned-expert-cache
+95-perfect-cache-research
+96-cache-swarm
+97-page-cache-admission
+98-real-l2-split
+99-pc-fast-lane
+NEXT-QUEUE.md
+README.md
+SESSION-2026-11-15-insights.md
+bench_common
+../../91-fast-expert-repack/worker-notes.md:22:   - **Result:** While it showed 1.66x speedup on single-expert batch (`jobs=1`), performance dropped to 0.92x on `jobs=6` due to fewer threadgroups (under-utilizing GPU shader cores) and required differing grid dimensions between ga
+../../91-fast-expert-repack/worker-notes.md:83:- MoE layer shapes: Gate/Up `768x2048`, Down `2048x768`.
+../../91-fast-expert-repack/spec.md:23:    IQ4_XS and BF16 if present), real Qwen MoE shapes (gate/up rows 768 x cols 2048; down rows 2048 x cols 768) and a
+../../51-prefill-cpu-sme-cocompute/implementation_notes.md:11:  bf16 10240↔320 ×48, shexp gate/up 2560→640, down 640→2560 ×48, router 2560→512 bf16 ×48.
+../../85-ssd-saturation/implementation_notes.md:38:- Lossless recode of expert bytes: zstd -1 ratio 0.9906 (MEASURED, 33 MB sample), entropy bound 0.995; zstd decode 4.8 GB/s/core. Net ≈ +0.1 tok/s at best — NO-GO. Agrees with spec 64 x1 (1.009x); spec 47 3.9% not reproduced.
+../../79-drafter-95-path/evidence/report.md:65:| **2** | **Train/eval q mismatch + untrained selector/edge table.** ft3 loss is on raw `logits` (`M`: `ft3_train.py:74-77`); the scored τ uses `model.candidate_selector.select(...)` (`:84-89`). LoRA targets are q/k/v/o/gate/up/down/
+../../79-drafter-95-path/evidence/report.md:218:- All 5 transformer layers, rank-128 LoRA on q/k/v/o/gate/up/down/fc (`G`, up from r=32;
+../../59-followup-ttft-300ms/implementation_notes.md:76:- Server rejected max_tokens=0; the max_tokens=1 retry emitted content and logged output 1. Hidden usage prompt/cached/new: B40 495/415/80, C40 494/415/79, B200 800/415/385, C200 798/415/383. The real request reused only 288
+../../65-prefill-8s/implementation_notes.md:53:- 2026-11-19: user dropped all disk-reordering / on-disk layout work ("we've done that many times"). Storage track =
+../../65-prefill-8s/spec.md:65:- R-A2 Storage track (paste5k), NO on-disk layout changes (user 2026-11-19: "scratch the disk reordering, we've done
+../../65-prefill-8s/spec.md:84:- ~~OQ-A2 second on-disk copy~~ moot: disk layout work excluded (2026-11-19).
+../../65-prefill-8s/plan.md:24:3. Storage track (paste5k only binds here). **No disk reordering / new on-disk layout — excluded by the user
+../../65-prefill-8s/tasks.md:35:  chunk's shared expert (gate+up → the same rounded SiLU·product → down, as moe_gguf.metal:634) with the CpuColumnSplit event
+../../65-prefill-8s/tasks.md:68:- [x] T-A2a/b/c DROPPED (user 2026-11-19): no disk reordering / new on-disk layout; done many times before.
+../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md:42:4. Halve SSD bytes: IQ3_S scale-demultiplex (−7..−21% bytes, byte-check TEST RUNNING as v17), lossless slot
+../../70-sixteen-at-10gb/ideas/EXTREME_LOG.md:99:2. Halve bytes: lossless 1.016–1.019×, 42.1/46.3 GB unique → ≤9% dedup; IQ3 scale dedup ≤3.6%; blob interning
+../../85-ssd-saturation/plan.md:71:- T2b `SPLASH_KMAJOR_EMIT=1`: issue each expert's gate/up/down reads adjacently (NEAR pattern, +6% rate in
+../../70-sixteen-at-10gb/ideas/LOG.md:167:   73,728 .idx entries, count page-local gate/up/down now vs proposed; preadv microbench.
+../../70-sixteen-at-10gb/ideas/LOG.md:320:Rejected: MTLFence, shared-event reuse, merging draft/target submits.
+../../70-sixteen-at-10gb/ideas/SIXTY_LOG.md:142:TAG: EXACT. down consumes the gate/up intermediate, so a down-only-cached expert still reads gate+up on every
+../../65-prefill-8s/evidence/s1d2-verify/copilot-report.md:7:scratch buffers remain separate, but the listed gate/up and down passes become
+../../85-ssd-saturation/research/t1r-report.md:58:| 1k | Read shape | 3 reads per expert (gate/up/down), 448–896 KiB pieces, mean 0.70 MB; `experts.bin` is tensor-major, so an expert's projections are far apart | `FACTS.md:162-163`; `spec/ideas-25tps/73-decode-2x-verified/FACTS.m
+../../65-prefill-8s/evidence/s3a/s3a-report.md:100:Subset 0: [Host Step: stage & setup] -> [moe_expert_load] -> [Routed GEMM (gate/up/down)]
+../../65-prefill-8s/evidence/s3a/s3a-report.md:101:Subset 1: [Host Step: stage & setup] -> [moe_expert_load] -> [Routed GEMM (gate/up/down)]
+../../85-ssd-saturation/research/t3r-bytes.md:10:**NO-GO.** Lossless recoding of routed-expert bytes saves about **1%** of SSD bytes. The best case is about **+0.1 tok/s** (11.35 → ~11.46), and decompress CPU cost eats part of that. 18 tok/s needs +59%. This lever cannot reach th
+../../85-ssd-saturation/research/t3r-bytes.md:28:- Shard 1 (55.1 GB) holds all 1,223 tensors and all 144 `ffn_{gate,up,down}_exps` tensors. Shard 2 (28.8 GB) holds one tensor (`output`). Experts are 512 per layer, shape `[2560, 640, 512]` or `[640, 2560, 512]`, so an expert is co
+../../65-prefill-8s/evidence/s1a/s1a-report.md:144:### 6.3 Layer 0 (IQ3_XXS Gate/Up, IQ4_NL Down)
+../../65-prefill-8s/evidence/s1a/s1a-report.md:184:### 6.4 Layer 2 (IQ2_S Gate/Up, IQ4_NL Down)
+../../58-prefill-800-exact/implementation_notes.md:56:  - MoE gate_up + down: m32l_gate_up_mixed 1961 + m32l_a 1373 + gate_up 1014 = 4,348 [4,340] (matches).
+../../58-prefill-800-exact/implementation_notes.md:257:  `moe_expert_gguf_m32l_gate_up[_mixed]` and down `moe_expert_gguf_m32l_a`, one item per tile or per pair (full 32-row
+../../58-prefill-800-exact/spec.md:62:- R7 MoE kernel efficiency root cause: MoE gate_up/down run ~5.1-5.3 TFLOPS on live rows vs dense 7.1; spec 57 T1
+../../58-prefill-800-exact/spec.md:169:    (gate/up matmuls → GPU or bitwise-equal silu epilogue; down matmul) for a subset of each layer's experts; the GPU the rest;
+../../NEXT-QUEUE.md:14:| 5c | Gate/up start before down arrives (down = 1/3 of bytes) | ~3-5 ms/cycle (guess) | agy r41 g4 (ExpertStore.cpp:1886) | spec |
+../../70-sixteen-at-10gb/workers/t19-cpu-stragglers.md:11:- Current code: MoE.cpp:704-710 `moe_expert_load` repack dispatch; MoE.cpp:138/242/306-309 expert gate/up/down
+../../70-sixteen-at-10gb/workers/t19-cpu-stragglers.md:22:   gate/up/down at the exact model dimensions with the production thread count. Report ms/expert/token on the
+../../58-prefill-800-exact/plan.md:8:MoE gate_up + down                         4.34 s   (floor 2.9 s; M64/KS64 dead)
+../../70-sixteen-at-10gb/workers/t4-t6-phase1-levers.md:21:   gate/up/down GPU work immediately instead of waiting for the layer's last read. Use a small
+../../70-sixteen-at-10gb/plan.md:17:   arriving expert's gate/up/down is encoded as soon as its read completes (MTLSharedEvent signal per arrival or
+../../49-prefill-465-ttft-500/implementation_notes.md:83:- GPU floor (SPLASH_GPU_OP_TIMES, evidence/t3/optimes.txt): ~12.1 s attributed GPU time for the 4.7k paste (expert gate/up 2.96 s, down 1.44 s,
+../../50-prefill-gpu-20pct/implementation_notes.md:52:  gate/up IQ3_XXS (98 B / 256), down IQ4_NL (360 B per 640-elem row); expert tile = 32 rows (m32) => with ~40 routed rows per expert per
+../../50-prefill-gpu-20pct/implementation_notes.md:73:Benchmark: gguf-moe-benchmark flash-next shape (2560x640, 512 experts, top 10), gate/up iq3xxs, down iq4nl, shared q4k, 2048-row random-routed
+../../50-prefill-gpu-20pct/spec.md:16:moe_expert_gguf_m32_gate_up_mixed 1970 + _gate_up 991 + _m32_a (down) 1443 = 4404  (~22.5 TFLOP → ~5.1 TFLOPS)
+../../50-prefill-gpu-20pct/spec.md:33:- No memory increase (idle or peak footprint). No disk layout that needs a second copy of experts.bin
+../../26-haiku-idea-sweep/out/h2-host-gpu.md:13:  modes, gate/up for missing tiles, then down for ALL tiles, after the wait. Resident gate/up is the only work
+../../26-haiku-idea-sweep/out/h2-host-gpu.md:26:- Mechanism: while L's misses are in flight, the GPU already holds resident gate/up of L. Finish resident down
+../../67-decode-2x/discussion/02-prompt.md:7:     co-activation disk layout: a second packed file ordering experts so the experts one token typically needs are
+../../67-decode-2x/discussion/03-prompt.md:2:yield stays ~1.88 emitted/cycle), and any plan that depends on more SSD throughput or a new disk layout (A).
+../../103-drafter-neuron-edit/spec.md:8:requests and edit only their weights (down_proj columns, gate/up rows) with gradients flowing through the faithful
+../../77-drafter-acceptance-research/evidence/report.md:130:  no reuse of rejected rows [M/D: `DraftSelector.hpp:64-70`; `NgramEmbedding.hpp:3-9`].
+../../77-drafter-acceptance-research/evidence/report.md:150:| **G. Reuse rejected-row information** (non-retained rows' target hidden [M: `DEVELOPMENT.md:1979-1981`] as next-cycle draft context; no same-cycle q rewrite) | α2/α3 +0.02–0.05 `G` | +0.2 MB/lane `D` | small; same orde
+../../57-moe-kloop-nobarrier-and-2layer-ahead/spec.md:6:1. Eliminating the intra-simdgroup synchronization barrier inside the K-loop of `moe_pair_steps` across both `gate_up` and `down` expert passes, pushing MoE compute efficiency from 5.1 TFLOPS toward 7.0 TFLOPS.
+../../57-moe-kloop-nobarrier-and-2layer-ahead/spec.md:21:- **R2 (Both Expert Passes Covered)**: Apply the no-barrier K-loop acceleration to both `moe_expert_gguf_m32l_gate_up` (gate and up projections) and `moe_expert_gguf_m32l_a` (down projection).
+../../52-prefill-gpu-floor/implementation_notes.md:31:Per subset (40 experts, 83 MB): SSD ~15 ms (5.5 GB/s) vs GPU ~8 ms (load 1.1 + 3 chunks x (gather, gate_up, down)) -> the MoE phase is
+../../52-prefill-gpu-floor/implementation_notes.md:42:| MoE expert gate_up + down (m32) | 4.40 | 2.9 (22.2 TFLOP live) | 1.2-1.5 | spec 50: M64/KS64 negative |
+../../52-prefill-gpu-floor/spec.md:42:  gate/up IQ3_XXS 2560→640, down IQ4_NL 640→2560): raise from ~66% toward ~90% of peak. Ideas: tile shapes
+../../64-radical-prefill-tests/spec.md:48:  gate/up and IQ4_NL down weights, read from one layer of the real GGUF) at 2048 rows with top-10-of-512 routing.
+../../64-radical-prefill-tests/spec.md:52:  alone, namely the shared-expert gate/up/down for the same 2048 rows and one GDN qkv projection 2048×2560→10240;
+../../64-radical-prefill-tests/evidence/x2/x2-report.md:109:**Layer Details**: Routed gate/up: IQ3_XXS; routed down: IQ4_NL; shared gate: Q4_K; shared up: IQ4_XS; shared down: Q8_0; GDN QKV: Q6_K.  
+../../64-radical-prefill-tests/evidence/x2/x2-report.md:149:**Layer Details**: Routed gate/up: IQ2_S; routed down: IQ4_NL; shared gate: Q4_K; shared up: Q6_K; shared down: Q8_0; GDN QKV: Q6_K.  
+../../63-fable-experiments/spec.md:12:- Expert bytes ~1.0-1.1 GB per layer (512 experts x ~2.07 MB, IQ2_S/IQ3_XXS gate/up + IQ4_NL down), ~50 GB for 48
+../../64-radical-prefill-tests/evidence/x2/x2-run1/x2-report.md:34:  - **Layer 0**: Routed gate/up in `IQ3_XXS` (type 18), down in `IQ4_NL` (type 20); shared gate `Q4_K` (type 12), shared up `IQ4_XS` (type 23), shared down `Q8_0` (type 8), GDN QKV `Q6_K` (type 14).
+../../64-radical-prefill-tests/evidence/x2/x2-run1/x2-report.md:35:  - **Layer 2**: Routed gate/up in `IQ2_S` (type 22), down in `IQ4_NL` (type 20); shared gate `Q4_K` (type 12), shared up `Q6_K` (type 14), shared down `Q8_0` (type 8), GDN QKV `Q6_K` (type 14).
+../../64-radical-prefill-tests/evidence/x3/x3-report.md:14:| 1 | `gate_up=IQ2_S;down=IQ4_NL` | 15 | 512 | 921600 | 31.25% **DERIVED** |
+../../64-radical-prefill-tests/evidence/x3/x3-report.md:15:| 2 | `gate_up=IQ3_XXS;down=IQ4_NL` | 14 | 512 | 860160 | 29.17% **DERIVED** |
+../../64-radical-prefill-tests/evidence/x3/kernel-time-summary.md:8:| Routed experts | moe_expert_gguf_m32l_gate_up_mixed 2.051, m32l_a (down) 1.423, m32l_gate_up 1.001 | 4.475 |
+../../64-radical-prefill-tests/evidence/x3/kernel-time-summary.md:19:Padding (MEASURED from metadata, approximate): down IQ4_NL 4.7%, down Q2_0 13.8%, fused gate/up 1.5-16.8% by quant.
+../../25-ple-read-path/spec.md:13:1. On-disk layout of the PLE table (per token contiguous, or per row/head) and bytes per token.
+../../69-ten-gb-no-loss/implementation_notes.md:328:`SPLASH_PACKED_MERGE=1` (default Off — fuses gate/up/down into one preadv now that the packed file exists).
+../../58-prefill-800-exact/evidence/p2-r9b/route-ledger.md:26:`MEASURED (code)`: historical listed expert tiles are **32 rows**; `moe_listed_rows` rounds each tile's live rows upward in **8-row** increments, with runnable sizes 8/16/24/32 (`moe_gguf.metal:503-514`). `moe_item_row
+../../58-prefill-800-exact/evidence/p2-r9b/route-ledger.md:62:Current execution constructs and routes each prefill chunk separately: `Runtime::preparePrefill` fills chunk slots in order (`Runtime.cpp:2188-2229`), and `MoE::addRouting` writes that chunk's route selection and group
+../../58-prefill-800-exact/evidence/p2-r9b/scratch-fit.md:43:**(b) Live-range proof.** `addRouting` writes route selections/group metadata (`MoE.cpp:442-485`). Gather writes groupedInput, then listed gate/up reads groupedInput and writes expertIntermediate; down reads expertInter
+../../58-prefill-800-exact/evidence/p2-r9b/scratch-fit.md:87:**(b) Live-range proof.** Each half has separate route metadata and expertOutput through its combine (`MoE.cpp:442-485,629-634`; `moe_gguf.metal:532-570,572-645`); therefore outputs do not alias. GroupedInput and expert
+../../58-prefill-800-exact/ane_exact_math.md:57:|     - MoE gate_up & down projections across 48 layers (e.g. 512 experts, top-k routed)      |
+../../58-prefill-800-exact/ane_prefill.md:37:├── MoE Expert Kernels (gate_up + down: m32l_gate_up, m32l_a)     : 4,348 ms (37.5%)
+../../31-direct-arena-reads/implementation_notes.md:35:MoEShift preadv's the packed gate|up|down span straight into the slot tensor (lines ~754-766 require host-visible slots and a packed layer). That is valid only because llama.cpp's expert tensors are native GGUF bytes and its 
+../../73-decode-2x-verified/LENSES.md:39:- L03 Lossless compaction of experts IN RAM: bit-level recoding of IQ3_S fields, decoded inside the matvec, so more
+../../73-decode-2x-verified/LENSES.md:41:- L04 Lossless recoding ON SSD: fewer bytes per miss (entropy of IQ3_S grid indices, signs and scales). Does
+../../73-decode-2x-verified/FACTS.md:68:- Expert = gate/up/down, each 1,638,400 weights. Mixed formats per layer: gate/up in IQ2_S 524,800 B /
+../../73-decode-2x-verified/FACTS.md:157:- Reads: 632k, **50.2% speculative**; one read per PROJECTION (gate/up/down), 448–896 KiB, mean 0.70 MB;
+../../73-decode-2x-verified/FABLE-PROMPT.md:83:  - lossless recoding of expert bytes: ≈0.7% ceiling, and barred anyway;
+../../73-decode-2x-verified/assign/P1b.md:17:   - FAR (today): per visit, 3 reads at the true gate/up/down offsets (≈360 MB apart, all 48 blocks).
+../../73-decode-2x-verified/assign/P1.md:4:`~/.kaplumba/models/splash-iq3-packed/experts.bin` is tensor-major (an expert's gate/up/down are in 3 far-apart
+../../73-decode-2x-verified/assign/P1.md:6:with 2.2 MB reads at QD4. Claim to test: with gate|up|down back to back per expert, one ~2.1 MB read per expert
+../../61-decode-one-command-buffer/agy-crazy.md:29:### Idea 5 (Decode): Lossless Non-Expert BF16 Exponent Packing to Fund +190 Expert Slots
+../../61-decode-one-command-buffer/agy-crazy.md:30:Non-expert resident weights take 1.528 GB RAM [MEASURED `tried-ledger.md:88`]. Exponents span only 43 values (top 32 cover 100%). Packing exponents into 5-bit codes (13 bits/weight) losslessly compresses non-expert weights by 380
+../../74-expert-major-layout/plan.md:24:     3. compute the new placement (expert-major, gate/up/down, 16 KiB aligned; same region bytes, assert equal);
+../../74-expert-major-layout/tasks.md:5:- [x] T1 (4fbd2aa7; evidence/t1-layout.md: idx order down,gate,up → --order 1,2,0; max region 1.384 GB; no engine change) (Sonnet) Confirm the layout facts from the GGUF names and the .idx:
+
+exec
+/bin/zsh -lc "cat ../../86-multi-candidate-verify/implementation_notes.md | tail -40
+cat ../../85-ssd-saturation/implementation_notes.md | tail -65
+rg -n -i 'gumbel|ratio.*bound|coupling|scratch.*(reclaim|repack)|no.copy|unmap' ../../{67*,70*,73*,85*,86*,95*,98*} --glob '*.md' | cut -c1-250 | head -65" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+- Acceptance: `sampling.metal:1612` sparse_lookup, `:1631` finish_acceptance, `:1649-1672` accept_sampled_lane
+  (single chain candidate, `uniform*q < p`), `:1839` decode_accept_dflash, call `:1860`.
+- Uniform layout: `runtime/metal/abi/Sampling.h:13-20`; `TargetVocabularyRow` `:86-91`.
+- Runtime: `Runtime.cpp:575` verifyBudget, `:2718-2760` row choice, `:2897` encodeBatchAcceptance, `:2946-2956`
+  encodeVerifyCommit, `:3046-3056` accepted count, `:3071-3090` label feed, `:3150-3162` end drafts.
+- Sampled-row cap test (`draft_verify_rows` `sampling.metal:1537`) reads `params.maximum` per lane.
+
+### Environment facts
+
+- `~/.kaplumba/dev/wt-70-t7` and its `out/` no longer exist (dev dir lists prefill-corpus, splash-exact, wt-59-t4i,
+  wt-77-draft, wt-85-ssd, wt-stack). The T7 script must be rebuilt (T0.1).
+- Offline data present: `~/.kaplumba/data/draft-proofreader/{draft_reference.bin, chunk-00000.bin, index.json,
+  proofreader_probe.pt}` (checked 2026-11-23).
+- Spec 73 `work/` and `evidence/` are deleted in the working tree; read them with `git show HEAD:<path>`.
+- wt-85-ssd has an uncommitted change to `runtime/model/ExpertStore.cpp` and untracked `out/`, `WORKER-RULES.md`
+  (from `git status`). Do not build from that tree without checking.
+
+### Dead ends (already recorded elsewhere; do not re-propose)
+
+- Tree / sibling rows: D15 union 21.8 → 45.5 experts, +0.5–0.6 GB/cycle (spec 73, `work/w0/w0-F8d-a.md:19`).
+- Cycle time with wider trees: 112 → 237 ms (`work/w0/w0-F8c-b.md:15`).
+- Forced K=8 sampled: τ 3.19 but 1773 MB/cycle, 6.94 tok/s (spec 76 S_K8, MEASURED).
+- Spec 70 T10–T12 (tree mask, engine acceptance) were never run (`70-sixteen-at-10gb/tasks.md:18-21`).
+
+### Numbers and labels used in this spec
+
+- MEASURED: spec 76 table (τ, MB/cycle, tok/s per arm, one rep each); 196 MB/row fit (222 + 196·K).
+- MEASURED (spec 70 T7, offline, DERIVED at W=2, ESTIMATE at W≥3): τ(k,W) table.
+- DERIVED: Δτ = 0 for stop-on-non-chain; break-even +0.60 τ per row; −18% for one continuation row; ceiling 15.7
+  (t1r §3).
+- GUESS: none used for a decision.
+
+## 2026-11-23 coordinator verdict: CLOSED — KILL at design (not built)
+- Coordinator check of the drafter's argument: at the first rejected chain position, rejection sampling
+  already emits one (distribution-exact) correction token. A non-chain candidate accept fills the same slot,
+  so committed tokens/cycle are unchanged unless a continuation row is verified on the accepted alternative.
+  With rows ≤ 4 a lane and flat bytes that row does not exist ⇒ Δτ = 0 (DERIVED). Adding it costs ~196
+  MB/cycle (MEASURED, spec 76) for +0.071 τ ⇒ net slower. Agrees with spec 73 `work/w2/w2-I21-exac.md` KILL.
+- Spec 85 T1r rank-1 estimate (+0.2–0.6) was based on spec 70 T7's continuation-counting τ; invalid at flat rows.
+- Not pursued. Draft kept only as a record.
+# Spec 85 — Implementation notes
+
+## 2026-11-23 setup
+- Deployed engine `~/.kaplumba/bin/stack/splash` sha1 `f6f2c240f1da…` == `wt-77-draft/build-wt77/splash`
+  (branch `agent/84-max-exact` @ `9315894`). `wt-stack` (`build-wt-59-t4i`) is NOT the deployed engine
+  any more; splash-chat still runs the Python server from `wt-stack` (`ROOT`).
+- splash-chat gained `--guesses N` (1-8) the same day: sets `SPLASH_VERIFY_SAMPLED_MAX_ROWS=N`, and for
+  N ≤ 3 `SPLASH_VERIFY_ROWS=fixedN` via env (the Python server's `--verify-rows` only accepts auto|all;
+  the native child inherits env, `runtime/engine/NativeArguments.cpp:123`). Backup:
+  `~/.kaplumba/bin/splash-chat.bak-pre-guesses`.
+- Bench: `69-ten-gb-no-loss/bench/run69.py OUTDIR REPS --bin PATH --expert-memory 4950M --scen tg4 NAME:K=V`
+  under `bench_common/gpujob.py`; guard `72-sixteen-live-tests/assert_config.sh <server.log>`;
+  identity `75-integrate-p10-p29/test_integration.py`.
+
+## 2026-11-23 T0
+- Worktree `~/.kaplumba/dev/wt-85-ssd`, branch `agent/85-ssd` @ `9315894`; `make BUILD=build-wt85 -j10` 33 s, EXIT 0.
+- MEASURED: `build-wt85/splash` sha1 `f6f2c240f1da22e6…` == deployed `~/.kaplumba/bin/stack/splash` (bit-identical).
+- MEASURED mismatch: deployed `~/.kaplumba/bin/stack/splash.metallib` is 111,948,595 B (20 Nov 14:02), but
+  `build-wt77` and `build-wt85` metallibs are 100,196,237 B (identical to each other). The 05:01 install copied
+  the binary only. splash-chat therefore runs wt77 host code + an older kernel library. T1 must baseline
+  BOTH the deployed dir and build-wt85 (trace off) and report whether tok/s or tokens differ.
+
+## 2026-11-23 T2a/T2b (agy, reports in ~/.kaplumba/dev/wt-85-ssd/out/t2{a,b}/report.md)
+- MEASURED baseline today ≈ 11.3 tok/s tg4 median (not spec 84's 12.11): same binary, day-to-day box noise.
+- Metallib mismatch is harmless: deployed dir 11.66/11.04/11.31 vs build-wt85 11.21/11.34/11.20 (ABAB 3).
+- Peak footprint 11.49–11.61 GB during turns (steady 10.69–10.70) in both arms — pre-existing, not a regression.
+- T2a `SPLASH_L0_SPEC_OFF=1`: +0.04 tok/s (KILL). T2b `SPLASH_KMAJOR_EMIT=1`: −0.04 (KILL). Both stay default-off.
+
+## 2026-11-23 T2c (agy, `wt-85-ssd/out/t2c/report.md`)
+- MEASURED (slot trace, 60 cycles): wall 248 ms/cycle, SSD busy 200 ms (80.8%), idle 47.6 ms = seam 11.7 +
+  in-block 35.9 (≤1.8 ms per block); GPU/host compute 5.65 ms, overlap with reads 0.74 ms. Spec 73's 33 ms GPU
+  term is wrong for decode. 1456 MB/cycle read incl. 390 MB speculative (26.8%).
+- `SPLASH_INBLOCK_FILL=1`: 11.30 vs 11.35 tok/s (KILL), identity PASS, sabotage md5 mismatch caught.
+- Spec 85 status: every SSD-side lever measured ≈ 0 (T2a/b/c) or killed at design (T2d). Remaining gap to 18
+  tok/s needs τ (drafter) — a user decision (spec 80 paused). Spec 85 code stays default-off in wt-85-ssd.
+
+## 2026-11-23 T3r (Haiku, `research/t3r-bytes.md`)
+- Lossless recode of expert bytes: zstd -1 ratio 0.9906 (MEASURED, 33 MB sample), entropy bound 0.995; zstd decode 4.8 GB/s/core. Net ≈ +0.1 tok/s at best — NO-GO. Agrees with spec 64 x1 (1.009x); spec 47 3.9% not reproduced.
+../../85-ssd-saturation/implementation_notes.md:38:- Lossless recode of expert bytes: zstd -1 ratio 0.9906 (MEASURED, 33 MB sample), entropy bound 0.995; zstd decode 4.8 GB/s/core. Net ≈ +0.1 tok/s at best — NO-GO. Agrees with spec 64 x1 (1.009x); sp
+../../73-decode-2x-verified/HANDOVER.md:107:  - Tests: `S74_TMP=<scratch> python3 -W ignore test_repack.py` → 17 OK. The worker ran 11 sabotages and I ran one
+
+exec
+/bin/zsh -lc "sed -n '60,85p' ../../70-sixteen-at-10gb/ideas/SIXTY.md
+rg -n -i 'mid.forward|D13|lossless.*kv|delta.*kv|copy.on.write.*state|dense.*(zero.copy|mmap)|page.?cache.*duplic' ../../{69*,70*,71*,73*,95*,96*,98*} --glob '*.md' | cut -c1-250 | head -85
+cat ../../92-decode-pipelined-load/implementation_notes.md | tail -35" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+## B. More committed tokens per byte (the only bucket with 2× headroom)
+11. **[EXACT] Resident one-pass proofreader.** Run one target forward over the whole DFlash block using only resident
+   experts. That costs 0 disk bytes and is one pass, not 8. It picks the candidate to verify at each position.
+   Acceptance uses the transformed q', so the output stays exact. This is the cheap form of the spec-70 self-drafter.
+   *Kill:* GPU-probe the time of a resident-only 8-row forward. Kill if it is over 25 ms, or if τ gains less than
+   1.3× on 300 tokens.
+12. **[EXACT] Training-free layer-skip self-draft (SWIFT) inside GPU idle time.** The GPU sits idle for about 75% of
+   each ~160 ms cycle, waiting on the SSD. Use that time to draft the next block for the most likely outcome
+   (PEARL-style "post-verify"). *Kill:* measure GPU idle ms per cycle and the acceptance of a 50%-layer resident draft.
+13. **[EXACT] Abort rows mid-forward by their actual miss cost.** After each layer's router, drop trailing verify rows
+   whose *new* misses cost more than their survival value. This differs from the rejected cost-min W (1.55%), which
+   decides before the cycle. *Kill:* replay the slot trace + T7 τ data, comparing bytes saved with τ lost.
+14. **[EXACT] Overlap-biased proposal q̃** (spec 32 V2, still OPEN, never killed). Reweight drafter candidates toward
+   tokens that reuse the cycle's expert union. The verifier uses q̃, so the output stays exact. Upper bound: 87% of
+   draft-only misses. *Kill:* live capture of candidate logits, then offline τ vs bytes.
+15. **[EXACT] Sibling branches under a byte budget, pruned per layer.** A branch is optional. Drop it at the first
+   layer where its new misses exceed the budget. This is not the same as free-riders, which had a zero budget.
+   *Kill:* offline union-of-experts per layer for main+sibling rows.
+16. **[EXACT] N-gram rows only where DFlash agrees.** For code and summaries: add prompt-lookup rows to the tree only
+   when they match DFlash top-2. That gives free acceptance on copy-heavy replies, at about 0 cost on chat.
+   *Kill:* offline on code/summary dumps.
+17. **[EXACT] Draft the next block during the last layers' disk waits.** Assume full acceptance while layers 40–47
+   wait. If the assumption holds, the next cycle starts at once. *Kill:* compute P(all accepted) from the T7 data.
+   Kill if it is under 25%.
+
+## C. Keep the disk busy (cap ≈1.25×)
+../../71-sixty-killtests/tasks.md:20:- [ ] D13 Abort rows mid-forward by actual miss cost
+../../71-sixty-killtests/ASSIGNMENTS.md:94:## D13 — Abort rows mid-forward by actual miss cost
+../../70-sixteen-at-10gb/ideas/SIXTY.md:69:13. **[EXACT] Abort rows mid-forward by their actual miss cost.** After each layer's router, drop trailing verify rows
+../../70-sixteen-at-10gb/ideas/SIXTY_LOG.md:214:## D13 — Abort rows mid-forward by actual miss cost — KILL
+../../70-sixteen-at-10gb/ideas/SIXTY_LOG.md:218:skipped (`ExpertStore.cpp:599`). No mid-forward information gain (acceptance known only at LM head).
+../../70-sixteen-at-10gb/ideas/SIXTY_SHORTLIST.md:127:- **Premise false / mechanism doesn't work (11):** D13 (abort rows = cost-min width), D15 (sibling byte budget:
+# implementation notes
+
+- 2026-11-24: Copilot worker failed (monthly quota). Sonnet subagent implemented T1–T5 in wt-92-pipe (uncommitted,
+  +506/−18; notes in wt-92-pipe/out92/notes.md). Exactness: single moe_combine in fixed route-slot order
+  (moe.metal:451-476); expert passes write only own tile rows ⇒ split is bitwise. Unit test --decode-pipeline passes
+  R=2..4; 2 sabotages caught ("output DIFFERS"). Pre-existing HEAD failure: register-tile test missing
+  moe_expert_gguf_sg. Eligibility excluded lookahead ⇒ inactive under chat config; follow-up asked to extend.
+- A/B queued out92/ab1 (snapshot build-92ab): BASE / NOLA (LOOKAHEAD_PARTIAL=0) / PIPE2 / PIPE3 (both NOLA+pipeline).
+- 2026-11-24 USER DIRECTIVE: "no predictions on our own" ⇒ no speculative/lookahead machinery at all. Cancelled
+  s91nw, ab1, ab2 (all had prediction on). New A/B out92/np1 (3 reps, build-92la), every arm with
+  READ_AHEAD=off, EARLY_AHEAD=0, LOOKAHEAD_PARTIAL=0, REUSE_DOWN=0: NOPRED / NP_PIPE2 / NP_PIPE3 / NP_REP2
+  (repack cost with no prediction).
+- Quick harness run69q.py (= run69 with Q_TURNS=2 turns, Q_TOKENS=192; user asked for short tests).
+- q1 (MEASURED, no prediction at all, 2 reps interleaved): NOPRED 10.05 / 10.44; NP_PIPE2 10.69 / 11.16;
+  NP_PIPE3 11.02 / 11.28 ⇒ pipeline +8% with zero guessing. Steady fp 10.42 → 10.49 GB (+70 MB, check). Still below
+  the chat config with prediction (~14.1 tg4). q2 queued: P3 / P4 / P3+DEMAND_PIECE 1M / 512K.
+- gpujob gotcha: killing a gpujob.py client does NOT remove its ~/.kaplumba/gpujobs/queue/*.json; the runner still
+  runs it. Delete the queue file too.
+- q3 (MEASURED, chat config WITH prediction, quick harness, 2 reps): CHAT 12.87 / 12.73; CHAT_P3 12.81 / 12.66;
+  CHAT_P3_SP512 12.82 / 12.30 ⇒ pipeline = 0 with prefetch on (experts already landed; little wait left to overlap),
+  steady +70 MB. SPEC_PIECE_BYTES=512K no gain. VERDICT: spec 92 not deployed (helps only the no-prediction config).
+- Expert bytes are incompressible: 128 MiB of shard 1 → zstd -19 0.995, lz4 1.000 ⇒ compressed arena KILLED.
+- Next (q4): spec 43 drafter Q8 + codebook int8 cherry-picked onto agent/92-pipe (0ddc7a3, dce25d2), arms CHAT /
+  Q8 / Q8M (+200M expert memory to reuse the freed drafter bytes).
+
+exec
+/bin/zsh -lc "cat ../../98-real-l2-split/implementation_notes.md | tail -35
+cat ../../41-lost-and-duplicate-reads/implementation_notes.md | tail -25
+rg -n -i 'F_RDAHEAD|read.?ahead amplification|prefix.*(fork|branch|retry|regen)|logits.*memo|scratch.*(alias|liveness)' ../../ --glob '*.md' | cut -c1-225 | head -70" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+# implementation notes
+- Lever 1 LIVE (MEASURED, stack-s93 quick tg4, 2 reps interleaved): 4540M 13.48/13.57 (steady 10.41 GB); 4000M 12.38/12.71 (9.85); 3500M 13.00/12.96 (9.32 GB, filecache 7.4 vs 6.6–6.9). ⇒ agy's +21.9% DERIVED did not hold: −4% speed for −1.1 GB. Re-test 3500M together with spec 99 fast lane (page cache serves more there).
+- Codex idea hunt (codex-ideas.md): #1 resident-first = spec 99 (killed −13%), #3 repack ≤0.07%. #2 LIVE (MEASURED, stack-s93, 2 reps): AHEAD_READERS 4 (deployed) 13.05/13.48; 8 12.91/13.05; 12 12.62/12.48; 8+PIPE 12.57/12.91 ⇒ 4 stays. PIPE's +1.8% in spec 99 did not reproduce. All read/cache levers of 2026-11-24 closed; deployed config is a local optimum.
+# implementation notes — 41
+
+## 2026-11-15 Phase A (offline, cap4 only; cap1/2 use an older record format, cap3 is depth-3, cap5 has no ssd.csv)
+Scripts: evidence/a3_bytes.py, evidence/a12_dups.py (run with PYTHONPATH=~/.kaplumba/scratch/r38 for ptparse). cap4 = 1024 sampled tok, 607 cycles (cycles 1-2 are prefill-related: 127-token prompt, TTFT 17.8 s). MB/token uses 1024 tokens.
+### h3 (unattributed bytes) -- EXPLAINED, not a decode cost
+spec 38's an5 attributed every demand read to the preceding cycle; reads in the 14-19 s gap after cycle 2 (and 3.4 GB after cycle 1) are PREFILL reads of the prompt.
+Demand bytes by class: needed by routed experts 84.1 MB/token | in-cycle not needed 0.8 | prefill/gap 36.1 | before cycle 1 21.9 (prefill too). Decode demand = 84.9 MB/token, of which 99% needed.
+The "~120 MB/token floor" used 1.4 MB/expert; real expert = 2.0 MB (median demand-only unpredicted, p10-p90 1.56-2.34). Floor = ~150 needed-nonresident/cycle x 2.0 MB x 607/1024 = ~177 MB/token. Live total 213 - 177 = 36-40 = the unused speculative bytes (39.9). Nothing is unattributed in decode.
+### h2 (duplicate reads) -- REFUTED: 0 MB/token
+Class-2 experts with both a spec row and a demand row (4,135): S 3.54 + D 4.71 MB/token = 2.0 MB/expert; (S+D)/full median 1.00, p99 1.16, none >1.25. These are piece-level splits (some pieces read speculatively, rest demand), not re-reads. Naive S+D-full "dup" estimate 7.9 MB/token is size variance only (a positive-bias artifact of using the median size).
+### h1 (never started) -- confirmed mechanism, bytes unchanged, tiny time ceiling
+Class-2 (predicted, not ready), 33,987 experts: in-flight-only 16,946 (49.9%), never-started 12,852 (37.8%), both 4,135 (12.2%), neither 164. 100% of them are in the issued plan I, so 'never started' = planned, still queued, then pulled out: stage() (ExpertStore.cpp ~1838-1843, 7b38449) calls readers->cancelScheduled() on every unadmitted piece of a routed speculative expert, then the unread pieces join `now.pieces` as demand (~1880-1890). (The halt at load(), ~3329, is a no-op on scheduled batches except cancelQueuedScheduled; same effect.) So correct predictions are ALREADY promoted to demand, not lost; they are not re-read (bytes identical).
+Per-expert ready time after route(b) (p50/p90 ms): in-flight-only 0.25/0.55; never-started 1.29/2.27; both 2.33/4.47; unpredicted 1.55/4.19. Never-started gains only 0.26 ms over unpredicted.
+Counterfactual (sum over blocks of max ready-after-route per cycle; now 41.7 ms/cycle): never-started made in-flight-like saves 2.0 ms/cycle (1.8% of ~110 ms); ALL class-2 made in-flight-like saves 12.3 ms/cycle (this is spec 39's lever, early submit); unpredicted experts (class 3, 17,327) keep the max high so the never-started fix is capped.
+MB/token for h1: never-started demand bytes 25.9 (+4.7 'both') -- bytes that move from spec to demand queue, not extra bytes.
+### Verdict: KILL Phase B. Ceiling for h1 is 2.0 ms/cycle (+1.8%) < the +3% keep bar even if perfectly realized; h2 and h3 have nothing to fix in decode. No engine edits, no worktree created, nothing deployed. Spec 39 untouched.
+Caveats: one capture (cap4); timing is route-to-read-end per expert, ignores device contention changes; counterfactual cap 0.25 ms = in-flight median. Coverage claim here is analytic (no engine test), so no sabotage test applies.
+../../70-sixteen-at-10gb/ideas/SIXTY_LOG.md:273:(`SPLASH_EXPERT_READ_CACHE=1`+`SPLASH_WEIGHT_SELECTIVE_CACHE_BYTES=unbounded`, F_NOCACHE→F_RDAHEAD), MEASURED
+../../26-haiku-idea-sweep/out/h3-long-context.md:47:### Idea 1: exact cross-turn prefix restore for edit / branch / other-chat turns
+../../87-agy-idea-loop/implementation_notes.md:15:  F_RDAHEAD on vs off with cache on → resident growth 288/279 MB vs 286/286 MB for 287 MB requested; iostat disk
+../../87-agy-idea-loop/implementation_notes.md:25:7 F_RDAHEAD clamp: coordinator microbench above (no spill).
+../../73-decode-2x-verified/FACTS.md:87:- Shipped READ_CACHE routes all expert reads through a cacheable F_RDAHEAD fd, so the OS page cache is a
+../../85-ssd-saturation/plan.md:35:- `runtime/model/WeightSource.cpp` — pread path, `F_RDAHEAD`, reader pool.
+../../85-ssd-saturation/research/t1r-report.md:88:| Page-cache read path (`WEIGHT_NOCACHE=0`, F_RDAHEAD) | 12.11 vs 9.34 (+29.7%) | spec 84 Measurement 13 |
+../../69-ten-gb-no-loss/implementation_notes.md:73:ExpertStore.cpp:386-391): every expert read, read-ahead included, goes through an F_RDAHEAD descriptor instead
+../../69-ten-gb-no-loss/spec.md:28:  - prefill scratch / staging buffers held after prefill → release or alias into arena during decode;
+../../96-cache-swarm/board/teams/T10/wave02.md:31:  (`SPLASH_WEIGHT_NOCACHE=1` → `fcntl(F_NOCACHE)`; default off uses `F_RDAHEAD`),
+../../59-followup-ttft-300ms/evidence/t4o/t4o-report.md:167:   Under Flag OFF, the divergent logits interact with memory headroom and draft planning (`Memory: growth paused; waiting=0; suspended=0`), deferring the first token
+../../96-cache-swarm/board/findings/T10-w02-s4.md:36:  reader defaults to `nocache=false` + F_RDAHEAD, with F_NOCACHE only when
+../../84-max-exact-14tps/implementation_notes.md:37:- In `runtime/model/WeightSource.cpp`: Defaulted `nocache = false` so Darwin's hardware read-ahead `fcntl(file, F_RDAHEAD, 1)` accelerates demand streaming reads.
+../../84-max-exact-14tps/spec.md:15:- **R1 Aligned Expert Streaming & Read-Ahead Optimization**: In `WeightSource.cpp` and `splash-chat`, ensure expert preads utilize the hardware read-ahead buffer (`F_RDAHEAD`) without doubl
+../../84-max-exact-14tps/plan.md:12:  1. Aligned & Hardware Read-Ahead (F_RDAHEAD):
+../../84-max-exact-14tps/plan.md:34:   - Configure `F_RDAHEAD` for demand streaming reads while ensuring startup loading bypasses the page cache to prevent footprint inflation.
+../../84-max-exact-14tps/plan.md:42:- R1 (Aligned streaming & F_RDAHEAD) -> T01 (Implementation) & T02 (Sabotage & Verification)
+../../84-max-exact-14tps/tasks.md:3:- [x] T01 Configure hardware read-ahead (`F_RDAHEAD`) for demand streaming reads in `runtime/model/WeightSource.cpp` and `splash-chat`. (commit `d0a732f`, PASS)
+../../58-prefill-800-exact/evidence/p2-r9b/route-ledger.md:105:`DERIVED`: merged total = **796,442,624 bytes**. Against current MoE scratch reserve **771,489,792 bytes**, that is `796,442,624-771,489,792 = 24,952,832 bytes` (
+../../58-prefill-800-exact/evidence/p2-r9b/route-ledger.md:114:6. Resolve whether candidate buffers can safely alias/reuse existing dead scratch ranges while asynchronous consumers are complete. No such group-level lifetime p
+../../96-cache-swarm/board/findings/T10-w02-s1.md:43:  `F_NOCACHE` on the arena fd). Weight loading defaults to `F_RDAHEAD`, with
+../../96-cache-swarm/board/findings/T10-w02-s3.md:37:  (else F_RDAHEAD); `ExpertStore.hpp:31-34` documents that consecutive experts'
+../../96-cache-swarm/board/findings/T10-w02-s5.md:49:  toggles `fcntl(F_NOCACHE)` and the default instead uses `F_RDAHEAD`). A tier hit therefore requires a
+../../60-decode-speed-freebuff/ideas.md:217:| 1 | cache-mode difference (F_NOCACHE / F_RDAHEAD) | engine opens weights with `F_NOCACHE` when `SPLASH_WEIGHT_NOCACHE` ≠ 0 (`runtime/model/WeightSource.cpp:78-91`) and production 
+
+web search: 
+exec
+/bin/zsh -lc "rg -n -i 'block verification|blockwise verification|block.*coupling|product.*ratio|gate/up start|kv.*compress|compress.*kv' ../.. --glob '*.md' | cut -c1-245 | head -70
+cat ../../99-pc-fast-lane/spec.md | head -35
+cat ../../NEXT-QUEUE.md | head -37" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+../../NEXT-QUEUE.md:14:| 5c | Gate/up start before down arrives (down = 1/3 of bytes) | ~3-5 ms/cycle (guess) | agy r41 g4 (ExpertStore.cpp:1886) | spec |
+../../64-radical-prefill-tests/evidence/x2/x2-report.md:19:- **GPU Throughput**: Production `m32l` kernels achieve **5.61 – 5.83 useful TFLOPS** (34.5 – 35.9 ms) across all routing configurations, ~40% faster than the 3.59 TFLOPS (56 ms) observe
+../../58-prefill-800-exact/implementation_notes.md:179:NO-GO for R5 product integration. Reasons: (1) no exact GGUF->ANE int8 mapping for Q8_0 or K-quants; (2) ANE
+../../58-prefill-800-exact/implementation_notes.md:900:  PRODUCTION `gguf_repack` kernel (parameters as model/GgufPreparation.cpp for a whole tensor), then compares the CPU
+../../59-followup-ttft-300ms/implementation_notes.md:199:- Decision: today's production-shaped attention path has a correctness bug. No test fix, gate 1, or runtime change was made. Cause is not isolated by this CPU comparison. Evidence and plai
+../../59-followup-ttft-300ms/implementation_notes.md:207:- Logs: successful server build `1794952562365-60391-fb59.log`, S2 production capture `1794952647333-61037-fb59.log`, assembly `1794952764475-61730-fb59.log`, C++ reference build `17949528
+../../59-followup-ttft-300ms/evidence/t4h6/packing_comparison.md:7:- The production QKV preparation writes the exact same grouped destination formula, using `params.stride`, at `runtime/metal/kernels/common/attention_qkv_prepare.h:35-46`.
+../../59-followup-ttft-300ms/evidence/t4f/t4f_table.md:3:PagedAttention split outputs differ at every valid tested offset; sparse indexer scores differ at offsets 5 and 323, while indexer selection is invariant. The tested attention operator use
+# spec 99 — page-cache fast lane: serve page-cache-resident expert reads ahead of SSD reads
+
+## Goal
+spec 98 (agy, MEASURED on stack-s93 chat config): per decode cycle (~190 ms) arena-miss reads served by the OS page
+cache total 480 MB but wait 31.4 ms, while their pure copy time is ~4.2 ms (pread 61 µs per 2.06 MB expert at
+11.3 GB/s). The rest is head-of-line blocking: page-cache-resident pieces sit in the same reader queues behind SSD
+pieces (~0.9 ms each). Give resident pieces a fast lane so the GPU can start on them while SSD reads continue.
+Target DERIVED: −20..−27 ms/cycle (≈ +12..16% tok/s).
+
+## Restrictions
+Timing-only: same bytes into the same places ⇒ bitwise-identical output. No footprint increase (a probe mmap of the
+weight file is virtual address space only, no resident pages). No new hardware, no Python in engine. Default off:
+SPLASH_EXPERT_PC_LANE=1. Worker does not load the model.
+
+## Requirements
+R1 Residency probe: for a piece (file, offset, length) decide "resident in page cache" cheaply — mincore() on a
+   read-only PROT_READ mmap of each weight file (mapped once at load; never touched otherwise, so it creates no
+   resident pages), all pages of the piece resident ⇒ resident. Measure probe cost per piece in a unit test.
+R2 Scheduling: when a round's demand pieces (and read-ahead pieces) are queued, resident pieces are taken first —
+   either a dedicated "fast" reader thread pool (1–2 threads) draining resident pieces, or priority ordering in the
+   existing queue (resident first, then by current order). Completion signalling must stay per-expert as today, so
+   the consumer can start on experts whose pieces all landed (if today's code waits for the whole round, document it
+   and add per-expert readiness only if it is already supported; do NOT redesign the GPU pipeline).
+R3 Flag off ⇒ identical code path.
+R4 Tests: probe correctness (a file region read with cached pread is reported resident; a freshly F_NOCACHE-written
+   or never-read region is not — use a temp file and purge-free methods); ordering test: with a mixed queue, resident
+   pieces complete before SSD-class pieces (simulate SSD latency with a slow reader stub if the queue is testable).
+   Sabotage: disable the priority ⇒ ordering test fails.
+R5 Log every N cycles: resident pieces count/bytes, mean wait of resident vs non-resident pieces (flag-gated).
+R6 Clean -Werror build.
+
+## Acceptance (coordinator)
+Greedy identity 4/4; quick A/B ON vs OFF (ABAB) on the deployed config.
+# Model-run queue (start after drafter training finishes; one model run at a time)
+Written 2026-11-14. Base: chat 17.7 tg/s sampled. Estimates are unmeasured.
+
+| # | Idea | Est. | Spec / source | First step |
+|---|---|---|---|---|
+| 0 | RECONCILE: 17.7 tg/s x 100 ms cycle implies 1.77 tok/cycle, but tau quoted 2.5 (=> ~141 ms cycle). opencode redteam logs say ~147 ms cycle, 40-47 ms unexplained. Log per-cycle wall ms, committed tokens, bytes for a real chat run | decides everything | spec 20 evidence; opencode/oc-redteam.md | instrumented run, no code change if trace flags suffice |
+| 1 | Demand-priority reads: urgent expert reads jump ahead of queued prefetch reads | +5-11% | ideas-25tps/10; evidence splash-ssd-stall-rootcause notes:14-24 (43% of 1.93 ms demand latency is queueing) | build SPLASH_SSD_TRACE per-read queue log, then ABAB demand-first vs FIFO, 1024 sampled tokens |
+| 2 | Cache-aware candidate rescoring: drafter prefers near-tie words whose experts are resident | ~+7% | agy r40 d-drafter #2 | exactness: accept test must use the rescored q; write spec first |
+| 3 | CPU/AMX computes straggler experts on arrival | ~+9% | ideas-25tps/15, agy r40 e-wild #1 | spec exists; build + ABAB |
+| 4 | Hot-core co-located expert layout on SSD (sequential reads) | ~+9% | ideas-25tps/08, agy r40 e-wild #2 | spec exists |
+| 5 | Per-layer slot counts (same total memory) | +2.2% (sim, held-out) | ideas-25tps/28 (83cd8de2) | stack on top of any winner |
+| 5a | Direct-to-Metal preadv (MoEShift): read experts straight into the arena buffer, drop staging + GPU copy kernel; also frees staging memory | ? (removes copy kernel GPU ms) | agy r41 g1 (moeshift llama-moe-slot.cpp:1486-1549 vs ExpertStore.cpp:412-430) | spec; check IQ3_S repack need |
+| 5b | GPU-side MTLSharedEvent waits instead of host-orchestrated completion; shared expert runs while routed reads land | ? (signal 3.5 ms + idle) | agy r41 g1 | spec |
+| 5c | Gate/up start before down arrives (down = 1/3 of bytes) | ~3-5 ms/cycle (guess) | agy r41 g4 (ExpertStore.cpp:1886) | spec |
+| 6 | ANE drafter | ? | ideas-25tps/18 | spec exists |
+| 7 | Expert-aware candidates | ? | ideas-25tps/03 | spec exists |
+
+Also pending: drafter reveal-and-refine training (spec/splash-drafter-refine), memory audit live map (ideas-25tps/24 T2/T4).
+Open question for user: splash-chat runs --kv-format int8 (conflicts with "no KV quantization" rule).
+Killed this round: see README "Sweep r40/26".
+
+web search: Block Verification Accelerates Speculative Decoding sun exact speculative sampling block verification acceptance ICML
+web search: 
+exec
+/bin/zsh -lc "rg -n -i 'kv.*(GB|MiB)|context.*cache' ../../{69*,73*,75-integrate*,76-context*,88*}/{spec.md,FACTS.md,implementation_notes.md} 2>/dev/null | cut -c1-230 | head -45
+rg -n -i 'down.*(arriv|ready)|project.*overlap' ../../{87*,92*,99*} --glob '*.md' | cut -c1-220 | head -35" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+zsh:1: no matches found: ../../69*/FACTS.md
+
+web search: 'Algorithm 2'
+exec
+/bin/zsh -lc "rg -n -i 'arena.*(native|padding|repack)|native.*(arena|slots)|kv.*(compress|MiB)' ../../{69-ten-gb-no-loss,73-decode-2x-verified,88-single-lane-slot-floor,91-fast-expert-repack,98-real-l2-split} --glob '*.md' | cut -c1-270 | head -45" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+../../88-single-lane-slot-floor/implementation_notes.md:65:touch arena addressing; not started. Alternative cheap probe: exclude pools > X GB from lending (lend more from the
+../../69-ten-gb-no-loss/implementation_notes.md:180:That enabled a **much simpler R7**: keep the arena's dynamic slots and repack kernel, but back the arena
+../../98-real-l2-split/codex-ideas.md:29:## Arena size / page-cache alternative
+../../69-ten-gb-no-loss/plan.md:25:   dynamically claimed arena slot. No staging→arena repack kernel on the hot path.
+../../69-ten-gb-no-loss/plan.md:56:  `gguf_repack.metal` converts native → planes). Measured 4,968,955,904 B / 2,362 slots = 2,104,554 B
+../../73-decode-2x-verified/FACTS.md:85:- Staging → arena via GPU repack kernel.
+
+codex
+**Try the verifier first.** The selector edit matched random rows and lost 0.01 tok/s on held-out data. At today’s tokens per cycle, reaching 20 tok/s means cutting a 190 ms cycle to **134 ms**, a 56 ms saving. These are three tests for closing that gap. None has a credible 20 tok/s forecast by itself.
+
+1. **Verify the whole draft block jointly.** Replace token-by-token acceptance with Sun et al.’s block verification, including its correction sampler. It can keep more of the prefix from rows you already paid to read, reducing SSD bytes per emitted token. Use the actual conditional draft probabilities from the edge sampler. **Test, ≤10 min:** replay the 983 held-out dumps at their recorded widths and compare expected tokens per cycle at the same bytes. Go at **≥5%** more emitted tokens per cycle, otherwise kill. **Expected: +4–8%** where the verifier already computes the full block. Charge for any extra rows if the live path stops early. [Block verification paper](https://proceedings.iclr.cc/paper_files/paper/2025/file/3e710b42b1a9ed898f607ec0f4fcc971-Abstract-Conference.html)
+
+2. **Run down-projection tiles as their weights land.** Start each expert’s gate/up computation when those weights arrive. Once its intermediate is ready, run independent down-projection output tiles as their existing read pieces complete. Keep the same reader count, staging allocation, and arithmetic order within each output. This overlaps computation with the tail of the same SSD reads. **Test, ≤15 min:** replay read-completion timestamps for 100 cycles using measured kernel times and charge each extra dispatch. Go at **≥6 ms/cycle** saved on the critical path, otherwise kill. **Expected: 0–4%**, with most upside in layers where down weights arrive late.
+
+3. **Compress old attention-cache pages losslessly to make room for expert pages.** Keep the active tail in its current format. Store older key/value pages in a byte-exact encoding, with raw fallback for pages that compress poorly. Decode into existing attention scratch. Every byte actually released gives macOS room to retain expert pages and avoid repeat SSD reads. **Test, ≤15 min:** benchmark representative pages from a typical chat and replay the expert trace with the measured memory savings. Charge decompression on every attention pass. Go only if the replay saves **≥10 ms/cycle net**, with bit-for-bit reconstruction and no peak-memory increase. **Expected: 0–6%**, mostly on longer chats.
+
+Even the high ends stack to roughly **17 tok/s** before overlap between gains. I’d run the block-verifier replay first. It is the cheapest test and directly measures whether the same reads can yield more tokens.
+tokens used
+90,176
+**Try the verifier first.** The selector edit matched random rows and lost 0.01 tok/s on held-out data. At today’s tokens per cycle, reaching 20 tok/s means cutting a 190 ms cycle to **134 ms**, a 56 ms saving. These are three tests for closing that gap. None has a credible 20 tok/s forecast by itself.
+
+1. **Verify the whole draft block jointly.** Replace token-by-token acceptance with Sun et al.’s block verification, including its correction sampler. It can keep more of the prefix from rows you already paid to read, reducing SSD bytes per emitted token. Use the actual conditional draft probabilities from the edge sampler. **Test, ≤10 min:** replay the 983 held-out dumps at their recorded widths and compare expected tokens per cycle at the same bytes. Go at **≥5%** more emitted tokens per cycle, otherwise kill. **Expected: +4–8%** where the verifier already computes the full block. Charge for any extra rows if the live path stops early. [Block verification paper](https://proceedings.iclr.cc/paper_files/paper/2025/file/3e710b42b1a9ed898f607ec0f4fcc971-Abstract-Conference.html)
+
+2. **Run down-projection tiles as their weights land.** Start each expert’s gate/up computation when those weights arrive. Once its intermediate is ready, run independent down-projection output tiles as their existing read pieces complete. Keep the same reader count, staging allocation, and arithmetic order within each output. This overlaps computation with the tail of the same SSD reads. **Test, ≤15 min:** replay read-completion timestamps for 100 cycles using measured kernel times and charge each extra dispatch. Go at **≥6 ms/cycle** saved on the critical path, otherwise kill. **Expected: 0–4%**, with most upside in layers where down weights arrive late.
+
+3. **Compress old attention-cache pages losslessly to make room for expert pages.** Keep the active tail in its current format. Store older key/value pages in a byte-exact encoding, with raw fallback for pages that compress poorly. Decode into existing attention scratch. Every byte actually released gives macOS room to retain expert pages and avoid repeat SSD reads. **Test, ≤15 min:** benchmark representative pages from a typical chat and replay the expert trace with the measured memory savings. Charge decompression on every attention pass. Go only if the replay saves **≥10 ms/cycle net**, with bit-for-bit reconstruction and no peak-memory increase. **Expected: 0–6%**, mostly on longer chats.
+
+Even the high ends stack to roughly **17 tok/s** before overlap between gains. I’d run the block-verifier replay first. It is the cheapest test and directly measures whether the same reads can yield more tokens.

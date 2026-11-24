@@ -1,0 +1,63 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a20d74-aa9c-7732-b1d2-0b12b886e183
+--------
+user
+Feedback:
+- Idea 1 (residency-steered drafts) is already bounded by spec 44: realistic ~2%, ceiling 6.5%. Killed.
+- Idea 2 (idle-turn warm) was specced in spec 14 but never built.
+- Block verification has never been tried here.
+
+Data limit for the block-verify replay: our dumps store, per cycle,
+- the drafter's q over 16 candidates at positions 1..7, and
+- the verifier's post-filter p over those 16 candidates at positions 1..4, conditioned ONLY on the actually drafted prefix.
+There are no target probabilities for alternate prefixes.
+
+Live verify today:
+- the engine verifies a fixed K-row block (best K from the ledger, typically 3-4);
+- rows are paid for whether accepted or not;
+- the draft is sampled from q.
+
+Questions (<=350 words):
+1. Exact formula for block-verification expected accepted length using only p_i(.), q_i(.) along the drafted path. Is that sufficient, since block verification only uses the drafted path's p/q plus residuals? Give the per-sample estimator I can Monte-Carlo from these dumps (draw X_i ~ q_i, need p_i at the drafted X_i only?). Say what is missing if anything.
+2. For idle-turn warm: the 4.3 GB arena plus ~4.7 GB of page cache already hold the last turn's experts. Where would the gain come from? Give the precise measurable quantity (e.g. SSD bytes in the first N tokens of turn 2 vs steady state) that decides it.
+codex
+I’ll check which probabilities the block verifier needs and define the before-and-after measurement for idle warming.
+web search: 
+web search: https://proceedings.iclr.cc/paper_files/paper/2025/file/3e710b42b1a9ed898f607ec0f4fcc971-Paper-Conference.pdf
+codex
+**1. Block verification.** Yes. The existing sampled paths suffice to estimate mean accepted length. Let \(K\) count draft tokens checked, excluding any anchor row. For each logged path \(X_{1:K}\), compute
+
+\[
+w_0=1,\qquad
+w_i=\min\!\left(1,\;w_{i-1}
+\frac{p_i(X_i\mid X_{<i})}{q_i(X_i\mid X_{<i})}\right).
+\]
+
+The per-cycle estimator is **\(\sum_{i=1}^K w_i\)**. Average it across dumps. For the paired baseline, average \(\sum_{i=1}^K\prod_{j=1}^i\min(1,p_j(X_j)/q_j(X_j))\). Add one to each for the correction or bonus token, ignoring EOS and output caps.
+
+The paper proves \(w_i=\Pr(L\ge i\mid X_{1:i})\), averaging over possible draft suffixes and verifier randomness. That makes the estimator unbiased across logged drafts. **Use those drafts directly.** Resampling a token would invalidate the later target probabilities on that path. You need the sampled IDs and their actual post-filter probabilities at each checked position. The logged target values must retain their original normalization across the target vocabulary. An exact live correction draw also needs the target probabilities outside the 16 candidates wherever they carry mass. The mean-length replay needs only the sampled-token values. [Block verification, Lemma 3](https://proceedings.iclr.cc/paper_files/paper/2025/file/3e710b42b1a9ed898f607ec0f4fcc971-Paper-Conference.pdf)
+
+**2. Idle warming.** The opportunity is **next-reply experts absent at decode start**, including ones that incoming prefill evicts. Measure cold SSD bytes and **exposed SSD wait per emitted token** over the first 100 tokens of turn 2, then over the rest. Compare idle-warm versus equally long idle-only, with the same cache budget and prefill. The early-versus-steady gap describes the opportunity. The warm-versus-control delta measures the gain, including any later eviction cost. For +15% across the reply, the warm run must save about **25 ms per cycle on average** at unchanged yield.
+tokens used
+1,09,607
+**1. Block verification.** Yes. The existing sampled paths suffice to estimate mean accepted length. Let \(K\) count draft tokens checked, excluding any anchor row. For each logged path \(X_{1:K}\), compute
+
+\[
+w_0=1,\qquad
+w_i=\min\!\left(1,\;w_{i-1}
+\frac{p_i(X_i\mid X_{<i})}{q_i(X_i\mid X_{<i})}\right).
+\]
+
+The per-cycle estimator is **\(\sum_{i=1}^K w_i\)**. Average it across dumps. For the paired baseline, average \(\sum_{i=1}^K\prod_{j=1}^i\min(1,p_j(X_j)/q_j(X_j))\). Add one to each for the correction or bonus token, ignoring EOS and output caps.
+
+The paper proves \(w_i=\Pr(L\ge i\mid X_{1:i})\), averaging over possible draft suffixes and verifier randomness. That makes the estimator unbiased across logged drafts. **Use those drafts directly.** Resampling a token would invalidate the later target probabilities on that path. You need the sampled IDs and their actual post-filter probabilities at each checked position. The logged target values must retain their original normalization across the target vocabulary. An exact live correction draw also needs the target probabilities outside the 16 candidates wherever they carry mass. The mean-length replay needs only the sampled-token values. [Block verification, Lemma 3](https://proceedings.iclr.cc/paper_files/paper/2025/file/3e710b42b1a9ed898f607ec0f4fcc971-Paper-Conference.pdf)
+
+**2. Idle warming.** The opportunity is **next-reply experts absent at decode start**, including ones that incoming prefill evicts. Measure cold SSD bytes and **exposed SSD wait per emitted token** over the first 100 tokens of turn 2, then over the rest. Compare idle-warm versus equally long idle-only, with the same cache budget and prefill. The early-versus-steady gap describes the opportunity. The warm-versus-control delta measures the gain, including any later eviction cost. For +15% across the reply, the warm run must save about **25 ms per cycle on average** at unchanged yield.

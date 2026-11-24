@@ -1,0 +1,209 @@
+OpenAI Codex v0.169.0
+--------
+workdir: /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a20d74-aa9c-7732-b1d2-0b12b886e183
+--------
+user
+Results of your two tests:
+1. Block-verify replay (your estimator, paired draws, sabotage gives exactly 0):
+   - K=2..4 on joined cycles: +0.04..+0.06%.
+   - Independent-position chains: +0.12..+0.55%.
+   Killed. The engine q is top-k/top-p filtered and sharp, so ratios rarely exceed 1.
+2. Idle-warm opportunity. 3-turn chat, 400 tokens per turn, per-segment tok/s:
+   - turn 1: 0-50 tok 11.3; 50-100 14.2; then 14.0-14.9.
+   - turn 2: 0-50 11.0; then 13.1-15.0.
+   - turn 3: 0-50 13.2; then 14.2-16.3.
+   Even a perfect warm of the first 50 tokens is <= ~4% of a 400-token reply. Below the bar.
+
+So the steady state itself (~14.5) is the problem: ~148 ms SSD wait per 190 ms cycle.
+One last round, <=400 words. Is there any exact, no-extra-RAM idea left that changes the steady-state SSD bytes per token by >=15%? Or should we conclude the box is SSD-bound at ~14-15 tok/s and say so?
+If you have one, give the arithmetic and a <=15 min kill test. Otherwise give the hard bound: tok/s at 0 SSD wait, and tok/s if SSD bandwidth is fully saturated with no idle gaps.
+codex
+I’ll check the trace for actual SSD bytes per cycle so the saturation estimate uses measured traffic.
+exec
+/bin/zsh -lc "rg -n -i '148(\\.[0-9]+)?\\s*ms|4\\.25 GB/s|148\\.\\d|ssd.*(MB/c|MB/token)|SSD busy' ../../{98-real-l2-split,99-pc-fast-lane,100-trained-expert-predictor,101-mlock-elastic-cache,102-dynamic-drafter-steering,103-drafter-neuron-edit,85-ssd-saturation} --glob '*.md' | cut -c1-310 | head -70
+ls ../../98-real-l2-split" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+../../85-ssd-saturation/implementation_notes.md:30:- MEASURED (slot trace, 60 cycles): wall 248 ms/cycle, SSD busy 200 ms (80.8%), idle 47.6 ms = seam 11.7 +
+../../103-drafter-neuron-edit/discussion/r3-prompt.md:3:Push harder on the dominant term. SSD misses cost 148 ms per 190 ms cycle and are ~30% of lookups. Ideas must attack it, with exactness kept. Think about:
+../../103-drafter-neuron-edit/discussion/r5-prompt.md:12:So the steady state itself (~14.5) is the problem: ~148 ms SSD wait per 190 ms cycle.
+../../85-ssd-saturation/spec.md:1:# Spec 85 — Keep the SSD busy with useful reads (decode tok/s)
+../../103-drafter-neuron-edit/discussion/r2-prompt.md:7:- Expert lookups: 40% hit the locked 4.3 GB arena, 30% the OS page cache (31 ms wait), 30% the SSD (148 ms wait = 82% of all waiting).
+../../98-real-l2-split/agy-report.md:5:[MEASURED] Arena misses split evenly between OS page cache (50.3% of misses) and SSD (49.7% of misses), but SSD accounts for **82.5% of all decode wait time** (148.34 ms/cycle vs 31.41 ms/cycle for page cache).
+../../98-real-l2-split/agy-report.md:6:[MEASURED] The OS page cache holds **4.610 GB – 4.824 GB** of expert weights during active decode under severe memory pressure (free RAM is only **105.8 – 148.2 MB**).
+../../98-real-l2-split/agy-report.md:20:| **Arena Miss -> SSD** | `[MEASURED]` | 441.26 | 29.8% | 578.54 MB | 25.3% | 148.34 ms | 82.5% | 897.8 µs / read (avg) |
+../../98-real-l2-split/agy-report.md:56:- `[DERIVED]` Wasted SSD prefetch (58.36 MB/cyc) consumes ~7.5% of total NVMe bandwidth capacity, directly delaying critical-path demand loads.
+../../98-real-l2-split/agy-report.md:72:| **Free RAM** | `[MEASURED]` | **105.8 – 148.2 MB** | Extreme memory pressure; near zero headroom |
+../../98-real-l2-split/agy-report.md:89:[ Arena Hits: 0 ms ] [ PC Wait: 31.4 ms ] [ SSD Wait: 148.3 ms ] [ Compute/Overhead: 10.3 ms ]
+../../98-real-l2-split/agy-report.md:137:- **Mechanism:** Wasted prefetch from SSD accounts for 58.36 MB/cycle of disk reads and 58.9 ms of worker reader-thread I/O. Because the Apple NVMe queue is heavily saturated (avg latency 898 µs), this speculative traffic directly delays demand reads. Restricting SSD p
+../../98-real-l2-split/agy-report.md:139:  - `[MEASURED]` Wasted SSD prefetch volume: 58.36 MB/cycle.
+../../98-real-l2-split/agy-report.md:151:  - `[DERIVED]` Eliminates ~80% of wasted SSD prefetches (~46.7 MB/cycle) while preserving 100% of PC prefetches and > 85% of useful SSD prefetches.
+../../98-real-l2-split/agy-report.md:163:| **1** | **Shrink Arena to Expand Page Cache** | 148 ms SSD wait due to memory pressure | **-34.2 ms** | `[DERIVED]` | **+21.9%** | `--expert-memory 3500M` |
+../../98-real-l2-split/agy-report.md:166:| **4** | **Throttle Speculative SSD Prefetch** | 58 MB/cyc wasted NVMe bandwidth | **-18.5 ms** | `[DERIVED]` | **+10.8%** | `SPLASH_AHEAD_DEPTH=1` |
+../../85-ssd-saturation/plan.md:65:T1r found the SSD busy 87% at 4.25 GB/s (best measured 4.78); 18 tok/s needs SSD saturation + ~12% fewer
+../../85-ssd-saturation/tasks.md:30:- [x] **T2c — KILL** (agy s85-t2c OK: SSD busy 80.8%, GPU 5.65 ms/cycle, overlap 0.74 ms; seam 11.7 ms + in-block 35.9 ms idle not fillable with known routes; `SPLASH_INBLOCK_FILL` 11.30 vs 11.35, identity PASS + sabotage). Overlap check + in-block fill (agy).** One traced 
+../../85-ssd-saturation/research/t1r-report.md:19:- The SSD is not idle most of the time. At the 10.7 GB config it is busy **87%** of wall time, at **4.25 GB/s**
+../../85-ssd-saturation/research/t1r-report.md:34: [ SSD busy 175 ms: 742 MB at 4.25 GB/s           ][idle 25 ms]
+../../85-ssd-saturation/research/t1r-report.md:37: SSD busy 100% at 4.78 GB/s (MEASURED ceiling):  15.7 tok/s   (DERIVED)
+../../85-ssd-saturation/research/t1r-report.md:50:| 1c | Duty cycle at 10.7 GB, traced run (spec 73 P0) | busy **87.3%** of wall; rate while busy **4.25 GB/s** at mean concurrency 6.6; idle **25.3 ms/cycle** | `FACTS.md:160-163` | MEASURED |
+../../85-ssd-saturation/research/t1r-report.md:186:| 5 | **Fill the 25 ms idle with exact reads** (seam and inside blocks) | keeps the SSD busy while GPU/host work runs | ceiling +14% (idle → 0 at 4.25 → 13.9, DERIVED); exact-feasible fill is only 0.17 ms at the seam | Oracle DERIVED; exact-feasible MEASURED 
+../../85-ssd-saturation/research/t1r-report.md:233:   (742 MB/cycle at 4.25 GB/s) for ceilings.
+../../85-ssd-saturation/research/t3r-bytes.md:73:- SSD rate while busy: 4.25 GB/s (T1r `research/t1r-report.md:50`), 5.42 GB/s physical while busy in T2c (`spec/ideas-25tps/85-ssd-saturation/implementation_notes.md:23-34`; `out/t2c/report.md` table).
+../../85-ssd-saturation/research/t3r-bytes.md:75:- Per piece: a 0.7 MB slice decompresses in ~0.15 ms, and its SSD read takes ~0.16 ms at 4.25 GB/s. The two are the same size, so decompress would sit on the read path unless pipelined across readers. This adds latency at every demand read (DERIVED).
+agy-report.md
+codex-ideas.md
+implementation_notes.md
+plan.md
+spec.md
+tasks.md
+
+exec
+/bin/zsh -lc "sed -n '1,65p;85,100p' ../../98-real-l2-split/agy-report.md
+sed -n '15,43p' ../../85-ssd-saturation/research/t1r-report.md" in /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/103-drafter-neuron-edit/discussion
+ succeeded in 0ms:
+# Spec 98 Report: Real L2 Decode Expert Split & Ranked Levers
+
+## Executive Overview
+[MEASURED] Across 149 decode cycles (7,152 layer loads) on `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S` with chat config (`--expert-memory 4540M`, 2,150 slots), **40.1%** of routed expert lookups hit the Metal arena, **30.1%** miss to the OS page cache, and **29.8%** miss to NVMe SSD.
+[MEASURED] Arena misses split evenly between OS page cache (50.3% of misses) and SSD (49.7% of misses), but SSD accounts for **82.5% of all decode wait time** (148.34 ms/cycle vs 31.41 ms/cycle for page cache).
+[MEASURED] The OS page cache holds **4.610 GB – 4.824 GB** of expert weights during active decode under severe memory pressure (free RAM is only **105.8 – 148.2 MB**).
+[DERIVED] Levers that expand the page cache by shrinking the arena (+22.7% tok/s) and eliminate head-of-line blocking for page cache reads (+17.2% tok/s) offer the highest performance gains without increasing process memory footprint.
+
+---
+
+## R1: Per-Decode-Cycle Split of Routed Experts
+
+### 1. Lookup, Volume, and Wait Time Breakdown
+*Cycle baseline: ~190.0 ms/cycle total (179.75 ms I/O & scheduling wait + ~10.25 ms Metal compute/framework overhead).*
+
+| Category | [LABEL] | Lookups / cyc | Lookup % | MB / cyc | Volume % | Wait Time (ms/cyc) | Wait % | Effective Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Arena Hit** | `[MEASURED]` | 594.44 | 40.1% | 1,224.54 MB | 53.6% | 0.00 ms | 0.0% | < 1 µs (GPU buffer) |
+| **Arena Miss -> Page Cache** | `[MEASURED]` | 446.89 | 30.1% | 480.09 MB | 21.0% | 31.41 ms | 17.5% | 61.2 µs / read (avg) |
+| **Arena Miss -> SSD** | `[MEASURED]` | 441.26 | 29.8% | 578.54 MB | 25.3% | 148.34 ms | 82.5% | 897.8 µs / read (avg) |
+| **Total Routed** | `[MEASURED]` | 1,482.58 | 100.0% | 2,283.17 MB | 100.0% | 179.75 ms | 100.0% | — |
+
+*Detailed Breakdown within Misses:*
+- `[MEASURED]` **Demand vs Prefetched (Page Cache):** Demand = 317.6 lookups/cyc (47,329 total); Completed Prefetch = 129.2 lookups/cyc (19,258 total).
+- `[MEASURED]` **Demand vs Prefetched (SSD):** Demand = 358.4 lookups/cyc (53,401 total); Completed Prefetch = 82.9 lookups/cyc (12,346 total).
+
+### 2. Read Latency & Throughput Classification
+- `[MEASURED]` **Page Cache `pread()`:** 129,567 calls. Average latency = **61.2 µs** (min = 12.9 µs, max = 21.67 ms). Transferred: 89.67 GB. Effective bandwidth = **11.31 GB/s** (memory copy speed).
+- `[MEASURED]` **SSD `pread()`:** 216,274 calls. Average latency = **897.8 µs** (min = 28.8 µs, max = 26.06 ms). Transferred: 151.95 GB. Effective bandwidth = **0.78 GB/s** (Apple NVMe 4K/16K random read saturation).
+- `[DERIVED]` Ratio: SSD random reads are **14.7× slower** per piece and provide **14.5× lower bandwidth** than OS page cache reads.
+
+### 3. Measurement Method and Error Bounds
+- `[MEASURED]` **Method:** Prior to invoking `pread()` in `readPiece()`, `WeightSource::checkIncore()` executes `mincore()` on a `MAP_SHARED` mapping of the underlying GGUF model file across the targeted byte range (`offset` to `offset + bytes`). Each 16 KiB page is checked for `MINCORE_INCORE` (bit 0).
+- `[MEASURED]` **Error Bound (Granularity):** Target expert slices are ~2.06 MB (~132 pages of 16 KiB). Across 345,841 reads, 99.42% of pieces were binary (100% incore or 0% incore). Only 0.58% had partial residency, where byte-proportional accounting was applied. Residual classification error from page rounding is < 0.3%.
+- `[DERIVED]` **Error Bound (Kernel Eviction Race):** Time between `mincore()` return and `pread()` completion is ~60 µs for incore pages. At 11.31 GB/s throughput, page eviction during this window is statistically negligible (< 0.1%).
+- `[DERIVED]` **Error Bound (Demand Wait Attribution):** In multi-expert demand batches, wait time is attributed proportionally by incore vs SSD bytes. Because SSD latency exceeds page cache latency by ~15×, SSD requests virtually always form the critical path when present.
+
+---
+
+## R2: Prefetch and Read-Ahead Split (Useful vs Wasted, PC vs SSD)
+
+| Prefetch Category | [LABEL] | MB / cyc | Share of Prefetch | Read Time / cyc | Efficiency / Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Useful Prefetch (Page Cache)** | `[MEASURED]` | 324.26 MB | 33.4% | ~28.7 ms | Served from OS page cache; minimal queue stall |
+| **Useful Prefetch (SSD)** | `[MEASURED]` | 523.03 MB | 53.9% | ~541.9 ms* | High NVMe queue occupancy; saves demand latency |
+| **Subtotal: Useful Prefetch** | `[MEASURED]` | **847.29 MB** | **87.3%** | **570.58 ms*** | **87.3% useful byte ratio** |
+| **Wasted Prefetch (Page Cache)**| `[MEASURED]` | 64.40 MB | 6.6% | ~5.7 ms | Unused speculative candidate; cheap CPU memcpy waste |
+| **Wasted Prefetch (SSD)** | `[MEASURED]` | 58.36 MB | 6.0% | ~58.9 ms* | Wasted NVMe bandwidth; directly causes queue contention |
+| **Subtotal: Wasted Prefetch** | `[MEASURED]` | **122.76 MB** | **12.7%** | **64.57 ms*** | **12.7% wasted byte ratio** |
+| **Total Prefetch** | `[MEASURED]` | **970.05 MB** | **100.0%** | **635.15 ms*** | Aggregated across 8 reader threads |
+
+*\*Note: Read times represent aggregate worker thread-time across the 8 background reader threads (`SsdReaders`), which run concurrently with decode compute and with each other.*
+
+- `[MEASURED]` Total prefetch volume per cycle is **970.05 MB**, representing 42.5% of total routed traffic.
+- `[MEASURED]` Of all speculative prefetches, **87.3%** were consumed by subsequent layer execution.
+- `[DERIVED]` Wasted SSD prefetch (58.36 MB/cyc) consumes ~7.5% of total NVMe bandwidth capacity, directly delaying critical-path demand loads.
+
+---
+
+## R3: Total Page-Cache Size and Memory Census
+
+### 1. File Cache Census during Decode
+- `[MEASURED]` **Expert Weights in Page Cache:** **4.610 GB – 4.824 GB** (measured via `mincore()` across all expert weight tensors during steady-state decode).
+- `[MEASURED]` **Non-Expert Weights in Page Cache:** **0.000 GB** (dense layers, attention projections, LM head, and token embeddings are not cached in page cache).
+- `[DERIVED]` **Expert Cache Ratio:** Expert weights constitute **70.1% to 73.3%** of the total OS file cache (6.58 GB).
+*Baseline Decode Cycle:* $T_{\text{cycle}} = 190.0\text{ ms}$ (throughput $\approx 11.5\text{ tok/s}$ at $\sim 2.18\text{ tok/cycle}$ effective decode draft efficiency).
+
+```
+Current Cycle Breakdown (190 ms):
+[ Arena Hits: 0 ms ] [ PC Wait: 31.4 ms ] [ SSD Wait: 148.3 ms ] [ Compute/Overhead: 10.3 ms ]
+```
+
+---
+
+### Rank 1: Shrink Arena to Expand OS Page Cache
+- **Mechanism:** Reallocate physical memory from the Metal arena to unmanaged RAM, allowing Darwin's Unified Memory architecture to expand the active file page cache. In Spec 97, dropping from 6000M to 4540M gained +25% tps.
+- **Arithmetic on 190 ms Cycle:**
+  - `[MEASURED]` Currently, arena holds 4,325 MiB (2,150 slots out of 24,576 = 8.75% of model experts).
+  - `[DERIVED]` Shrinking arena by 1,000 MB (from 4,540 MB to 3,540 MB) releases 1,000 MB directly into the OS page cache (expanding expert file cache from 4.61 GB to 5.61 GB, a **+21.7%** capacity increase).
+  - `[DERIVED]` 1,000 MB fewer arena slots drops arena hit rate by ~12.0% of arena lookups ($\approx 147\text{ MB/cyc}$ shifts from arena to L2 cache).
+  - `[DERIVED]` Because the page cache expands by +21.7%, its miss capture rate rises from 50.3% to ~61.0%. This converts $\approx 95\text{ MB/cyc}$ of former SSD misses into Page Cache hits.
+---
+
+## 0. Bottom line (short)
+
+- The SSD is not idle most of the time. At the 10.7 GB config it is busy **87%** of wall time, at **4.25 GB/s**
+  while busy, which is about **90%** of what this box delivers for this read mix (**4.5–4.8 GB/s**, measured).
+  The gap the user sees in Activity Monitor is mostly **duty cycle**: about 25 ms of every ~200 ms cycle is idle
+  (10.7 ms at the cycle seam, ~14.6 ms inside blocks).
+- The old "6.69 GB/s ceiling" is **not valid** for decode reads (page-cache contamination; spec 73 FACTS §SSD-corrected).
+- Every lever measured so far that touches this path moved tok/s by less than about 1 tok/s, or was a loss.
+  No untried lever I found is worth more than about +1 tok/s exact at 10.7 GB on its own.
+- **18 tok/s at 10.7 GB exact is NOT ruled out by physics.** It is ruled out only for the levers already measured.
+  Perfect SSD use at today's bytes and τ gives 15.7 (DERIVED). Reaching 18 needs SSD saturation **plus** about 12%
+  fewer bytes per token (or a τ gain) at the same time. See §3 and §5.
+
+```text
+cycle at 10.7 GB (MEASURED, spec 73 FACTS §P0, 366 cycles):
+
+ |<-------------- ~200 ms per cycle -------------->|
+ [ SSD busy 175 ms: 742 MB at 4.25 GB/s           ][idle 25 ms]
+                                                    seam 10.7 | in-block ~14.6
+ today:     12.2 tok/s
+ SSD busy 100% at 4.78 GB/s (MEASURED ceiling):  15.7 tok/s   (DERIVED)
+ ... and 12% fewer bytes/token:                  17.9 tok/s   (DERIVED)
+ target:                                         18.0 tok/s
+```
+
+---
+
+
+codex
+**I’d call 14–15 tok/s SSD-bound for the current implementation.** I don’t see a credible remaining exact change that cuts steady-state SSD bytes per token by 15% at the same RAM. The nearest target is unused prefetch. The trace attributes **58 MB/cycle** to it, about **9%** of the **637 MB/cycle** of useful plus wasted SSD traffic. A 15% cut would need **96 MB/cycle** at the same token yield. [SSD traffic breakdown](/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/98-real-l2-split/agy-report.md:44)
+
+Using your **14.5 tok/s at 190 ms**, the implied yield is **2.76 tokens/cycle**:
+
+| Scenario | Throughput |
+|---|---:|
+| Zero SSD wait, keeping the other 42 ms/cycle | **~66 tok/s** |
+| Continuous SSD reads at 4.25 GB/s, moving 637 MB/cycle | **~18.4 tok/s** |
+| Continuous SSD reads at 4.78 GB/s, moving 637 MB/cycle | **~20.7 tok/s** |
+
+The saturated figures use the rates measured for expert reads and assume the remaining work fits under the reads. **20 tok/s would require about 4.62 GB/s sustained across the whole cycle** at that byte count and yield. The 637 MB figure comes from an earlier trace that ran at ~11.5 tok/s. Combining it with today’s yield makes these **conditional ceilings**. A same-run measurement of SSD bytes per emitted token would settle the current saturation bound directly. [Cycle trace](/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/98-real-l2-split/agy-report.md:85) · [Measured read rates](/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/85-ssd-saturation/research/t1r-report.md:19)
+
+**20 remains possible on paper, but the tested changes give no credible path to it.** The no-gap ceiling assumes reads are ready to issue continuously, while the router reveals much of what to read only after the preceding layer finishes.
+tokens used
+1,16,584
+**I’d call 14–15 tok/s SSD-bound for the current implementation.** I don’t see a credible remaining exact change that cuts steady-state SSD bytes per token by 15% at the same RAM. The nearest target is unused prefetch. The trace attributes **58 MB/cycle** to it, about **9%** of the **637 MB/cycle** of useful plus wasted SSD traffic. A 15% cut would need **96 MB/cycle** at the same token yield. [SSD traffic breakdown](/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/98-real-l2-split/agy-report.md:44)
+
+Using your **14.5 tok/s at 190 ms**, the implied yield is **2.76 tokens/cycle**:
+
+| Scenario | Throughput |
+|---|---:|
+| Zero SSD wait, keeping the other 42 ms/cycle | **~66 tok/s** |
+| Continuous SSD reads at 4.25 GB/s, moving 637 MB/cycle | **~18.4 tok/s** |
+| Continuous SSD reads at 4.78 GB/s, moving 637 MB/cycle | **~20.7 tok/s** |
+
+The saturated figures use the rates measured for expert reads and assume the remaining work fits under the reads. **20 tok/s would require about 4.62 GB/s sustained across the whole cycle** at that byte count and yield. The 637 MB figure comes from an earlier trace that ran at ~11.5 tok/s. Combining it with today’s yield makes these **conditional ceilings**. A same-run measurement of SSD bytes per emitted token would settle the current saturation bound directly. [Cycle trace](/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/98-real-l2-split/agy-report.md:85) · [Measured read rates](/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/85-ssd-saturation/research/t1r-report.md:19)
+
+**20 remains possible on paper, but the tested changes give no credible path to it.** The no-gap ceiling assumes reads are ready to issue continuously, while the router reveals much of what to read only after the preceding layer finishes.
