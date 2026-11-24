@@ -1,5 +1,5 @@
 # tasks
-- [ ] T1 hidden trace flag (R1)
-- [ ] T2 tests + sabotage (R2)
-- [ ] T3 train/test runs (R3)
-- [ ] T4 offline predictor verdict (R4)
+- [x] T1 hidden trace flag (R1)
+- [x] T2 tests + sabotage (R2)
+- [x] T3 train/test runs (R3)
+- [x] T4 offline predictor verdict (R4)
