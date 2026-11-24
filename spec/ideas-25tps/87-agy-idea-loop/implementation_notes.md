@@ -143,3 +143,8 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   KILL for SSD-bound decode: its gains (+3–17%) come from resident models where 8–16 rows are nearly free.
 - Prefetch depth re-sweep at the shippable config queued (out/s91pf: L4 vs L6 vs L8, 2 reps): the old sweeps were at
   87% SSD duty; now 77%, so deeper read-ahead may fill idle.
+- Prefetch re-sweep #1 (MEASURED, out/s91pf, run69 tg4, 2 reps interleaved L4 L6 L8, build-wt85b + shippable env;
+  oMLX app closed so file cache 6.3–6.7 GB): L4 12.91 / 13.54; L6 14.11 / 13.68; L8 14.32 / 13.87 tok/s
+  (L8 +6.8% mean, both reps above both L4). fp steady 10.42 all arms; peak 11.40–11.44. Arms set PREFETCH_LIMIT and
+  READ_AHEAD=bounded:N together (limit max 16, ExpertStore.cpp:2159). Exact by construction (timing only). Sweep #2
+  (L4 L8 L12 L16) running: out/s91pf2.
