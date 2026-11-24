@@ -219,3 +219,7 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   arena. Sim slope ⇒ removing it ≈ −3% bytes. PARKED (small) behind spec 91/92.
 - spec 92 follow-up: pipeline now eligible with LOOKAHEAD_PARTIAL=1 + REUSE_DOWN; A/B ab2 queued (3 reps, chat config
   BASE / PIPE2 / PIPE3), snapshot build-92la.
+- Rejected-row waste: already handled — chat runs SPLASH_VERIFY_ADAPTIVE_SAMPLED=1 + SEQUENTIAL_SAMPLED=1 (confidence-
+  fitted rows, ≈2.3 rows/cycle; VerifyBudget.cpp:154 sequentialRows; spec 76 notes). No new lever there.
+- Expert bytes incompressible (zstd -19 0.995) ⇒ compressed arena killed. Drafter resident ≈523 MB BF16 (spec 43);
+  Q8+codebook int8 test q4 running.
