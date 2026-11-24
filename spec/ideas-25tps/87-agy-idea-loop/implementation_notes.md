@@ -198,3 +198,11 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
 - Census #1 (s91dup) used the wrong clock (CLOCK_UPTIME_RAW vs engine steady_clock = CLOCK_MONOTONIC_RAW) ⇒ arena
   reconstructed empty; only valid figure: OS page cache held 4.05–4.92 GB of expert bytes (1994–2416 experts) after
   turns 1–3. Fixed and re-queued (run2.log, pc_snaps.json saved).
+- Op trace (MEASURED, out/s91op, SPLASH_OP_TRACE serializes dispatches so absolutes are inflated; 64 tokens, ~33
+  cycles): GPU total 4.26 s ≈ 129 ms/cycle. Top: gate_up_mixed 19.2%, **moe_expert_load 17.0% (avg 520 µs, ~1/block,
+  ~13 MB/block ⇒ ~25 GB/s, far below 273)**, m8_a 12.6%, q80 l1 9.7%, gate_up 9.2%, fused_l1 7.8%, q6k lm-head 4.8%.
+  moe_expert_load (gguf_repack.metal:224) runs after load()'s host step and before the block's routed experts ⇒ on
+  the decode critical path. Read pattern: consecutive threads = consecutive rows ⇒ strided ~14 B reads per thread.
+- Code (default off, build-wt85e): SPLASH_EXPERT_LOAD_REPEAT=N (measurement: idempotent extra repacks; tok/s drop
+  prices the repack); SPLASH_EXPERT_WARM_CANDIDATES=N (F_RDADVISE page-cache warm of the next N depth-1 candidates
+  past the prefetch limit; no slot/staging/reader). A/B queued s91wm: BASE / REP2 / WARM8 / WARM16.
