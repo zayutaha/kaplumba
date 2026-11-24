@@ -1,0 +1,414 @@
+diff --git a/dev/benchmarks/moe_load_benchmark.mm b/dev/benchmarks/moe_load_benchmark.mm
+index abf8d45..6e53d23 100644
+--- a/dev/benchmarks/moe_load_benchmark.mm
++++ b/dev/benchmarks/moe_load_benchmark.mm
+@@ -1,80 +1,158 @@
+-// GPU time and output bytes of moe_expert_load (kernels/shared/gguf_repack.metal) at the model's expert shapes
+-// (spec/ideas-25tps/50 T2): gate and up IQ3_XXS 640 x 2560, down IQ4_NL 2560 x 640 by default, JOBS experts a dispatch.
+-//   moe-load-benchmark <metallib> [rounds] [gate/up fmt] [down fmt]   env MOE_LOAD_DUMP=<file> writes the arena after one run
++// GPU microbenchmark for moe_expert_load vs moe_expert_load_fast (spec 91 R4).
++// Measures median GPU time for IQ3_S experts of the real Qwen MoE shape (768x2048, 2048x768)
++// across rounds >= 20 for 1, 6, and 12 experts.
+ #include "../tests/engine/GgufFormatReference.hpp"
+ #include "metal/CommandGraph.hpp"
+ #include "metal/MetalBackend.hpp"
+ #include "metal/abi/MoE.h"
++#include "ops/MoE.hpp"
++
+ #include <algorithm>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+ #include <iostream>
++#include <numeric>
+ #include <random>
+ #include <string>
+ #include <vector>
++
+ using namespace splash;
+ using namespace gguf_reference;
+ using splash::metal::CommandGraph;
++using splash::metal::IndirectGrid;
+ using splash::metal::MetalBackend;
++
++struct BenchmarkResult {
++  double median_ms;
++  double min_ms;
++  double max_ms;
++  double gb_per_sec;
++};
++
++BenchmarkResult runBenchmark(MetalBackend &backend, const char *kernelName, uint32_t jobs, uint32_t rounds,
++                             Fmt fmt, uint32_t gu_rows, uint32_t gu_cols, uint32_t dn_rows, uint32_t dn_cols) {
++  struct Proj {
++    Fmt f;
++    uint32_t rows, cols;
++  };
++  const Proj proj[3] = {{fmt, gu_rows, gu_cols}, {fmt, gu_rows, gu_cols}, {fmt, dn_rows, dn_cols}};
++  std::mt19937 rng(5);
++  MoeExpertLoadParams params{};
++  uint64_t rowBytes[3], srcBytes[3], arenaOff = 0;
++  for (int z = 0; z < 3; ++z) {
++    const QuantFormat &q = kQuantFormats[proj[z].f];
++    const uint32_t G = proj[z].cols / 32;
++    rowBytes[z] = uint64_t(proj[z].cols / q.block_elements) * q.block_bytes;
++    srcBytes[z] = rowBytes[z] * proj[z].rows;
++    MoeExpertLoadProjection &p = params.projections[z];
++    p.format = uint32_t(proj[z].f);
++    p.rows = proj[z].rows;
++    p.columns = proj[z].cols;
++    p.row_bytes = uint32_t(rowBytes[z]);
++    const uint64_t sizes[3] = {
++        uint64_t(proj[z].rows) * G * q.plane0_bytes,
++        uint64_t(proj[z].rows) * G * q.plane1_bytes,
++        uint64_t(proj[z].rows) * (G / q.meta_groups) * q.meta_bytes,
++    };
++    for (int k = 0; k < 3; ++k) {
++      p.planes[k] = arenaOff;
++      p.slot_bytes[k] = sizes[k];
++      arenaOff += sizes[k] * jobs;
++      arenaOff = (arenaOff + 255) / 256 * 256;
++    }
++  }
++
++  const uint64_t perExpert = srcBytes[0] + srcBytes[1] + srcBytes[2];
++  auto mk = [&](uint64_t n) {
++    auto b = backend.allocateBuffer(n, metal::BufferStorage::Shared, "buf");
++    std::memset(b.contents(), 0, n);
++    return b;
++  };
++  auto staging = mk(perExpert * jobs);
++  auto arena = mk(arenaOff);
++  auto slots = mk(jobs * sizeof(uint32_t));
++  auto sources = mk(jobs * 3 * sizeof(uint64_t));
++
++  std::vector<uint8_t> n0 = makeNative(proj[0].f, proj[0].rows, proj[0].cols, rng);
++  std::vector<uint8_t> n1 = makeNative(proj[1].f, proj[1].rows, proj[1].cols, rng);
++  std::vector<uint8_t> n2 = makeNative(proj[2].f, proj[2].rows, proj[2].cols, rng);
++  auto *s = static_cast<uint8_t *>(staging.contents());
++  auto *src = static_cast<uint64_t *>(sources.contents());
++  auto *sl = static_cast<uint32_t *>(slots.contents());
++  for (uint32_t j = 0; j < jobs; ++j) {
++    uint64_t off = perExpert * j;
++    const std::vector<uint8_t> *n[3] = {&n0, &n1, &n2};
++    for (int z = 0; z < 3; ++z) {
++      std::memcpy(s + off, n[z]->data(), srcBytes[z]);
++      for (uint64_t i = 0; i < 4096; ++i) s[off + (i * 7919 + j * 131) % srcBytes[z]] ^= uint8_t(rng());
++      src[j * 3 + z] = off;
++      off += srcBytes[z];
++    }
++    sl[j] = jobs - 1 - j;
++  }
++
++  const uint32_t groups = splash::ops::MoE::expertLoadGroups(params);
++
++  auto run = [&] {
++    CommandGraph g;
++    // 4 reps per submit to amortize dispatch overhead
++    for (int rep = 0; rep < 4; ++rep)
++      g.add(kernelName, {staging, arena, slots, sources}, params, {groups, jobs, 3},
++            {MOE_EXPERT_LOAD_THREADS, 1, 1});
++    return backend.submitCommandAsync(g.dispatches()).wait().gpuSeconds * 1e3 / 4;
++  };
++
++  // Warmup
++  for (int w = 0; w < 3; ++w) run();
++
++  std::vector<double> ms;
++  ms.reserve(rounds);
++  for (uint32_t r = 0; r < rounds; ++r) ms.push_back(run());
++  std::sort(ms.begin(), ms.end());
++
++  const double bytes = double(perExpert) * jobs;
++  const double median = ms[ms.size() / 2];
++  const double gb_s = bytes / (median * 1e-3) / 1e9;
++
++  return {median, ms.front(), ms.back(), gb_s};
++}
++
+ int main(int argc, char **argv) {
+   @autoreleasepool {
+-    if (argc < 2) { std::cerr << "usage: moe-load-benchmark <metallib> [rounds] [gate/up fmt] [down fmt]\n"; return 2; }
+-    const uint32_t rounds = argc > 2 ? uint32_t(std::stoul(argv[2])) : 15, jobs = 80;
+-    const Fmt gu = fmtNamed(argc > 3 ? argv[3] : "iq3xxs"), dn = fmtNamed(argc > 4 ? argv[4] : "iq4nl");
+-    const uint32_t H = 2560, I = 640;
+-    struct Proj { Fmt f; uint32_t rows, cols; };
+-    const Proj proj[3] = {{gu, I, H}, {gu, I, H}, {dn, H, I}};
+-    std::mt19937 rng(5);
+-    MoeExpertLoadParams params{};
+-    uint64_t rowBytes[3], srcBytes[3], arenaOff = 0;
+-    for (int z = 0; z < 3; ++z) {
+-      const QuantFormat &q = kQuantFormats[proj[z].f];
+-      const uint32_t G = proj[z].cols / 32;
+-      rowBytes[z] = uint64_t(proj[z].cols / q.block_elements) * q.block_bytes;
+-      srcBytes[z] = rowBytes[z] * proj[z].rows;
+-      MoeExpertLoadProjection &p = params.projections[z];
+-      p.format = uint32_t(proj[z].f); p.rows = proj[z].rows; p.columns = proj[z].cols; p.row_bytes = uint32_t(rowBytes[z]);
+-      const uint64_t sizes[3] = {uint64_t(proj[z].rows) * G * q.plane0_bytes, uint64_t(proj[z].rows) * G * q.plane1_bytes,
+-                                 uint64_t(proj[z].rows) * (G / q.meta_groups) * q.meta_bytes};
+-      for (int k = 0; k < 3; ++k) { p.planes[k] = arenaOff; p.slot_bytes[k] = sizes[k]; arenaOff += sizes[k] * jobs; arenaOff = (arenaOff + 255) / 256 * 256; }
++    if (argc < 2) {
++      std::cerr << "usage: moe-load-benchmark <metallib> [rounds>=20] [jobs] [fmt]\n";
++      return 2;
+     }
+-    uint64_t perExpert = srcBytes[0] + srcBytes[1] + srcBytes[2];
++
+     MetalBackend backend(argv[1]);
+-    auto mk = [&](uint64_t n) { auto b = backend.allocateBuffer(n, metal::BufferStorage::Shared, "buf"); std::memset(b.contents(), 0, n); return b; };
+-    auto staging = mk(perExpert * jobs), arena = mk(arenaOff), slots = mk(jobs * 4), sources = mk(jobs * 3 * 8);
+-    {
+-      std::vector<uint8_t> n0 = makeNative(proj[0].f, proj[0].rows, proj[0].cols, rng), n1 = makeNative(proj[1].f, proj[1].rows, proj[1].cols, rng),
+-                           n2 = makeNative(proj[2].f, proj[2].rows, proj[2].cols, rng);
+-      auto *s = static_cast<uint8_t *>(staging.contents());
+-      auto *src = static_cast<uint64_t *>(sources.contents());
+-      auto *sl = static_cast<uint32_t *>(slots.contents());
+-      for (uint32_t j = 0; j < jobs; ++j) {
+-        uint64_t off = perExpert * j;
+-        const std::vector<uint8_t> *n[3] = {&n0, &n1, &n2};
+-        for (int z = 0; z < 3; ++z) {
+-          std::memcpy(s + off, n[z]->data(), srcBytes[z]);
+-          for (uint64_t i = 0; i < 4096; ++i) s[off + (i * 7919 + j * 131) % srcBytes[z]] ^= uint8_t(rng());   // vary experts
+-          src[j * 3 + z] = off; off += srcBytes[z];
+-        }
+-        sl[j] = jobs - 1 - j;
+-      }
++    const uint32_t rounds = argc > 2 ? uint32_t(std::stoul(argv[2])) : 25;
++    const uint32_t explicitJobs = argc > 3 ? uint32_t(std::stoul(argv[3])) : 0;
++    const Fmt fmt = argc > 4 ? fmtNamed(argv[4]) : IQ3S;
++
++    const std::vector<uint32_t> testJobs = explicitJobs ? std::vector<uint32_t>{explicitJobs} : std::vector<uint32_t>{1, 6, 12};
++
++    // Real Qwen MoE shapes
++    const uint32_t gu_rows = 768, gu_cols = 2048;
++    const uint32_t dn_rows = 2048, dn_cols = 768;
++
++    std::printf("========================================================================================================\n");
++    std::printf("moe_expert_load microbenchmark: format=%s, shapes: gate/up %ux%u, down %ux%u, rounds=%u\n",
++                kQuantFormats[fmt].name, gu_rows, gu_cols, dn_rows, dn_cols, rounds);
++    std::printf("========================================================================================================\n");
++
++    for (uint32_t jobs : testJobs) {
++      BenchmarkResult oldRes = runBenchmark(backend, "moe_expert_load", jobs, rounds, fmt,
++                                            gu_rows, gu_cols, dn_rows, dn_cols);
++      BenchmarkResult fastRes = runBenchmark(backend, "moe_expert_load_fast", jobs, rounds, fmt,
++                                             gu_rows, gu_cols, dn_rows, dn_cols);
++
++      const double speedupFast = oldRes.median_ms / fastRes.median_ms;
++      std::printf("Jobs: %2u | OLD: %7.4f ms [%7.4f..%7.4f] (%5.1f GB/s) | FAST: %7.4f ms [%7.4f..%7.4f] (%5.1f GB/s) -> %5.2fx\n",
++                  jobs, oldRes.median_ms, oldRes.min_ms, oldRes.max_ms, oldRes.gb_per_sec,
++                  fastRes.median_ms, fastRes.min_ms, fastRes.max_ms, fastRes.gb_per_sec, speedupFast);
+     }
+-    uint32_t groups = 0;
+-    for (const auto &p : params.projections) groups = std::max<uint32_t>(groups, (p.rows * (p.columns / 32) + MOE_EXPERT_LOAD_THREADS - 1) / MOE_EXPERT_LOAD_THREADS);
+-    auto run = [&] {
+-      CommandGraph g;
+-      for (int rep = 0; rep < 4; ++rep) g.add("moe_expert_load", {staging, arena, slots, sources}, params, {groups, jobs, 3}, {MOE_EXPERT_LOAD_THREADS, 1, 1});
+-      return backend.submitCommandAsync(g.dispatches()).wait().gpuSeconds * 1e3 / 4;
+-    };
+-    run();
+-    std::vector<double> ms;
+-    for (uint32_t r = 0; r < rounds; ++r) ms.push_back(run());
+-    std::sort(ms.begin(), ms.end());
+-    const double bytes = double(perExpert) * jobs;
+-    std::printf("moe_expert_load %s%s, %u experts, %.1f MB staged, median %.4f ms [%.4f-%.4f] = %.1f GB/s read\n", "", "", jobs,
+-                bytes / 1e6, ms[ms.size() / 2], ms.front(), ms.back(), bytes / (ms[ms.size() / 2] * 1e-3) / 1e9);
+-    if (const char *path = std::getenv("MOE_LOAD_DUMP")) if (FILE *f = std::fopen(path, "wb")) { std::fwrite(arena.contents(), 1, arenaOff, f); std::fclose(f); }
++    std::printf("========================================================================================================\n");
+   }
+   return 0;
+ }
+diff --git a/dev/native.mk b/dev/native.mk
+index a4d4fdf..a6d5357 100644
+--- a/dev/native.mk
++++ b/dev/native.mk
+@@ -98,6 +98,8 @@ TEST_KV_BLOCK_CACHE := $(ENGINE_TEST_BUILD)/kv-block-cache
+ TEST_KV_HISTORY_STREAM := $(ENGINE_TEST_BUILD)/kv-history-stream
+ TEST_QWEN4_KERNELS := $(ENGINE_TEST_BUILD)/qwen4-kernels
+ TEST_MOE_SLOT_MAP := $(ENGINE_TEST_BUILD)/moe-slot-map
++TEST_MOE_EXPERT_LOAD_FAST := $(ENGINE_TEST_BUILD)/moe-expert-load-fast
++TEST_MOE_LOAD_BENCHMARK := $(ENGINE_TEST_BUILD)/moe-load-benchmark
+ TEST_GGUF_REFERENCE := $(ENGINE_TEST_BUILD)/gguf-reference
+ TEST_GGUF_PLANNER := $(ENGINE_TEST_BUILD)/gguf-planner
+ TEST_GGUF_PREPARATION := $(ENGINE_TEST_BUILD)/gguf-preparation
+@@ -270,6 +272,8 @@ TEST_METAL_TARGETS := $(TEST_DRAFT_PREPARATION) \
+ 	$(TEST_MOE_RESIDENT_TRACE) \
+ 	$(TEST_EXPERT_STORE) \
+ 	$(TEST_MOE_SLOT_MAP) \
++	$(TEST_MOE_EXPERT_LOAD_FAST) \
++	$(TEST_MOE_LOAD_BENCHMARK) \
+ 	$(TEST_KV_BLOCK_CACHE) \
+ 	$(TEST_KV_HISTORY_STREAM) \
+ 	$(TEST_QWEN4_KERNELS) \
+@@ -556,6 +560,10 @@ $(TEST_QWEN4_KERNELS): dev/tests/engine/qwen4_kernels_test.mm \
+ 		$(ENGINE_LIBRARY) $(LIB)
+ $(TEST_MOE_SLOT_MAP): dev/tests/engine/moe_slot_map_test.mm \
+ 		$(ENGINE_LIBRARY) $(LIB)
++$(TEST_MOE_EXPERT_LOAD_FAST): dev/tests/engine/moe_expert_load_fast_test.mm \
++		$(ENGINE_LIBRARY) $(LIB)
++$(TEST_MOE_LOAD_BENCHMARK): dev/benchmarks/moe_load_benchmark.mm \
++		$(ENGINE_LIBRARY) $(LIB)
+ $(TEST_GDN_METAL_TEST): dev/tests/engine/gdn_metal_test.mm \
+ 		$(ENGINE_LIBRARY) $(LIB)
+ $(TEST_ATTENTION_PLAN): dev/tests/engine/paged_attention_plan_test.mm \
+@@ -635,7 +643,8 @@ $(TEST_DRAFT_PREPARATION) $(TEST_GGUF_PROJECTION) $(TEST_PREFILL_SPLIT_INVARIANC
+ 		$(TEST_DECODE_TRACE) $(TEST_MOE_TRACE) $(TEST_METAL_BACKEND_TEST) $(TEST_HANDOFF_TEST) $(TEST_VISION_ENCODER_TEST) \
+ 		$(TEST_MODEL_RUNTIME_ORACLE) \
+ 		$(TEST_DECODE_PROFILE) $(TEST_TEACHER_LOGITS) $(TEST_ATTENTION_SWEEP) \
+-		$(TEST_GGUF_PROJECTION_BENCHMARK) $(TEST_GGUF_MOE_BENCHMARK) $(TEST_MOE_STAGED_BARRIER_BENCHMARK): | $(ENGINE_TEST_BUILD)
++		$(TEST_GGUF_PROJECTION_BENCHMARK) $(TEST_GGUF_MOE_BENCHMARK) $(TEST_MOE_STAGED_BARRIER_BENCHMARK) \
++		$(TEST_MOE_EXPERT_LOAD_FAST) $(TEST_MOE_LOAD_BENCHMARK): | $(ENGINE_TEST_BUILD)
+ 	$(RUN_CONFIGURED) $(CXX) $(ENGINE_TEST_CXXFLAGS) -fobjc-arc $(TEST_INPUTS) \
+ 		$(ENGINE_LINKFLAGS) -o $@
+ 
+@@ -787,6 +796,7 @@ test-engine-metal: $(TEST_METAL_TARGETS)
+ 	$(METAL_TEST_ENV) $(TEST_MOE_RESIDENT_TRACE) $(LIB) on
+ 	$(METAL_TEST_ENV) $(TEST_GGUF_MOE_SIGMOID) $(LIB)
+ 	$(METAL_TEST_ENV) $(TEST_EXPERT_STORE) $(LIB)
++	$(METAL_TEST_ENV) $(TEST_MOE_EXPERT_LOAD_FAST) $(LIB)
+ 	$(METAL_TEST_ENV) $(TEST_KV_BLOCK_CACHE) $(LIB)
+ 	$(METAL_TEST_ENV) $(TEST_KV_HISTORY_STREAM) $(LIB)
+ 	$(METAL_TEST_ENV) $(TEST_QWEN4_KERNELS) $(LIB)
+@@ -837,6 +847,13 @@ test-real: preflight $(TARGET) $(TEST_MODEL_RUNTIME_ORACLE) \
+ 		--spill-buffers 2 $(ORACLE_ARGS)
+ 	$(TEST_MODEL_RUNTIME_ORACLE) $(LIB) "$(MODEL_ROOT)" --spill-tokens 32768 --spill-window 64 $(ORACLE_ARGS)
+ 
++.PHONY: test-moe-expert-load-fast benchmark-moe-load
++test-moe-expert-load-fast: $(TEST_MOE_EXPERT_LOAD_FAST) $(LIB)
++	$(TEST_MOE_EXPERT_LOAD_FAST) $(LIB)
++
++benchmark-moe-load: $(TEST_MOE_LOAD_BENCHMARK) $(LIB)
++	$(TEST_MOE_LOAD_BENCHMARK) $(LIB)
++
+ .PHONY: benchmark-backend \
+ 	benchmark-decode-profile benchmark-attention-sweep \
+ 	benchmark-gguf-projection benchmark-gguf-moe teacher-logits
+diff --git a/runtime/metal/kernels/shared/gguf_repack.metal b/runtime/metal/kernels/shared/gguf_repack.metal
+index 0272174..a485235 100644
+--- a/runtime/metal/kernels/shared/gguf_repack.metal
++++ b/runtime/metal/kernels/shared/gguf_repack.metal
+@@ -238,3 +238,67 @@ kernel void moe_expert_load(device const uchar *staging [[buffer(0)]], device uc
+                     arena + q.planes[0] + slot * q.slot_bytes[0], arena + q.planes[1] + slot * q.slot_bytes[1],
+                     arena + q.planes[2] + slot * q.slot_bytes[2]);
+ }
++
++// Faster moe_expert_load (spec 91): vectorized IQ3_S unpack with bit tricks for sign permutation
++// and direct 128-bit coalesced stores with maximum occupancy (zero threadgroup memory/barriers).
++kernel void moe_expert_load_fast(device const uchar *staging [[buffer(0)]], device uchar *arena [[buffer(1)]],
++                                 device const uint *slots [[buffer(2)]], device const ulong *sources [[buffer(3)]],
++                                 constant MoeExpertLoadParams &p [[buffer(4)]],
++                                 uint3 group [[threadgroup_position_in_grid]],
++                                 uint index [[thread_index_in_threadgroup]]) {
++  constant MoeExpertLoadProjection &q = p.projections[group.z];
++  const uint G = q.columns / 32;
++  const uint t = group.x * MOE_EXPERT_LOAD_THREADS + index;
++  if (t >= q.rows * G) return;
++
++  const uint tile_threads = QUANT_TILE_ROWS * G;
++  const uint n = t / tile_threads * QUANT_TILE_ROWS + t % QUANT_TILE_ROWS;
++  const uint g = t % tile_threads / QUANT_TILE_ROWS;
++  const ulong slot = slots[group.y];
++
++  if (q.format == GGUF_FMT_IQ3S) {
++    const uint b = g / 8, j = g % 8;
++    device const uchar *blk = staging + sources[group.y * 3 + group.z] + ulong(n) * q.row_bytes + ulong(b) * 110;
++
++    device const ushort *qv = (device const ushort *)(blk + 2 + 8 * j);
++    device const ushort *sv = (device const ushort *)(blk + 74 + 4 * j);
++    const uint qa = uint(qv[0]) | (uint(qv[1]) << 16);
++    const uint qb = uint(qv[2]) | (uint(qv[3]) << 16);
++    const uint bits = uint(sv[0]) | (uint(sv[1]) << 16);
++    const uint qh = blk[66 + j];
++    const uint scale = (blk[106 + j / 2] >> (4 * (j % 2))) & 15;
++
++    // Bitwise sign unpack (replaces 32-iteration serial loop)
++    const uint lo_even = ((bits & 0xFFFFu) | ((bits & 0xFFFFu) << 8)) & 0x00FF00FFu;
++    const uint lo_spaced = (lo_even | (lo_even << 4)) & 0x0F0F0F0Fu;
++    const uint hi = bits >> 16;
++    const uint hi_odd = (hi | (hi << 8)) & 0x00FF00FFu;
++    const uint hi_spaced = ((hi_odd | (hi_odd << 4)) & 0x0F0F0F0Fu) << 4;
++    const uint sign = lo_spaced | hi_spaced;
++
++    const uint sc26 = scale << 26;
++    const uint qh0 = (((qh >> 0) & 1) << 24) | (((qh >> 4) & 1) << 25) | sc26;
++    const uint qh1 = (((qh >> 1) & 1) << 24) | (((qh >> 5) & 1) << 25) | sc26;
++    const uint qh2 = (((qh >> 2) & 1) << 24) | (((qh >> 6) & 1) << 25) | sc26;
++    const uint qh3 = (((qh >> 3) & 1) << 24) | (((qh >> 7) & 1) << 25) | sc26;
++
++    const uint w0 = (qa & 0xFFu) | ((qb & 0xFFu) << 8) | ((sign & 0xFFu) << 16) | qh0;
++    const uint w1 = ((qa >> 8) & 0xFFu) | (((qb >> 8) & 0xFFu) << 8) | (((sign >> 8) & 0xFFu) << 16) | qh1;
++    const uint w2 = ((qa >> 16) & 0xFFu) | (((qb >> 16) & 0xFFu) << 8) | (((sign >> 16) & 0xFFu) << 16) | qh2;
++    const uint w3 = ((qa >> 24) & 0xFFu) | (((qb >> 24) & 0xFFu) << 8) | (((sign >> 24) & 0xFFu) << 16) | qh3;
++
++    device uchar *out0 = arena + q.planes[0] + slot * q.slot_bytes[0] + quant_tile_index(n, g, G) * 16;
++    ((device uint4 *)out0)[0] = uint4(w0, w1, w2, w3);
++
++    if (j == 0) {
++      device uchar *meta = arena + q.planes[2] + slot * q.slot_bytes[2] + quant_tile_index(n, b, G / 8) * 2;
++      ((device ushort *)meta)[0] = ((device const ushort *)blk)[0];
++    }
++    return;
++  }
++
++  // Fallback for all other formats
++  gguf_repack_group(staging + sources[group.y * 3 + group.z] + ulong(n) * q.row_bytes, q.format, G, n, g,
++                    arena + q.planes[0] + slot * q.slot_bytes[0], arena + q.planes[1] + slot * q.slot_bytes[1],
++                    arena + q.planes[2] + slot * q.slot_bytes[2]);
++}
+diff --git a/runtime/ops/MoE.cpp b/runtime/ops/MoE.cpp
+index 4805f53..62bab00 100644
+--- a/runtime/ops/MoE.cpp
++++ b/runtime/ops/MoE.cpp
+@@ -262,8 +262,9 @@ void addExpertDown(metal::CommandGraph &graph, const MoeScratch &scratch, const
+   std::string kernel = nm ? nmKernel("moe_dn_nm_", weights.down.routed.formatId)
+                           : table16 ? "moe_expert_gguf_sg" : "moe_expert_gguf_m" + std::to_string(plan.tileRows());
+   const std::string slices(nm ? "" : compiledRouting(shape).slicesSuffix);
+-  if (!nm && !table16) {
+-    if (down128) kernel += "_a_c128" + slices;
++  if (!nm) {
++    if (table16) kernel += "_a";
++    else if (down128) kernel += "_a_c128" + slices;
+     else if (b2) kernel += "_a_b2" + slices;
+     else kernel += "_a" + slices;
+   }
+@@ -693,6 +694,19 @@ void MoE::addRoutes(metal::CommandGraph &graph, const metal::MetalBuffer &input,
+             {width, 1, 1});
+ }
+ 
++namespace {
++bool fastExpertLoad() noexcept {
++  const char *env = std::getenv("SPLASH_EXPERT_LOAD_KERNEL");
++  return env && std::string_view(env) == "fast";
++}
++} // namespace
++
++const char *MoE::expertLoadKernel() noexcept {
++  // SPLASH_EXPERT_LOAD_KERNEL=old|fast (default old).
++  const bool fast = fastExpertLoad();
++  return fast ? "moe_expert_load_fast" : "moe_expert_load";
++}
++
+ uint32_t MoE::expertLoadGroups(const MoeExpertLoadParams &params) noexcept {
+   uint64_t groups = 0;
+   for (const MoeExpertLoadProjection &projection : params.projections)
+@@ -705,7 +719,7 @@ void MoE::addExpertLoad(metal::CommandGraph &graph, const metal::MetalBuffer &st
+                         const metal::MetalBuffer &arena, const metal::MetalBuffer &slots,
+                         const metal::MetalBuffer &sources, const MoeExpertLoadParams &params, uint32_t jobs,
+                         const metal::IndirectGrid &grid) {
+-  graph.add("moe_expert_load", {staging, arena, slots, sources}, params, {expertLoadGroups(params), jobs, 3}, grid,
++  graph.add(expertLoadKernel(), {staging, arena, slots, sources}, params, {expertLoadGroups(params), jobs, 3}, grid,
+             {MOE_EXPERT_LOAD_THREADS, 1, 1});
+ }
+ 
+diff --git a/runtime/ops/MoE.hpp b/runtime/ops/MoE.hpp
+index 5118cd4..0dd9784 100644
+--- a/runtime/ops/MoE.hpp
++++ b/runtime/ops/MoE.hpp
+@@ -541,6 +541,8 @@ struct MoE final {
+                             const metal::MetalBuffer &arena, const metal::MetalBuffer &slots,
+                             const metal::MetalBuffer &sources, const MoeExpertLoadParams &params, uint32_t jobs,
+                             const metal::IndirectGrid &grid);
++  // The kernel name selected by SPLASH_EXPERT_LOAD_KERNEL=old|fast (default "moe_expert_load").
++  [[nodiscard]] static const char *expertLoadKernel() noexcept;
+   // The threadgroups that repack one job's largest projection.
+   [[nodiscard]] static uint32_t expertLoadGroups(const MoeExpertLoadParams &params) noexcept;
+ };
