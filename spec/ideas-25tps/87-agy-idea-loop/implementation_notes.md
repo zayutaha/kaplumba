@@ -206,3 +206,6 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
 - Code (default off, build-wt85e): SPLASH_EXPERT_LOAD_REPEAT=N (measurement: idempotent extra repacks; tok/s drop
   prices the repack); SPLASH_EXPERT_WARM_CANDIDATES=N (F_RDADVISE page-cache warm of the next N depth-1 candidates
   past the prefetch limit; no slot/staging/reader). A/B queued s91wm: BASE / REP2 / WARM8 / WARM16.
+- s91la (MEASURED, wt85d, 2 reps interleaved): BASE 13.87 / 12.75; D2 12.25 / 11.03; D2L16 12.62 / 11.67; D3 11.88 /
+  11.59 ⇒ LOOKAHEAD_DEPTH≥2 KILLED (−10%). Lookahead log (block 47): provisional P≈0.41 R≈0.57; depth-1 "today"
+  P≈0.49 R≈0.56 — deeper opinions are no more accurate and add wrong-guess bytes.
