@@ -1,0 +1,11 @@
+# tasks
+- [ ] a01 (see tasks/a01.md) → ~/.kaplumba/dev/r95/a01/out/report.md
+- [ ] a02 (see tasks/a02.md) → ~/.kaplumba/dev/r95/a02/out/report.md
+- [ ] a03 (see tasks/a03.md) → ~/.kaplumba/dev/r95/a03/out/report.md
+- [ ] a04 (see tasks/a04.md) → ~/.kaplumba/dev/r95/a04/out/report.md
+- [ ] a05 (see tasks/a05.md) → ~/.kaplumba/dev/r95/a05/out/report.md
+- [ ] a06 (see tasks/a06.md) → ~/.kaplumba/dev/r95/a06/out/report.md
+- [ ] a07 (see tasks/a07.md) → ~/.kaplumba/dev/r95/a07/out/report.md
+- [ ] a08 (see tasks/a08.md) → ~/.kaplumba/dev/r95/a08/out/report.md
+- [ ] a09 (see tasks/a09.md) → ~/.kaplumba/dev/r95/a09/out/report.md
+- [ ] a10 (see tasks/a10.md) → ~/.kaplumba/dev/r95/a10/out/report.md
