@@ -223,3 +223,9 @@ Consequence: the idle-fill family (row-lead / stagger, seam dispatch) is now wor
   fitted rows, ≈2.3 rows/cycle; VerifyBudget.cpp:154 sequentialRows; spec 76 notes). No new lever there.
 - Expert bytes incompressible (zstd -19 0.995) ⇒ compressed arena killed. Drafter resident ≈523 MB BF16 (spec 43);
   Q8+codebook int8 test q4 running.
+- CORRECTION: the drafter is ALREADY af4g64 (4-bit) by default (DraftCheckpoint.cpp projection()); SPLASH_DRAFT_Q8=1
+  raises it to af8g64 ⇒ +0.16 GB steady (q4: CHAT 12.50/12.23, Q8 12.98/12.77 @10.58 GB, Q8M 12.84/13.11 @10.79 GB).
+- q5 MEMORY-FLAT (MEASURED, quick harness, 3 reps interleaved, build-92q8 = agent/92-pipe dce25d2):
+  CHAT (EXPM 4700M) 12.25 / 12.13 / 12.55; Q8F (DRAFT_Q8=1 + CODEBOOK_INT8=1, EXPM 4540M) 13.16 / 13.19 / 13.19
+  ⇒ +6.5%, non-overlapping. Steady 10.42 → 10.41 GB, peak 11.43 → 11.35 GB. WIN. Identity (greedy, OFF = deployed
+  stack-s91 chat config, ON = Q8F) running: out92/id.
