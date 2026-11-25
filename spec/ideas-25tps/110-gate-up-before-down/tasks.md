@@ -1,0 +1,8 @@
+# Tasks — Spec 110
+
+- [ ] **T1 (Spec 110 & Worktree Setup)**: Write `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`, commit spec in main repo, create worktree `~/.kaplumba/dev/wt-110-proj-overlap` on branch `agent/110-proj-overlap` off `agent/109-ple-trim` (`8a98642`).
+- [ ] **T2 (`SPLASH_PROJ_OVERLAP` Implementation)**: Add `MoE::addRoutedMissingGateUp` / `addRoutedDown` (`runtime/ops/MoE.{hpp,cpp}`) and `SPLASH_PROJ_OVERLAP=1` projection-split `loadProjGateUp` / `loadProjDown` / `addLoad` / `drainProjSplit` in `runtime/model/ExpertStore.{hpp,cpp}`.
+- [ ] **T3 (Unit Tests & Sabotage)**: Add comprehensive unit tests in `dev/tests/engine/expert_store_test.mm` (`SPLASH_PROJ_OVERLAP=1` vs `0` parity across partial-hit/all-miss/zero-miss/deferred-ahead/abandon-cleanup), observe deliberate sabotage failure, revert sabotage, verify PASS, commit in worktree.
+- [ ] **T4 (Unit Suite & Release Build)**: Run `expert-store`, `moe-resident-trace`, `gguf-moe`, `moe-hybrid`, `ssd-readers`, `model-loading`, `metal-backend`, and compile `BUILD=build-110 splash splash.metallib host-step.metallib` cleanly with `-Werror`.
+- [ ] **T5 (Live Verification & A/B Benchmark via `gpujob.py`)**: Write `bench/run110.py` checking 4/4 greedy MD5 identity (`BASE` `stack-s109` vs `B110_OFF` vs `B110_OPT` + sabotage), interleaved 3-rep `tg4` (`BASE` vs `B110_OPT`) with `footprint -p <pid> -f bytes --noCategories`, `vm.swapusage`, `/status`, and `iostat`.
+- [ ] **T6 (Audit, Deploy Decision, Clean Up, Final Notes)**: Deploy `stack-s110` only if winning cleanly within `<= 10.70 GiB` / `0 MB` swap / 4/4 bit-identical, else retain `stack-s109`. Clean up worktrees, update `tasks.md` & `implementation_notes.md`, commit in main repo.
