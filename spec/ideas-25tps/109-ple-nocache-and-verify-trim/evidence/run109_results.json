@@ -1,0 +1,3171 @@
+{
+  "identity": {
+    "pass": true,
+    "scenarios": {
+      "short": {
+        "base_md5": "bac214fdd07c8300b9e19d3bb5ec935a",
+        "109_off_md5": "bac214fdd07c8300b9e19d3bb5ec935a",
+        "109_opt_md5": "bac214fdd07c8300b9e19d3bb5ec935a",
+        "match": true
+      },
+      "chat4": {
+        "base_md5": "3edfadedd9089d20d2053c6e7b726343",
+        "109_off_md5": "3edfadedd9089d20d2053c6e7b726343",
+        "109_opt_md5": "3edfadedd9089d20d2053c6e7b726343",
+        "match": true
+      },
+      "mid": {
+        "base_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "109_off_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "109_opt_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "match": true
+      },
+      "paste5k": {
+        "base_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "109_off_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "109_opt_md5": "bafd7322c6e97d25b6299b5d6fe8920b",
+        "match": true
+      }
+    },
+    "footprints": {
+      "base_peak_gib": 10.993,
+      "off_peak_gib": 10.987,
+      "opt_peak_gib": 10.987
+    },
+    "sabotage": {
+      "caught": true,
+      "message": "Sabotage assertion triggered: MD5 mismatch on short (bac214fdd07c8300b9e19d3bb5ec935a vs d48e9f55e084c52bb71794f4b5ea9481)"
+    }
+  },
+  "benchmark": {
+    "arms": {
+      "BASE": [
+        {
+          "rep": 1,
+          "median_tgs": 12.185,
+          "median_ttft_ms": 3169.85,
+          "peak_footprint_bytes": 11297115952,
+          "cur_footprint_bytes": 10406797520,
+          "swap_before_mb": 1504.38,
+          "swap_after_mb": 1496.38,
+          "swap_growth_mb": 0.0,
+          "iostat": {
+            "samples_gt10mb": 55,
+            "median_mb_s": 3177.8,
+            "max_mb_s": 3894.0
+          },
+          "telemetry": {
+            "decode_tok_s": null,
+            "streamed_table": {
+              "table": "per_layer_token_embd.weight",
+              "table_bytes": 28800138240,
+              "cache_bytes": 25165776,
+              "cache_capacity_rows": 63608,
+              "cached_rows": 19159,
+              "evictions": 0,
+              "prefill": {
+                "stages": 8,
+                "requested_rows": 36640,
+                "unique_rows": 2744,
+                "hit_rows": 2744,
+                "read_rows": 0,
+                "hit_rate": 1,
+                "stage_ms": {
+                  "p50": 0.064,
+                  "p95": 0.064,
+                  "p99": 0.064,
+                  "max": 0.128625,
+                  "total": 0.338585,
+                  "samples": 8
+                }
+              },
+              "decode": {
+                "stages": 224,
+                "requested_rows": 28672,
+                "unique_rows": 28352,
+                "hit_rows": 11297,
+                "read_rows": 17055,
+                "hit_rate": 0.3984551354,
+                "stage_ms": {
+                  "p50": 2.048,
+                  "p95": 4.096,
+                  "p99": 8.192,
+                  "max": 11.265458,
+                  "total": 402.423959,
+                  "samples": 224
+                }
+              },
+              "read_bytes": 1724310,
+              "read_retries": 0,
+              "read_errors": 0,
+              "read_ms": {
+                "p50": 0.256,
+                "p95": 0.512,
+                "p99": 1.024,
+                "max": 7.87625,
+                "total": 4046.002506,
+                "samples": 19159
+              },
+              "prefetch_requested_rows": 36768,
+              "prefetch_read_rows": 2104,
+              "prefetch_dropped_rows": 0,
+              "poisoned": false,
+              "failure": ""
+            },
+            "streamed_experts": {
+              "arena_bytes": 4536123392,
+              "staging_bytes": 220200960,
+              "slots": 2150,
+              "experts": 24576,
+              "resident": 2150,
+              "replacement_policy": "lrfu",
+              "service_timing_enabled": false,
+              "read_ahead_policy": {
+                "mode": "bounded",
+                "max_speculative_groups": 12
+              },
+              "prefill": {
+                "loads": 3527,
+                "routed": 33518,
+                "read": 27507,
+                "prefetched": 23547,
+                "read_ahead": 30089,
+                "hit_rate": 0.1793364759,
+                "resident_hits": 6011,
+                "source_ready_hits": 4371,
+                "compute_ready_hits": 6011,
+                "correct_but_late_predictions": 0,
+                "read_bytes": 71220412416,
+                "demand_read_bytes": 8438546432,
+                "prefetch_read_bytes": 62781865984,
+                "prefetch_useful_bytes": 49099489280,
+                "prefetch_unused_bytes": 13682376704,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 62781865984,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 62612373504,
+                    "unused_bytes": 169492480
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.512,
+                    "p99": 1.024,
+                    "max": 4.324333,
+                    "total": 328.76395,
+                    "samples": 3527
+                  },
+                  "work_ms": {
+                    "p50": 0.032,
+                    "p95": 32.768,
+                    "p99": 32.768,
+                    "max": 130.138874,
+                    "total": 12195.45332,
+                    "samples": 3527
+                  },
+                  "resume_ms": {
+                    "p50": 0.128,
+                    "p95": 0.512,
+                    "p99": 1.024,
+                    "max": 2.84425,
+                    "total": 514.716849,
+                    "samples": 3527
+                  }
+                }
+              },
+              "decode": {
+                "loads": 10752,
+                "routed": 194733,
+                "read": 96349,
+                "prefetched": 44689,
+                "read_ahead": 55432,
+                "hit_rate": 0.5052251031,
+                "resident_hits": 98384,
+                "source_ready_hits": 35428,
+                "compute_ready_hits": 98384,
+                "correct_but_late_predictions": 28979,
+                "read_bytes": 223700795392,
+                "demand_read_bytes": 104828420096,
+                "prefetch_read_bytes": 118872375296,
+                "prefetch_useful_bytes": 95480676352,
+                "prefetch_unused_bytes": 23391698944,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 118872375296,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 95480676352,
+                    "unused_bytes": 23391698944
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.064,
+                    "p99": 0.256,
+                    "max": 2.236666,
+                    "total": 410.323388,
+                    "samples": 10752
+                  },
+                  "work_ms": {
+                    "p50": 2.048,
+                    "p95": 8.192,
+                    "p99": 16.384,
+                    "max": 34.933999,
+                    "total": 29261.98657,
+                    "samples": 10752
+                  },
+                  "resume_ms": {
+                    "p50": 0.064,
+                    "p95": 0.128,
+                    "p99": 0.256,
+                    "max": 6.533125,
+                    "total": 511.616317,
+                    "samples": 10752
+                  }
+                }
+              },
+              "failure": "",
+              "cache_pools": [
+                {
+                  "id": 0,
+                  "blocks": [
+                    0,
+                    7,
+                    14,
+                    16,
+                    18,
+                    22,
+                    31,
+                    33,
+                    37,
+                    38,
+                    41,
+                    42,
+                    43,
+                    46
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 606,
+                  "arena_bytes": 1318682624,
+                  "streams": true
+                },
+                {
+                  "id": 1,
+                  "blocks": [
+                    1,
+                    8,
+                    10,
+                    13,
+                    36
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 216,
+                  "arena_bytes": 326254592,
+                  "streams": true
+                },
+                {
+                  "id": 2,
+                  "blocks": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    9,
+                    11,
+                    15,
+                    19,
+                    23,
+                    24,
+                    26,
+                    32,
+                    34,
+                    39
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 649,
+                  "arena_bytes": 1279377408,
+                  "streams": true
+                },
+                {
+                  "id": 3,
+                  "blocks": [
+                    12,
+                    20,
+                    30
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 130,
+                  "arena_bytes": 223002624,
+                  "streams": true
+                },
+                {
+                  "id": 4,
+                  "blocks": [
+                    17,
+                    25,
+                    27,
+                    28,
+                    29,
+                    35,
+                    40,
+                    44,
+                    45
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 389,
+                  "arena_bytes": 1005813760,
+                  "streams": true
+                },
+                {
+                  "id": 5,
+                  "blocks": [
+                    21
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 170000384,
+                  "streams": true
+                },
+                {
+                  "id": 6,
+                  "blocks": [
+                    47
+                  ],
+                  "formats": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 212992000,
+                  "streams": true
+                }
+              ],
+              "load_capacity_bytes": 4760535040,
+              "decode_grows": 0,
+              "prefill_shrinks": 0,
+              "last_grow_ms": 0,
+              "last_shrink_ms": 0
+            },
+            "model_timing": {
+              "scope": "model_lifetime",
+              "prefill": {
+                "last_gpu_ms": 454.9975001,
+                "last_wall_ms": 455.539292,
+                "total_gpu_ms": 22521.40446,
+                "total_wall_ms": 22539.84967
+              },
+              "decode": {
+                "last_gpu_ms": 180.6844167,
+                "last_wall_ms": 180.952584,
+                "total_gpu_ms": 42963.32904,
+                "total_wall_ms": 43031.34875,
+                "last_gpu_timing_valid": true,
+                "total_gpu_timing_valid": true,
+                "last_host_wait_ms": 121.8566248,
+                "total_host_wait_ms": 30650.49346,
+                "last_host_wait_timing_valid": true,
+                "total_host_wait_timing_valid": true,
+                "last_host_spin_gpu_ms": 172.1642922,
+                "total_host_spin_gpu_ms": 41018.60416,
+                "last_host_spin_gpu_timing_valid": true,
+                "total_host_spin_gpu_timing_valid": true
+              }
+            }
+          },
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3273.0,
+              "wall_s": 13.963,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.88
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 3066.7,
+              "wall_s": 13.234,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.49
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2923.8,
+              "wall_s": 12.921,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.7
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3395.3,
+              "wall_s": 15.012,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 10.93
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.9 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 3.1s \u00b7 12.5 tok/s \u00b7 3.0 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 12.7 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 10.9 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        },
+        {
+          "rep": 2,
+          "median_tgs": 12.93,
+          "median_ttft_ms": 3110.05,
+          "peak_footprint_bytes": 11335569224,
+          "cur_footprint_bytes": 10413252912,
+          "swap_before_mb": 1496.38,
+          "swap_after_mb": 1496.38,
+          "swap_growth_mb": 0.0,
+          "iostat": null,
+          "telemetry": {
+            "decode_tok_s": null,
+            "streamed_table": {
+              "table": "per_layer_token_embd.weight",
+              "table_bytes": 28800138240,
+              "cache_bytes": 25165776,
+              "cache_capacity_rows": 63608,
+              "cached_rows": 19103,
+              "evictions": 0,
+              "prefill": {
+                "stages": 8,
+                "requested_rows": 36640,
+                "unique_rows": 2744,
+                "hit_rows": 2744,
+                "read_rows": 0,
+                "hit_rate": 1,
+                "stage_ms": {
+                  "p50": 0.032,
+                  "p95": 0.064,
+                  "p99": 0.064,
+                  "max": 0.094125,
+                  "total": 0.29875,
+                  "samples": 8
+                }
+              },
+              "decode": {
+                "stages": 221,
+                "requested_rows": 28288,
+                "unique_rows": 28024,
+                "hit_rows": 11033,
+                "read_rows": 16991,
+                "hit_rate": 0.3936982586,
+                "stage_ms": {
+                  "p50": 2.048,
+                  "p95": 4.096,
+                  "p99": 8.192,
+                  "max": 5.553917,
+                  "total": 387.958666,
+                  "samples": 221
+                }
+              },
+              "read_bytes": 1719270,
+              "read_retries": 0,
+              "read_errors": 0,
+              "read_ms": {
+                "p50": 0.256,
+                "p95": 0.512,
+                "p99": 1.024,
+                "max": 2.890166,
+                "total": 3901.581469,
+                "samples": 19103
+              },
+              "prefetch_requested_rows": 36768,
+              "prefetch_read_rows": 2112,
+              "prefetch_dropped_rows": 0,
+              "poisoned": false,
+              "failure": ""
+            },
+            "streamed_experts": {
+              "arena_bytes": 4536123392,
+              "staging_bytes": 220200960,
+              "slots": 2150,
+              "experts": 24576,
+              "resident": 2150,
+              "replacement_policy": "lrfu",
+              "service_timing_enabled": false,
+              "read_ahead_policy": {
+                "mode": "bounded",
+                "max_speculative_groups": 12
+              },
+              "prefill": {
+                "loads": 3527,
+                "routed": 33518,
+                "read": 27490,
+                "prefetched": 23530,
+                "read_ahead": 30072,
+                "hit_rate": 0.1798436661,
+                "resident_hits": 6028,
+                "source_ready_hits": 4461,
+                "compute_ready_hits": 6028,
+                "correct_but_late_predictions": 0,
+                "read_bytes": 71190331392,
+                "demand_read_bytes": 8441135104,
+                "prefetch_read_bytes": 62749196288,
+                "prefetch_useful_bytes": 49067442176,
+                "prefetch_unused_bytes": 13681754112,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 62749196288,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 62580178944,
+                    "unused_bytes": 169017344
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.256,
+                    "p99": 1.024,
+                    "max": 17.158165,
+                    "total": 339.78555,
+                    "samples": 3527
+                  },
+                  "work_ms": {
+                    "p50": 0.016,
+                    "p95": 32.768,
+                    "p99": 32.768,
+                    "max": 121.472666,
+                    "total": 11773.86977,
+                    "samples": 3527
+                  },
+                  "resume_ms": {
+                    "p50": 0.128,
+                    "p95": 1.024,
+                    "p99": 1.024,
+                    "max": 2.259374,
+                    "total": 654.738214,
+                    "samples": 3527
+                  }
+                }
+              },
+              "decode": {
+                "loads": 10608,
+                "routed": 192022,
+                "read": 95231,
+                "prefetched": 44913,
+                "read_ahead": 55699,
+                "hit_rate": 0.5040620346,
+                "resident_hits": 96791,
+                "source_ready_hits": 35860,
+                "compute_ready_hits": 96791,
+                "correct_but_late_predictions": 28010,
+                "read_bytes": 221456941056,
+                "demand_read_bytes": 102068060160,
+                "prefetch_read_bytes": 119388880896,
+                "prefetch_useful_bytes": 95935414272,
+                "prefetch_unused_bytes": 23453466624,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 119388880896,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 95935414272,
+                    "unused_bytes": 23453466624
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.064,
+                    "p99": 0.128,
+                    "max": 0.902583,
+                    "total": 380.252248,
+                    "samples": 10608
+                  },
+                  "work_ms": {
+                    "p50": 2.048,
+                    "p95": 8.192,
+                    "p99": 16.384,
+                    "max": 38.815708,
+                    "total": 27405.35773,
+                    "samples": 10608
+                  },
+                  "resume_ms": {
+                    "p50": 0.064,
+                    "p95": 0.128,
+                    "p99": 0.256,
+                    "max": 11.7805,
+                    "total": 482.665594,
+                    "samples": 10608
+                  }
+                }
+              },
+              "failure": "",
+              "cache_pools": [
+                {
+                  "id": 0,
+                  "blocks": [
+                    0,
+                    7,
+                    14,
+                    16,
+                    18,
+                    22,
+                    31,
+                    33,
+                    37,
+                    38,
+                    41,
+                    42,
+                    43,
+                    46
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 606,
+                  "arena_bytes": 1318682624,
+                  "streams": true
+                },
+                {
+                  "id": 1,
+                  "blocks": [
+                    1,
+                    8,
+                    10,
+                    13,
+                    36
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 216,
+                  "arena_bytes": 326254592,
+                  "streams": true
+                },
+                {
+                  "id": 2,
+                  "blocks": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    9,
+                    11,
+                    15,
+                    19,
+                    23,
+                    24,
+                    26,
+                    32,
+                    34,
+                    39
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 649,
+                  "arena_bytes": 1279377408,
+                  "streams": true
+                },
+                {
+                  "id": 3,
+                  "blocks": [
+                    12,
+                    20,
+                    30
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 130,
+                  "arena_bytes": 223002624,
+                  "streams": true
+                },
+                {
+                  "id": 4,
+                  "blocks": [
+                    17,
+                    25,
+                    27,
+                    28,
+                    29,
+                    35,
+                    40,
+                    44,
+                    45
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 389,
+                  "arena_bytes": 1005813760,
+                  "streams": true
+                },
+                {
+                  "id": 5,
+                  "blocks": [
+                    21
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 170000384,
+                  "streams": true
+                },
+                {
+                  "id": 6,
+                  "blocks": [
+                    47
+                  ],
+                  "formats": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 212992000,
+                  "streams": true
+                }
+              ],
+              "load_capacity_bytes": 4760535040,
+              "decode_grows": 0,
+              "prefill_shrinks": 0,
+              "last_grow_ms": 0,
+              "last_shrink_ms": 0
+            },
+            "model_timing": {
+              "scope": "model_lifetime",
+              "prefill": {
+                "last_gpu_ms": 498.3077083,
+                "last_wall_ms": 498.9125,
+                "total_gpu_ms": 21983.324,
+                "total_wall_ms": 21998.85254
+              },
+              "decode": {
+                "last_gpu_ms": 132.8764583,
+                "last_wall_ms": 133.176042,
+                "total_gpu_ms": 40566.39608,
+                "total_wall_ms": 40634.87663,
+                "last_gpu_timing_valid": true,
+                "total_gpu_timing_valid": true,
+                "last_host_wait_ms": 83.72287441,
+                "total_host_wait_ms": 28706.0897,
+                "last_host_wait_timing_valid": true,
+                "total_host_wait_timing_valid": true,
+                "last_host_spin_gpu_ms": 125.4908334,
+                "total_host_spin_gpu_ms": 38736.87567,
+                "last_host_spin_gpu_timing_valid": true,
+                "total_host_spin_gpu_timing_valid": true
+              }
+            }
+          },
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3187.9,
+              "wall_s": 13.223,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.66
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 3032.2,
+              "wall_s": 12.409,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.54
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2986.8,
+              "wall_s": 12.611,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.2
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3298.7,
+              "wall_s": 14.458,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.38
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.7 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.5 tok/s \u00b7 3.0 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.2 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.4 tok/s \u00b7 2.6 tok/cycle"
+          ]
+        },
+        {
+          "rep": 3,
+          "median_tgs": 12.32,
+          "median_ttft_ms": 3132.45,
+          "peak_footprint_bytes": 11359227720,
+          "cur_footprint_bytes": 10412826832,
+          "swap_before_mb": 1496.38,
+          "swap_after_mb": 1496.38,
+          "swap_growth_mb": 0.0,
+          "iostat": null,
+          "telemetry": {
+            "decode_tok_s": null,
+            "streamed_table": {
+              "table": "per_layer_token_embd.weight",
+              "table_bytes": 28800138240,
+              "cache_bytes": 25165776,
+              "cache_capacity_rows": 63608,
+              "cached_rows": 19495,
+              "evictions": 0,
+              "prefill": {
+                "stages": 8,
+                "requested_rows": 36640,
+                "unique_rows": 2744,
+                "hit_rows": 2744,
+                "read_rows": 0,
+                "hit_rate": 1,
+                "stage_ms": {
+                  "p50": 0.032,
+                  "p95": 0.064,
+                  "p99": 0.064,
+                  "max": 0.090791,
+                  "total": 0.25275,
+                  "samples": 8
+                }
+              },
+              "decode": {
+                "stages": 231,
+                "requested_rows": 29568,
+                "unique_rows": 29232,
+                "hit_rows": 11841,
+                "read_rows": 17391,
+                "hit_rate": 0.4050697865,
+                "stage_ms": {
+                  "p50": 2.048,
+                  "p95": 4.096,
+                  "p99": 8.192,
+                  "max": 8.810417,
+                  "total": 401.077569,
+                  "samples": 231
+                }
+              },
+              "read_bytes": 1754550,
+              "read_retries": 0,
+              "read_errors": 0,
+              "read_ms": {
+                "p50": 0.256,
+                "p95": 0.512,
+                "p99": 1.024,
+                "max": 4.482,
+                "total": 3978.650029,
+                "samples": 19495
+              },
+              "prefetch_requested_rows": 36768,
+              "prefetch_read_rows": 2104,
+              "prefetch_dropped_rows": 0,
+              "poisoned": false,
+              "failure": ""
+            },
+            "streamed_experts": {
+              "arena_bytes": 4536123392,
+              "staging_bytes": 220200960,
+              "slots": 2150,
+              "experts": 24576,
+              "resident": 2150,
+              "replacement_policy": "lrfu",
+              "service_timing_enabled": false,
+              "read_ahead_policy": {
+                "mode": "bounded",
+                "max_speculative_groups": 12
+              },
+              "prefill": {
+                "loads": 3527,
+                "routed": 33518,
+                "read": 27529,
+                "prefetched": 23568,
+                "read_ahead": 30114,
+                "hit_rate": 0.1786801122,
+                "resident_hits": 5989,
+                "source_ready_hits": 4606,
+                "compute_ready_hits": 5989,
+                "correct_but_late_predictions": 0,
+                "read_bytes": 71270187008,
+                "demand_read_bytes": 8442003456,
+                "prefetch_read_bytes": 62828183552,
+                "prefetch_useful_bytes": 49143431168,
+                "prefetch_unused_bytes": 13684752384,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 62828183552,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 62660739072,
+                    "unused_bytes": 167444480
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.256,
+                    "p99": 1.024,
+                    "max": 3.852583,
+                    "total": 277.508651,
+                    "samples": 3527
+                  },
+                  "work_ms": {
+                    "p50": 0.016,
+                    "p95": 32.768,
+                    "p99": 32.768,
+                    "max": 118.0595,
+                    "total": 11545.44808,
+                    "samples": 3527
+                  },
+                  "resume_ms": {
+                    "p50": 0.128,
+                    "p95": 1.024,
+                    "p99": 1.024,
+                    "max": 11.058583,
+                    "total": 676.052576,
+                    "samples": 3527
+                  }
+                }
+              },
+              "decode": {
+                "loads": 11088,
+                "routed": 197955,
+                "read": 96728,
+                "prefetched": 45954,
+                "read_ahead": 57238,
+                "hit_rate": 0.5113636938,
+                "resident_hits": 101227,
+                "source_ready_hits": 36491,
+                "compute_ready_hits": 101227,
+                "correct_but_late_predictions": 28666,
+                "read_bytes": 225564229632,
+                "demand_read_bytes": 102969966592,
+                "prefetch_read_bytes": 122594263040,
+                "prefetch_useful_bytes": 98093219840,
+                "prefetch_unused_bytes": 24501043200,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 122594263040,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 98093219840,
+                    "unused_bytes": 24501043200
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.064,
+                    "p99": 0.128,
+                    "max": 8.687999,
+                    "total": 412.357266,
+                    "samples": 11088
+                  },
+                  "work_ms": {
+                    "p50": 2.048,
+                    "p95": 8.192,
+                    "p99": 16.384,
+                    "max": 31.967082,
+                    "total": 28079.2553,
+                    "samples": 11088
+                  },
+                  "resume_ms": {
+                    "p50": 0.064,
+                    "p95": 0.128,
+                    "p99": 0.256,
+                    "max": 10.057792,
+                    "total": 494.985642,
+                    "samples": 11088
+                  }
+                }
+              },
+              "failure": "",
+              "cache_pools": [
+                {
+                  "id": 0,
+                  "blocks": [
+                    0,
+                    7,
+                    14,
+                    16,
+                    18,
+                    22,
+                    31,
+                    33,
+                    37,
+                    38,
+                    41,
+                    42,
+                    43,
+                    46
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 606,
+                  "arena_bytes": 1318682624,
+                  "streams": true
+                },
+                {
+                  "id": 1,
+                  "blocks": [
+                    1,
+                    8,
+                    10,
+                    13,
+                    36
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 216,
+                  "arena_bytes": 326254592,
+                  "streams": true
+                },
+                {
+                  "id": 2,
+                  "blocks": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    9,
+                    11,
+                    15,
+                    19,
+                    23,
+                    24,
+                    26,
+                    32,
+                    34,
+                    39
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 649,
+                  "arena_bytes": 1279377408,
+                  "streams": true
+                },
+                {
+                  "id": 3,
+                  "blocks": [
+                    12,
+                    20,
+                    30
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 130,
+                  "arena_bytes": 223002624,
+                  "streams": true
+                },
+                {
+                  "id": 4,
+                  "blocks": [
+                    17,
+                    25,
+                    27,
+                    28,
+                    29,
+                    35,
+                    40,
+                    44,
+                    45
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 389,
+                  "arena_bytes": 1005813760,
+                  "streams": true
+                },
+                {
+                  "id": 5,
+                  "blocks": [
+                    21
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 170000384,
+                  "streams": true
+                },
+                {
+                  "id": 6,
+                  "blocks": [
+                    47
+                  ],
+                  "formats": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 212992000,
+                  "streams": true
+                }
+              ],
+              "load_capacity_bytes": 4760535040,
+              "decode_grows": 0,
+              "prefill_shrinks": 0,
+              "last_grow_ms": 0,
+              "last_shrink_ms": 0
+            },
+            "model_timing": {
+              "scope": "model_lifetime",
+              "prefill": {
+                "last_gpu_ms": 519.6813333,
+                "last_wall_ms": 520.281833,
+                "total_gpu_ms": 21776.46071,
+                "total_wall_ms": 21791.67991
+              },
+              "decode": {
+                "last_gpu_ms": 130.3751667,
+                "last_wall_ms": 130.71825,
+                "total_gpu_ms": 41716.81621,
+                "total_wall_ms": 41788.83238,
+                "last_gpu_timing_valid": true,
+                "total_gpu_timing_valid": true,
+                "last_host_wait_ms": 81.48862468,
+                "total_host_wait_ms": 29443.06679,
+                "last_host_wait_timing_valid": true,
+                "total_host_wait_timing_valid": true,
+                "last_host_spin_gpu_ms": 122.7445839,
+                "total_host_spin_gpu_ms": 39804.36995,
+                "last_host_spin_gpu_timing_valid": true,
+                "total_host_spin_gpu_timing_valid": true
+              }
+            }
+          },
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3232.3,
+              "wall_s": 13.63,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.21
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2974.9,
+              "wall_s": 13.191,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.43
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 3032.6,
+              "wall_s": 12.596,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.28
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3434.0,
+              "wall_s": 14.621,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.35
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.2 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 12.4 tok/s \u00b7 2.8 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.3 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 11.4 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        }
+      ],
+      "B109_OPT": [
+        {
+          "rep": 1,
+          "median_tgs": 12.88,
+          "median_ttft_ms": 3190.0,
+          "peak_footprint_bytes": 11324280648,
+          "cur_footprint_bytes": 10413023440,
+          "swap_before_mb": 1496.38,
+          "swap_after_mb": 1496.38,
+          "swap_growth_mb": 0.0,
+          "iostat": {
+            "samples_gt10mb": 54,
+            "median_mb_s": 3251.7,
+            "max_mb_s": 3908.5
+          },
+          "telemetry": {
+            "decode_tok_s": null,
+            "streamed_table": {
+              "table": "per_layer_token_embd.weight",
+              "table_bytes": 28800138240,
+              "cache_bytes": 25165776,
+              "cache_capacity_rows": 63608,
+              "cached_rows": 9464,
+              "evictions": 0,
+              "prefill": {
+                "stages": 8,
+                "requested_rows": 36640,
+                "unique_rows": 2744,
+                "hit_rows": 2744,
+                "read_rows": 0,
+                "hit_rate": 1,
+                "stage_ms": {
+                  "p50": 0.032,
+                  "p95": 0.128,
+                  "p99": 0.128,
+                  "max": 0.087,
+                  "total": 0.294458,
+                  "samples": 8
+                }
+              },
+              "decode": {
+                "stages": 225,
+                "requested_rows": 28800,
+                "unique_rows": 8672,
+                "hit_rows": 1352,
+                "read_rows": 7320,
+                "hit_rate": 0.155904059,
+                "stage_ms": {
+                  "p50": 1.024,
+                  "p95": 2.048,
+                  "p99": 4.096,
+                  "max": 3.852541,
+                  "total": 206.148995,
+                  "samples": 225
+                }
+              },
+              "read_bytes": 851760,
+              "read_retries": 0,
+              "read_errors": 0,
+              "read_ms": {
+                "p50": 0.256,
+                "p95": 1.024,
+                "p99": 2.048,
+                "max": 2.998708,
+                "total": 2293.114241,
+                "samples": 9464
+              },
+              "prefetch_requested_rows": 36768,
+              "prefetch_read_rows": 2144,
+              "prefetch_dropped_rows": 0,
+              "poisoned": false,
+              "failure": ""
+            },
+            "streamed_experts": {
+              "arena_bytes": 4536123392,
+              "staging_bytes": 220200960,
+              "slots": 2150,
+              "experts": 24576,
+              "resident": 2150,
+              "replacement_policy": "lrfu",
+              "service_timing_enabled": false,
+              "read_ahead_policy": {
+                "mode": "bounded",
+                "max_speculative_groups": 12
+              },
+              "prefill": {
+                "loads": 3527,
+                "routed": 33518,
+                "read": 27490,
+                "prefetched": 23530,
+                "read_ahead": 30070,
+                "hit_rate": 0.1798436661,
+                "resident_hits": 6028,
+                "source_ready_hits": 4540,
+                "compute_ready_hits": 6028,
+                "correct_but_late_predictions": 0,
+                "read_bytes": 71180337152,
+                "demand_read_bytes": 8440856576,
+                "prefetch_read_bytes": 62739480576,
+                "prefetch_useful_bytes": 49063313408,
+                "prefetch_unused_bytes": 13676167168,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 62739480576,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 62569512960,
+                    "unused_bytes": 169967616
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.256,
+                    "p99": 1.024,
+                    "max": 24.87629,
+                    "total": 375.855069,
+                    "samples": 3527
+                  },
+                  "work_ms": {
+                    "p50": 0.032,
+                    "p95": 32.768,
+                    "p99": 65.536,
+                    "max": 112.859666,
+                    "total": 12105.22465,
+                    "samples": 3527
+                  },
+                  "resume_ms": {
+                    "p50": 0.128,
+                    "p95": 1.024,
+                    "p99": 1.024,
+                    "max": 4.708542,
+                    "total": 630.457883,
+                    "samples": 3527
+                  }
+                }
+              },
+              "decode": {
+                "loads": 10800,
+                "routed": 194893,
+                "read": 96304,
+                "prefetched": 45506,
+                "read_ahead": 56502,
+                "hit_rate": 0.505862191,
+                "resident_hits": 98589,
+                "source_ready_hits": 36303,
+                "compute_ready_hits": 98589,
+                "correct_but_late_predictions": 28197,
+                "read_bytes": 224103481344,
+                "demand_read_bytes": 103031226368,
+                "prefetch_read_bytes": 121072254976,
+                "prefetch_useful_bytes": 97209581568,
+                "prefetch_unused_bytes": 23862673408,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 121072254976,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 97209581568,
+                    "unused_bytes": 23862673408
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.064,
+                    "p99": 0.128,
+                    "max": 1.413916,
+                    "total": 386.197794,
+                    "samples": 10800
+                  },
+                  "work_ms": {
+                    "p50": 2.048,
+                    "p95": 8.192,
+                    "p99": 16.384,
+                    "max": 31.152292,
+                    "total": 27769.42672,
+                    "samples": 10800
+                  },
+                  "resume_ms": {
+                    "p50": 0.064,
+                    "p95": 0.128,
+                    "p99": 0.256,
+                    "max": 8.103708,
+                    "total": 466.876038,
+                    "samples": 10800
+                  }
+                }
+              },
+              "failure": "",
+              "cache_pools": [
+                {
+                  "id": 0,
+                  "blocks": [
+                    0,
+                    7,
+                    14,
+                    16,
+                    18,
+                    22,
+                    31,
+                    33,
+                    37,
+                    38,
+                    41,
+                    42,
+                    43,
+                    46
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 606,
+                  "arena_bytes": 1318682624,
+                  "streams": true
+                },
+                {
+                  "id": 1,
+                  "blocks": [
+                    1,
+                    8,
+                    10,
+                    13,
+                    36
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 216,
+                  "arena_bytes": 326254592,
+                  "streams": true
+                },
+                {
+                  "id": 2,
+                  "blocks": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    9,
+                    11,
+                    15,
+                    19,
+                    23,
+                    24,
+                    26,
+                    32,
+                    34,
+                    39
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 649,
+                  "arena_bytes": 1279377408,
+                  "streams": true
+                },
+                {
+                  "id": 3,
+                  "blocks": [
+                    12,
+                    20,
+                    30
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 130,
+                  "arena_bytes": 223002624,
+                  "streams": true
+                },
+                {
+                  "id": 4,
+                  "blocks": [
+                    17,
+                    25,
+                    27,
+                    28,
+                    29,
+                    35,
+                    40,
+                    44,
+                    45
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 389,
+                  "arena_bytes": 1005813760,
+                  "streams": true
+                },
+                {
+                  "id": 5,
+                  "blocks": [
+                    21
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 170000384,
+                  "streams": true
+                },
+                {
+                  "id": 6,
+                  "blocks": [
+                    47
+                  ],
+                  "formats": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 212992000,
+                  "streams": true
+                }
+              ],
+              "load_capacity_bytes": 4760535040,
+              "decode_grows": 0,
+              "prefill_shrinks": 0,
+              "last_grow_ms": 0,
+              "last_shrink_ms": 0
+            },
+            "model_timing": {
+              "scope": "model_lifetime",
+              "prefill": {
+                "last_gpu_ms": 485.728125,
+                "last_wall_ms": 486.3085,
+                "total_gpu_ms": 22382.30887,
+                "total_wall_ms": 22399.66346
+              },
+              "decode": {
+                "last_gpu_ms": 101.37375,
+                "last_wall_ms": 101.644833,
+                "total_gpu_ms": 40921.09513,
+                "total_wall_ms": 41001.23608,
+                "last_gpu_timing_valid": true,
+                "total_gpu_timing_valid": true,
+                "last_host_wait_ms": 52.75929195,
+                "total_host_wait_ms": 28865.96204,
+                "last_host_wait_timing_valid": true,
+                "total_host_wait_timing_valid": true,
+                "last_host_spin_gpu_ms": 93.92904188,
+                "total_host_spin_gpu_ms": 39081.96488,
+                "last_host_spin_gpu_timing_valid": true,
+                "total_host_spin_gpu_timing_valid": true
+              }
+            }
+          },
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3511.9,
+              "wall_s": 13.703,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.46
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2840.0,
+              "wall_s": 12.323,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.39
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 3035.3,
+              "wall_s": 12.581,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.3
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3344.7,
+              "wall_s": 14.654,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.23
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.5s \u00b7 12.5 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 2.8s \u00b7 13.4 tok/s \u00b7 3.0 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.3 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.2 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        },
+        {
+          "rep": 2,
+          "median_tgs": 13.184999999999999,
+          "median_ttft_ms": 3038.4,
+          "peak_footprint_bytes": 11344973640,
+          "cur_footprint_bytes": 10412925136,
+          "swap_before_mb": 1496.38,
+          "swap_after_mb": 1496.38,
+          "swap_growth_mb": 0.0,
+          "iostat": null,
+          "telemetry": {
+            "decode_tok_s": null,
+            "streamed_table": {
+              "table": "per_layer_token_embd.weight",
+              "table_bytes": 28800138240,
+              "cache_bytes": 25165776,
+              "cache_capacity_rows": 63608,
+              "cached_rows": 9424,
+              "evictions": 0,
+              "prefill": {
+                "stages": 8,
+                "requested_rows": 36640,
+                "unique_rows": 2744,
+                "hit_rows": 2744,
+                "read_rows": 0,
+                "hit_rate": 1,
+                "stage_ms": {
+                  "p50": 0.064,
+                  "p95": 0.064,
+                  "p99": 0.064,
+                  "max": 0.093875,
+                  "total": 0.279499,
+                  "samples": 8
+                }
+              },
+              "decode": {
+                "stages": 224,
+                "requested_rows": 28672,
+                "unique_rows": 8656,
+                "hit_rows": 1376,
+                "read_rows": 7280,
+                "hit_rate": 0.1589648799,
+                "stage_ms": {
+                  "p50": 1.024,
+                  "p95": 2.048,
+                  "p99": 2.048,
+                  "max": 4.9805,
+                  "total": 204.005666,
+                  "samples": 224
+                }
+              },
+              "read_bytes": 848160,
+              "read_retries": 0,
+              "read_errors": 0,
+              "read_ms": {
+                "p50": 0.256,
+                "p95": 1.024,
+                "p99": 1.024,
+                "max": 3.985458,
+                "total": 2327.875864,
+                "samples": 9424
+              },
+              "prefetch_requested_rows": 36768,
+              "prefetch_read_rows": 2144,
+              "prefetch_dropped_rows": 0,
+              "poisoned": false,
+              "failure": ""
+            },
+            "streamed_experts": {
+              "arena_bytes": 4536123392,
+              "staging_bytes": 220200960,
+              "slots": 2150,
+              "experts": 24576,
+              "resident": 2150,
+              "replacement_policy": "lrfu",
+              "service_timing_enabled": false,
+              "read_ahead_policy": {
+                "mode": "bounded",
+                "max_speculative_groups": 12
+              },
+              "prefill": {
+                "loads": 3527,
+                "routed": 33518,
+                "read": 27481,
+                "prefetched": 23520,
+                "read_ahead": 30066,
+                "hit_rate": 0.1801121785,
+                "resident_hits": 6037,
+                "source_ready_hits": 4588,
+                "compute_ready_hits": 6037,
+                "correct_but_late_predictions": 0,
+                "read_bytes": 71174127616,
+                "demand_read_bytes": 8442757120,
+                "prefetch_read_bytes": 62731370496,
+                "prefetch_useful_bytes": 49044406272,
+                "prefetch_unused_bytes": 13686964224,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 62731370496,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 62561583104,
+                    "unused_bytes": 169787392
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.256,
+                    "p99": 1.024,
+                    "max": 3.290333,
+                    "total": 292.053833,
+                    "samples": 3527
+                  },
+                  "work_ms": {
+                    "p50": 0.032,
+                    "p95": 32.768,
+                    "p99": 32.768,
+                    "max": 117.451792,
+                    "total": 11634.68671,
+                    "samples": 3527
+                  },
+                  "resume_ms": {
+                    "p50": 0.128,
+                    "p95": 1.024,
+                    "p99": 1.024,
+                    "max": 13.019167,
+                    "total": 633.708213,
+                    "samples": 3527
+                  }
+                }
+              },
+              "decode": {
+                "loads": 10752,
+                "routed": 193856,
+                "read": 95828,
+                "prefetched": 45499,
+                "read_ahead": 56479,
+                "hit_rate": 0.505674315,
+                "resident_hits": 98028,
+                "source_ready_hits": 36335,
+                "compute_ready_hits": 98028,
+                "correct_but_late_predictions": 27989,
+                "read_bytes": 223157108736,
+                "demand_read_bytes": 102176030720,
+                "prefetch_read_bytes": 120981078016,
+                "prefetch_useful_bytes": 97118322688,
+                "prefetch_unused_bytes": 23862755328,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 120981078016,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 97118322688,
+                    "unused_bytes": 23862755328
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.064,
+                    "p99": 0.128,
+                    "max": 0.698916,
+                    "total": 385.702384,
+                    "samples": 10752
+                  },
+                  "work_ms": {
+                    "p50": 2.048,
+                    "p95": 8.192,
+                    "p99": 16.384,
+                    "max": 35.424874,
+                    "total": 26938.31345,
+                    "samples": 10752
+                  },
+                  "resume_ms": {
+                    "p50": 0.064,
+                    "p95": 0.128,
+                    "p99": 0.256,
+                    "max": 12.240792,
+                    "total": 476.170565,
+                    "samples": 10752
+                  }
+                }
+              },
+              "failure": "",
+              "cache_pools": [
+                {
+                  "id": 0,
+                  "blocks": [
+                    0,
+                    7,
+                    14,
+                    16,
+                    18,
+                    22,
+                    31,
+                    33,
+                    37,
+                    38,
+                    41,
+                    42,
+                    43,
+                    46
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 606,
+                  "arena_bytes": 1318682624,
+                  "streams": true
+                },
+                {
+                  "id": 1,
+                  "blocks": [
+                    1,
+                    8,
+                    10,
+                    13,
+                    36
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 216,
+                  "arena_bytes": 326254592,
+                  "streams": true
+                },
+                {
+                  "id": 2,
+                  "blocks": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    9,
+                    11,
+                    15,
+                    19,
+                    23,
+                    24,
+                    26,
+                    32,
+                    34,
+                    39
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 649,
+                  "arena_bytes": 1279377408,
+                  "streams": true
+                },
+                {
+                  "id": 3,
+                  "blocks": [
+                    12,
+                    20,
+                    30
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 130,
+                  "arena_bytes": 223002624,
+                  "streams": true
+                },
+                {
+                  "id": 4,
+                  "blocks": [
+                    17,
+                    25,
+                    27,
+                    28,
+                    29,
+                    35,
+                    40,
+                    44,
+                    45
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 389,
+                  "arena_bytes": 1005813760,
+                  "streams": true
+                },
+                {
+                  "id": 5,
+                  "blocks": [
+                    21
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 170000384,
+                  "streams": true
+                },
+                {
+                  "id": 6,
+                  "blocks": [
+                    47
+                  ],
+                  "formats": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 212992000,
+                  "streams": true
+                }
+              ],
+              "load_capacity_bytes": 4760535040,
+              "decode_grows": 0,
+              "prefill_shrinks": 0,
+              "last_grow_ms": 0,
+              "last_shrink_ms": 0
+            },
+            "model_timing": {
+              "scope": "model_lifetime",
+              "prefill": {
+                "last_gpu_ms": 535.0116249,
+                "last_wall_ms": 535.605625,
+                "total_gpu_ms": 21773.23554,
+                "total_wall_ms": 21788.14163
+              },
+              "decode": {
+                "last_gpu_ms": 177.874375,
+                "last_wall_ms": 178.1625,
+                "total_gpu_ms": 40070.60542,
+                "total_wall_ms": 40140.98492,
+                "last_gpu_timing_valid": true,
+                "total_gpu_timing_valid": true,
+                "last_host_wait_ms": 119.512708,
+                "total_host_wait_ms": 28040.02504,
+                "last_host_wait_timing_valid": true,
+                "total_host_wait_timing_valid": true,
+                "last_host_spin_gpu_ms": 169.6582079,
+                "total_host_spin_gpu_ms": 38234.98934,
+                "last_host_spin_gpu_timing_valid": true,
+                "total_host_spin_gpu_timing_valid": true
+              }
+            }
+          },
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3191.4,
+              "wall_s": 13.082,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.84
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2880.5,
+              "wall_s": 12.267,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.53
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2885.4,
+              "wall_s": 12.247,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.57
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3416.7,
+              "wall_s": 14.445,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.52
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.8 tok/s \u00b7 2.8 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.5 tok/s \u00b7 2.9 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.6 tok/s \u00b7 2.6 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.4s \u00b7 11.5 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        },
+        {
+          "rep": 3,
+          "median_tgs": 12.805,
+          "median_ttft_ms": 3078.6000000000004,
+          "peak_footprint_bytes": 11334946632,
+          "cur_footprint_bytes": 10412302568,
+          "swap_before_mb": 1496.38,
+          "swap_after_mb": 1496.38,
+          "swap_growth_mb": 0.0,
+          "iostat": null,
+          "telemetry": {
+            "decode_tok_s": null,
+            "streamed_table": {
+              "table": "per_layer_token_embd.weight",
+              "table_bytes": 28800138240,
+              "cache_bytes": 25165776,
+              "cache_capacity_rows": 63608,
+              "cached_rows": 9424,
+              "evictions": 0,
+              "prefill": {
+                "stages": 8,
+                "requested_rows": 36640,
+                "unique_rows": 2744,
+                "hit_rows": 2744,
+                "read_rows": 0,
+                "hit_rate": 1,
+                "stage_ms": {
+                  "p50": 0.032,
+                  "p95": 0.064,
+                  "p99": 0.064,
+                  "max": 0.102958,
+                  "total": 0.286,
+                  "samples": 8
+                }
+              },
+              "decode": {
+                "stages": 221,
+                "requested_rows": 28288,
+                "unique_rows": 8640,
+                "hit_rows": 1360,
+                "read_rows": 7280,
+                "hit_rate": 0.1574074074,
+                "stage_ms": {
+                  "p50": 1.024,
+                  "p95": 2.048,
+                  "p99": 4.096,
+                  "max": 8.772625,
+                  "total": 226.776248,
+                  "samples": 221
+                }
+              },
+              "read_bytes": 848160,
+              "read_retries": 0,
+              "read_errors": 0,
+              "read_ms": {
+                "p50": 0.256,
+                "p95": 1.024,
+                "p99": 2.048,
+                "max": 7.108625,
+                "total": 2460.678843,
+                "samples": 9424
+              },
+              "prefetch_requested_rows": 36768,
+              "prefetch_read_rows": 2144,
+              "prefetch_dropped_rows": 0,
+              "poisoned": false,
+              "failure": ""
+            },
+            "streamed_experts": {
+              "arena_bytes": 4536123392,
+              "staging_bytes": 220200960,
+              "slots": 2150,
+              "experts": 24576,
+              "resident": 2150,
+              "replacement_policy": "lrfu",
+              "service_timing_enabled": false,
+              "read_ahead_policy": {
+                "mode": "bounded",
+                "max_speculative_groups": 12
+              },
+              "prefill": {
+                "loads": 3527,
+                "routed": 33518,
+                "read": 27485,
+                "prefetched": 23523,
+                "read_ahead": 30070,
+                "hit_rate": 0.1799928397,
+                "resident_hits": 6033,
+                "source_ready_hits": 4413,
+                "compute_ready_hits": 6033,
+                "correct_but_late_predictions": 0,
+                "read_bytes": 71173177344,
+                "demand_read_bytes": 8444264448,
+                "prefetch_read_bytes": 62728912896,
+                "prefetch_useful_bytes": 49047175168,
+                "prefetch_unused_bytes": 13681737728,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 62728912896,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 62565842944,
+                    "unused_bytes": 163069952
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.256,
+                    "p99": 1.024,
+                    "max": 5.805874,
+                    "total": 303.788533,
+                    "samples": 3527
+                  },
+                  "work_ms": {
+                    "p50": 0.016,
+                    "p95": 32.768,
+                    "p99": 32.768,
+                    "max": 177.979291,
+                    "total": 11868.42093,
+                    "samples": 3527
+                  },
+                  "resume_ms": {
+                    "p50": 0.128,
+                    "p95": 1.024,
+                    "p99": 1.024,
+                    "max": 3.23225,
+                    "total": 658.777949,
+                    "samples": 3527
+                  }
+                }
+              },
+              "decode": {
+                "loads": 10608,
+                "routed": 193454,
+                "read": 95659,
+                "prefetched": 44798,
+                "read_ahead": 55615,
+                "hit_rate": 0.5055206923,
+                "resident_hits": 97795,
+                "source_ready_hits": 35657,
+                "compute_ready_hits": 97795,
+                "correct_but_late_predictions": 28356,
+                "read_bytes": 222427234304,
+                "demand_read_bytes": 103261437952,
+                "prefetch_read_bytes": 119165796352,
+                "prefetch_useful_bytes": 95627132928,
+                "prefetch_unused_bytes": 23538663424,
+                "reader_timing": {
+                  "batches": 0,
+                  "tasks": 0,
+                  "attempts": 0,
+                  "elapsed_ns": 0,
+                  "queued_task_ns": 0,
+                  "service_task_ns": 0
+                },
+                "read_ahead_timing": {
+                  "speculative": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 119165796352,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 95627132928,
+                    "unused_bytes": 23538663424
+                  },
+                  "continuation": {
+                    "batches": 0,
+                    "tasks": 0,
+                    "attempts": 0,
+                    "elapsed_ns": 0,
+                    "queued_task_ns": 0,
+                    "service_task_ns": 0,
+                    "stop_wait_ns": 0,
+                    "read_bytes": 0,
+                    "groups_started": 0,
+                    "max_groups_per_batch": 0,
+                    "useful_bytes": 0,
+                    "unused_bytes": 0
+                  }
+                },
+                "host_steps": {
+                  "pickup_ms": {
+                    "p50": 0.064,
+                    "p95": 0.064,
+                    "p99": 0.128,
+                    "max": 6.439832,
+                    "total": 398.858625,
+                    "samples": 10608
+                  },
+                  "work_ms": {
+                    "p50": 2.048,
+                    "p95": 8.192,
+                    "p99": 16.384,
+                    "max": 34.131875,
+                    "total": 27828.8624,
+                    "samples": 10608
+                  },
+                  "resume_ms": {
+                    "p50": 0.064,
+                    "p95": 0.128,
+                    "p99": 0.256,
+                    "max": 13.614667,
+                    "total": 499.03507,
+                    "samples": 10608
+                  }
+                }
+              },
+              "failure": "",
+              "cache_pools": [
+                {
+                  "id": 0,
+                  "blocks": [
+                    0,
+                    7,
+                    14,
+                    16,
+                    18,
+                    22,
+                    31,
+                    33,
+                    37,
+                    38,
+                    41,
+                    42,
+                    43,
+                    46
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 606,
+                  "arena_bytes": 1318682624,
+                  "streams": true
+                },
+                {
+                  "id": 1,
+                  "blocks": [
+                    1,
+                    8,
+                    10,
+                    13,
+                    36
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 216,
+                  "arena_bytes": 326254592,
+                  "streams": true
+                },
+                {
+                  "id": 2,
+                  "blocks": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    9,
+                    11,
+                    15,
+                    19,
+                    23,
+                    24,
+                    26,
+                    32,
+                    34,
+                    39
+                  ],
+                  "formats": [
+                    12,
+                    12,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 649,
+                  "arena_bytes": 1279377408,
+                  "streams": true
+                },
+                {
+                  "id": 3,
+                  "blocks": [
+                    12,
+                    20,
+                    30
+                  ],
+                  "formats": [
+                    9,
+                    9,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 130,
+                  "arena_bytes": 223002624,
+                  "streams": true
+                },
+                {
+                  "id": 4,
+                  "blocks": [
+                    17,
+                    25,
+                    27,
+                    28,
+                    29,
+                    35,
+                    40,
+                    44,
+                    45
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 389,
+                  "arena_bytes": 1005813760,
+                  "streams": true
+                },
+                {
+                  "id": 5,
+                  "blocks": [
+                    21
+                  ],
+                  "formats": [
+                    7,
+                    7,
+                    43
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 170000384,
+                  "streams": true
+                },
+                {
+                  "id": 6,
+                  "blocks": [
+                    47
+                  ],
+                  "formats": [
+                    1,
+                    1,
+                    2
+                  ],
+                  "hidden": 2560,
+                  "expert_intermediate": 640,
+                  "experts_per_block": 512,
+                  "slots": 80,
+                  "arena_bytes": 212992000,
+                  "streams": true
+                }
+              ],
+              "load_capacity_bytes": 4760535040,
+              "decode_grows": 0,
+              "prefill_shrinks": 0,
+              "last_grow_ms": 0,
+              "last_shrink_ms": 0
+            },
+            "model_timing": {
+              "scope": "model_lifetime",
+              "prefill": {
+                "last_gpu_ms": 503.8629166,
+                "last_wall_ms": 504.373959,
+                "total_gpu_ms": 21930.13871,
+                "total_wall_ms": 21944.49204
+              },
+              "decode": {
+                "last_gpu_ms": 132.5254999,
+                "last_wall_ms": 132.854875,
+                "total_gpu_ms": 40847.82608,
+                "total_wall_ms": 40920.95805,
+                "last_gpu_timing_valid": true,
+                "total_gpu_timing_valid": true,
+                "last_host_wait_ms": 83.5121253,
+                "total_host_wait_ms": 28987.10138,
+                "last_host_wait_timing_valid": true,
+                "total_host_wait_timing_valid": true,
+                "last_host_spin_gpu_ms": 120.1812921,
+                "total_host_spin_gpu_ms": 39004.43021,
+                "last_host_spin_gpu_timing_valid": true,
+                "total_host_spin_gpu_timing_valid": true
+              }
+            }
+          },
+          "steps": [
+            {
+              "text": "A **Log-Structured Merge Tree (LSM-Tree)** is a data structure designed to optimize write-heavy workloads by converting random writes into sequential writes. It is the foundational storage engine for many modern NoSQL databases (e.g., Cassandra, RocksDB, LevelDB, HBase).\n\nBelow is a detailed explanation of how an LSM-Tree works, covering its architecture, the compaction process, the role of Bloom filters, and the concept of write amplification.\n\n---\n\n### 1. Core Architecture: The Two-Tiered Structure\n\nAn LSM-Tree consists of two primary components:\n\n1.  **",
+              "ttft_ms": 3202.3,
+              "wall_s": 13.456,
+              "usage": {
+                "prompt_tokens": 37,
+                "completion_tokens": 128,
+                "total_tokens": 165,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 12.39
+            },
+            {
+              "text": "To compare **LSM-Trees** and **B-Trees** for a **read-heavy workload**, we must analyze their fundamental differences in data organization, I/O patterns, and overhead.\n\n### 1. Fundamental Differences\n\n| Feature | B-Tree (e.g., PostgreSQL, MySQL InnoDB) | LSM-Tree (e.g., RocksDB, Cassandra) |\n| :--- | :--- | :--- |\n| **Data Organization** | In-place updates. Data is stored in sorted pages on disk. | Append-only logs. Data is written to memory (MemTable), then flushed to immutable SSTables on",
+              "ttft_ms": 2954.9,
+              "wall_s": 12.564,
+              "usage": {
+                "prompt_tokens": 203,
+                "completion_tokens": 128,
+                "total_tokens": 331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 163
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.22
+            },
+            {
+              "text": "```rust\nuse std::collections::BTreeMap;\nuse std::path::PathBuf;\nuse std::sync::{Arc, Mutex};\n\n/// A simple key-value store optimized for single-user, read-heavy workloads.\n/// Uses an in-memory BTreeMap for fast reads and optional disk persistence.\npub struct KvStore {\n    /// In-memory sorted map for O(log n) reads and writes.\n    data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,\n    /// Optional path for disk persistence (JSON or binary format).\n    persist_path: Option<PathBuf>,\n",
+              "ttft_ms": 2948.6,
+              "wall_s": 12.474,
+              "usage": {
+                "prompt_tokens": 374,
+                "completion_tokens": 128,
+                "total_tokens": 502,
+                "prompt_tokens_details": {
+                  "cached_tokens": 329
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 13.33
+            },
+            {
+              "text": "Here is a comprehensive test plan for the `KvStore` designed for a single-user, read-heavy application. Since the previous code snippet was incomplete, this plan assumes a standard implementation where `put` updates the in-memory map and optionally persists to disk, and `get` reads from the in-memory map.\n\n### Test Plan for `KvStore`\n\n#### 1. Functional Correctness Tests\n*Goal: Ensure basic API contracts are met.*\n\n| Test Case | Description | Expected Result |\n| :--- | :--- | :--- |\n| **Basic Put/Get** | Insert `(\"key1",
+              "ttft_ms": 3349.5,
+              "wall_s": 14.42,
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 128,
+                "total_tokens": 675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 500
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tgs": 11.47
+            }
+          ],
+          "done_lines": [
+            "Done \u00b7 input 37 \u00b7 cached 0 \u00b7 output 128 \u00b7 TTFT 3.2s \u00b7 12.4 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 203 \u00b7 cached 163 \u00b7 output 128 \u00b7 TTFT 3.0s \u00b7 13.2 tok/s \u00b7 3.0 tok/cycle",
+            "Done \u00b7 input 374 \u00b7 cached 329 \u00b7 output 128 \u00b7 TTFT 2.9s \u00b7 13.3 tok/s \u00b7 2.7 tok/cycle",
+            "Done \u00b7 input 547 \u00b7 cached 500 \u00b7 output 128 \u00b7 TTFT 3.3s \u00b7 11.5 tok/s \u00b7 2.5 tok/cycle"
+          ]
+        }
+      ]
+    },
+    "summary": {
+      "BASE": {
+        "name": "BASE",
+        "rep_medians_tgs": [
+          12.185,
+          12.93,
+          12.32
+        ],
+        "aggregate_median_tgs": 12.32,
+        "spread_tgs": 0.74,
+        "median_ttft_ms": 3132.4,
+        "peak_footprint_gib": 10.579,
+        "cur_footprint_gib": 9.698,
+        "max_swap_growth_mb": 0.0
+      },
+      "B109_OPT": {
+        "name": "B109_OPT",
+        "rep_medians_tgs": [
+          12.88,
+          13.184999999999999,
+          12.805
+        ],
+        "aggregate_median_tgs": 12.88,
+        "spread_tgs": 0.38,
+        "median_ttft_ms": 3078.6,
+        "peak_footprint_gib": 10.566,
+        "cur_footprint_gib": 9.698,
+        "max_swap_growth_mb": 0.0
+      },
+      "delta_pct": 4.55
+    }
+  }
+}
