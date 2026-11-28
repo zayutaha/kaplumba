@@ -13,6 +13,7 @@ Skills use a compact registry/index plus a built-in Markdown file and user Markd
 ## File ownership and sequencing
 
 1. UI worker owns only `studio.html`: audit request construction/settings, suppress setting-triggered prefill, keep tool schemas stable and gate execution by setting, append hidden disabled-group policy after shared history, fix drag/drop and completion scrolling, add Drawing animation and safe inline rendering for `draw_chart`, and build the Skills UI against the API contract below. Check rendered prompt diffs and cache measurements for effort changes.
+1a. A separate T1c Luna worker owns only `studio.html` after T1b: diagnose the reported full-context prefill indicator across ordinary turns and new chats. Use mocked browser/network instrumentation only; coordinator performs live cache verification on the one running Splash service after review.
 2. Server worker owns only `studio_tools.py`, `studio_gateway.py`, and a new bundled skill Markdown asset: chart validation/rendering and Skills APIs/tools/storage. It must not edit `studio.html`.
 3. Coordinator installs reviewed changes, checks API/UI contract, runs browser tests and cache measurements serially against the one existing Splash instance, then records evidence and updates `tasks.md`.
 
@@ -37,8 +38,8 @@ Skills use a compact registry/index plus a built-in Markdown file and user Markd
 
 | Requirement | Task |
 |---|---|
-| 1–3 Run settings, no setting prefill, exact prefix reuse | T1 |
+| 1–3 Run settings, no setting prefill, exact prefix reuse | T1, T1c |
 | 4 Drag/drop image | T1 |
 | 5–6 Drawing progress and graph illustration | T1 (UI), T2 (server) |
 | 7 Skills UI | T1; Skills API/tools/storage T2 |
-| 8–10 Browser, cache, service, and completion-scroll acceptance | T3 |
+| 8–11 Browser, cache, service, completion-scroll and repeated-prefill acceptance | T1c, T3 |
