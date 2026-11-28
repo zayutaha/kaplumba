@@ -31,3 +31,6 @@
 - The old web build script targeted a removed `web/chat-ui` Vite app. The actual UI is Rust/WASM in `crates/web-ui`, with Trunk output configured for repository-root `dist/`; build-path changes are tracked as T1-B separately.
 - Smoke rates were variable (e.g. 59.8 and 68.1 tok/s for short outputs; 93.6–117 tok/s on longer generated runs). These are observations, not the 3-seed × 3-prompt acceptance matrix. The 60 tok/s gate and 1000 prompt tok/s gate are not yet demonstrated.
 - T1-A committed as `ee833d9b` (`spec/agents/inkling-splash-bridge: T1-A Studio adapter`).
+- Trunk path correction: `trunk 0.22.2` requires rustc 1.96.1, while this machine has rustc 1.95.0-nightly. Installed `trunk 0.22.0-beta.1`, which builds the wasm target here. `scripts/build-web` sets `NO_COLOR=true` because this environment has `NO_COLOR=1` and Trunk otherwise parses `1` as an invalid boolean.
+- T1-B commands passed: `scripts/build-web`; `CARGO_TARGET_DIR=/tmp/target-inkling-root cargo build --offline --release -p kaplumba-cli --features web`. The built Studio was then exercised by the coordinator's browser test.
+- T1-B committed as `fbc9b86d` (`spec/agents/inkling-splash-bridge: T1-B build Studio UI`).
