@@ -37,13 +37,19 @@ module InklingBench
     response
   end
 
+  def check_prompt_count(expected, timings)
+    actual = timings.fetch('prompt_n') { raise '/completion timings missing prompt_n' }.to_i
+    raise "completion prompt count mismatch: expected #{expected}, got #{actual}" unless actual == expected
+    actual
+  end
+
   def request(base, path, body)
     uri = URI.join(base.end_with?('/') ? base : base + '/', path.sub(%r{^/}, ''))
     req = Net::HTTP::Post.new(uri)
     req['Content-Type'] = 'application/json'
     req.body = JSON.generate(body)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https') { |http| http.request(req) }
+    res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https', open_timeout: 10, read_timeout: 1800) { |http| http.request(req) }
     elapsed = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start) * 1000
     raise "#{path}: HTTP #{res.code}: #{res.body}" unless res.is_a?(Net::HTTPSuccess)
     [parse_json(res.body, path), elapsed]
@@ -156,6 +162,7 @@ module InklingBench
     measured = completion(base, prompt, payload)
     result = measured[:response]
     timings = result.fetch('timings')
+    server_tokens = check_prompt_count(exact_count, timings)
     { case: kind, repeat: repeat, request: payload, prompt_tokens: exact_count,
       server_prompt_tokens: timings['prompt_n'], generated_tokens: timings['predicted_n'],
       timings: timings.slice('prompt_ms', 'prompt_per_second', 'predicted_ms', 'predicted_per_second'),
@@ -165,6 +172,7 @@ module InklingBench
 
   def matrix(base, target, drafter, output)
     File.open(output, 'w') do |file|
+      file.sync = true
       DECODE_KINDS.each do |kind|
         prompt, count = kind == 'followup_8k' ? [exact_followup(base, 8192), 8192] : render(base, decode_messages(kind))
         SEEDS.each do |seed|
@@ -188,8 +196,15 @@ module InklingBench
     fixtures = JSON.parse(File.read(File.join(__dir__, 'fixtures.json')))
     raise 'fixture categories incomplete' unless fixtures.fetch('decode_categories').sort == DECODE_KINDS.sort
     raise 'fixture lengths incomplete' unless fixtures.fetch('prefill_lengths') == PREFILL_LENGTHS
-    fixture_response = { 'content' => 'ok', 'tokens' => [1], 'timings' => %w[prompt_n prompt_ms prompt_per_second predicted_n predicted_ms predicted_per_second].to_h { |k| [k, 1] } }
+    fixture_response = fixtures.fetch('completion')
     completion_result(fixture_response)
+    raise 'prompt count fixture failed' unless check_prompt_count(2, fixture_response['timings']) == 2
+    begin
+      check_prompt_count(3, fixture_response['timings'])
+      raise 'accepted server prompt count mismatch'
+    rescue RuntimeError => e
+      raise unless e.message.include?('prompt count mismatch')
+    end
     begin
       completion_result('content' => 'bad')
       raise 'accepted malformed completion fixture'
