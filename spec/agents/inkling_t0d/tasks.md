@@ -1,7 +1,7 @@
 # Tasks
 
-- [ ] T0-D1 — Verify request and response fields against local llama.cpp source/docs. Files: this handover and `spec/inkling-performance/bench/README.md`. No model start.
-- [ ] T0-D2 — Replace private adapter endpoints with direct `/tokenize`, `/apply-template`, `/completion`, and optional `/metrics` support; preserve target/drafter integrity checks and dry-run matrix. Files: `spec/inkling-performance/bench/bench.rb`. Test with fixtures only.
-- [ ] T0-D3 — Update fixtures and README, then run syntax, parser/error, dry-run, and shell checks. Files: benchmark directory and this handover. No network or model access.
+- [x] T0-D1 — Verified local API documentation and route handlers at `~/.kaplumba/dev/llama.cpp-inkling/tools/server/README.md`, `server.cpp`, and `server-context.cpp`. No model start.
+- [x] T0-D2 — Added direct-route client scaffold, target/drafter identity reporting, and offline dry-run matrix. No private adapter routes. Live matrix deferred to T0-B2.
+- [x] T0-D3 — Added response fixtures/error validation and API README; Ruby syntax, fixture parsing, dry-run, and diff whitespace checks passed.
 
 Leave all changes uncommitted and report exact paths/checks.
