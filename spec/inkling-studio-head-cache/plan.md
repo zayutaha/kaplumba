@@ -33,8 +33,10 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 2. T2: Luna implements the memory-neutral head-first capture/reclaim policy and exact failure/identity tests in its isolated worktree.
 3. T3: coordinator reviews/sabotages/restores the condition, runs engine-memory and cache regression suites, builds a trace-free Splash candidate with verified unchanged Metal inputs.
 4. T4: coordinator runs the first fixed-seed original/candidate Studio sequence through the existing gateway. If any request misses the shared head, stop the candidate run and restore the original immediately.
-5. T5: Luna performs a read-only audit of the failed live candidate's request/counter evidence against its marker and reclaim paths. Identify the exact bypass/missing marker and a trace point; do not change product code or load a model.
-6. After T5, amend this spec with the proven cause. Add a separately scoped implementation/trace task and only then rerun regressions and interleaved live acceptance.
+5. T5: Luna performs a read-only audit of the failed live candidate's request/counter evidence against its marker and reclaim paths. The report confirms aggregate counters cannot identify the exact removal path.
+6. T6: Luna adds compile-time-gated state lifecycle trace records at capture reservation, publication, reclaim decision, KV-chain removal, and state erase. No policy changes and no default-build trace code.
+7. T7: coordinator runs one fixed-seed saved Studio sequence against the trace build, records trace + SSE, restores the packaged original, and identifies the exact failed boundary.
+8. T8: after T7 evidence, amend this spec with the proven cause, then implement only that bounded correction and rerun regressions plus interleaved live acceptance.
 
 ## Risks and fallbacks
 
@@ -56,3 +58,4 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 | 7 three-repeat one-process Studio A/B | T4 |
 | 8 output, memory, UI acceptance and restoration | T4 |
 | 9 early rejection and source-level diagnosis after a live miss | T4, T5 |
+| 10 diagnostic trace is compile-time gated and content-safe | T6, T7 |

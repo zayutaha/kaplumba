@@ -24,6 +24,7 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 7. Run the saved Studio option-toggle sequence through the existing gateway on one model process at a time. Record cached tokens, `lost_state`, TTFT, output, cache entries/bytes, pressure, and `phys_footprint`; compare at least three serial runs per binary.
 8. Require every request to reuse the exact shared head without `lost_state`, outputs to match the fixed-seed baseline, and candidate peak footprint/cache limits to be no higher than baseline. Restore the packaged original if any gate fails.
 9. If the first candidate replay fails a cache-reuse gate, stop that candidate run immediately, restore the packaged backend, and trace the actual state-publication/reclaim path before revising policy. Do not infer success from the unit fixture alone.
+10. Diagnostic lifecycle tracing must be compile-time gated and absent from the normal build; it may record state IDs/boundaries and decision reasons but must not record prompt text, token contents, or weaken identity checks.
 
 ## Acceptance criteria
 
@@ -34,4 +35,4 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 
 ## Open questions
 
-The first shared-head policy candidate passed unit/regression suites and built with unchanged Metal inputs, but the first live Studio sequence still reported `lost_state` on requests 3 and 4. The original backend is restored. Open question: which live reclaim/capture path bypasses the newly marked shared-head preference, or why is the marker absent at that boundary? The next step is a read-only source/evidence audit before another code change. Exact weights/KV, no quality loss, unchanged memory cap, and preserving the shared prefix remain fixed constraints.
+The first shared-head policy candidate passed unit/regression suites and built with unchanged Metal inputs, but the first live Studio sequence still reported `lost_state` on requests 3 and 4. The original backend is restored. T5 source audit confirmed the current B1 artifacts cannot identify whether the head was captured/marked or removed by an alternate reclaim path. Open question: which exact live state or KV removal path caused the miss? T6 adds compile-time-gated lifecycle diagnostics; T7 captures one trace sequence before any further policy change. Exact weights/KV, no quality loss, unchanged memory cap, and preserving the shared prefix remain fixed constraints.
