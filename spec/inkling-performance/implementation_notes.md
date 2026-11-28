@@ -9,6 +9,12 @@
 - Existing Studio web chat must stream, stop/cancel, and continue multi-turn through 16K context.
 - User authorized stopping the already-running Qwen service for this benchmark.
 
+## Pinned model files
+
+- Target `~/Downloads/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`: 11,425,259,648 bytes; SHA-256 `8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb`.
+- Drafter `~/Downloads/dspark-Inkling-2-Mini-Q8_0.gguf`: 404,128,576 bytes; SHA-256 `7cca0010feae71c25c8530b202e05fd9d1eae09f635ae4f5f31b9f20470e8c48`.
+- Computed by `shasum -a 256` on 2026-11-28; files were only read for hashing, not loaded into an inference process.
+
 ## Initial evidence
 
 - Current native Splash baseline (see prior investigation logs under `~/.kaplumba/gpujobs/logs/`): sampled short prose 63.6–67.1 tok/s and code 74.3–101.2 tok/s. The 8K follow-up with automatic row selection returned 46.6, 51.7, and 53.7 tok/s across the three seeds. The long-context gate is not met.
