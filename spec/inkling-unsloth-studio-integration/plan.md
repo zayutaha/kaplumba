@@ -7,7 +7,10 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 ## Touchpoints
 
 - `~/.kaplumba/bin/stack-s93/root/server/studio_gateway.py`: add an opt-in Splash adapter while retaining current llama-server behavior.
-- `~/.kaplumba/bin/stack-s93/root/server/studio.html` and `studio-assets/`: read-only UI assets; do not modify.
+- `~/.kaplumba/bin/stack-s93/root/server/studio.html`: preserve bottom scroll after a response; attach a per-conversation `cache_salt`; accept image attachments and render sanitized SVG tool results.
+- `~/.kaplumba/bin/stack-s93/root/server/studio_tools.py`: add a bounded `draw_svg` tool and SVG sanitizer.
+- Splash model assembly under `~/.kaplumba/verify/inkling/`: add a link to the exact BF16 mmproj at `vision/mmproj.gguf`; retain the existing target, drafter and tokenizer links.
+- `studio-assets/models.json`: add a generic Inkling profile only if the existing catch-all does not meet the UI's documented sampling defaults.
 - `~/.kaplumba/bin/splash-studio`: read-only launcher; use existing `--port` reuse behavior.
 - Live services: Splash Inkling remains on port 9321; Unsloth-style Studio gateway on 18821; port 3000 remains stopped.
 
@@ -17,7 +20,11 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 2. Implement and syntax-check the opt-in Splash backend mode.
 3. Start the gateway, validate status/model/assets and stream behavior against the one running Splash model.
 4. Run the unchanged launcher on port 18821 and confirm it reuses the gateway.
-5. Verify the browser's first turn, follow-up, and cancellation; record evidence and commit notes.
+5. T2: fix end-of-turn scrolling and scope prefix reuse with `cache_salt=chat.id`; verify within-chat reuse and no cross-chat prefix match.
+6. T3: tune the existing 8 GiB expert cache without changing weights, KV, sampler or memory ceiling; benchmark decode variety and 1K/2K/8K/16K prefill, interleaving comparable settings.
+7. T4: test the exact BF16 mmproj with Splash's model/vision checks, link it into the model assembly, expose image modalities and UI attachment, then measure image peak footprint.
+8. T5: add an opt-in SVG drawing tool with a conservative sanitizer and safe image preview; verify via screenshot and adversarial SVG fixtures.
+9. Verify the browser's first turn, follow-up, cancellation, new-chat cache isolation, scroll, image input, and drawing; record evidence and commit notes.
 
 ## Risks and fallbacks
 
@@ -25,6 +32,9 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 - Splash and llama-server share most OpenAI chat fields but differ in sampling names and template/token helpers. Keep modes explicit and do not silently translate Splash fields.
 - The Studio's optional typeahead/private-token APIs may differ; main streaming chat is required, while unsupported warmup helpers should fail quietly as the page already permits.
 - The existing port-3000 UI must remain stopped. The old `splash-studio` implementation must remain byte-for-byte unchanged.
+- Splash has no public KV-cache purge route; only `/v1/memory/release` is public and releases model weights. `cache_salt` isolates conversation prefixes without destroying same-chat reuse; exact physical KV reclamation remains Splash's memory-governor behavior and must be measured.
+- The UI attachment and image-content schema must match the currently loaded Splash multimodal API. Do not advertise vision until the projector-backed model passes `vision-check` and a real image request.
+- The 8 GiB cache has already missed 60 tok/s on some samples and prompt processing has measured about 600 tok/s. The new thresholds may remain unmet; retain every negative result and don't trade answer distribution or memory for a headline rate.
 
 ## Requirement mapping
 
@@ -33,3 +43,7 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 | R1–R3 Splash gateway protocol and existing UI | T1 |
 | R4 original launcher reuse without another model | T1 |
 | R5 UI chat flow and stopped port 3000 | T1 |
+| R6 stable scrolling and per-chat cache isolation | T2 |
+| R7 8 GiB speed and prefill targets | T3 |
+| R8 BF16 image projector and image input | T4 |
+| R9 SVG drawing and safe rendering | T5 |
