@@ -2,7 +2,7 @@
 
 ## Architecture and data flow
 
-The existing page at `~/.kaplumba/bin/stack-s93/root/server/studio.html` stores settings locally, builds the next request from `/studio-assets/models.json`, and sends chat requests through the Studio gateway. The page currently has typeahead prefill and a shared `cache_salt`; settings must remain inert until a real generation request. Exact prefix matching remains the engine's responsibility and must be evidenced from cache metadata.
+The existing page at `~/.kaplumba/bin/stack-s93/root/server/studio.html` stores settings locally, builds the next request from `/studio-assets/models.json`, and sends chat requests through the Studio gateway. The page currently has typeahead prefill and a shared `cache_salt`; settings must remain inert until a real generation request. Exact prefix matching remains the engine's responsibility and must be evidenced from cache metadata. Keep all search/tool schemas in the request regardless of their toggles. Enforce disabled groups in the page's tool dispatcher, and place a hidden system policy message immediately before the newest user turn; this keeps past chat tokens ahead of the changing policy suffix.
 
 The composer sends images as data URLs through the current image request path. Reuse its `addFiles` validator for picker and drop events; fix event routing/overlay behavior rather than inventing a second attachment path.
 
@@ -12,7 +12,7 @@ Skills use a compact registry/index plus a built-in Markdown file and user Markd
 
 ## File ownership and sequencing
 
-1. UI worker owns only `studio.html`: audit request construction/settings, suppress setting-triggered prefill, fix drag/drop and completion scrolling, add Drawing animation and safe inline rendering for `draw_chart`, and build the Skills UI against the API contract below. Check rendered prompt diffs and cache measurements for effort changes.
+1. UI worker owns only `studio.html`: audit request construction/settings, suppress setting-triggered prefill, keep tool schemas stable and gate execution by setting, append hidden disabled-group policy after shared history, fix drag/drop and completion scrolling, add Drawing animation and safe inline rendering for `draw_chart`, and build the Skills UI against the API contract below. Check rendered prompt diffs and cache measurements for effort changes.
 2. Server worker owns only `studio_tools.py`, `studio_gateway.py`, and a new bundled skill Markdown asset: chart validation/rendering and Skills APIs/tools/storage. It must not edit `studio.html`.
 3. Coordinator installs reviewed changes, checks API/UI contract, runs browser tests and cache measurements serially against the one existing Splash instance, then records evidence and updates `tasks.md`.
 
@@ -27,7 +27,7 @@ Skills use a compact registry/index plus a built-in Markdown file and user Markd
 ## Risks and fallbacks
 
 - Some sampling fields are backend-specific. Compare the live `/v1/models` metadata and outgoing request; hide unsupported controls rather than implying they work.
-- Search/Tools toggles alter tool schemas and may change prefix tokens. Do not prefill at toggle time; allow the next request to reuse only the prefix the engine actually reports.
+- Search/Tools toggles must not alter schemas. Disabled tools are still declared, but the UI dispatcher denies their execution. Append the hidden policy after prior history so it only changes the request suffix.
 - Drag events can be intercepted by child buttons or browser navigation. Use capture-safe `dragover`/`drop` handlers on composer and prevent default navigation only for file payloads.
 - Chart input can create unsafe or unreadable SVG. Bound data count/value magnitude, escape all text, generate SVG server-side, sanitize it, and reject malformed inputs.
 - Skills write routes are local-only and same-origin; enforce ids, content size, MIME/extension, and path containment server-side, not only in the browser.

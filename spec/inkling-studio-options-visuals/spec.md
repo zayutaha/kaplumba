@@ -18,7 +18,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 ## Requirements
 
 1. Audit each Run Settings control (preset, sampling sliders/numeric fields, reasoning effort, system prompt, speculative prefill) and confirm the intended value reaches the next chat request. Fix controls that reset unrelated values or silently fail. Setting edits themselves must issue zero prefill requests.
-2. Changing Thinking/Search/Tools or other run settings must not trigger a prefill request or rebuild the current chat immediately. The next actual send may reuse only its exact common cached token prefix.
+2. Changing Thinking/Search/Tools or other run settings must not trigger a prefill request or rebuild the current chat immediately. Search and tool schemas stay stable in the request across toggles; a hidden per-turn instruction tells the model which groups are disabled, while the UI denies their execution if the model tries. Put that changing instruction after the shared history and before the newest user message so older exact tokens remain reusable. Thinking retains its proven generation control; record any template-specific prefix limit honestly.
 3. Ensure identical system text can be reused across chats with the same tool/config prefix while the first different conversation token forks safely. Record observed cache-hit evidence; do not claim caching from a stable cache key alone.
 4. Make image file drag-and-drop reliably add a preview to the composer, allow removal, reject the same invalid files as the picker, and send the image through the existing Studio flow.
 5. While an illustration tool is running, show a visible animated “Drawing…” state consistent with the existing search progress treatment. Replace it with the completed result or an error.
@@ -26,7 +26,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 7. Implement the previously requested Skills catalog: built-in SVG drawing skill; list/read model tools; local user skill create/edit/delete; Markdown upload; safe id/path/size validation; persistence across chats and gateway restarts.
 8. Verify in the browser that every visible Run Settings option changes its intended request data, setting changes do not prefill, drag/drop works, drawing progress animates, graph output renders, and Skills CRUD persists. Keep one live model process.
 9. Keep the viewport at the end of the completed answer after streaming and final DOM updates; do not jump to the top when the model finishes.
-10. Verify the rendered system prompt and actual cache-hit counts across new chats and Thinking-effort changes. Preserve any identical system prefix and make the changing effort instruction affect only the latest prompt suffix where the supported template permits it.
+10. Verify the rendered system prompt and actual cache-hit counts across new chats and Thinking-effort changes. Preserve any identical system prefix and make the changing tool-policy instruction affect only the latest prompt suffix. Preserve the actual Thinking generation setting, and measure whether the model template itself still changes earlier tokens.
 
 ## Acceptance criteria
 
