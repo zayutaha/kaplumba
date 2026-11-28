@@ -26,8 +26,8 @@ The model-callable tool supports `metric`, `comparison`, and `timeline`. The exi
 
 ## File touchpoints
 
-- External `~/.kaplumba/bin/stack-s93/root/server/studio_tools.py`: `render_widget` schema, validation/normalization, concise model guidance.
-- External `~/.kaplumba/bin/stack-s93/root/server/studio.html`: inline component rendering, safe event handling, theme/responsive behavior.
+- T3a worker owns external `studio_tools.py`: `render_widget` schema, validation/normalization, concise model guidance. It does not edit the page.
+- T3b worker owns external `studio.html`: inline component rendering, safe event handling, theme/responsive behavior. It starts only after T1b is complete.
 - `spec/inkling-chat-widgets/implementation_notes.md`: research links, test commands, decisions and screenshots.
 
 ## Risks and fallbacks
