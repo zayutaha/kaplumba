@@ -28,6 +28,7 @@ The model-callable tool supports `metric`, `comparison`, and `timeline`. The exi
 
 - T3a worker owns external `studio_tools.py`: `render_widget` schema, validation/normalization, concise model guidance. It does not edit the page.
 - T3b worker owns external `studio.html`: inline component rendering, safe event handling, theme/responsive behavior. It starts only after T1b is complete.
+- T3c coordinator follow-up owns `studio.html`'s SVG sanitizer: allow the safe accessibility `role` attribute already emitted by `draw_chart`, then verify charts display in the Studio image preview.
 - `spec/inkling-chat-widgets/implementation_notes.md`: research links, test commands, decisions and screenshots.
 
 ## Risks and fallbacks
@@ -43,4 +44,5 @@ The model-callable tool supports `metric`, `comparison`, and `timeline`. The exi
 | 1 Research | T1 |
 | 2 Close design question | T2 |
 | 3–5 Widget schema, renderer, guidance | T3 |
+| Existing chart remains visible through the SVG sanitizer | T3c |
 | 6 Browser/security/UX validation | T4 |
