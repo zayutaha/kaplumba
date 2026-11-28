@@ -29,12 +29,11 @@
 
 ## Sequencing
 
-1. Implement and test request/SSE/tokenizer helpers in the new server module.
-2. Implement `EngineExecutor` and status reporting.
-3. Add CLI option and branch server startup; keep local engine path unchanged.
-4. Fix the Studio asset build path and build the existing UI.
-5. Add local mock HTTP tests for stream events/settings/history/usage/error/cancellation and model swap rejection; sabotage the SSE guard before handoff.
-6. Coordinator reviews and commits; coordinator alone loads Splash and runs actual Studio/browser acceptance.
+1. Implement the request/SSE/tokenizer helpers and `EngineExecutor`, with offline tests.
+2. Add CLI selection and external-backend mutation guards; preserve the local path.
+3. Fix the Studio asset build path and build the existing UI.
+4. Run local mock HTTP tests for stream events/settings/history/usage/error/cancellation and model swap rejection; sabotage the SSE guard and restore it.
+5. Coordinator loads Splash and performs actual Studio/browser acceptance; commit each independently verifiable task after its checks.
 
 ## Risks and fallbacks
 
