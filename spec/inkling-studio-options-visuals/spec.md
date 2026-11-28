@@ -14,6 +14,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 - SVG and chart output must be sanitized, script-free, self-contained, and rendered as image content. Do not execute skill Markdown.
 - User skills remain local to this Mac under `~/.kaplumba/studio-skills/`; built-ins are read-only.
 - No added hardware, model download, or quality-changing inference shortcut.
+- Do not enable persistent on-disk cache across service restarts. A temporary SSD cache experiment is allowed only with an explicit small cap, exact state values, and measured cleanup/footprint.
 
 ## Requirements
 
@@ -32,6 +33,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 13. Changing Thinking effort must retain reusable prompt state where the serving engine permits it, while preserving the selected Thinking behavior exactly. If the template or engine makes that impossible, identify the precise invalidation key and smallest safe workaround; do not silently force a cache hit by removing Thinking controls or reusing incompatible state.
 14. Verify SVG tool routing in the live Studio for representative physics and chemistry schematics, including a semiconductor circuit, and compare topology/polarity against an authoritative reference. A turn that reads a skill but never calls `draw_svg` is a failure even if it completes quickly.
 15. Before changing the live inference engine, establish that the source tree used for the change produces the build identity reported by the running model service. Cache counters are aggregate; do not assign a Thinking toggle as the cause of state loss without correlating the exact state publication/eviction path.
+16. Test the existing temporary SSD cache tier for preserving exact composite states when RAM reclaim drops them. The experiment must keep the 8 GiB expert cache, BF16 KV, model, sampler, and prompt sequence fixed; must not write persistent cache data; and must record disk reads/writes, host footprint, resumed prefix, and response correctness. Do not claim faster cache reuse if restore latency is worse.
 
 ## Acceptance criteria
 
@@ -49,6 +51,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 - A Thinking-toggle follow-up must either show a cache hit for the stable prefix or have a measured, source-traced explanation for invalidation. Settings changes still must not trigger work before the next user turn.
 - Live drawing acceptance must show the rendered image inline and inspect the critical component relationships; merely listing/reading the skill does not pass.
 - Engine source changes must be based on a tree whose deterministic build id matches `/status.identity.cache.build_id` for the one running model, or the service must be relaunched from that exact verified candidate before results are claimed.
+- A cache-tier experiment uses a 1 GiB SSD quota and a 1 GiB/day write ceiling, with persistent cache disabled. It passes only if the previously lost exact prefix resumes from RAM or disk, memory footprint does not rise, and the follow-up answer matches the baseline's user-visible content/behavior.
 
 ## Open questions
 
