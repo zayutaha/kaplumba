@@ -10,3 +10,4 @@
 - Checks run: `ruby -c spec/inkling-performance/bench/bench.rb`; `ruby .../bench.rb --fixtures`; `ruby .../bench.rb --dry-run`; `git diff --check`. All passed. No network or model/server process started. No commit made per worker request.
 - Limitation for coordinator: no real API transaction was performed, as explicitly required. Live client currently demonstrates the prompt-only single sample; it does not itself orchestrate the full decode/prefill matrix. The dry-run prints the planned matrix. Actual endpoint acceptance and measured TTFT remain coordinator work.
 - Coordinator accepted this as the direct-route client scaffold only. The live matrix is assigned to the follow-up T0-B2 task. Commit hash will be added after the scaffold commit.
+- Direct-route scaffold committed as `34a81100`.
