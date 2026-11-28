@@ -20,7 +20,8 @@
 
 - Splash API base URL is explicit and local; append `/v1/chat/completions`, `/tokenize`, `/status`, and `/v1/models` without double slashes. Discover the exact completion model ID from `/v1/models`; do not guess it from the GGUF filename or `/status` display label.
 - Input messages are converted from the current `ChatRecord`; omit the pending empty assistant placeholder and include the system prompt only when non-empty.
-- Send `temperature`, `top_p`, `top_k`, `min_p`, repetition penalty, `seed`, and `max_tokens`; request usage in the final stream event.
+- Send `temperature`, `top_p`, `top_k`, `min_p`, repetition penalty, `seed`, `max_tokens`, and `reasoning_effort: "none"`; request usage in the final stream event. Studio does not have a separate hidden-reasoning channel, and the accepted 256-token benchmark uses no reasoning.
+- Report TTFT at the first rendered content delta and decode throughput from the first to the last rendered delta (using usage token count), excluding tokenizer work after the stream.
 - Stream chunks must be parsed independent of TCP read boundaries. `[DONE]` is required for successful completion. HTTP errors, SSE `error`, malformed JSON, or EOF without `[DONE]` fail the worker.
 - Tokenizer response must supply integer `tokens`; use returned IDs for user content and completed assistant text.
 - Cancellation is observed while reading events and closes the response before returning `WorkerError::Cancelled`.
