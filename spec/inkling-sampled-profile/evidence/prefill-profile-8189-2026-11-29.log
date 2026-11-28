@@ -1,0 +1,126 @@
+device Apple M4 Pro, 8189 prompt tokens, 1 cycles per width, fp32 state
+
+== prefill 8189 rows: 13283.61 ms fused, 13221.09 ms as 5337 separate dispatches ==
+pipeline                                         count     gpu_ms  share
+moe_expert_gguf_m32_gate_up_s0_softcap4_25       376.0   4993.814  37.8%
+moe_expert_gguf_m32_down_s0                      376.0   2354.099  17.8%
+gguf_prefill_q6k_a                               436.0   1500.279  11.3%
+relative_attention_bf16_direct_w1023             160.0    869.507   6.6%
+gguf_prefill_q5k_a                               176.0    572.083   4.3%
+relative_attention_bf16_direct                    32.0    555.946   4.2%
+gguf_prefill_q4k_a                               116.0    445.825   3.4%
+message_gate_rows_f32                            192.0    352.137   2.7%
+gguf_prefill_q80_a                               116.0    242.005   1.8%
+gguf_prefill_iq4xs_a                              72.0    218.789   1.7%
+short_convolution                                576.0    133.615   1.0%
+block_residual_mix_rows                          192.0    133.328   1.0%
+moe_expert_load                                  368.0    119.364   0.9%
+gguf_prefill_bf16_a                              192.0    118.780   0.9%
+moe_combine                                      192.0     93.977   0.7%
+moe_gather_rows                                  192.0     84.721   0.6%
+short_convolution_sum                            192.0     71.937   0.5%
+block_residual_mix_norm_rows                      96.0     67.795   0.5%
+gguf_float_f32_f32                               192.0     65.001   0.5%
+relative_attention_bf16_prepare                  160.0     56.584   0.4%
+block_residual_mix_norm_rows_f32                  96.0     51.920   0.4%
+block_residual_mix_rows_f32                       96.0     43.323   0.3%
+gguf_prefill_af4g64_a                              6.0     26.480   0.2%
+gguf_float_bf16_bf16                             256.0     23.491   0.2%
+relative_attention_bf16_prepare_scaled            32.0     11.910   0.1%
+moe_group_routes_s0                              192.0      5.439   0.0%
+moe_route_select_f32_sigmoid_biased_s0           192.0      3.638   0.0%
+gguf_column_a_f32                                  1.0      1.264   0.0%
+copy_rows_bf16                                    17.0      1.252   0.0%
+norm_rms_f32                                       8.0      1.085   0.0%
+prefill_draft_context_kv                          10.0      0.602   0.0%
+gguf_embed_bf16                                    4.0      0.399   0.0%
+gguf_decode_sg_af4g64_l1_a                         6.0      0.245   0.0%
+decode_sample_vocabulary_search                    1.0      0.153   0.0%
+norm_rms                                           2.0      0.118   0.0%
+prefill_draft_context_store                        2.0      0.107   0.0%
+decode_sample_vocabulary_draw                      1.0      0.030   0.0%
+decode_linear_gguf_prepare                         6.0      0.019   0.0%
+decode_sample_mass_sharded                         1.0      0.016   0.0%
+rope_build_tables                                  2.0      0.008   0.0%
+logit_finish                                       1.0      0.008   0.0%
+decode_sample_first_rows                           1.0      0.002   0.0%
+B1 decode cycle output digest 4b2627de94a3690c
+
+B1 decode cycle: fused gpu ms in order: 49.99
+B1 decode cycle: mean fused gpu 49.988 ms
+
+B1 decode cycle: median fused gpu 49.99 ms, wall 50.41 ms, 1 command(s) per cycle, 4.00 tokens per cycle, 12.60 wall ms per token
+
+== B1 decode cycle: 49.99 ms fused, 45.90 ms as 1499 separate dispatches ==
+pipeline                                         count     gpu_ms  share
+moe_expert_gguf_m8_gate_up_s0_softcap4_25         94.0      8.881  19.4%
+moe_expert_gguf_m8_down_s0                        94.0      6.339  13.8%
+moe_expert_load                                   46.0      3.935   8.6%
+relative_attention_bf16_decode_w1023_table16      40.0      3.449   7.5%
+gguf_decode_sg_fused_l1                           55.0      3.419   7.4%
+gguf_decode_sg_q5k_l1_a_f32                        2.0      2.797   6.1%
+relative_attention_bf16_decode_scaled_table16       8.0      2.677   5.8%
+gguf_decode_sg_q6k_l1_a                           70.0      2.131   4.6%
+message_gate_apply_f32                            48.0      1.456   3.2%
+gguf_decode_sg_af4g64_l1_a                        37.0      1.309   2.9%
+gguf_float_f32_f32                                92.0      0.885   1.9%
+message_gate_down_f32                             48.0      0.845   1.8%
+gguf_decode_sg_q80_l1_a                           29.0      0.766   1.7%
+block_residual_mix                                48.0      0.582   1.3%
+gguf_decode_sg_q5k_l1_a                           19.0      0.511   1.1%
+decode_linear_gguf_prepare                       159.0      0.485   1.1%
+gguf_float_bf16_bf16                              64.0      0.454   1.0%
+moe_route_select_f32_sigmoid_biased_s0            92.0      0.417   0.9%
+moe_combine_convolution                           48.0      0.382   0.8%
+draft_attention_bf16_split                         5.0      0.371   0.8%
+short_convolution_sum                             48.0      0.347   0.8%
+block_residual_mix_norm                           24.0      0.336   0.7%
+short_convolution_pair                            48.0      0.336   0.7%
+block_residual_mix_norm_f32                       24.0      0.327   0.7%
+moe_gather_rows                                   48.0      0.293   0.6%
+gguf_decode_sg_af4g64_l1_g                         5.0      0.277   0.6%
+block_residual_mix_f32                            24.0      0.276   0.6%
+message_gate_normalize                            48.0      0.250   0.5%
+moe_group_routes_verified_s0                      48.0      0.243   0.5%
+draft_select_tree                                  1.0      0.182   0.4%
+decode_sample_vocabulary_search                    1.0      0.144   0.3%
+gguf_decode_sg_iq4xs_l1_a                          7.0      0.121   0.3%
+gguf_decode_sg_q4k_l1_a                            5.0      0.115   0.3%
+norm_rms_table16_decode                           12.0      0.115   0.3%
+draft_select_top16_sharded                         1.0      0.084   0.2%
+draft_conv                                        20.0      0.074   0.2%
+logit_finish                                       2.0      0.060   0.1%
+decode_sample_vocabulary_draw                      1.0      0.034   0.1%
+draft_attention_qkv                                5.0      0.026   0.1%
+short_convolution_commit                           1.0      0.024   0.1%
+norm_rms_f32                                       3.0      0.023   0.0%
+draft_attention_bf16_reduce                        5.0      0.021   0.0%
+draft_context_kv_commit                            5.0      0.020   0.0%
+copy_rows_bf16                                     6.0      0.019   0.0%
+decode_sample_mass_sharded                         1.0      0.016   0.0%
+draft_select_edges                                 1.0      0.016   0.0%
+draft_verify_rows                                  1.0      0.007   0.0%
+gguf_embed_bf16                                    2.0      0.006   0.0%
+decode_accept_tree                                 1.0      0.004   0.0%
+draft_context_window_commit                        1.0      0.004   0.0%
+relative_attention_bf16_commit                     1.0      0.004   0.0%
+rope_build_tables                                  1.0      0.003   0.0%
+experts B1: 2540 of 3072 resident in 8191 MiB; per cycle 92.0 block loads, 1393.0 routed, 5.0 not resident, 13.0 read ahead, 54.41 MiB read; host step work mean 0.853 p50 0.004 p95 8.192 ms over the run
+       44.02 real         4.43 user         4.13 sys
+          2510979072  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              207393  page reclaims
+                 275  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+              119033  voluntary context switches
+               63632  involuntary context switches
+         73454894022  instructions retired
+         23669380034  cycles elapsed
+         15189069304  peak memory footprint
