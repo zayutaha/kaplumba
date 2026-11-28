@@ -39,6 +39,7 @@ pub struct ApiState {
     port: u16,
     session_token: Arc<String>,
     run_worker: Option<Arc<RunWorker>>,
+    external_backend: bool,
 }
 
 impl ApiState {
@@ -55,11 +56,17 @@ impl ApiState {
             port,
             session_token: Arc::new(Uuid::new_v4().simple().to_string()),
             run_worker: None,
+            external_backend: false,
         }
     }
 
     pub fn with_run_worker(mut self, worker: Arc<RunWorker>) -> Self {
         self.run_worker = Some(worker);
+        self
+    }
+
+    pub fn with_external_backend(mut self) -> Self {
+        self.external_backend = true;
         self
     }
 
@@ -344,6 +351,13 @@ async fn load_model_v1(
     Json(payload): Json<LoadModelPayload>,
 ) -> Result<Json<ModelLoadResponse>, ApiFailure> {
     authorize(&headers, &state, true)?;
+    if state.external_backend {
+        return Err(ApiFailure::new(
+            StatusCode::CONFLICT,
+            "external_model_fixed",
+            "model switching is unavailable while using the configured external backend",
+        ));
+    }
     let raw_name = if !payload.model.trim().is_empty() {
         payload.model.trim()
     } else {
@@ -426,6 +440,13 @@ async fn unload_model_stub(
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, ApiFailure> {
     authorize(&headers, &state, true)?;
+    if state.external_backend {
+        return Err(ApiFailure::new(
+            StatusCode::CONFLICT,
+            "external_model_fixed",
+            "unloading is unavailable while using the configured external backend",
+        ));
+    }
     Ok(Json(serde_json::json!({ "status": "ok" })))
 }
 
@@ -2889,5 +2910,30 @@ mod tests {
         unsafe {
             std::env::remove_var("KAPLUMBA_MODELS_DIR");
         }
+    }
+
+    #[tokio::test]
+    async fn external_backend_rejects_model_switch_and_unload() {
+        let root = TempDir::new().unwrap();
+        let app = router(state(&root, 34127).with_external_backend());
+        let (app, cookie) = establish_session(app, 34127).await;
+
+        let mut load = request("POST", "/api/v1/models/load", 34127);
+        *load.body_mut() = Body::from(serde_json::json!({ "model": "some-model" }).to_string());
+        load.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        );
+        let load = same_origin(load, 34127, Some(&cookie));
+        let response = app.clone().oneshot(load).await.unwrap();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+
+        let unload = same_origin(
+            request("POST", "/api/inference/unload", 34127),
+            34127,
+            Some(&cookie),
+        );
+        let response = app.oneshot(unload).await.unwrap();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
     }
 }

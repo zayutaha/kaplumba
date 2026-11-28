@@ -60,6 +60,7 @@ pub struct CliArgs {
     pub chat: bool,
     /// Serve the local browser chat interface.
     pub serve: bool,
+    pub splash_url: Option<String>,
     pub port: u16,
     /// Use the legacy host-slice forward path instead of the GPU-resident one.
     pub legacy_path: bool,
@@ -95,6 +96,7 @@ impl CliArgs {
         let mut benchmark = false;
         let mut chat = false;
         let mut serve = false;
+        let mut splash_url = None;
         let mut port = 3000u16;
         let mut port_explicit = false;
         let mut legacy_path = false;
@@ -106,6 +108,7 @@ impl CliArgs {
                 "--benchmark" => benchmark = true,
                 "--chat" => chat = true,
                 "--serve" => serve = true,
+                "--splash-url" => splash_url = Some(value(&mut args, "--splash-url")?),
                 "--port" => {
                     port = value(&mut args, "--port")?
                         .parse()
@@ -172,6 +175,22 @@ impl CliArgs {
         if port_explicit && !serve {
             return Err(ArgsError::Invalid("--port requires --serve".to_string()));
         }
+        if splash_url.is_some() && !serve {
+            return Err(ArgsError::Invalid(
+                "--splash-url requires --serve".to_string(),
+            ));
+        }
+        if let Some(url) = &splash_url {
+            if !(url.starts_with("http://") && url.len() > 7)
+                || url.contains('#')
+                || url.ends_with('/')
+            {
+                return Err(ArgsError::Invalid(
+                    "--splash-url must be an http:// base URL without a trailing slash or fragment"
+                        .to_string(),
+                ));
+            }
+        }
         if max_new_tokens == 0 {
             return Err(ArgsError::Invalid(
                 "--max-new-tokens must be greater than zero".to_string(),
@@ -204,6 +223,7 @@ impl CliArgs {
             benchmark,
             chat,
             serve,
+            splash_url,
             port,
             legacy_path,
         }))
@@ -259,6 +279,7 @@ pub fn help_text() -> String {
          --benchmark                Run the fixed 2k/8-warmup/128-token benchmark\n  \
          --chat                     Interactive multi-turn chat on stdin (no --prompt)\n  \
          --serve                    Serve the local browser chat interface\n  \
+         --splash-url URL           Use an explicit Splash HTTP backend with --serve\n  \
          --port PORT                Loopback HTTP port for --serve (default: 3000)\n  \
          -h, --help                 Show this help\n"
     )
@@ -390,6 +411,27 @@ mod tests {
         assert!(custom.serve);
         assert_eq!(custom.port, 4321);
         assert_eq!(custom.model_path, std::path::PathBuf::from("/models/test"));
+    }
+
+    #[test]
+    fn splash_backend_requires_serve_and_valid_base_url() {
+        let parsed = CliArgs::parse(args(&["--serve", "--splash-url", "http://127.0.0.1:9000"]))
+            .unwrap()
+            .unwrap();
+        assert_eq!(parsed.splash_url.as_deref(), Some("http://127.0.0.1:9000"));
+        assert!(CliArgs::parse(args(&["--splash-url", "http://127.0.0.1:9000"])).is_err());
+        for url in [
+            "https://127.0.0.1:9000",
+            "http://127.0.0.1:9000/",
+            "http://host/#frag",
+        ] {
+            assert!(
+                CliArgs::parse(args(&["--serve", "--splash-url", url])).is_err(),
+                "{url}"
+            );
+        }
+        let local = CliArgs::parse(args(&["--serve"])).unwrap().unwrap();
+        assert_eq!(local.splash_url, None);
     }
 
     #[test]

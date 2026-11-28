@@ -3,6 +3,7 @@
 pub mod api;
 #[cfg(feature = "embedded-assets")]
 pub mod assets;
+pub mod splash_executor;
 pub mod store;
 pub mod worker;
 

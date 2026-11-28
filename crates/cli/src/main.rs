@@ -65,7 +65,11 @@ fn run() -> Result<(), String> {
     if arguments.serve {
         #[cfg(feature = "web")]
         {
-            return serve::run(&arguments.model_path, arguments.port);
+            return serve::run(
+                &arguments.model_path,
+                arguments.port,
+                arguments.splash_url.as_deref(),
+            );
         }
         #[cfg(not(feature = "web"))]
         {
