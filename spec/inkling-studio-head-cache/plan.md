@@ -29,7 +29,7 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 
 ## Sequence
 
-1. T1: Luna audits exact frontend head calculation and C++ state planning, then creates a focused real-engine fixture that reproduces the measured reservation/reclaim pressure without loading the model.
+1. T1: Luna performs a read-only audit of exact frontend head calculation, saved request token prefixes, and C++ state planning; it writes a source-level handover report without loading the model.
 2. T2: Luna implements the memory-neutral head-first capture/reclaim policy and exact failure/identity tests in its isolated worktree.
 3. T3: coordinator reviews/sabotages/restores the condition, runs engine-memory and cache regression suites, builds a trace-free Splash candidate with verified unchanged Metal inputs.
 4. T4: coordinator runs interleaved three-repeat original/candidate Studio sequences, compares outputs, cache state, TTFT, memory, and UI streaming; restores original on any failed gate.
