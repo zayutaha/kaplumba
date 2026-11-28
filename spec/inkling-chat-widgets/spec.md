@@ -17,8 +17,8 @@ Research ChatGPT's current tool-linked UI component approach, then add a safe, o
 ## Requirements
 
 1. Research official OpenAI ChatGPT UI-component/App guidance and the open MCP Apps UI protocol. Record the current tool-to-UI linking mechanism, host bridge, sandbox expectations, component library role, display modes, and guidance for when not to show UI. Include direct official-source links and a recommendation for this dependency-free local Studio harness.
-2. Before implementation, amend this spec and plan with the research-based design and close the open question below.
-3. Implement an assistant-callable, validated widget mechanism using a small allowlist of useful components such as charts, metric cards, comparisons, and timelines. Keep the model-facing schema understandable and bounded.
+2. Record the research-based design in this spec and plan before implementation.
+3. Implement an assistant-callable `render_widget` tool using a small allowlist of useful components: metric cards, comparisons, and timelines. Keep the existing `draw_chart` tool for charts. Keep the model-facing schemas understandable and bounded.
 4. Render widgets inline in Studio using its existing visual style. Widget payloads must be data, not executable markup. Keep them accessible, responsive, and usable with the current theme.
 5. Update the tool/system instructions so the model uses a widget only when a chart, comparison, timeline, or focused interaction adds clear value. Do not use a widget for a simple factual response, short explanation, or when plain text is clearer.
 6. Test valid and malformed widget calls, empty and boundary data, XSS-like strings, responsive layout, dark/light themes, screenshot output, and text-only fallback. Confirm ordinary text chat does not call the widget tool unnecessarily.
@@ -34,4 +34,4 @@ Research ChatGPT's current tool-linked UI component approach, then add a safe, o
 
 ## Open questions
 
-- Research must determine whether a local allowlisted component renderer should adopt the MCP Apps resource/bridge protocol, or whether the protocol is unnecessary for this single-page harness. Close this in the spec before implementation.
+None. Research found that MCP Apps is the right cross-host resource/iframe/bridge protocol, but this local one-page Studio does not need resource negotiation, host RPC, or lifecycle handling. The implementation will adopt its useful separation of tool data from rendering, while using a fixed local renderer and no MCP Apps package.

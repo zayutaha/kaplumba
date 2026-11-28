@@ -1,6 +1,6 @@
 # Technical plan
 
-## Research phase
+## Research findings and design decision
 
 Read the official OpenAI Apps SDK UI/resource documentation and the official MCP Apps extension/bridge specification. Record:
 
@@ -10,27 +10,29 @@ Read the official OpenAI Apps SDK UI/resource documentation and the official MCP
 - what `@openai/apps-sdk-ui` supplies and whether it is tied to ChatGPT's host;
 - which parts apply to a local model + custom Studio host.
 
-Do not implement until the report is reviewed and the open question in `spec.md` is closed by an amended plan/spec.
+The source-linked findings are in `research_report.md` (official OpenAI docs and official MCP Apps docs, accessed 2026-11-28). MCP Apps associates a tool with a declared `ui://` HTML resource and renders that resource in a sandboxed iframe. The host and view communicate with JSON-RPC over `postMessage`; `@openai/apps-sdk-ui` is an optional host-styled component library, not the protocol. OpenAI recommends starting inline, using UI only when it helps, separating data tools from render tools, and keeping text fallback.
 
-## Candidate implementation (pending research)
+**Decision:** do not adopt MCP Apps resource negotiation/iframe/bridge for this single-page, local-model harness. Do not add `@openai/apps-sdk-ui` or React. Adopt the protocol's key boundary: tools return bounded data; the host owns presentation. Studio renders a fixed allowlist of native, on-brand components from JSON and never accepts model-authored markup.
+
+## Implementation
 
 Likely UI tool call flow:
 
 ```text
-model -> render_widget(component, bounded data) -> host validates JSON -> Studio allowlisted renderer -> inline card
+model -> render_widget(component, bounded data) -> server validates JSON -> Studio allowlisted DOM renderer -> inline card
 ```
 
-The UI should build DOM nodes and SVG with safe text APIs, not insert arbitrary HTML. Candidate components include a chart, comparison, metric card, and timeline. Use the existing `studio_tools.py` schema/tool loop and `studio.html` component host; preserve ordinary text fallback. If research suggests MCP Apps semantics are useful, implement only the subset the harness can support and document deviations rather than adding unused server protocol machinery.
+The model-callable tool supports `metric`, `comparison`, and `timeline`. The existing `draw_chart` tool handles bar, line, and scatter charts. Tool responses carry validated structured JSON; the page builds DOM nodes with safe text APIs and only allowlisted SVG for chart visuals. Preserve ordinary text fallback. The tool description says to use a widget only when it adds clear value; simple answers remain plain text.
 
 ## File touchpoints
 
-- External `~/.kaplumba/bin/stack-s93/root/server/studio_tools.py`: model-facing widget schema, validation/normalization, system guidance.
+- External `~/.kaplumba/bin/stack-s93/root/server/studio_tools.py`: `render_widget` schema, validation/normalization, concise model guidance.
 - External `~/.kaplumba/bin/stack-s93/root/server/studio.html`: inline component rendering, safe event handling, theme/responsive behavior.
 - `spec/inkling-chat-widgets/implementation_notes.md`: research links, test commands, decisions and screenshots.
 
 ## Risks and fallbacks
 
-- ChatGPT's component library may rely on host styling or React APIs not available in the current harness. Prefer its visual principles and protocol boundaries over adding a heavy dependency.
+- ChatGPT's component library relies on styling and build dependencies not present in the current harness. Use the documented presentation and accessibility principles without adding a build dependency.
 - Model output can be malformed or adversarial. Reject unknown component types and bounds; render every string as text; provide concise tool errors.
 - Model may overuse UI. Give explicit relevance rules in the tool description/system guidance and test ordinary chat.
 
