@@ -2,15 +2,17 @@
 
 ## Architecture and data flow
 
-Studio serializes messages and settings into the existing `/v1/chat/completions` API. Splash's frontend derives `head_tokens` from the initial system message and the tools rendered before later turns. The engine plans a composite state at that head boundary; `Cache` retains the state and the KV blocks it restores through. Current live traces show the longer state can be reclaimed after a reply, while a newer resume point stays protected. The change must keep the reusable head within the same bounded state cache and allow the option-specific newest state to be reclaimed under pressure.
+Studio serializes messages and settings into the existing `/v1/chat/completions` API. Splash's frontend derives `head_tokens` from the initial system message and the tools rendered before later turns. The engine plans a composite state at that head boundary; `Cache` retains the state and the KV blocks it restores through. T7 proved that an in-service state-buffer claim sets `keepResumePoint=false`; `Cache::kept` and `keptStates` then exclude even the eligible shared-head state, and reclaim it to make room for a later checkpoint. The correction must retain that existing head state on state-unit walks while allowing the later checkpoint to be skipped or reclaimed within the same bounded cache.
 
 ```text
 current: [stable system/tools head][option policy][chat tail]
-         head state is reclaimed; newest option state stays
+         in-service claim sets keepResumePoint=false
+         eligible head state is reclaimed for later checkpoint
          next toggle → reread full prompt
 
 target:  [stable system/tools head][option policy][chat tail]
-         head state stays; newest option state may be dropped
+         in-service claim keeps eligible head state
+         later checkpoint may be skipped or dropped
          next toggle → reuse exact head, prefill short suffix
 ```
 
@@ -18,7 +20,8 @@ target:  [stable system/tools head][option policy][chat tail]
 
 - `server/frontend.py::_head_tokens`: computes the head ending before the first non-system/tool-rendered turn; read-only audit unless tests prove the head changes across toggles.
 - Splash `runtime/engine/Engine.cpp` and `EngineMemory.cpp`: `headBoundary`, `keepsCheckpoint`, state-boundary planning, and capture reservation order.
-- Splash `runtime/engine/Cache.cpp` and `StateCache.cpp`: resume-point and shared-head reclaim preference under the existing entry/byte cap.
+- Splash `runtime/engine/Cache.cpp`: align `kept` and `keptStates` so an eligible shared head is retained during state-unit walks even when `keepResumePoint=false`; retain the existing fallback when no eligible head exists.
+- Splash `runtime/engine/StateCache.cpp`: existing shared-head eligibility and exact identity remain unchanged; tracing records the live decision only in diagnostic builds.
 - Splash `dev/tests/engine/engine_memory_test.cpp` and `engine_cache_test.cpp`: exact capture/reclaim/failure fixtures.
 - `spec/inkling-studio-options-visuals/evidence/t1e-20261129/request-bodies.json`: saved Studio bodies.
 - `spec/inkling-prefix-shared-descendant-retention/evidence/t3/`: matched runs showing the live failure and the unchanged original service.
@@ -36,7 +39,8 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 5. T5: Luna performs a read-only audit of the failed live candidate's request/counter evidence against its marker and reclaim paths. The report confirms aggregate counters cannot identify the exact removal path.
 6. T6: Luna adds compile-time-gated state lifecycle trace records at capture reservation, publication, reclaim decision, KV-chain removal, and state erase. No policy changes and no default-build trace code.
 7. T7: coordinator runs one fixed-seed saved Studio sequence against the trace build, records trace + SSE, restores the packaged original, and identifies the exact failed boundary.
-8. T8: after T7 evidence, amend this spec with the proven cause, then implement only that bounded correction and rerun regressions plus interleaved live acceptance.
+8. T8: retain the eligible shared head for state-unit walks regardless of `keepResumePoint`; add an in-service fixture proving a later state can be skipped/reclaimed without evicting the head. Sabotage the condition and observe the fixture fail. Run cache, Engine, property, persistence, and KV-page regressions.
+9. T9: run three interleaved original/candidate saved Studio sequences through the existing gateway. Compare prefix reuse, `lost_state`, visible output, cache size, and native `phys_footprint`; restore the packaged original if any run misses or exceeds the memory gate.
 
 ## Risks and fallbacks
 
@@ -52,10 +56,11 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 | Requirement | Task |
 |---|---|
 | 1 exact common head audit | T1 |
-| 2–4 retention/capture/identity/fallback | T1, T2, T3 |
-| 5 real engine/cache and edge tests | T1, T2 |
+| 2–4 retention/capture/identity/fallback | T1, T2, T3, T8 |
+| 5 real engine/cache and edge tests | T1, T2, T8 |
 | 6 sabotage and regression suites | T3 |
-| 7 three-repeat one-process Studio A/B | T4 |
-| 8 output, memory, UI acceptance and restoration | T4 |
-| 9 early rejection and source-level diagnosis after a live miss | T4, T5 |
+| 7 three-repeat one-process Studio A/B | T9 |
+| 8 output, memory, UI acceptance and restoration | T9 |
+| 9 early rejection and source-level diagnosis after a live miss | T4, T5, T7 |
 | 10 diagnostic trace is compile-time gated and content-safe | T6, T7 |
+| 11–13 in-service head retention, failure-proof, and live acceptance | T8, T9 |

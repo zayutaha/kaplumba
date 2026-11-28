@@ -25,14 +25,18 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 8. Require every request to reuse the exact shared head without `lost_state`, outputs to match the fixed-seed baseline, and candidate peak footprint/cache limits to be no higher than baseline. Restore the packaged original if any gate fails.
 9. If the first candidate replay fails a cache-reuse gate, stop that candidate run immediately, restore the packaged backend, and trace the actual state-publication/reclaim path before revising policy. Do not infer success from the unit fixture alone.
 10. Diagnostic lifecycle tracing must be compile-time gated and absent from the normal build; it may record state IDs/boundaries and decision reasons but must not record prompt text, token contents, or weaken identity checks.
+11. On a state-unit reclaim, retain an eligible resident shared-head state even when an in-service memory claim sets `keepResumePoint=false`. This must use the already captured state and current cache limits; it must not allocate another state buffer or make an otherwise optional reply checkpoint mandatory.
+12. Prove that the in-service reclaim keeps the exact head while dropping a later reply state, including with `keepResumePoint=false`; prove the unmodified behavior fails that assertion. Preserve exact token/image/salt identity and prove requests without an eligible matching head retain their prior fallback behavior.
+13. Re-run the saved Studio toggle sequence after the correction. The thinking-on/off requests must resume from the retained 2,912-token head, report `lost_state=false`, and process only the unmatched suffix. Visible answer text must match the fixed-seed baseline. Keep memory/cache caps unchanged and demonstrate no increase in native process footprint.
 
 ## Acceptance criteria
 
 - The saved request bodies have an identical token/salt head prefix and option-policy changes occur after it.
 - The constrained real-cache and engine-memory fixtures preserve the exact head while reclaiming only option-specific state, within the original cache limits.
 - The correct candidate reuses the head on all four Studio turns, with no `lost_state`, no output mismatch, and no increase in cache bytes/entries or native `phys_footprint` across three serial repeats.
+- An in-service `keepResumePoint=false` state-unit reclaim does not evict the eligible shared head; optional later checkpoints may be skipped instead of replacing that head.
 - Original Studio chat streaming and follow-up remain healthy; the packaged backend is restored unless all gates pass.
 
 ## Open questions
 
-The first shared-head policy candidate passed unit/regression suites and built with unchanged Metal inputs, but the first live Studio sequence still reported `lost_state` on requests 3 and 4. The original backend is restored. T5 source audit confirmed the current B1 artifacts cannot identify whether the head was captured/marked or removed by an alternate reclaim path. Open question: which exact live state or KV removal path caused the miss? T6 adds compile-time-gated lifecycle diagnostics; T7 captures one trace sequence before any further policy change. Exact weights/KV, no quality loss, unchanged memory cap, and preserving the shared prefix remain fixed constraints.
+None. T7 proved the live cause: during request 3 the 2,912-token head was published at block 187, then an in-service state-buffer claim walked state units with `keepResumePoint=0` and erased block 187 to make room for a later reply checkpoint. Request 4 had the same 2,912-token prefix but no state to restore, so it processed the full prompt and reported `lost_state=true`. The trace build reproduced the miss on requests 3 and 4; the packaged backend was restored. T8 tests a memory-neutral rule to retain an eligible shared head on these in-service state-unit walks. Exact weights/KV, no quality loss, unchanged memory cap, and preserving the shared prefix remain fixed constraints.

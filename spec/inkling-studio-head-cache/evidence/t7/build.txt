@@ -1,0 +1,5 @@
+Diagnostic binary: src-444ddbb67cee3fc22f59217117525fae0ca1f2cdddee6e2f79db9bd05181c215
+Splash commit: b7bbf39c6d8ea9cf208eae0e4ef3e4770b49f257
+Build: make BUILD=/tmp/inkling-studio-head-cache-t7-build PRODUCTION_AIRS= ENGINE_CXXFLAGS='-std=c++20 -O3 -Wall -Wextra -Werror -Iruntime -mmacosx-version-min=26.4 -DSPLASH_CACHE_LIFECYCLE_TRACE' all
+Metal libraries copied from installed package after exact SHA-256 verification; no Metal sources changed.
+Sequence: four saved Studio gateway request bodies, seed=42, existing gateway :18821, diagnostic Splash backend :9321; one sequential replay.
