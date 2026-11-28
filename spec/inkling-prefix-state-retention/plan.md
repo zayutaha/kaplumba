@@ -32,7 +32,8 @@ No request/API or disk-format change. Prompt identity remains token block IDs + 
 2. T2 adds a real CacheFixture test with one shared prefix state and multiple leaf states, asserts reclaim order and exact resume boundary.
 3. Demonstrate fail-then-pass sabotage on the exact new selection branch; revert sabotage.
 4. Run focused engine-cache test and relevant cache regressions using the build-matched source tree and independent build output.
-5. Coordinator reviews diff, memory bound, test path, and toolchain evidence. Do not deploy until a separate single-process Studio A/B spec is completed.
+5. Coordinator reviews diff, memory bound, test path, and toolchain evidence. For this C++-only cache change, reuse the exact compiled libraries from the verified parent only if every Metal source and kernel header is unchanged; record their hashes and the resulting engine build id.
+6. Run a separate single-process Studio A/B with the same installed model/settings. Capture cache boundary/hit and lost-state counters for the shared-prefix option-change case, confirm stream/stop/follow-up health, and measure `phys_footprint`. Restore the original engine if cache reuse does not improve or any health/memory gate fails.
 
 ## Risks and fallbacks
 
@@ -40,6 +41,7 @@ No request/API or disk-format change. Prompt identity remains token block IDs + 
 - KV nodes can be on disk, poisoned, held, pinned, or in use. Existing safety policy always wins.
 - A branch preference can reduce reclaim progress if applied as a hard keep. It must remain a preference and fall back to existing behavior when all candidates are shared.
 - The active Xcode selection is Command Line Tools and `xcrun -find metal` fails. This focused C++ target may not need the Metal compiler; test it explicitly. Full engine/Metal rebuild and live deployment remain separate gates.
+- A C++-only cache candidate can be linked with a verified parent metallib, but only when all shader inputs remain byte-identical. A normal Metal source/header change must wait for the Metal compiler.
 
 ## Requirement-to-task mapping
 

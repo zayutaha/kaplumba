@@ -25,6 +25,8 @@ Improve cache reuse when separate chats or option suffixes share a long exact pr
 6. Prove the regression test enters actual lookup/admission and fails under deliberate sabotage of the branch-priority path, then passes after reverting sabotage.
 7. Run the focused test and existing cache regressions without requiring a model process. Record whether the current Command Line Tools can build this C++ target without Apple's Metal compiler.
 8. Report measured state bytes and cache boundaries. Do not claim a user-visible speedup until a later A/B on the existing single process demonstrates it.
+9. For a cache-only C++ change, a candidate build may reuse the exact `splash.metallib` and `host-step.metallib` from the verified parent build only after verifying the candidate's Metal sources and kernel headers are byte-identical to that parent. Record both library hashes and the new engine build id. Do not reuse libraries for any kernel/ABI source change.
+10. Before adopting the candidate, run a same-model, one-process live A/B against the existing Studio route. Check the affected prefix-cache behavior, stream/stop/follow-up health, and `/usr/bin/time -l` footprint against the recorded baseline; revert to the original engine if any required gate fails.
 
 ## Acceptance criteria
 
