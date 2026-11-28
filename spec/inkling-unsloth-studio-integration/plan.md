@@ -54,3 +54,4 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 | R13 no-thinking request and transcript behavior | T9 |
 | R14 visible progress while thinking is hidden | T10 |
 | R15 drag/drop image attachment and composer thumbnail | T11 |
+| R16 server/model no-thinking generation behavior | T12 |

@@ -33,6 +33,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 13. When Thinking is off, send Splash's disabled-thinking settings and do not display reasoning blocks. Measure whether the model still emits reasoning tokens despite the off setting; do not claim generation-time reasoning is disabled unless the response proves it.
 14. When reasoning is hidden, keep a visible busy indicator until answer text or a tool call appears. Do not leave a blank assistant response while hidden reasoning streams or prefill progress ends.
 15. Let users attach supported images by dropping them onto the composer, with the same validation and one-image-per-message behavior as the file picker. Before sending, show a small removable thumbnail preview; after sending, keep the image visible in the user message.
+16. When Thinking is off, prevent Inkling from emitting reasoning tokens if Splash exposes a reliable control. Hiding reasoning in the UI alone does not satisfy this requirement; preserve ordinary answer text and report an explicit server/model limitation if no supported control works.
 
 ## Acceptance criteria
 
@@ -46,6 +47,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - Switching between chats during an active reply or typeahead prefill never changes that request's message history or stores its output in another chat; distinct markers remain isolated across alternating follow-ups.
 - With Thinking off, the request carries disabled-thinking settings and no reasoning is shown in the Studio transcript; the benchmark records whether Splash/Inkling still generated hidden reasoning tokens.
 - During a Thinking-off response, the UI shows progress through the hidden-reasoning interval and transitions to the answer or tool result without a blank assistant bubble.
+- Thinking-off sends no reasoning tokens (including across more than one prompt), returns an ordinary answer, and does not reveal hidden reasoning in the UI. If Splash/Inkling ignores its off controls, keep acceptance open rather than counting UI suppression as success.
 - Dropping a supported image into the composer creates the same attachment as the file picker, shows a small preview that can be removed before sending, and sends the image through Studio to Splash.
 - Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
