@@ -25,6 +25,8 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 6. Add a structured chart/graph tool for common bar, line, and scatter graphs, with validation and sanitized SVG output. Keep `draw_svg` for free-form illustrations and diagrams. Studio must display both results automatically, including accessible labels and a dark-theme-friendly transparent surface.
 7. Implement the previously requested Skills catalog: built-in SVG drawing skill; list/read model tools; local user skill create/edit/delete; Markdown upload; safe id/path/size validation; persistence across chats and gateway restarts.
 8. Verify in the browser that every visible Run Settings option changes its intended request data, setting changes do not prefill, drag/drop works, drawing progress animates, graph output renders, and Skills CRUD persists. Keep one live model process.
+9. Keep the viewport at the end of the completed answer after streaming and final DOM updates; do not jump to the top when the model finishes.
+10. Verify the rendered system prompt and actual cache-hit counts across new chats and Thinking-effort changes. Preserve any identical system prefix and make the changing effort instruction affect only the latest prompt suffix where the supported template permits it.
 
 ## Acceptance criteria
 
@@ -35,6 +37,8 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 - During a chart or SVG tool call, an animated Drawing status is visible; completed sanitized SVG loads inline, and malformed/active SVG content is rejected.
 - Built-in skill is visible/read-only; a user skill can be created, uploaded, edited, used from another chat, retained after gateway restart, and deleted. Traversal, symlink escape, invalid UTF-8, duplicate id, wrong extension, and >64 KiB content are rejected.
 - Studio remains healthy on port 18821, Splash remains the only model process, and port 3000 remains stopped.
+- Completing a long response leaves the viewport at the latest answer in the browser, including after tool rows and markdown blocks are finalized.
+- Cache probes show identical system prompt tokens reused across new chats, and report exactly which prefix can be reused when Thinking effort changes.
 
 ## Open questions
 
