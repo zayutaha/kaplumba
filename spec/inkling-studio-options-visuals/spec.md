@@ -29,6 +29,8 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 10. Verify the rendered system prompt and actual cache-hit counts across new chats and Thinking-effort changes. Preserve any identical system prefix and make the changing tool-policy instruction affect only the latest prompt suffix. Preserve the actual Thinking generation setting, and measure whether the model template itself still changes earlier tokens.
 11. Investigate the Studio's visible repeated-prefill behavior across ordinary follow-ups, new chats with identical system prompts, and Search/Tools/Thinking/settings changes. Eliminate redundant prefill work in the Studio flow where the existing engine cache can reuse exact tokens. Do not skip required new user tokens or alter the model's Thinking/sampling semantics; report any template-driven cache limit separately.
 12. When visible common token prefixes disagree with reported cache hits, compare the exact normalized request identity and reusable engine-state boundary before changing cache or prompt construction.
+13. Changing Thinking effort must retain reusable prompt state where the serving engine permits it, while preserving the selected Thinking behavior exactly. If the template or engine makes that impossible, identify the precise invalidation key and smallest safe workaround; do not silently force a cache hit by removing Thinking controls or reusing incompatible state.
+14. Verify SVG tool routing in the live Studio for representative physics and chemistry schematics, including a semiconductor circuit, and compare topology/polarity against an authoritative reference. A turn that reads a skill but never calls `draw_svg` is a failure even if it completes quickly.
 
 ## Acceptance criteria
 
@@ -43,6 +45,8 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 - Cache probes show identical system prompt tokens reused across new chats, and report exactly which prefix can be reused when Thinking effort changes.
 - Browser instrumentation and live cache metadata distinguish required new-turn prefill from repeated old-prefix work; changing settings alone causes no generation/prefill request, and an identical supported prefix is reused on the next turn.
 - If the UI token-prefix comparison disagrees with Splash cache reporting, capture normalized request/token identity and engine state-boundary counters; do not infer a cache bug from token LCP alone.
+- A Thinking-toggle follow-up must either show a cache hit for the stable prefix or have a measured, source-traced explanation for invalidation. Settings changes still must not trigger work before the next user turn.
+- Live drawing acceptance must show the rendered image inline and inspect the critical component relationships; merely listing/reading the skill does not pass.
 
 ## Open questions
 
