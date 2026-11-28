@@ -2,6 +2,9 @@
 set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-cd "$repo_root/web/chat-ui"
-npm ci --ignore-scripts
-npm run build
+if ! command -v trunk >/dev/null 2>&1; then
+    echo "trunk is required to build the Studio UI (install with: cargo install trunk)" >&2
+    exit 1
+fi
+cd "$repo_root/crates/web-ui"
+NO_COLOR=true trunk build --release

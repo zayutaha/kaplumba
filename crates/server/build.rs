@@ -10,7 +10,7 @@ fn main() {
 
     let workspace =
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("manifest dir")).join("../..");
-    let dist = workspace.join("web/chat-ui/dist");
+    let dist = workspace.join("dist");
     if !dist.join("index.html").is_file() {
         panic!(
             "the `embedded-assets` feature requires a Vite distribution at {}; run `scripts/build-web` first",
