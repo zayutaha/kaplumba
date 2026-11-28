@@ -1,6 +1,6 @@
 # Tasks
 
-- [x] T0-A — Pin the Downloads checkpoint and drafter by path, size, and SHA-256. Files: `implementation_notes.md`. Used `shasum -a 256`; exact paths, bytes, and hashes are recorded. Commit: pending.
+- [x] T0-A — Pin the Downloads checkpoint and drafter by path, size, and SHA-256. Files: `implementation_notes.md`. Used `shasum -a 256`; exact paths, bytes, and hashes are recorded. Commit: `d086e3a6`.
 - [ ] T0-B — Adapt the benchmark harness to the documented llama.cpp server API and add fixture/dry-run coverage. Files: `spec/inkling-performance/bench/`. Use `/tokenize`, `/apply-template`, `/completion`, and `/metrics`; do not define unsupported custom runtime routes. Verify the request matrix and result parsing without a model. Commit the harness.
 - [ ] T0-C — Measure the direct llama.cpp baseline and exact-quality checks. Files: `spec/inkling-performance/bench/`, `evidence/`, and `implementation_notes.md`. Run every required sample and prefill repeat, capture `/usr/bin/time -l`, and keep this task open until its results are complete.
 - [x] T1 — Audit native Rust, installed Splash, llama.cpp Inkling, and reference oMLX paths; select the first integration candidate. Files: `spec/inkling-performance/research/t1-audit.md`, `plan.md`, and `implementation_notes.md`. Source/licence audit complete; model loading and all performance targets remain unverified. Commit: `c021d46d`.
