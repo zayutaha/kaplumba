@@ -18,7 +18,7 @@
 
 ## Interfaces
 
-- Splash API base URL is explicit and local; append `/v1/chat/completions`, `/tokenize`, and `/status` without double slashes.
+- Splash API base URL is explicit and local; append `/v1/chat/completions`, `/tokenize`, `/status`, and `/v1/models` without double slashes. Discover the exact completion model ID from `/v1/models`; do not guess it from the GGUF filename or `/status` display label.
 - Input messages are converted from the current `ChatRecord`; omit the pending empty assistant placeholder and include the system prompt only when non-empty.
 - Send `temperature`, `top_p`, `top_k`, `min_p`, repetition penalty, `seed`, and `max_tokens`; request usage in the final stream event.
 - Stream chunks must be parsed independent of TCP read boundaries. `[DONE]` is required for successful completion. HTTP errors, SSE `error`, malformed JSON, or EOF without `[DONE]` fail the worker.
