@@ -13,6 +13,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - Preserve the existing Studio assets and tools; add a Splash backend mode to its gateway without changing the default llama-server mode.
 - Keep target and draft weights exact, keep KV unquantized, and keep sampled outputs target-distribution exact. Keep image peak physical footprint no higher than the measured 8 GiB text-only baseline.
 - Do not clear the prefix cache after every response; retain reuse within a chat. Give each conversation its own Splash `cache_salt` so a new chat cannot reuse another chat's KV prefix.
+- Do not prefill an empty new conversation or launch speculative prefill solely because Search, Tools, or Thinking settings changed. Reuse the exact static system-prompt prefix across chats only if Splash can do so without making conversation history reusable across chat IDs or increasing peak memory; preserve exact KV values.
 - Render SVG as a sanitized, non-scriptable image preview. Reject scripts, event handlers, foreign content, and external references; keep the drawing tool behind the existing Tools toggle.
 
 ## Requirements
@@ -26,6 +27,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 7. Run every sampled prose, code, diverse-prompt, and 8K follow-up measurement at or above 60 tok/s with the 8 GiB expert cache. Try for 80 tok/s on every sample as a stretch target. Run three fresh-prefill repeats at exact 1K, 2K, 8K, and 16K prompt lengths; each must reach 1,000 prompt tok/s. Keep exact target/draft sampling and KV, and do not raise the 8 GiB cache or the measured text-only physical-footprint baseline.
 8. Load the exact `~/Downloads/mmproj-Inkling-2-Mini-BF16.gguf` projector in Splash, expose image input in the Studio page, and confirm image understanding. The projector and image activations must keep peak physical footprint at or below the text-only baseline.
 9. With Tools enabled, Inkling can call `draw_svg`; the Studio page renders the resulting SVG preview. A local browser screenshot verifies the rendered result. Malicious SVG input is safely rejected or stripped.
+10. Eliminate avoidable background prefill: opening a blank chat and changing Search, Tools, or Thinking settings must not issue a chat prefill request. Investigate safe in-memory reuse of the identical system-prompt prefix across chats; any shared prefix must not enable reuse of chat-specific history and must not increase peak footprint.
 
 ## Acceptance criteria
 
@@ -35,8 +37,9 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - Existing `splash-studio` launcher hash/content is unchanged; `--port 18821` reports reuse and opens the Studio page.
 - No second model process is started; port 3000 has no listener.
 - Scroll position, cache salt per conversation, image input, and SVG rendering pass the new UI checks.
+- Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
 
 ## Open questions
 
-None. User clarified on 2026-11-28 that the intended UI is the existing Unsloth-style Studio copy, while the port-3000 Kaplumba page is unwanted; later clarified that KV isolation is needed only when switching chats. They set a 60 tok/s hard floor, requested an 80 tok/s stable stretch target, retained the 1,000 prompt tok/s target through 16K, and provided the exact BF16 projector path.
+None. User clarified on 2026-11-28 that the intended UI is the existing Unsloth-style Studio copy, while the port-3000 Kaplumba page is unwanted; later clarified that KV isolation is needed only when switching chats. They set a 60 tok/s hard floor, requested an 80 tok/s stable stretch target, retained the 1,000 prompt tok/s target through 16K, and provided the exact BF16 projector path. They additionally requested blank-chat and settings-toggle prefill suppression plus exact shared system-prompt caching where the runtime can safely support it.
