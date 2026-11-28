@@ -1,3 +1,3 @@
 # Tasks
 
-- [ ] T1 — Luna read-only audit of T5 policy reachability versus baseline/T6 lifecycle traces. Files: `t1_worker_report.md` only in the isolated Splash worktree. Test: verify cited trace events and candidate source conditions; no model, service, build, or tests.
+- [x] T1 — Luna read-only audit concluded existing traces do not establish whether T5's reclaim preference was reached in the failed live sequence. The full trace shows the shared state survived; the earlier lost-state replay lacks a retained trace and candidate lease set. The T5 fixture requires an unrelated pressure state that may not exist in the live graph. Report: `t1_worker_report.md`. No model, service, build, tests, or source edits. Coordinator commit: pending.
