@@ -38,6 +38,9 @@
 
 ## 2026-11-28 progress
 
+- Latest Studio + Splash sweep (3 seeds × prose/code/8K follow-up, sampled, 256-token output limit) ran against the live 16K BF16-KV target. Visible-content decode ranges were prose 61.1–63.0, code 72.2–83.1, 8K follow-up 75.5–94.2 tok/s; at least two runs yielded zero visible characters because the limit was spent on hidden reasoning. Acceptance is not met: speed/usable text is not guaranteed on every sample. Machine-readable output: `/tmp/inkling-splash-matrix-live.json`.
+- Splash native CLI supports `--expert-memory BYTES|auto|off`. Current `/status` identifies 11,638,538,752 target-weight bytes, 428,015,616 draft bytes, BF16 unquantized KV, peak internal allocation 14,006,403,072 bytes, and host `phys_footprint_bytes` 13,887,886,040. Existing launch had no explicit expert-memory override. The CLI prints usage when run without args; `--help` is not accepted. Need inspect its cache implementation/auto policy before choosing CPU or SSD trials.
+
 - T0-B2 completed: direct server API harness covers nine sampled decode requests and twelve prefill requests. Offline syntax, fixtures, and 21-case dry-run passed (`490410d2`, hardened in `0986a912`). One live attempt exercised the API but its draft-mode flag was wrong; all partial speed results were discarded.
 - Exact 8K follow-up prompt creation requires the server token count to equal 8,192; the harness stops if no exact template-rendered prompt can be constructed. The candidate client is not live-validated yet.
 - Source audit T1-C rules out `v1.1.0` as the DFlash2 candidate; the official merged revision is `55d4828` (T1-C completion commit `9d5487f8`, status commit `57f21227`).

@@ -36,10 +36,12 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 2. T1: audit supported runtime/model paths and choose the integration boundary. Complete; the user selected Splash after llama.cpp missed the speed gates by a wide margin.
 3. T2-A: add an explicit `--splash-url` backend to the existing Rust Studio server. Translate history/settings to Splash's OpenAI streaming API, discover its model ID/readiness/context, persist exact tokenizer IDs and timing, forward deltas, propagate stop/cancel, and reject model swaps while external. Keep the local engine path as the default. Do not add Python runtime or source to Kaplumba.
 4. T2-B: rebuild and embed the existing Rust/WASM Studio from `crates/web-ui` into root `dist/`; correct stale Vite build paths and verify a release web-feature binary.
-5. T3: implement exact expert offload for CPU memory and SSD as independently measured candidates; reject settings that miss the speed gates.
-6. T4: reduce context-related memory with exact KV and bounded online attention; test 1K through 16K.
-7. T5: tune sampled verification, expert residency/read-ahead, and prefill only as separate measured changes. Add a new task before each additional hypothesis.
-8. T6: run UI integration and complete all acceptance measurements. Update final notes and report any remaining gap honestly.
+5. T3-A: audit the installed Splash CLI and live memory plan for exact expert-memory controls; record supported RAM/SSD/off modes and restart procedure before trials.
+6. T3-B: sweep supported Splash expert-memory settings one model process at a time, recording sampled decode, prompt processing, visible answer content, and OS physical footprint. Keep only exact-weight/KV modes that meet the gates.
+7. T3: retain a launch configuration only if Splash exposes a supported exact-weight mode that meets the gates. The runtime source is external; do not fork or patch it under this task.
+8. T4: reduce context-related memory with exact KV and bounded online attention; test 1K through 16K.
+9. T5: tune sampled verification, expert residency/read-ahead, and prefill only as separate measured changes. Add a new task before each additional hypothesis.
+10. T6: run UI integration and complete all acceptance measurements. Update final notes and report any remaining gap honestly.
 
 Each code task depends on a passing T0 baseline, the chosen T1 design, a completed separate worktree, and the preceding task's commit. Only one model process may load at a time. Parallel workers may inspect code or develop disjoint non-GPU changes, but model benchmarks are serialized.
 
