@@ -17,7 +17,7 @@ Skills use a compact registry/index plus a built-in Markdown file and user Markd
 1b. T1d Luna worker performs a read-only audit of the installed Splash prefix-cache path and Studio request identity to explain the observed mismatch between long common token prefixes and zero reported cache reuse. No service requests or model loads; coordinator owns any later live verification or implementation.
 1c. Coordinator captures exact outgoing request bodies and matching cache/state counters on an already-authorized live request; use the existing model process, then choose a narrow fix only if the evidence identifies one. T1e found Search/Tools suffixes reuse 2,944 tokens, but Thinking on/off each report cache=0 with ~2,912 common prefix tokens and `lost_state=true`.
 1d. T1f Luna read-only audit found that engine identity is exact 32-token blocks + image spans + cache salt; Thinking changes template-rendered tokens but is not a separate engine identity field. It explains `LCP=2,912` with `cache=0` as matching KV blocks without a resumable composite state; the counters do not prove what evicted/unpublished that state. No cache fix is justified until state lifecycle and served build identity are established.
-1e. T1g Luna read-only audit locates the source tree that matches the active engine's `/status.identity.cache.build_id` and traces the state capture/eviction lifecycle around a split prefix. No model load/service request/build/edit. Coordinator amends the plan and creates a separate implementation task only after the exact source is known and a safe root cause is established.
+1e. T1g Luna read-only audit verified `splash-profile-src` as the exact source tree for the active engine by recomputing its deterministic identity with production Makefile constants; it matches the packaged binary's `src-0fd8…` id. T1h now traces state capture/retention/eviction at a shared prefix. No model load/service request/build/edit. A cache implementation task follows only after the cause is established.
 2. Server worker owns only `studio_tools.py`, `studio_gateway.py`, and a new bundled skill Markdown asset: chart validation/rendering and Skills APIs/tools/storage. It must not edit `studio.html`.
 3. Coordinator installs reviewed changes, checks API/UI contract, runs browser tests and cache measurements serially against the one existing Splash instance, then records evidence and updates `tasks.md`.
 
@@ -47,4 +47,4 @@ Skills use a compact registry/index plus a built-in Markdown file and user Markd
 | 5–6 Drawing progress and graph illustration | T1 (UI), T2 (server) |
 | 7 Skills UI | T1; Skills API/tools/storage T2 |
 | 8–12 Browser, cache, service, completion-scroll and repeated-prefill acceptance | T1c, T1d, T1e, T1f, T3 |
-| 13–15 Cache-state lifecycle and source/build identity | T1f, T1g, T3 |
+| 13–15 Cache-state lifecycle and source/build identity | T1f, T1g, T1h, T3 |
