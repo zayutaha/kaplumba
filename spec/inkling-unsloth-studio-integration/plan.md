@@ -25,7 +25,7 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 7. T4: test the exact BF16 mmproj with Splash's model/vision checks, link it into the model assembly, expose image modalities and UI attachment, then measure image peak footprint.
 8. T5: add an opt-in SVG drawing tool with a conservative sanitizer and safe image preview; verify via screenshot and adversarial SVG fixtures.
 9. Verify the browser's first turn, follow-up, cancellation, new-chat cache isolation, scroll, image input, and drawing; record evidence and commit notes.
-10. T6: trace Splash's block-prefix and cache-salt behavior. Suppress background warm requests for blank chats and settings-only changes. If exact shared system-prefix reuse can be done without history reuse or added footprint, implement and measure it; otherwise record the supported boundary and keep per-chat isolation.
+10. T6: trace Splash's block-prefix and cache-salt behavior. Suppress background warm requests for blank chats and settings-only changes. Use a shared exact-prefix cache namespace only if tests show the system prefix hits while tokens after the first chat divergence do not; measure footprint and retain exact KV. Otherwise record the supported boundary.
 
 ## Risks and fallbacks
 

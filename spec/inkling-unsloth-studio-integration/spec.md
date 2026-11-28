@@ -12,8 +12,8 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - Do not use the Kaplumba Rust/WASM UI on port 3000 for this integration.
 - Preserve the existing Studio assets and tools; add a Splash backend mode to its gateway without changing the default llama-server mode.
 - Keep target and draft weights exact, keep KV unquantized, and keep sampled outputs target-distribution exact. Keep image peak physical footprint no higher than the measured 8 GiB text-only baseline.
-- Do not clear the prefix cache after every response; retain reuse within a chat. Give each conversation its own Splash `cache_salt` so a new chat cannot reuse another chat's KV prefix.
-- Do not prefill an empty new conversation or launch speculative prefill solely because Search, Tools, or Thinking settings changed. Reuse the exact static system-prompt prefix across chats only if Splash can do so without making conversation history reusable across chat IDs or increasing peak memory; preserve exact KV values.
+- Do not clear the prefix cache after every response; retain reuse within a chat. Use exact shared-prefix matching to reuse only identical system-prompt tokens across chats; the first differing chat token must fork the prefix so chat-specific history is never used as another chat's context. Keep exact KV values.
+- Do not prefill an empty new conversation or launch speculative prefill solely because Search, Tools, or Thinking settings changed. Share only the exact static system-prompt prefix across chats, without increasing peak memory.
 - Render SVG as a sanitized, non-scriptable image preview. Reject scripts, event handlers, foreign content, and external references; keep the drawing tool behind the existing Tools toggle.
 
 ## Requirements
@@ -23,7 +23,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 3. Keep the Studio root page, assets, and tool endpoints from the existing Unsloth-style UI.
 4. Serve the gateway on port 18821, pointing at the live Inkling service on port 9321; confirm `splash-studio --port 18821` reuses it without starting Qwen.
 5. Keep port 3000 stopped and verify first-turn chat, follow-up, and stop from the Unsloth-style page.
-6. Keep the view at the newest response after completion, including after DOM replacement; a new conversation must have a distinct KV cache salt while turns in the same conversation reuse their salt.
+6. Keep the view at the newest response after completion, including after DOM replacement. Across conversations, reuse only an identical system-prompt prefix; verify the first differing message token does not match the previous chat's history. Preserve prefix reuse within each chat.
 7. Run every sampled prose, code, diverse-prompt, and 8K follow-up measurement at or above 60 tok/s with the 8 GiB expert cache. Try for 80 tok/s on every sample as a stretch target. Run three fresh-prefill repeats at exact 1K, 2K, 8K, and 16K prompt lengths; each must reach 1,000 prompt tok/s. Keep exact target/draft sampling and KV, and do not raise the 8 GiB cache or the measured text-only physical-footprint baseline.
 8. Load the exact `~/Downloads/mmproj-Inkling-2-Mini-BF16.gguf` projector in Splash, expose image input in the Studio page, and confirm image understanding. The projector and image activations must keep peak physical footprint at or below the text-only baseline.
 9. With Tools enabled, Inkling can call `draw_svg`; the Studio page renders the resulting SVG preview. A local browser screenshot verifies the rendered result. Malicious SVG input is safely rejected or stripped.
@@ -36,10 +36,10 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - A sampled chat request streams through the gateway to Splash, and Splash logs the request.
 - Existing `splash-studio` launcher hash/content is unchanged; `--port 18821` reports reuse and opens the Studio page.
 - No second model process is started; port 3000 has no listener.
-- Scroll position, cache salt per conversation, image input, and SVG rendering pass the new UI checks.
+- Scroll position, shared system-prefix matching with no cross-chat history reuse, image input, and SVG rendering pass the new UI checks.
 - Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
 
 ## Open questions
 
-None. User clarified on 2026-11-28 that the intended UI is the existing Unsloth-style Studio copy, while the port-3000 Kaplumba page is unwanted; later clarified that KV isolation is needed only when switching chats. They set a 60 tok/s hard floor, requested an 80 tok/s stable stretch target, retained the 1,000 prompt tok/s target through 16K, and provided the exact BF16 projector path. They additionally requested blank-chat and settings-toggle prefill suppression plus exact shared system-prompt caching where the runtime can safely support it.
+None. User clarified on 2026-11-28 that the intended UI is the existing Unsloth-style Studio copy, while the port-3000 Kaplumba page is unwanted; later clarified that KV history must not cross chat switches, but then requested exact system-prompt reuse across chats. The agreed behavior is therefore shared identical system-prefix reuse with no reuse after the first differing message token. They set a 60 tok/s hard floor, requested an 80 tok/s stable stretch target, retained the 1,000 prompt tok/s target through 16K, and provided the exact BF16 projector path. They additionally requested blank-chat and settings-toggle prefill suppression.
