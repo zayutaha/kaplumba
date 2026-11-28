@@ -1,0 +1,54 @@
+# Plan
+
+## Architecture and data flow
+
+Studio serializes messages and settings into the existing `/v1/chat/completions` API. Splash's frontend derives `head_tokens` from the initial system message and the tools rendered before later turns. The engine plans a composite state at that head boundary; `Cache` retains the state and the KV blocks it restores through. Current live traces show the longer state can be reclaimed after a reply, while a newer resume point stays protected. The change must keep the reusable head within the same bounded state cache and allow the option-specific newest state to be reclaimed under pressure.
+
+```text
+current: [stable system/tools head][option policy][chat tail]
+         head state is reclaimed; newest option state stays
+         next toggle → reread full prompt
+
+target:  [stable system/tools head][option policy][chat tail]
+         head state stays; newest option state may be dropped
+         next toggle → reuse exact head, prefill short suffix
+```
+
+## File/module touchpoints
+
+- `server/frontend.py::_head_tokens`: computes the head ending before the first non-system/tool-rendered turn; read-only audit unless tests prove the head changes across toggles.
+- Splash `runtime/engine/Engine.cpp` and `EngineMemory.cpp`: `headBoundary`, `keepsCheckpoint`, state-boundary planning, and capture reservation order.
+- Splash `runtime/engine/Cache.cpp` and `StateCache.cpp`: resume-point and shared-head reclaim preference under the existing entry/byte cap.
+- Splash `dev/tests/engine/engine_memory_test.cpp` and `engine_cache_test.cpp`: exact capture/reclaim/failure fixtures.
+- `spec/inkling-studio-options-visuals/evidence/t1e-20261129/request-bodies.json`: saved Studio bodies.
+- `spec/inkling-prefix-shared-descendant-retention/evidence/t3/`: matched runs showing the live failure and the unchanged original service.
+
+## Interfaces and formats
+
+No public API, request wire format, prompt, persistence format, or cache quota changes are planned. The existing `head_tokens` field and exact KV token/image/salt identity remain authoritative. The only permitted reclamation trade-off is between the system/tools head state and a newer option-specific state in the same bounded cache.
+
+## Sequence
+
+1. T1: Luna audits exact frontend head calculation and C++ state planning, then creates a focused real-engine fixture that reproduces the measured reservation/reclaim pressure without loading the model.
+2. T2: Luna implements the memory-neutral head-first capture/reclaim policy and exact failure/identity tests in its isolated worktree.
+3. T3: coordinator reviews/sabotages/restores the condition, runs engine-memory and cache regression suites, builds a trace-free Splash candidate with verified unchanged Metal inputs.
+4. T4: coordinator runs interleaved three-repeat original/candidate Studio sequences, compares outputs, cache state, TTFT, memory, and UI streaming; restores original on any failed gate.
+
+## Risks and fallbacks
+
+- If saved settings alter the head itself, the cache cannot reuse it safely; keep the cache exact and amend the prompt layout so only the suffix changes.
+- Head capture may be denied when no current bounded resource can satisfy its reservation. Do not overcommit; report that limit and keep the original.
+- Evicting the newest option-specific state can add short-suffix prefill to a later follow-up. This is the chosen trade-off for avoiding full system-prefix prefill; output values must remain identical.
+- A latest state used by active work, a pin, or a pending write is never evicted. The existing bounded fallback remains non-blocking.
+- No Xcode Metal compiler is installed. This C++-only candidate may reuse prebuilt shader libraries only after verifying all Metal inputs match and both library hashes are recorded.
+
+## Requirement-to-task mapping
+
+| Requirement | Task |
+|---|---|
+| 1 exact common head audit | T1 |
+| 2–4 retention/capture/identity/fallback | T1, T2, T3 |
+| 5 real engine/cache and edge tests | T1, T2 |
+| 6 sabotage and regression suites | T3 |
+| 7 three-repeat one-process Studio A/B | T4 |
+| 8 output, memory, UI acceptance and restoration | T4 |
