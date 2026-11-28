@@ -2,21 +2,21 @@
 
 ## Architecture and data flow
 
-Modify only the branch-aware candidate preference in Splash `Cache::nextUnit`. If a state has a leased descendant and the current phase contains another reclaimable state, consider the prefix useful regardless of whether that alternative is a separate root or a descendant on the same branch. If no alternative candidate exists or every remaining candidate is protected, retain the current oldest-candidate fallback. The policy runs only during cache reclamation; entries and quotas remain unchanged.
+Modify only the branch-aware candidate preference in Splash `Cache::nextUnit`. If a state has a resident descendant composite state, consider the prefix useful regardless of whether the descendant is actively leased or idle after a completed reply, and regardless of whether the alternative is a separate root or a descendant on the same branch. If no alternative candidate exists or every remaining candidate is protected, retain the current oldest-candidate fallback. The policy runs only during cache reclamation; entries and quotas remain unchanged.
 
 ```text
-current: common 2912 state → leased 2944 state
-         another same-branch victim exists, but T5 requires “unrelated”
+current: common 2912 state → 2944 state
+         after reply, 2944 lease ends and is idle
          → common state is evicted → next toggle rereads
 
-target:  common 2912 state is protected while any alternative can be reclaimed
+target:  common 2912 state is protected while any reusable descendant or alternative can be reclaimed
          → evict alternative; if all are protected, use existing fallback
 ```
 
 ## File/module touchpoints
 
-- Splash `runtime/engine/Cache.cpp`: `protectsLeasedPrefix` and `preferredState` in `Cache::nextUnit`.
-- Splash `dev/tests/engine/engine_cache_test.cpp`: measured-boundary fixture and LRU/pin/fallback regressions.
+- Splash `runtime/engine/Cache.cpp`: descendant-state protection and `preferredState` in `Cache::nextUnit`.
+- Splash `dev/tests/engine/engine_cache_test.cpp`: measured-boundary active-lease and post-reply fixtures, plus LRU/pin/fallback regressions.
 - `spec/inkling-prefix-reclaim-decision-trace/evidence/t3/lifecycle.jsonl`: exact live candidate 283 → leased descendant 286, `unrelated_eligible=false`, selected for eviction.
 - `spec/inkling-prefix-reclaim-decision-trace/t3_replay_summary.md`: cache and TTFT results and separate capture refusal.
 - `spec/inkling-performance-100tps/evidence/`: matched one-process baseline/candidate throughput and footprint if live cache gain is shown.
@@ -27,7 +27,7 @@ No public APIs, storage formats, or prompt bodies change. State identity remains
 
 ## Sequencing
 
-1. T1: Luna changes only the reclaim condition and adds the T3-like real-cache fixture, preserving fallback.
+1. T1: Luna changes only the reclaim condition and adds the T3-like active-lease fixture; coordinator extends it to the post-reply idle-descendant geometry, preserving fallback.
 2. T2: coordinator reviews, sabotages/restores, runs focused plus cache regressions, builds exact isolated candidate with verified parent shader libraries.
 3. T3: coordinator runs matched one-process baseline/candidate Studio replay, records state counts/bytes, cache results, output comparison, TTFT, pressure, and native process `phys_footprint`; restore the original if any gate fails.
 

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Change Splash's bounded composite-state reclaim preference so it can preserve a long shared prompt state when a deeper state is leased, even when the only alternative victim is on the same conversation branch. The T3 trace proves the current “unrelated victim only” condition can select the 2,912-token shared state for eviction while its 2,944-token descendant is in use. Keep the existing cache entry/byte limits and ensure reclamation still falls back when every candidate is protected.
+Change Splash's bounded composite-state reclaim preference so it can preserve a long shared prompt state while any reusable deeper state still exists, whether that descendant is actively leased during generation or idle after a completed reply. The T3 trace shows that a leased descendant can be preserved during a request, then the 2,912-token shared state is reclaimed immediately after the lease ends. This still causes the next settings variant or chat turn to reread the prompt. Preserve the shared state when any eligible alternative victim exists, including a state on the same branch. Keep the existing cache entry/byte limits and ensure reclamation still falls back when every candidate is protected.
 
 ## Non-goals / restrictions
 
@@ -15,8 +15,8 @@ Change Splash's bounded composite-state reclaim preference so it can preserve a 
 
 ## Requirements
 
-1. Use the T3 diagnostic event as the regression geometry: a state at a ≥32-block common prefix, a deeper descendant state in use, and another reclaimable state whose chain contains the shared prefix.
-2. Preserve the shared prefix when an alternative reclaimable state exists, even if that alternative is on the same branch. Do not treat token/salt-related states from another prompt identity as equivalent; exact identity remains enforced by KV lookup.
+1. Use the T3 diagnostic event as the regression geometry: a state at a ≥32-block common prefix, a deeper descendant state that may be leased or idle after reply completion, and another reclaimable state whose chain contains the shared prefix.
+2. Preserve the shared prefix while any resident descendant state remains and an alternative reclaimable state exists, even if that alternative is on the same branch. Do not treat token/salt-related states from another prompt identity as equivalent; exact identity remains enforced by KV lookup.
 3. If all alternative candidates are protected or unavailable, choose the existing bounded fallback and continue reclaim. Do not add pins or slots.
 4. Add actual `Cache` fixtures for the related-branch case, unrelated-victim behavior, all-protected fallback/progress, exact salt/token isolation, linear/no-branch LRU behavior, and resume-point/pinned-state invariants.
 5. Prove the test reaches the exact reclaim preference: sabotage the protection predicate and observe a clear test failure, restore, and rerun all relevant cache regressions.
@@ -27,7 +27,7 @@ Change Splash's bounded composite-state reclaim preference so it can preserve a 
 
 ## Acceptance criteria
 
-- In the T3-like branch fixture, reclaim preserves the 2,912-token shared state while removing an eligible related descendant state; the alternate prompt resumes from the exact shared boundary.
+- In both active-lease and post-reply fixtures, reclaim preserves the 2,912-token shared state while removing an eligible related descendant state; the alternate prompt resumes from the exact shared boundary.
 - Token or salt mismatch resumes at 0; existing LRU, pins, and resume-point behavior remain intact.
 - When all candidates are protected/in use, reclaim falls back and makes progress once a lease is released.
 - The focused test fails under predicate sabotage and passes after restoration; relevant cache regressions pass.
