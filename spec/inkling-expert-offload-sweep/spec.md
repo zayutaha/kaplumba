@@ -1,0 +1,35 @@
+# Inkling exact-weight expert offload sweep
+
+## Goal
+
+Find whether reducing Inkling's 8 GiB expert cache can lower measured physical memory while preserving exact model/KV values and maintaining the best possible sampled decode and prefill speeds. Confirm which CPU-memory and SSD-backed expert paths this installed Splash build actually supports, then test only supported reversible settings on the existing M4 Pro service and restore the original 8 GiB configuration.
+
+## Non-goals / restrictions
+
+- No model conversion, weight/KV quantization, changed sampling distribution, answer-quality tradeoff, new hardware, cloud, external storage, or llama.cpp.
+- Do not increase the current 17 GiB process limit or 8 GiB expert-cache cap.
+- Keep the exact active model and executable hashes from `spec/inkling-performance-100tps/evidence/baseline-summary.md`.
+- Only one model process may run. Do not let Luna workers start a model, contact ports 9321/18821, or benchmark.
+- Do not edit the launcher or persistent service settings. Any cap change must be a temporary direct restart with an exact restoration command recorded first.
+- A candidate must never exceed the 8 GiB baseline's matching physical footprint; compare the same prompts/settings and report cold and warm cache separately.
+- Current end-to-end targets remain 100 sampled decode tok/s in every required sample and 1,000 prefill tok/s in every required sample. A memory-only improvement below those targets is a tradeoff result, not acceptance.
+
+## Requirements
+
+1. Audit the installed Splash command/source and runtime counters to identify supported expert-memory, CPU-page-cache, and SSD-streaming controls. Distinguish model weight streaming from the separate chat-state disk cache.
+2. Record a safe stop/restart/restore sequence for the running service. The original 8 GiB launch arguments must be restorable without changing `~/.kaplumba/bin/splash-studio` or persistent config.
+3. If lower expert-cache settings are supported, compare the 8 GiB baseline with progressively lower caps (7, 6, 5, 4, 3, 2 GiB, then off only if safe) while retaining the exact model binary, model hash, bf16 KV, context, sampler, concurrency, and disk-cache setting.
+4. For each cap, capture physical footprint, resident expert count/cache hit rate, sampled decode speed, and cold prefill speed. Use matched prompts/seeds from the 100 tok/s benchmark; one model process at a time. Interleave baseline/candidate measurements and restore 8 GiB after each candidate comparison.
+5. Reject candidates that change model/KV identity, increase matched memory footprint, break the Studio request path, or regress below the 8 GiB baseline beyond measured noise. Report the lowest tested cap and its speed/memory tradeoff even if no candidate meets full acceptance.
+6. Keep any future code change separate and write its own focused spec first. This task is primarily a runtime configuration experiment, not permission to alter engine math.
+
+## Acceptance criteria
+
+- The installed build's CPU vs SSD expert behavior and relevant controls are documented from source/help/runtime counters, with unsupported modes explicitly identified.
+- At least one supported lower-cache cap is measured against the 8 GiB baseline with exact model/KV/build identities and matched memory/performance evidence, or the audit proves no reversible supported control exists.
+- The original 8 GiB service is restored, Splash and Studio are healthy, and the model hash/KV identity remains unchanged.
+- No claim of success unless the current decode/prefill targets are met; report medians, spread, cache hits, current/peak footprint, and any failed cap attempts.
+
+## Open questions
+
+None. User previously authorized both CPU-memory and SSD-backed offload experiments, exact weights/KV, minimum memory, and restoring the existing Studio path.
