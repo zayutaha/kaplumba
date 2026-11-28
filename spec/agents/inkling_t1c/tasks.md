@@ -1,7 +1,7 @@
 # Tasks
 
-- [ ] T1-C1 — Inspect the exact fork commit/diff and related upstream PR/release. Files: `spec/inkling-performance/research/t1c-fork.md`, this handover. Verify exact changed files/behavior from primary source.
-- [ ] T1-C2 — Confirm license, merge status, test coverage, and quality/performance implications. Files: same audit. Do not treat social benchmark values as local evidence.
-- [ ] T1-C3 — Recommend a candidate revision and a precise local A/B experiment. Files: same audit. No source changes, model loads, or benchmarks.
+- [x] T1-C1 — Inspected exact fork commit/diff, upstream PR #33073 and v1.1.0 release chronology. Findings: `spec/inkling-performance/research/t1c-fork.md`. No commit (worker instruction).
+- [x] T1-C2 — Confirmed MIT license, upstream merge, no test files added in the PR, and evidence limits for quality/performance claims. Findings: same audit. No commit (worker instruction).
+- [x] T1-C3 — Recommended official merge SHA `55d482814bb3b985daa7bfa175c6d628fc27beac` and specified an adjacent-revision local A/B protocol. Findings: same audit. No build, model load, benchmark, or commit.
 
 Leave changes uncommitted and report the findings and paths.
