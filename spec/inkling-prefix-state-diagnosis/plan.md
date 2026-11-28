@@ -2,7 +2,7 @@
 
 ## Architecture and data flow
 
-Use only committed live evidence from `/Users/zayaantaha/coding/kaplumba/spec/inkling-studio-options-visuals/evidence/t1e-20261129/` plus the build-matched Splash source at `/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-profile-src`. These paths are outside the Splash source worktree; read them by absolute path. Reconstruct request token prefixes and cache status, then follow the corresponding cache operations from prompt token block admission through state publication and reclaim to lookup result. Compare this trace against T1's isolated `CacheFixture` and T2's same-process live A/B.
+Use committed live evidence from `/Users/zayaantaha/coding/kaplumba/spec/inkling-studio-options-visuals/evidence/t1e-20261129/` plus the build-matched Splash source at `/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-profile-src`. These paths are outside the Splash source worktree; read them by absolute path. Reconstruct prompt token prefixes and cache status, then follow the corresponding cache operations from admission through state publication and reclaim to lookup. If static data cannot identify the stage, compile a separate diagnostics-only binary with bounded lifecycle tracing and replay the same request sequence through the existing one-model Studio path.
 
 ```text
 saved request/token IDs -> KV blocks -> composite-state publish/capture
@@ -26,6 +26,7 @@ saved request/token IDs -> KV blocks -> composite-state publish/capture
 3. Identify which diagnostics distinguish causes and which missing counters prevent attribution.
 4. Compare the actual lost-state request boundary and branch topology with T1's fixture.
 5. Write one report with facts, deductions, unknowns, and the next test's explicit pass/fail outcomes. Do not modify source, load a model, or run the live service.
+6. T2, if required: implement an opt-in trace isolated behind a compile-time flag, with a fixed record/byte cap and no default-build code or allocation. Add fixture tests for event content, cap failure, and fail-then-pass. Build against the verified unchanged shader libraries; coordinator performs the model restart and live capture.
 
 ## Risks and fallbacks
 
@@ -34,11 +35,11 @@ saved request/token IDs -> KV blocks -> composite-state publish/capture
 - Disk cache is disabled and the tested SSD tier had zero usable capacity under the volume reserve; do not assume disk recovery.
 - If source identity cannot be mapped to the saved token sequence, stop at the narrowest defensible conclusion and describe the missing evidence.
 - The main project and Splash source checkout are separate repositories. A missing relative path in the Splash worktree is not evidence that the input is absent; use the absolute paths above.
+- A diagnostic binary may use the already-running model only after the coordinator stops it and confirms its engine lock is free. It must never coexist with the original.
 
 ## Requirement-to-task mapping
 
 | Requirement | Task |
 |---|---|
-| 1–4 Exact evidence and lifecycle trace | T1 |
-| 5 Bounded diagnostic recommendation | T1 |
-| 6 Conservative evidence boundaries | T1 |
+| 1–6 Source/evidence trace and bounded experiment design | T1 |
+| 7–9 Opt-in instrumentation and live capture | T2 |

@@ -2,15 +2,16 @@
 
 ## Goal
 
-Explain why the real Studio settings-change sequence reports a long common KV-token prefix but `cache=0` and `lost_state=true` on two later requests, even though an earlier follow-up reused 2,944 tokens. Identify the exact lifecycle stage that removes or fails to publish the resumable composite state so the next fix can target the observed cause.
+Explain why the real Studio settings-change sequence reports a long common KV-token prefix but `cache=0` and `lost_state=true` on two later requests, even though an earlier follow-up reused 2,944 tokens. Identify the exact lifecycle stage that removes or fails to publish the resumable composite state so the next fix can target the observed cause. If existing evidence is insufficient, add and use a bounded diagnostic build whose tracing is absent from normal builds.
 
 ## Non-goals / restrictions
 
-- Read-only source and evidence audit; do not edit or deploy production code.
+- Do not change default production behavior or install a diagnostic build as the normal Studio engine.
+- Any instrumentation must be compile-time opt-in, absent from the default production build, and limited to cache lifecycle events; it must not trace per-token or decode work.
 - Do not load a model, start a second model process, or make live requests.
 - Do not change prompt contents, cache identity, sampling, reasoning behavior, model weights, KV values, memory cap, or expert-cache limit.
 - Do not recommend retaining additional states or increasing memory unless the current fixed budget can be preserved.
-- No always-on tracing or overhead on decode.
+- No always-on tracing, allocation, logging, or overhead on the decode hot path.
 - Do not infer the eviction cause from `lost_state` alone or from a token LCP.
 
 ## Requirements
@@ -21,6 +22,9 @@ Explain why the real Studio settings-change sequence reports a long common KV-to
 4. Compare the T1 branch-aware candidate’s real live result (two lost-state misses, same as baseline) to its fixture-level test. Explain why that policy did not change the observed result.
 5. Recommend the smallest next experiment that can distinguish any remaining causes. It must be reproducible, exact-value preserving, memory bounded, and add no default hot-path overhead. State what a confirming and falsifying result would look like.
 6. Keep conclusions within evidence: if current counters cannot prove a lifecycle stage, name the missing observation and do not label the cause as established.
+7. If static evidence leaves the cause unresolved, build an isolated diagnostic-only variant that records request ID, block/parent ID, prompt boundary and identity/salt digest for capture, publication, invalidation/reclaim, and lookup selection on the four-request sequence. Bound the trace file to 128 KiB and the record count to 512; fail explicitly if it truncates.
+8. Prove the trace path is absent when its compile-time flag is off, and prove the bounded trace catches deliberate test-fixture removal/publication/reclaim events. Diagnostic builds must reuse the exact parent shader libraries only after verifying shader inputs byte-identical.
+9. Coordinator may run the saved four-request sequence against one diagnostic model process after the original is stopped; restore the original engine/configuration immediately after capture. No other worker may load a model.
 
 ## Acceptance criteria
 
@@ -28,6 +32,7 @@ Explain why the real Studio settings-change sequence reports a long common KV-to
 - The report clearly labels observed facts, source-supported deductions, and unresolved causes.
 - The report explains why T1 branch-aware reclaim did not change the live cache result.
 - A next diagnostic experiment has bounded scope and pass/fail interpretation; no code or service state changes occur.
+- A diagnostic build, if needed, demonstrably emits a bounded per-event trace for the same miss sequence, remains behaviorally identical outside logging, and is removed from Studio after evidence capture.
 
 ## Open questions
 
