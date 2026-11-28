@@ -7,7 +7,7 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 ## Touchpoints
 
 - `~/.kaplumba/bin/stack-s93/root/server/studio_gateway.py`: add an opt-in Splash adapter while retaining current llama-server behavior.
-- `~/.kaplumba/bin/stack-s93/root/server/studio.html`: preserve bottom scroll after a response; attach a per-conversation `cache_salt`; accept image attachments and render sanitized SVG tool results. Open successful drawing previews automatically and use the themed chat surface behind SVGs with no user-specified canvas fill. Snapshot the owning conversation for asynchronous generation/prefill and clear typeahead state on chat switches. Honor the off toggle in request settings and suppress reasoning display while off.
+- `~/.kaplumba/bin/stack-s93/root/server/studio.html`: preserve bottom scroll after a response; attach a per-conversation `cache_salt`; accept image attachments and render sanitized SVG tool results. Open successful drawing previews automatically and use the themed chat surface behind SVGs with no user-specified canvas fill. Snapshot the owning conversation for asynchronous generation/prefill and clear typeahead state on chat switches. Honor the off toggle in request settings, suppress reasoning display while off, and retain a visible progress indicator through hidden reasoning/prefill.
 - `~/.kaplumba/bin/stack-s93/root/server/studio_tools.py`: add a bounded `draw_svg` tool and SVG sanitizer.
 - Splash model assembly under `~/.kaplumba/verify/inkling/`: add a link to the exact BF16 mmproj at `vision/mmproj.gguf`; retain the existing target, drafter and tokenizer links.
 - `studio-assets/models.json`: add a generic Inkling profile only if the existing catch-all does not meet the UI's documented sampling defaults.
@@ -52,3 +52,4 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 | R11 auto-open SVG preview and theme-matched default canvas | T7 |
 | R12 conversation ownership and KV-prefix isolation | T8 |
 | R13 no-thinking request and transcript behavior | T9 |
+| R14 visible progress while thinking is hidden | T10 |

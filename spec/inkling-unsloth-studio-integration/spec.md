@@ -31,6 +31,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 11. After a successful `draw_svg` call, automatically open its preview in the response. Keep an unspecified SVG canvas transparent so the preview inherits Studio's current chat surface (dark in dark theme); preserve an explicit background color when the user asks for one.
 12. Bind every in-flight generation, prefill, and completion write to the conversation that started it. Switching chats must stop or discard the old view's work, clear its speculative lane metadata, and never send another chat's messages or write a reply into the newly selected chat. Shared engine KV may reuse only an exact matching token prefix.
 13. When Thinking is off, send Splash's disabled-thinking settings and do not display reasoning blocks. Measure whether the model still emits reasoning tokens despite the off setting; do not claim generation-time reasoning is disabled unless the response proves it.
+14. When reasoning is hidden, keep a visible busy indicator until answer text or a tool call appears. Do not leave a blank assistant response while hidden reasoning streams or prefill progress ends.
 
 ## Acceptance criteria
 
@@ -43,6 +44,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - A completed drawing is visible without an extra click, and its default background matches the active Studio theme; explicit scene backgrounds remain intact.
 - Switching between chats during an active reply or typeahead prefill never changes that request's message history or stores its output in another chat; distinct markers remain isolated across alternating follow-ups.
 - With Thinking off, the request carries disabled-thinking settings and no reasoning is shown in the Studio transcript; the benchmark records whether Splash/Inkling still generated hidden reasoning tokens.
+- During a Thinking-off response, the UI shows progress through the hidden-reasoning interval and transitions to the answer or tool result without a blank assistant bubble.
 - Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
 
