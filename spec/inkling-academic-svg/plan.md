@@ -1,0 +1,37 @@
+# Plan
+
+## Architecture and data flow
+
+Studio already advertises `draw_svg`, injects a bundled read-only drawing skill, sanitizes generated SVG, and displays it inline. Improve only the bundled skill's generic instructions first. Validate with external academic prompts through the existing Studio and inspect safe rendered output. If evidence reveals a sanitizer limitation, add a separately scoped task before changing sanitizer behavior.
+
+```text
+user's diagram request -> generic SVG skill -> model draws SVG -> existing sanitizer -> inline Studio image
+```
+
+## File touchpoints
+
+- `~/.kaplumba/bin/stack-s93/root/server/skills/svg-drawing/SKILL.md`: current general artwork guidance; add academic consistency checks without syllabus-specific material.
+- `~/.kaplumba/bin/stack-s93/root/server/studio_tools.py`: existing SVG validation and read-skill tool; inspect only, change only if a focused follow-up spec is needed.
+- `~/.kaplumba/bin/stack-s93/root/server/studio.html`: existing drawing animation/display; browser acceptance only unless a separately scoped UI bug is found.
+- `spec/inkling-academic-svg/evidence/`: screenshots and concise correctness review; do not store textbook figure assets.
+
+## Sequencing
+
+1. T1: Luna worker expands only `SKILL.md`; run generic-content checks and syntax/sanitizer tests, no model requests.
+2. Coordinator reviews/deploys the skill file into the current installation.
+3. T2: Coordinator sends representative academic prompts through the one existing Studio/model and checks outputs against authoritative sources. Capture screenshots; do not run a second model.
+4. If any rendering/tool limitation requires code, amend this spec/plan/tasks before a new implementation task.
+
+## Risks and fallbacks
+
+- A language model can still get domain facts wrong. Make correctness checks explicit and ask for clarification when sign, orientation, or structure is uncertain; acceptance is limited to the tested examples.
+- The SVG sanitizer supports a bounded element set. Use paths, lines, polygons, circles, text, and simple shapes; do not add executable or remote SVG features.
+- Font glyphs and dense labels may render differently. Use short labels, clear spacing, and inspect the actual browser screenshot.
+
+## Requirement-to-task mapping
+
+| Requirement | Task |
+|---|---|
+| 1–3 Generic correctness guidance | T1 |
+| 4 No syllabus-specific runtime content | T1, T2 |
+| 5 Model/browser correctness probes | T2 |

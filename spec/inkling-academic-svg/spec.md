@@ -1,0 +1,33 @@
+# General academic SVG diagram skill
+
+## Goal
+
+Make the bundled drawing skill help Inkling produce clear, scientifically consistent SVG diagrams across physics, chemistry, biology, mathematics, and engineering. The skill must stay general-purpose; grade levels, board names, and syllabus-specific examples must not appear in the runtime skill or model prompt. Use Class XII Physics/Chemistry prompts only as external acceptance probes, without shipping textbook images or a syllabus-specific template.
+
+## Non-goals / restrictions
+
+- Do not claim diagrams are infallible. For ambiguous conventions, missing values, or uncertain chemistry/physics, ask a concise clarification or state that the output is schematic.
+- Do not add grade, syllabus, textbook, or board-specific guidance to the runtime skill/system prompt.
+- Do not copy textbook figures, pages, or proprietary assets into the app or repository.
+- Do not generate arbitrary HTML/CSS/JavaScript, external references, or SVG elements/attributes rejected by the existing sanitizer.
+- Do not add dependencies, remote content, or raster-image generation to the SVG tool.
+- Keep SVG self-contained, accessible, legible at chat-preview size, and within current safety/size limits.
+
+## Requirements
+
+1. Expand the built-in SVG skill with general rules for scientific correctness: identify entities, signs/charges, labels, units, directions, geometry, and conventions before drawing; preserve stated relationships and avoid invented measurements.
+2. Give domain-general guidance for diagrams, plots, circuits, rays/fields, molecules/reactions, apparatus, axes, and process flows. Distinguish schematic drawings from scale drawings and use arrowheads/labels that remain legible.
+3. Require an internal consistency pass before `draw_svg`: check counts, connectivity, direction, labels, units, and invariants relevant to the requested concept; if any essential fact remains ambiguous, ask rather than guess.
+4. Keep the skill generic. Verify this through content checks that reject syllabus/grade-specific additions and through held-out high-school physics/chemistry prompts that are used only during external browser acceptance.
+5. Run actual Studio drawing requests for representative physics and chemistry concepts; inspect the returned SVG visually, confirm sanitizer acceptance, readable labels, correct orientation/connectivity, and screenshot evidence. Record limitations honestly; do not claim universal/perfect correctness from a small test set.
+
+## Acceptance criteria
+
+- The installed read-only SVG skill gives general, actionable scientific-diagram guidance without grade/board/textbook-specific references.
+- At least one physics and one chemistry academic diagram are generated in the existing Studio and visually inspected against an authoritative reference; each passes its concept-specific correctness checklist and renders as safe inline SVG.
+- An intentionally ambiguous request causes a clarification or a clearly marked schematic, not a fabricated precise diagram.
+- The original launcher, model, settings, and inference service remain unchanged.
+
+## Open questions
+
+None. Class XII prompts are an external test set only, as clarified by the user; do not encode them in the skill or app.
