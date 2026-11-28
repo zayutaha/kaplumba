@@ -32,7 +32,9 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 1. T1: Luna performs a read-only audit of exact frontend head calculation, saved request token prefixes, and C++ state planning; it writes a source-level handover report without loading the model.
 2. T2: Luna implements the memory-neutral head-first capture/reclaim policy and exact failure/identity tests in its isolated worktree.
 3. T3: coordinator reviews/sabotages/restores the condition, runs engine-memory and cache regression suites, builds a trace-free Splash candidate with verified unchanged Metal inputs.
-4. T4: coordinator runs interleaved three-repeat original/candidate Studio sequences, compares outputs, cache state, TTFT, memory, and UI streaming; restores original on any failed gate.
+4. T4: coordinator runs the first fixed-seed original/candidate Studio sequence through the existing gateway. If any request misses the shared head, stop the candidate run and restore the original immediately.
+5. T5: Luna performs a read-only audit of the failed live candidate's request/counter evidence against its marker and reclaim paths. Identify the exact bypass/missing marker and a trace point; do not change product code or load a model.
+6. After T5, amend this spec with the proven cause. Add a separately scoped implementation/trace task and only then rerun regressions and interleaved live acceptance.
 
 ## Risks and fallbacks
 
@@ -41,6 +43,7 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 - Evicting the newest option-specific state can add short-suffix prefill to a later follow-up. This is the chosen trade-off for avoiding full system-prefix prefill; output values must remain identical.
 - A latest state used by active work, a pin, or a pending write is never evicted. The existing bounded fallback remains non-blocking.
 - No Xcode Metal compiler is installed. This C++-only candidate may reuse prebuilt shader libraries only after verifying all Metal inputs match and both library hashes are recorded.
+- The first candidate (`src-eb55982a87625201e3ab6e7411b906f8083d02699510545f63e8d2869bc107a6`) did not improve live reuse: request 3 and 4 still had `lost_state=true`. It was not deployed; the packaged backend `src-0fd8c23ce45286249feff235b54ac706213a2529db67daf572a21f3290240cf0` was restored. See `evidence/t4/`.
 
 ## Requirement-to-task mapping
 
@@ -52,3 +55,4 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 | 6 sabotage and regression suites | T3 |
 | 7 three-repeat one-process Studio A/B | T4 |
 | 8 output, memory, UI acceptance and restoration | T4 |
+| 9 early rejection and source-level diagnosis after a live miss | T4, T5 |

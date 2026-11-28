@@ -23,6 +23,7 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 6. Sabotage the head-preference condition and prove the test fails with a clear cache-boundary assertion; restore it and run the relevant cache and engine-memory suites.
 7. Run the saved Studio option-toggle sequence through the existing gateway on one model process at a time. Record cached tokens, `lost_state`, TTFT, output, cache entries/bytes, pressure, and `phys_footprint`; compare at least three serial runs per binary.
 8. Require every request to reuse the exact shared head without `lost_state`, outputs to match the fixed-seed baseline, and candidate peak footprint/cache limits to be no higher than baseline. Restore the packaged original if any gate fails.
+9. If the first candidate replay fails a cache-reuse gate, stop that candidate run immediately, restore the packaged backend, and trace the actual state-publication/reclaim path before revising policy. Do not infer success from the unit fixture alone.
 
 ## Acceptance criteria
 
@@ -33,4 +34,4 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 
 ## Open questions
 
-None. The existing request and prior confirmation establish exact KV/state values, no quality loss, unchanged memory cap, and Studio option-toggle reuse. The chosen bounded trade-off is to evict an option-specific newest state under pressure and replay the shorter suffix later.
+The first shared-head policy candidate passed unit/regression suites and built with unchanged Metal inputs, but the first live Studio sequence still reported `lost_state` on requests 3 and 4. The original backend is restored. Open question: which live reclaim/capture path bypasses the newly marked shared-head preference, or why is the marker absent at that boundary? The next step is a read-only source/evidence audit before another code change. Exact weights/KV, no quality loss, unchanged memory cap, and preserving the shared prefix remain fixed constraints.
