@@ -34,6 +34,7 @@ No request/API or disk-format change. Prompt identity remains token block IDs + 
 4. Run focused engine-cache test and relevant cache regressions using the build-matched source tree and independent build output.
 5. Coordinator reviews diff, memory bound, test path, and toolchain evidence. For this C++-only cache change, reuse the exact compiled libraries from the verified parent only if every Metal source and kernel header is unchanged; record their hashes and the resulting engine build id.
 6. Run a separate single-process Studio A/B with the same installed model/settings. Capture cache boundary/hit and lost-state counters for the shared-prefix option-change case, confirm stream/stop/follow-up health, and measure `phys_footprint`. Restore the original engine if cache reuse does not improve or any health/memory gate fails.
+7. If the candidate leaves the observed lost-state misses unchanged, do not tune reclaim heuristically. Create a separate diagnosis spec to trace publication, capture cuts, invalidation, reclaim, and lookup at the exact common-prefix boundary, then scope any fix from that evidence.
 
 ## Risks and fallbacks
 
