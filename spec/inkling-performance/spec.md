@@ -11,13 +11,13 @@ Run the user's Inkling 2 Mini checkpoint through the existing local Studio chat 
 - No Python in product or engine code. Existing external runtimes may be measured as reference candidates, but any shipped integration must satisfy this repository rule.
 - No materialized quadratic attention scores, context-sized retained scratch graphs, or hidden transient buffer pools. Context attention must have an O(L) working set and use explicitly owned scratch.
 - Do not modify `reference/` or the user's existing dirty files. Work in clean, separate worktrees; each worker owns disjoint files and a separate `CARGO_TARGET_DIR`.
-- Keep the original Inkling GGUF and DSpark files in `~/Downloads`; do not copy model weights into the repository.
+- Keep the original Inkling GGUF and DSpark files in `~/Downloads`; do not copy model weights into the repository. Splash's compatible original DFlash2 drafter may be used as a separate exact-value checkpoint; pin its origin, path, size, and SHA-256. Do not convert it with rounding or use quantized KV.
 - The project's no-KV-quantization rule remains in force. Context-memory improvements must preserve exact KV values.
 - Do not call a target reached from one warm run. Decode acceptance is per sample; prefill uses three repeats per input size. Record medians, spread, prompt length, and physical-footprint peak.
 
 ## Requirements
 
-1. Identify and pin the exact user-provided target and drafter files by path, size, and SHA-256 before benchmarking. Use the existing Inkling target as the quality baseline.
+1. Identify and pin the exact user-provided target and DSpark drafter by path, size, and SHA-256 before benchmarking. For Splash, also pin its compatible original DFlash2 draft by path, size, and SHA-256. Never modify or requantize these files; the user-provided target remains the quality baseline.
 2. Measure the current end-to-end baseline for sampled prose, code, and an 8K multi-turn follow-up using temperature 0.7, top-p 0.95, top-k 20, 256 generated tokens, and seeds 1234, 31415, and 27182. Report every run. All runs must be at least 60 tok/s for this requirement to pass.
 3. Measure prefill at exact 1K, 2K, 8K, and 16K token prompt lengths after model load, three repeats at each length. Report each rate. Every repeat must be at least 1,000 prompt tokens/s. Also report time to first token separately.
 4. Compare exact-weight CPU-memory offload and exact-weight internal-SSD expert streaming. Preserve routing and computation. Report speed and operating-system physical footprint for each viable setting. Retain only settings that meet Requirements 2 and 3 without changing outputs' distribution.
@@ -30,7 +30,7 @@ Run the user's Inkling 2 Mini checkpoint through the existing local Studio chat 
 
 - Every seeded 256-token sampled decode result for prose, code, and the 8K follow-up is at least 60 tok/s.
 - All three prefill repeats at 1K, 2K, 8K, and 16K are at least 1,000 prompt tokens/s, measured after model load. TTFT is reported separately.
-- The target and drafter weight files are byte-identical to the pinned Downloads files. KV remains exact. Candidate sampling is distribution-exact against the baseline; tests must exercise rejection and non-full acceptance paths where speculation is used.
+- The target bytes match the pinned Downloads file, all draft checkpoint bytes match their pinned original checkpoints, and KV remains exact. Candidate sampling is distribution-exact against the target; tests must exercise rejection and non-full acceptance paths where speculation is used.
 - At least one measured exact-weight expert-offload setting is documented. The final setting reports the lowest physical footprint found among settings that meet both speed gates.
 - The existing Studio browser flow passes first-turn, cancellation, multi-turn, and 16K-context checks.
 - Every test and performance claim has been exercised against its failing branch where the repository's coverage rule applies. All tasks and notes are complete and committed.

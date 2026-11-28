@@ -2,9 +2,9 @@
 
 ## Architecture and data flow
 
-The existing local web chat owns conversation history and renders streamed responses. The selected Inkling inference runtime must sit behind a local Rust-managed boundary so the browser does not depend on model-specific APIs. At startup, select one inference backend and one model process. The backend must preserve the target and drafter bytes, the configured sampler, exact KV, cancellation, and token accounting. The project remains single-user and does not batch unrelated requests.
+The existing local web chat owns conversation history and renders streamed responses. Splash sits behind a Rust HTTP/SSE adapter in the Kaplumba server so the browser continues to use its current API and controls. Select Splash only when `--splash-url` is explicit; the local engine remains the default. Keep target bytes exact, KV BF16/exact, and use probabilistic speculative verification to preserve the target sampling distribution. Kaplumba does not start or ship the external Splash runtime. The project remains single-user and does not batch unrelated requests.
 
-T1's source audit found that the current Rust/Metal model loader supports Gemma 4 Safetensors/EXL3, not Inkling's `inkling2_loop` GGUF. The first integration candidate is MIT-licensed official llama.cpp at merged commit `55d482814bb3b985daa7bfa175c6d628fc27beac` (or a later pinned official master revision): this is the merge of PR #33073 adding DFlash2 support for Inkling 2 Mini. **Official v1.1.0 does not contain that PR** and is only a pre-feature baseline. Supervise the C++ server as a single child from the Rust server worker and translate its stream into the existing chat protocol. This avoids adding Python to product code and avoids rewriting Inkling's recurrent MoE architecture before compatibility is proven. The user's existing local llama.cpp checkout at `786da859` predates the DFlash2 fix at `55d4828`; do not change or benchmark that checkout as the release candidate. Before implementation, T0 must pin the local files and validate direct llama.cpp HTTP request/metrics paths. Then prove that the supplied target and drafter load byte-for-byte and meet all quality, decode, prefill, memory, and Studio checks. Splash is a secondary native candidate with promising expert streaming but no Inkling support confirmed in its source. oMLX remains a reference only; its results are not accepted as a replacement checkpoint or product dependency.
+T1's source audit found that the current Rust/Metal model loader supports Gemma 4 Safetensors/EXL3, not Inkling's `inkling2_loop` GGUF. The user directed us to use Splash. The integration candidate is the existing Rust Studio server with a Rust HTTP streaming adapter to a separately running Splash service. Kaplumba owns chat history, authorization, persistence, cancellation, and the browser stream; Splash owns Inkling inference and sampling. Kaplumba will not ship or add Python code and will not start the external Splash service itself. For testing, use the packaged Splash 1.7.3 Inkling family, the pinned target GGUF, and the original DFlash2 draft reconstructed byte-for-byte from its GGUF (SHA recorded in diagnostics); probabilistic verification preserves the target sampling distribution. The target remains exact and KV BF16. This is a different original compatible drafter than the pinned user DSpark file; the latter remains recorded as an alternative. The llama.cpp experiment is rejected and no longer the integration path.
 
 For exact expert offload, map the target's expert layout and test CPU-memory and internal-SSD streaming independently. Transfers must preserve the original weight bytes. For context, keep exact KV, stream attention with online softmax, and bound explicit scratch independently of sequence length. Do not turn on KV quantization or approximate a probability distribution.
 
@@ -12,19 +12,19 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 
 ## File and runtime touchpoints
 
-- `crates/engine/src/weights.rs`: existing exact weight loading and residency policies; the current route is a Rust-supervised C++ child, not an Inkling loader port.
-- `crates/engine/src/model.rs`: current Rust/Metal model architecture and decode path. Confirm whether Inkling can be added without approximation before selecting this route.
+- `crates/engine/src/weights.rs`, `model.rs`: unchanged local inference backend; it does not load Inkling.
 - `crates/engine/src/chat.rs`: prompt rendering, prefill/decode timing, and sampling invariants.
 - `crates/server/src/worker.rs`, `api.rs`, and `store.rs`: single-owner executor, cancellation, stream events, and persisted turn metrics.
 - `crates/web-ui/src/`: existing browser chat transport and rendered transcript. Keep protocol changes additive and preserve stop/follow-up behavior.
 - `scripts/` and `spec/inkling-performance/`: launch and benchmark harnesses, acceptance evidence, and task notes. No model weights are stored here.
-- Read-only runtime references: `~/.kaplumba/splash-runtime/server-src-9513de3/DEVELOPMENT.md` (exact expert streaming and context plan); `reference/omlx`; the current llama.cpp Inkling build under `~/.kaplumba/dev/llama.cpp-inkling`; official llama.cpp [v1.1.0](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.0), merged [Inkling DFlash2 commit 55d4828](https://github.com/ggml-org/llama.cpp/commit/55d482814bb3b985daa7bfa175c6d628fc27beac), and [PR #33073](https://github.com/ggml-org/llama.cpp/pull/33073); LocalLLaMA reports as unverified leads. Do not edit `reference/` or the user's dirty runtime worktree.
+- Read-only runtime references: `~/.kaplumba/splash-runtime/server-src-9513de3/DEVELOPMENT.md`; packaged Inkling runtime and evidence under `~/.kaplumba/verify/inkling/diagnostic.PZTUD8/`; downloaded Kaplumba snapshot `~/Downloads/kaplumba-main.zip` (tree commit `81107b5`); llama.cpp source comparison in `research/t1c-fork.md`. Do not edit `reference/` or the user's dirty runtime worktree.
 
 ## Interfaces, formats, and memory
 
-- Target: `~/Downloads/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf`.
-- Drafter: `~/Downloads/dspark-Inkling-2-Mini-Q8_0.gguf`.
-- Existing UI-to-server stream remains local and single-user; expose only the model settings needed by the selected backend.
+- Target: `~/Downloads/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf` (exact pinned bytes).
+- DSpark drafter alternative: `~/Downloads/dspark-Inkling-2-Mini-Q8_0.gguf` (exact pinned bytes).
+- Splash DFlash2 drafter: reconstruct from its pinned original GGUF/Safetensors source in the local diagnostic cache; verify exact SHA-256 before launch. Never store model weights in the repository.
+- Existing UI-to-server stream remains local and single-user; `--splash-url` selects the external backend and exposes only required sampling controls.
 - Sampling baseline: temperature `0.7`, top-p `0.95`, top-k `20`, 256 output tokens; seeds `1234`, `31415`, `27182`.
 - Prefill inputs: exactly 1,024, 2,048, 8,192, and 16,384 prompt tokens, three independent repeats after model load.
 - Memory: operating-system `phys_footprint` measured with `/usr/bin/time -l` on the full model process tree. Report weight residency, expert cache/staging, context/KV, and peak footprint when available; never substitute `ru_maxrss`.
@@ -32,9 +32,9 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 
 ## Sequence and dependencies
 
-1. T0: pin the model files, adapt the benchmark harness to the verified llama.cpp server API, and capture current behavior and quality checks. Do not invent private `/generate` or `/prefill` routes.
-2. T1: audit supported runtime/model paths and choose the integration boundary. Complete; official llama.cpp `55d4828` is the first candidate, not yet proven compatible or fast. Release v1.1.0 is not a DFlash2-capable candidate.
-3. T2: add the smallest local Rust-supervised llama.cpp process path that loads the pinned Inkling model and streams through the existing server/UI. Keep the current backend as a fallback. The Rust parent must acquire the existing engine GPU lock once before spawning the child; the child must not attempt to acquire the same lock.
+1. T0: pin the model files and preserve the completed direct-runtime measurements as a rejected candidate record.
+2. T1: audit supported runtime/model paths and choose the integration boundary. Complete; the user selected Splash after llama.cpp missed the speed gates by a wide margin.
+3. T2: add an explicit `--splash-url` backend to the existing Rust Studio server. Translate history/settings to Splash's OpenAI streaming API, persist tokens and metrics, forward deltas, and propagate stop/cancel. Keep the local engine path as the default. Do not add Python runtime or source to Kaplumba.
 4. T3: implement exact expert offload for CPU memory and SSD as independently measured candidates; reject settings that miss the speed gates.
 5. T4: reduce context-related memory with exact KV and bounded online attention; test 1K through 16K.
 6. T5: tune sampled verification, expert residency/read-ahead, and prefill only as separate measured changes. Add a new task before each additional hypothesis.
@@ -42,7 +42,7 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 
 Each code task depends on a passing T0 baseline, the chosen T1 design, a completed separate worktree, and the preceding task's commit. Only one model process may load at a time. Parallel workers may inspect code or develop disjoint non-GPU changes, but model benchmarks are serialized.
 
-The local llama.cpp server exposes `POST /tokenize`, `POST /apply-template`, `POST /completion`, and optional `GET /metrics`. T0 must validate those exact routes against the checked-in local API documentation. Use `cache_prompt: false` for fresh-prefix prefill, `n_predict: 0` for prompt-only work, and response timing fields for prompt/decode rates. The harness only connects to an already-running coordinator-managed server; it never launches a model. Any later Rust adapter must be benchmarked separately from this direct-runtime baseline.
+The Rust adapter sends full visible chat history, system prompt, seed, sampler settings, and output limit to Splash's OpenAI-compatible streaming endpoint. It parses SSE and forwards each content delta immediately. Use Splash's tokenizer endpoint to persist token IDs. On cancel or dropped Studio stream, close the active response and verify Splash stops generation. Cover health, malformed SSE, HTTP error, zero-token, EOS, cancel, and client-disconnect cases with a mock server before the real Studio test.
 
 ## Risks and fallbacks
 
@@ -52,7 +52,7 @@ The local llama.cpp server exposes `POST /tokenize`, `POST /apply-template`, `PO
 - Sampled speculative decoding must reproduce the exact target distribution. Gate every draft/verification optimization on distribution tests and an exercised rejection path.
 - Memory metrics can mislead: Metal pages do not appear in `ru_maxrss`. Use OS physical footprint and record the full command/process tree.
 - External source repositories may be absent, stale, or differently licensed. Verify each path and license before reading or porting; no AGPL code is copied without an approved license decision.
-- If a 60 tok/s or 1,000 prompt tok/s target is not met, add the next measured optimization as a new task and commit; do not lower thresholds or trade answer quality for a result.
+- The clean llama.cpp DSpark run did not pass; retain its results as rejected evidence. If Splash still misses a target, add the next measured optimization as a new task; do not lower thresholds or trade answer quality for a result.
 
 ## Requirement-to-task mapping
 
