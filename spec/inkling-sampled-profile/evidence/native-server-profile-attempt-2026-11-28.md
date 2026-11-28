@@ -14,7 +14,7 @@
 2. Restarted with `KAPLUMBA_GPU_PROFILE=1` only. Sent a unique-salt 7,892-token prompt and one output token. Server completed with 13.02 s TTFT and 7,892 processed / 0 cached tokens (about 606.5 prefill tok/s from progress), but emitted no `GPU PROFILE` table.
 3. `strings` on the installed `engine/splash` found none of `KAPLUMBA_GPU_PROFILE`, `KAPLUMBA_DECODE_TIMELINE`, `KAPLUMBA_DECODE_PROFILE`, `GPU PROFILE`, or `DECODE TIMELINE`.
 
-Conclusion: profiler hooks audited in repository source are absent from this installed binary / native serving route. The attempts did not yield GPU or decode attribution. Their rates are not optimization evidence; use the earlier unprofiled baseline for speed. The existing service `status` and per-request timings remain the only supported telemetry observed here. No source, installed binary, launcher, UI, model, or sampling configuration was changed.
+Conclusion: these Rust-repository environment hooks are absent from the installed Splash binary/native route, so the attempts did not yield GPU or decode attribution. Their rates are not optimization evidence; use the earlier unprofiled baseline for speed. Follow-up source inspection found the exact source-matching C++/Metal checkout and its direct `decode-profile` harness; see the amended spec and T3 assessment. No source, installed binary, launcher, UI, model, or sampling configuration was changed.
 
 ## Restore proof
 

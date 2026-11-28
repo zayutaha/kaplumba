@@ -2,7 +2,7 @@
 
 ## Goal
 
-Identify the largest GPU and host-side time costs in the exact Inkling build currently served by Studio, for both sampled decode and cold prompt processing. Use existing profiling hooks and controlled prompts to select the next optimization target; make no serving behavior changes in this task.
+Identify the largest GPU and host-side time costs in the exact Inkling build currently served by Studio, for both sampled decode and cold prompt processing. Use the source-matched Splash profiling harness and controlled prompt tokens to select the next optimization target; make no serving behavior changes in this task.
 
 ## Non-goals / restrictions
 
@@ -15,15 +15,16 @@ Identify the largest GPU and host-side time costs in the exact Inkling build cur
 
 ## Requirements
 
-1. Audit existing profile switches and reports in repository source, then verify whether the installed Studio-serving engine actually contains and emits them. Establish which switch measures cold prefill, which measures sampled decode, and the observer overhead of each. Do not start or contact the model from the worker.
+1. Audit repository profile hooks and the installed Splash source/build identity. Establish whether the installed native server supports env switches, and identify the direct source-matched harness for cold prefill and sampled decode. Do not start or contact the model from the worker.
 2. Record exact model, layout, executable/build identity, serving arguments, prompt shape, cache state, seed, sampling settings, and footprint for coordinator-run profiles.
-3. Attempt one representative sampled decode profile and one cold-prefill profile using existing instrumentation. If the installed engine supports them, report host encode/wait, GPU span/own time, per-kernel shares where valid, and profile-specific wall distortion. If unsupported, record the direct negative evidence and use only serving-runtime counters already available; do not treat missing report output as a profile.
+3. Capture one representative sampled decode profile and one cold-prefill profile with `dev/benchmarks/decode_profile.mm` from the source checkout whose computed build ID matches `/status`. Preserve exact model weights, BF16 KV, and 8 GiB expert cap. Use the harness only for attribution; its sampling limits and direct-runtime path must be stated, and its wall speed is not a Studio acceptance measurement.
 4. Verify Studio and the 8 GiB service are restored after profiling; use unprofiled baseline values when discussing tok/s.
 5. Recommend one highest-value follow-up candidate per decode and prefill, with exact source location, expected metric, precision risk, memory risk, and a separate spec boundary. Do not implement candidates in this task.
 
 ## Acceptance criteria
 
-- Profile instrumentation is grounded in source and verified against the installed serving binary. Captured reports include enough metadata to distinguish model/profile settings and do not conflate profiler timing with production throughput; if the server build has no hooks, the absence is demonstrated and documented.
+- The exact source checkout used to build the served binary is identified by matching its computed build ID to `/status`.
+- Both direct profiling runs produce per-dispatch tables for the intended Inkling model; all identity and memory limits are recorded and profile timing is not conflated with production throughput.
 - Studio is available at its original gateway and the model/KV/cache configuration is restored exactly.
 - Any follow-up implementation receives its own focused spec before code changes.
 
