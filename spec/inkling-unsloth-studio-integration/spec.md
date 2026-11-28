@@ -28,6 +28,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 8. Load the exact `~/Downloads/mmproj-Inkling-2-Mini-BF16.gguf` projector in Splash, expose image input in the Studio page, and confirm image understanding. The projector and image activations must keep peak physical footprint at or below the text-only baseline.
 9. With Tools enabled, Inkling uses `draw_svg` for a visual request, makes at most one drawing call for that request, and the Studio page renders the resulting SVG preview. A local browser screenshot verifies the rendered result. Malicious SVG input is safely rejected or stripped.
 10. Eliminate avoidable background prefill: opening a blank chat and changing Search, Tools, or Thinking settings must not issue a chat prefill request. Investigate safe in-memory reuse of the identical system-prompt prefix across chats; any shared prefix must not enable reuse of chat-specific history and must not increase peak footprint.
+11. After a successful `draw_svg` call, automatically open its preview in the response. Keep an unspecified SVG canvas transparent so the preview inherits Studio's current chat surface (dark in dark theme); preserve an explicit background color when the user asks for one.
 
 ## Acceptance criteria
 
@@ -37,6 +38,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - Existing `splash-studio` launcher hash/content is unchanged; `--port 18821` reports reuse and opens the Studio page.
 - No second model process is started; port 3000 has no listener.
 - Scroll position, shared system-prefix matching with no cross-chat history reuse, image input, and SVG rendering pass the new UI checks.
+- A completed drawing is visible without an extra click, and its default background matches the active Studio theme; explicit scene backgrounds remain intact.
 - Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
 
