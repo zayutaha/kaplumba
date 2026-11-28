@@ -29,6 +29,8 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 9. With Tools enabled, Inkling uses `draw_svg` for a visual request, makes at most one drawing call for that request, and the Studio page renders the resulting SVG preview. A local browser screenshot verifies the rendered result. Malicious SVG input is safely rejected or stripped.
 10. Eliminate avoidable background prefill: opening a blank chat and changing Search, Tools, or Thinking settings must not issue a chat prefill request. Investigate safe in-memory reuse of the identical system-prompt prefix across chats; any shared prefix must not enable reuse of chat-specific history and must not increase peak footprint.
 11. After a successful `draw_svg` call, automatically open its preview in the response. Keep an unspecified SVG canvas transparent so the preview inherits Studio's current chat surface (dark in dark theme); preserve an explicit background color when the user asks for one.
+12. Bind every in-flight generation, prefill, and completion write to the conversation that started it. Switching chats must stop or discard the old view's work, clear its speculative lane metadata, and never send another chat's messages or write a reply into the newly selected chat. Shared engine KV may reuse only an exact matching token prefix.
+13. When Thinking is off, send Splash's disabled-thinking settings and do not display reasoning blocks. Measure whether the model still emits reasoning tokens despite the off setting; do not claim generation-time reasoning is disabled unless the response proves it.
 
 ## Acceptance criteria
 
@@ -39,6 +41,8 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - No second model process is started; port 3000 has no listener.
 - Scroll position, shared system-prefix matching with no cross-chat history reuse, image input, and SVG rendering pass the new UI checks.
 - A completed drawing is visible without an extra click, and its default background matches the active Studio theme; explicit scene backgrounds remain intact.
+- Switching between chats during an active reply or typeahead prefill never changes that request's message history or stores its output in another chat; distinct markers remain isolated across alternating follow-ups.
+- With Thinking off, the request carries disabled-thinking settings and no reasoning is shown in the Studio transcript; the benchmark records whether Splash/Inkling still generated hidden reasoning tokens.
 - Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
 
