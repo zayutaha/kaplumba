@@ -1,0 +1,18 @@
+{
+  "decode_categories": ["prose", "code", "followup_8k"],
+  "prefill_lengths": [1024, 2048, 8192, 16384],
+  "count_mismatch": { "expected": 1024, "actual": 1023 },
+  "tokenize": { "tokens": [11, 22] },
+  "completion": {
+    "content": "fixture output",
+    "tokens": [11, 22],
+    "timings": {
+      "prompt_n": 2,
+      "prompt_ms": 1.5,
+      "prompt_per_second": 1333.3,
+      "predicted_n": 2,
+      "predicted_ms": 3.0,
+      "predicted_per_second": 666.7
+    }
+  }
+}
