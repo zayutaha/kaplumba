@@ -34,15 +34,16 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 
 1. T0: pin the model files and preserve the completed direct-runtime measurements as a rejected candidate record.
 2. T1: audit supported runtime/model paths and choose the integration boundary. Complete; the user selected Splash after llama.cpp missed the speed gates by a wide margin.
-3. T2: add an explicit `--splash-url` backend to the existing Rust Studio server. Translate history/settings to Splash's OpenAI streaming API, persist tokens and metrics, forward deltas, and propagate stop/cancel. Keep the local engine path as the default. Do not add Python runtime or source to Kaplumba.
-4. T3: implement exact expert offload for CPU memory and SSD as independently measured candidates; reject settings that miss the speed gates.
-5. T4: reduce context-related memory with exact KV and bounded online attention; test 1K through 16K.
-6. T5: tune sampled verification, expert residency/read-ahead, and prefill only as separate measured changes. Add a new task before each additional hypothesis.
-7. T6: run UI integration and complete all acceptance measurements. Update final notes and report any remaining gap honestly.
+3. T2-A: add an explicit `--splash-url` backend to the existing Rust Studio server. Translate history/settings to Splash's OpenAI streaming API, discover its model ID/readiness/context, persist exact tokenizer IDs and timing, forward deltas, propagate stop/cancel, and reject model swaps while external. Keep the local engine path as the default. Do not add Python runtime or source to Kaplumba.
+4. T2-B: rebuild and embed the existing Rust/WASM Studio from `crates/web-ui` into root `dist/`; correct stale Vite build paths and verify a release web-feature binary.
+5. T3: implement exact expert offload for CPU memory and SSD as independently measured candidates; reject settings that miss the speed gates.
+6. T4: reduce context-related memory with exact KV and bounded online attention; test 1K through 16K.
+7. T5: tune sampled verification, expert residency/read-ahead, and prefill only as separate measured changes. Add a new task before each additional hypothesis.
+8. T6: run UI integration and complete all acceptance measurements. Update final notes and report any remaining gap honestly.
 
 Each code task depends on a passing T0 baseline, the chosen T1 design, a completed separate worktree, and the preceding task's commit. Only one model process may load at a time. Parallel workers may inspect code or develop disjoint non-GPU changes, but model benchmarks are serialized.
 
-The Rust adapter sends full visible chat history, system prompt, seed, sampler settings, and output limit to Splash's OpenAI-compatible streaming endpoint. It parses SSE and forwards each content delta immediately. Use Splash's tokenizer endpoint to persist token IDs. On cancel or dropped Studio stream, close the active response and verify Splash stops generation. Cover health, malformed SSE, HTTP error, zero-token, EOS, cancel, and client-disconnect cases with a mock server before the real Studio test.
+The Rust adapter sends full visible chat history, system prompt, seed, sampler settings, and output limit to Splash's OpenAI-compatible streaming endpoint. It discovers the model ID through `/v1/models`, requires `/status.ready`, and takes the context cap from Splash's reported maximum. It requests reasoning effort `none`, matching the accepted benchmark path and avoiding hidden reasoning consuming Studio's output budget. It parses SSE and forwards each content delta immediately. Use Splash's tokenizer endpoint to persist token IDs. On cancel or dropped Studio stream, close the active response and verify Splash stops generation. Prefer Splash's own measured stream rate when it reports one; otherwise calculate from the visible token stream. Cover health, malformed SSE, HTTP error, zero-token, EOS, cancel, and client-disconnect cases with a mock server before the real Studio test.
 
 ## Risks and fallbacks
 
@@ -63,6 +64,6 @@ The Rust adapter sends full visible chat history, system prompt, seed, sampler s
 | R3 prefill lengths and threshold | T0, T4, T5, T6 |
 | R4 exact CPU and SSD expert offload | T3, T5, T6 |
 | R5 exact-KV context memory | T4, T6 |
-| R6 existing Studio web flow | T2, T6 |
+| R6 existing Studio web flow | T2-A, T2-B, T6 |
 | R7 small tested commits and ongoing notes | Every task |
 | R8 full end-to-end and serialization | T6 |

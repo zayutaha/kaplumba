@@ -18,7 +18,7 @@ Run the user's Inkling 2 Mini checkpoint through the existing local Studio chat 
 ## Requirements
 
 1. Identify and pin the exact user-provided target and DSpark drafter by path, size, and SHA-256 before benchmarking. For Splash, also pin its compatible original DFlash2 draft by path, size, and SHA-256. Never modify or requantize these files; the user-provided target remains the quality baseline.
-2. Measure the current end-to-end baseline for sampled prose, code, and an 8K multi-turn follow-up using temperature 0.7, top-p 0.95, top-k 20, 256 generated tokens, and seeds 1234, 31415, and 27182. Report every run. All runs must be at least 60 tok/s for this requirement to pass.
+2. Measure the current end-to-end baseline for sampled prose, code, and an 8K multi-turn follow-up using temperature 0.7, top-p 0.95, top-k 20, Splash reasoning effort `none`, 256 generated tokens, and seeds 1234, 31415, and 27182. Report every run. All runs must be at least 60 tok/s for this requirement to pass.
 3. Measure prefill at exact 1K, 2K, 8K, and 16K token prompt lengths after model load, three repeats at each length. Report each rate. Every repeat must be at least 1,000 prompt tokens/s. Also report time to first token separately.
 4. Compare exact-weight CPU-memory offload and exact-weight internal-SSD expert streaming. Preserve routing and computation. Report speed and operating-system physical footprint for each viable setting. Retain only settings that meet Requirements 2 and 3 without changing outputs' distribution.
 5. Reduce context-related memory at 1K, 2K, 8K, and 16K while preserving all context tokens and exact KV values. Report peak `phys_footprint` from `/usr/bin/time -l`; `ru_maxrss` alone does not satisfy the memory measurement. Prefill scratch must be explicitly owned, bounded independently of context length, and included in measured peak memory.
@@ -33,6 +33,7 @@ Run the user's Inkling 2 Mini checkpoint through the existing local Studio chat 
 - The target bytes match the pinned Downloads file, all draft checkpoint bytes match their pinned original checkpoints, and KV remains exact. Candidate sampling is distribution-exact against the target; tests must exercise rejection and non-full acceptance paths where speculation is used.
 - At least one measured exact-weight expert-offload setting is documented. The final setting reports the lowest physical footprint found among settings that meet both speed gates.
 - The existing Studio browser flow passes first-turn, cancellation, multi-turn, and 16K-context checks.
+- Studio's Splash backend uses reasoning effort `none`, as in the accepted Splash benchmark path; the visible conversation content is streamed and persisted without hidden-reasoning tokens exhausting the output limit.
 - Every test and performance claim has been exercised against its failing branch where the repository's coverage rule applies. All tasks and notes are complete and committed.
 
 ## Open questions
