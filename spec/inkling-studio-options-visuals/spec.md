@@ -1,0 +1,41 @@
+# Studio settings, attachments, caching, and visuals
+
+## Goal
+
+Make the existing Inkling Studio controls reliable and predictable: run settings must affect the next generation request, changing controls must not launch hidden prefill work, identical system prompt prefixes should reuse cached work safely, image drag-and-drop must work, and drawing/chart requests should show clear progress and useful rendered illustrations. Complete the already requested local Skills catalog and editor in the same Studio.
+
+## Non-goals / restrictions
+
+- Do not edit `~/.kaplumba/bin/splash-studio`, change the unrelated port-3000 UI, start a second model process, change weights, sampling math, or KV values.
+- Do not say Thinking-off is broken; the user confirmed it currently works. Preserve its request behavior.
+- Do not issue prefill-only or model requests when toggling Thinking, Search, Tools, sampling settings, presets, or system prompt text. Changes apply to the next user generation; do not rewrite prior turns.
+- Reuse system prompt cache only for byte/token-identical prefixes. Never reuse conversation-specific messages across chats.
+- Keep image type/size/count validation the same as the picker. Use safe DOM APIs and preserve remove-before-send behavior.
+- SVG and chart output must be sanitized, script-free, self-contained, and rendered as image content. Do not execute skill Markdown.
+- User skills remain local to this Mac under `~/.kaplumba/studio-skills/`; built-ins are read-only.
+- No added hardware, model download, or quality-changing inference shortcut.
+
+## Requirements
+
+1. Audit each Run Settings control (preset, sampling sliders/numeric fields, reasoning effort, system prompt, speculative prefill) and confirm the intended value reaches the next chat request. Fix controls that reset unrelated values or silently fail. Setting edits themselves must issue zero prefill requests.
+2. Changing Thinking/Search/Tools or other run settings must not trigger a prefill request or rebuild the current chat immediately. The next actual send may reuse only its exact common cached token prefix.
+3. Ensure identical system text can be reused across chats with the same tool/config prefix while the first different conversation token forks safely. Record observed cache-hit evidence; do not claim caching from a stable cache key alone.
+4. Make image file drag-and-drop reliably add a preview to the composer, allow removal, reject the same invalid files as the picker, and send the image through the existing Studio flow.
+5. While an illustration tool is running, show a visible animated “Drawing…” state consistent with the existing search progress treatment. Replace it with the completed result or an error.
+6. Add a structured chart/graph tool for common bar, line, and scatter graphs, with validation and sanitized SVG output. Keep `draw_svg` for free-form illustrations and diagrams. Studio must display both results automatically, including accessible labels and a dark-theme-friendly transparent surface.
+7. Implement the previously requested Skills catalog: built-in SVG drawing skill; list/read model tools; local user skill create/edit/delete; Markdown upload; safe id/path/size validation; persistence across chats and gateway restarts.
+8. Verify in the browser that every visible Run Settings option changes its intended request data, setting changes do not prefill, drag/drop works, drawing progress animates, graph output renders, and Skills CRUD persists. Keep one live model process.
+
+## Acceptance criteria
+
+- A request-capture run confirms each sampling control and preset updates only the corresponding request fields; unrelated sampler values are unchanged.
+- Network instrumentation records zero `/v1/chat/completions` prefill-only calls after changing settings, toggling Thinking/Search/Tools, or editing the system prompt.
+- With two chats sharing an identical system prompt, the later chat reports a matching-prefix cache hit; a unique message marker from chat A is absent from chat B's prompt and generated history.
+- Browser drag/drop, preview removal, picker path, send, and image response pass with valid and invalid image files.
+- During a chart or SVG tool call, an animated Drawing status is visible; completed sanitized SVG loads inline, and malformed/active SVG content is rejected.
+- Built-in skill is visible/read-only; a user skill can be created, uploaded, edited, used from another chat, retained after gateway restart, and deleted. Traversal, symlink escape, invalid UTF-8, duplicate id, wrong extension, and >64 KiB content are rejected.
+- Studio remains healthy on port 18821, Splash remains the only model process, and port 3000 remains stopped.
+
+## Open questions
+
+None. Use the existing Studio validation limits and the already selected Mac-local skills directory. Preserve the current user-confirmed Thinking-off behavior.

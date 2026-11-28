@@ -1,0 +1,44 @@
+# Technical plan
+
+## Architecture and data flow
+
+The existing page at `~/.kaplumba/bin/stack-s93/root/server/studio.html` stores settings locally, builds the next request from `/studio-assets/models.json`, and sends chat requests through the Studio gateway. The page currently has typeahead prefill and a shared `cache_salt`; settings must remain inert until a real generation request. Exact prefix matching remains the engine's responsibility and must be evidenced from cache metadata.
+
+The composer sends images as data URLs through the current image request path. Reuse its `addFiles` validator for picker and drop events; fix event routing/overlay behavior rather than inventing a second attachment path.
+
+Tool schemas and execution live in `server/studio_tools.py`; `server/studio_gateway.py` serves the tool API. Add `draw_chart` as validated structured input converted to SVG through the same sanitizer. The page recognizes both drawing tools for animation, automatic expansion, and safe blob rendering.
+
+Skills use a compact registry/index plus a built-in Markdown file and user Markdown files under `~/.kaplumba/studio-skills/`. Gateway routes expose list/read/write operations with strict ids and file validation. The model receives a short index and can load a full skill only through list/read tools. Studio provides editor/upload/delete controls.
+
+## File ownership and sequencing
+
+1. UI worker owns only `studio.html`: audit request construction/settings, suppress setting-triggered prefill, fix drag/drop, add Drawing animation and safe inline rendering for `draw_chart`, and build the Skills UI against the API contract below.
+2. Server worker owns only `studio_tools.py`, `studio_gateway.py`, and a new bundled skill Markdown asset: chart validation/rendering and Skills APIs/tools/storage. It must not edit `studio.html`.
+3. Coordinator installs reviewed changes, checks API/UI contract, runs browser tests and cache measurements serially against the one existing Splash instance, then records evidence and updates `tasks.md`.
+
+## Interfaces and storage
+
+- `draw_chart` accepts `kind` (`bar`, `line`, `scatter`), `title`, `x_label`, `y_label`, and bounded labeled numeric data. Server returns one sanitized SVG string in the standard tool `output` field.
+- Skills API: `GET /studio/skills` returns ids, names, descriptions, and built-in/read-only flags; `GET /studio/skills/<id>` reads content; `POST` creates/replaces a user skill; `DELETE` removes a user skill. JSON body contains id, name, description, and Markdown content. IDs are normalized slugs and resolved only under the configured local skill directory.
+- Skill model tools: `list_skills` returns the compact index; `read_skill` accepts one registered id and returns Markdown. No arbitrary filesystem path is accepted.
+- User files use `~/.kaplumba/studio-skills/<id>.md`, atomic writes, UTF-8, 64 KiB cap, and symlink/path containment checks.
+- Cache salt remains stable for the static system prefix. Per-chat date/tool settings are included in the prefix as today; only byte-identical prefixes may hit. Do not explicitly prefill on setting changes.
+
+## Risks and fallbacks
+
+- Some sampling fields are backend-specific. Compare the live `/v1/models` metadata and outgoing request; hide unsupported controls rather than implying they work.
+- Search/Tools toggles alter tool schemas and may change prefix tokens. Do not prefill at toggle time; allow the next request to reuse only the prefix the engine actually reports.
+- Drag events can be intercepted by child buttons or browser navigation. Use capture-safe `dragover`/`drop` handlers on composer and prevent default navigation only for file payloads.
+- Chart input can create unsafe or unreadable SVG. Bound data count/value magnitude, escape all text, generate SVG server-side, sanitize it, and reject malformed inputs.
+- Skills write routes are local-only and same-origin; enforce ids, content size, MIME/extension, and path containment server-side, not only in the browser.
+- If no shared system prefix cache hit is reported, inspect actual rendered prompt token ids and cache salt. Do not weaken cache isolation to force a hit.
+
+## Requirement-to-task mapping
+
+| Requirement | Task |
+|---|---|
+| 1–3 Run settings, no setting prefill, exact prefix reuse | T1 |
+| 4 Drag/drop image | T1 |
+| 5–6 Drawing progress and graph illustration | T1 (UI), T2 (server) |
+| 7 Skills UI | T1; Skills API/tools/storage T2 |
+| 8 Browser, cache, service acceptance | T3 |

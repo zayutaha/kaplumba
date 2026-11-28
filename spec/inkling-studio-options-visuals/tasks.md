@@ -1,0 +1,5 @@
+# Tasks
+
+- [ ] T1 — Update the Studio page: verify all Run Settings controls map to outgoing fields without changing unrelated values; remove setting/system-prompt prefill triggers; fix image drop/preview/remove; animate drawing progress and render both SVG and chart outputs; add Skills list/editor/upload/delete UI. Files: installed `server/studio.html`; test with browser request instrumentation and screenshots.
+- [ ] T2 — Add structured graph rendering and Skills API/tools/storage using the API contract in `plan.md`. Files: installed `server/studio_tools.py`, `server/studio_gateway.py`, new bundled SVG skill Markdown asset. Test chart bounds/sanitization and Skills CRUD/security cases.
+- [ ] T3 — Integrate and verify end to end: exact settings request fields; no toggle/system-edit prefill; drag/drop valid/invalid/remove/send; animated drawing and chart rendering; Skills CRUD and restart persistence; shared prefix cache hit and cross-chat isolation. Update implementation notes and commit evidence.
