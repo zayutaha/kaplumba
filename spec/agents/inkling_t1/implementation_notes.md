@@ -6,3 +6,4 @@
 - `reference/omlx` is absent. Audit cites the primary GitHub README for license and SSD cache claim; no local oMLX code was read.
 - Local Splash checkout is Apache-2.0; no Inkling matches found. Local llama.cpp Inkling build is MIT and contains Inkling2 loop, DSpark conversion, and MoE cache sources.
 - No model was started; no benchmark, build, or test was run. No application source, benchmark harness, or model file changed. Changes remain uncommitted.
+- Coordinator reviewed and committed the audit and parent-plan update as `c021d46d`.
