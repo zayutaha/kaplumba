@@ -27,6 +27,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 8. Verify in the browser that every visible Run Settings option changes its intended request data, setting changes do not prefill, drag/drop works, drawing progress animates, graph output renders, and Skills CRUD persists. Keep one live model process.
 9. Keep the viewport at the end of the completed answer after streaming and final DOM updates; do not jump to the top when the model finishes.
 10. Verify the rendered system prompt and actual cache-hit counts across new chats and Thinking-effort changes. Preserve any identical system prefix and make the changing tool-policy instruction affect only the latest prompt suffix. Preserve the actual Thinking generation setting, and measure whether the model template itself still changes earlier tokens.
+11. Investigate the Studio's visible repeated-prefill behavior across ordinary follow-ups, new chats with identical system prompts, and Search/Tools/Thinking/settings changes. Eliminate redundant prefill work in the Studio flow where the existing engine cache can reuse exact tokens. Do not skip required new user tokens or alter the model's Thinking/sampling semantics; report any template-driven cache limit separately.
 
 ## Acceptance criteria
 
@@ -39,6 +40,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 - Studio remains healthy on port 18821, Splash remains the only model process, and port 3000 remains stopped.
 - Completing a long response leaves the viewport at the latest answer in the browser, including after tool rows and markdown blocks are finalized.
 - Cache probes show identical system prompt tokens reused across new chats, and report exactly which prefix can be reused when Thinking effort changes.
+- Browser instrumentation and live cache metadata distinguish required new-turn prefill from repeated old-prefix work; changing settings alone causes no generation/prefill request, and an identical supported prefix is reused on the next turn.
 
 ## Open questions
 
