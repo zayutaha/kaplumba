@@ -1,0 +1,7 @@
+Read repository `AGENTS.md`, `WORKER-RULES.md`, and `spec/inkling-academic-svg/{spec.md,plan.md,tasks.md}`. Complete T3b only.
+
+Edit only `external/server/studio.html`; this is a copy of the currently installed page. Do not edit specs, `studio_tools.py`, launcher/runtime files, model/config, or any other path. Do not stage or commit. No model requests, service calls, GPU jobs, or benchmarks.
+
+The current generation loop stops after *any* `draw_svg`/`draw_chart` call, including when the server returns a rejected SVG. Adjust only this loop so an error result from `draw_svg` can be passed back to the model for at most one repair generation. A valid first draw ends normally and remains inline. After the second rejected SVG, stop and preserve the visible actionable error. Never retry disabled/denied tools, draw_chart, or any other tool. Do not retry successful or unrelated tool calls. Keep tool-history formatting and chat isolation intact.
+
+Add focused mocked JavaScript tests in a temporary file outside product source if useful. Cover first success (one draw call), first error then repaired success (two draw calls maximum), second failure stops, a failure response without another draw tool stops, disabled/denied draw is not retried, and draw_chart success is not retried. Run inline JS syntax check and report results. Leave worktree clean except `external/server/studio.html` (and `WORKER-RULES.md`).

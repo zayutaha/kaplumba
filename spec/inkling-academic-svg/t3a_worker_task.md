@@ -1,0 +1,7 @@
+Read repository `AGENTS.md`, `WORKER-RULES.md`, and `spec/inkling-academic-svg/{spec.md,plan.md,tasks.md}`. Complete T3a only.
+
+Edit only `external/server/studio_tools.py`; this is a copy of the currently installed file. Do not edit specs, `studio.html`, launcher/runtime files, model/config, or any other path. Do not stage or commit. No model requests, service calls, GPU jobs, or benchmarks.
+
+Update Draw SVG tool schema and static system guidance so that an explicit request to draw/illustrate/visualize is routed through the `draw_svg` tool and the tool argument is a single complete SVG supported by the existing sanitizer. Name the supported tags and attributes compactly. Clearly reject code fences, explanatory prose, XML comments, unsupported attributes (such as role/aria-label/font-weight/fill-opacity/stroke-dasharray), styles/scripts/images/foreign objects/links. Keep the existing safety sanitizer behavior and size limits unchanged. Make the model use the bundled `svg-drawing` skill where appropriate, without embedding syllabus-specific material.
+
+Add/adjust focused tests in a temporary test file outside the product source if useful; do not add dependencies or project files. Verify schema/guidance, sanitizer valid input, malformed XML and unsupported/active content behavior. Report changed lines and tests and leave worktree clean except `external/server/studio_tools.py` (and `WORKER-RULES.md`).
