@@ -25,7 +25,7 @@ Coordinator verifies or restores normal Studio service
 ## Sequencing and dependencies
 
 1. T1 Luna inspects current kernel/source/tests and proposes one scheduling/occupancy change with bitwise-preserving reasoning. No code, build, test, GPU, model, or port access.
-2. Coordinator reviews T1 and updates this plan/spec before implementation if the candidate, file ownership, test, or expected memory differs.
+2. Coordinator reviewed T1 and bounded T2 to one diagonal permutation experiment. Luna must first establish that the indirect grid dimensions can be read in Metal without ABI or scratch changes; otherwise T2 ends with no source edit.
 3. T2 Luna implements one candidate and focused exactness test in a dedicated source worktree; coordinator owns `tasks.md` and merges the report only after independent review.
 4. T3 coordinator runs the specific test, sabotage/failure check, relevant regression tests, and source build. Worker may run non-model unit tests only; no full model load.
 5. T4 coordinator interleaves baseline/candidate direct-kernel profile and Studio benchmark runs, one model process at a time, recording `/usr/bin/time -l` footprint and exact identity. Reject on any exactness or memory failure.
@@ -45,7 +45,7 @@ Coordinator verifies or restores normal Studio service
 | Requirement | Task |
 |---|---|
 | 1 Source/test audit | T1 |
-| 2 One math-preserving candidate | T1, T2 |
+| 2 One math-preserving candidate or documented no-go | T1, T2 |
 | 3 Exactness + sabotage proof | T2, T3 |
 | 4 Build and regression tests | T3 |
 | 5 Matched A/B performance | T4 |

@@ -16,7 +16,7 @@ Improve the existing Splash MoE expert projection kernels that dominate Inkling'
 ## Requirements
 
 1. Audit the exact profile evidence and source to identify the current M8 decode and M32 prefill MoE gate/up/down dispatches, their reduction order, instantiation points, and tests that really execute those kernels. T1 is read-only.
-2. Implement at most one scheduling or occupancy change in the MoE expert projection path. Preserve each output's K-step accumulation order and rounding exactly. Add no scratch storage. If no candidate meets these constraints, make no code change and report the reason.
+2. Empirically test at most one scheduling candidate: a bijective diagonal permutation of the existing 2D `(column tile, expert tile)` dispatch coordinates for M8 and M32. Preserve every output's K-step accumulation order and rounding exactly; add no scratch storage, launch, or persistent state. If Metal does not expose the actual indirect grid dimensions without an ABI or scratch change, or if exactness cannot be proved, make no code change and report the reason. This is a reversible hypothesis, not an expected win.
 3. Add a targeted test that exercises the exact production M8/M32 pipeline names and compares outputs bit-for-bit against an independent reference or a captured baseline, covering the route/format/boundary cases the change affects. Prove the test can fail by sabotaging the changed path, observing a diagnosable failure, and reverting the sabotage.
 4. Build the source-matched engine and run the focused kernel test suite plus relevant existing regression tests. Record commands, source build ID, and test results; do not claim unrelated tests cover this path.
 5. Interleave baseline/candidate A/B runs with the same weights, model hash, seed, prompt tokens, temperature/top-p/top-k, BF16 KV, 8 GiB expert cap, verify policy, and context. First compare the direct source-matched M8/M32 profile; then run all agreed Studio sampled decode (prose/code/8K follow-up, 3 seeds) and cold prefill (1K/2K/8K/16K, 3 repeats) acceptance cases. Use the current baseline's spread; no single-run win counts.
@@ -30,6 +30,7 @@ Improve the existing Splash MoE expert projection kernels that dominate Inkling'
 - Candidate improves sampled decode and/or prefill beyond the baseline spread in matched Studio runs, with no regression in the other required workload, no physical-footprint increase, exact model/KV identity, and unchanged sampling.
 - Studio passes a streamed chat, stop, and follow-up check on the candidate; original service can be restored without changing the launcher.
 - No claim that the overall 100 tok/s / 1,000 tok/s goals are met unless every sample in `spec/inkling-performance-100tps` passes.
+- A dispatch permutation is retained only if its measured gain beats baseline spread; a null or negative result means revert it and record the experiment.
 
 ## Open questions
 
