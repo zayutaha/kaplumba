@@ -1,0 +1,27 @@
+# Implementation notes
+
+## User-confirmed scope (2026-11-28)
+
+- Decode: every sampled 256-token run must reach at least 60 tok/s for prose, code, and an 8K multi-turn follow-up; seeds 1234, 31415, and 27182; temperature 0.7, top-p 0.95, top-k 20.
+- Prefill: at least 1,000 prompt tok/s at 1K, 2K, 8K, and 16K, three repeats at each size, measured after model load. Report TTFT separately.
+- Preserve exact target and drafter weights and exact KV. No KV quantization.
+- Measure CPU-memory and internal-SSD expert offload. Minimize/report physical footprint while meeting both speed targets.
+- Existing Studio web chat must stream, stop/cancel, and continue multi-turn through 16K context.
+- User authorized stopping the already-running Qwen service for this benchmark.
+
+## Initial evidence
+
+- Current native Splash baseline (see prior investigation logs under `~/.kaplumba/gpujobs/logs/`): sampled short prose 63.6–67.1 tok/s and code 74.3–101.2 tok/s. The 8K follow-up with automatic row selection returned 46.6, 51.7, and 53.7 tok/s across the three seeds. The long-context gate is not met.
+- Captured 8K follow-up, fixed verifier-width replay: width four averaged 56.1 tok/s versus 50.7–50.8 for width eight; automatic policy measured 50.8. This was a diagnostic replay, not a shipped setting or full UI run.
+- Four-row attribution replay: five fused cycles averaged 45.299 ms, 3.60 output tokens/cycle, and 45.64 ms wall per cycle. Expert gate/up and down kernels were about 44.5 ms; relative attention was about 6.2 ms at the captured 8K position.
+- oMLX 0.8.3 reference run used a different `mlx-community/Inkling-2-Mini-oQ3e-mtp` checkpoint, so it is not an exact target comparison. Its sampled runs were 35.7–43.0 tok/s; 8K cold first-turn TTFT was 19.28 s for 8,088 prompt tokens (~419 tok/s including endpoint overhead); sampled process peak physical footprint was 18,450,427,040 bytes (17.18 GiB). Several sampled turns had empty visible output within the 256-token budget. It did not pass the target and is reference evidence only.
+- This local oMLX run briefly overlapped a Qwen model service because the existing GPU job runner did not know about the separately launched process. The oMLX run was stopped, its model unloaded, and the Qwen service was stopped with the user's approval. All subsequent model work must verify that no other model process is present before starting.
+- Splash already documents exact SSD expert streaming, ARC/LRU replacement, read-ahead, and memory planning in `~/.kaplumba/splash-runtime/server-src-9513de3/DEVELOPMENT.md:350-405` and `:188-249`. Cite exact source lines after rechecking the file before a port.
+- Repository `crates/engine/src/model.rs` is a Rust/Metal engine; `crates/server/src/worker.rs` owns a non-Send engine on one thread; `crates/web-ui/` is the current browser client. The existing architecture has no Inkling/MoE route today. Confirm target design in T1 rather than assuming a model-family loader already exists.
+
+## Integrity and environment
+
+- Do not stage unrelated dirty files. Only stage this spec, and later the exact task files in their own commits.
+- Model paths remain under `~/Downloads` and `~/.kaplumba/models/inkling-2-mini/`; never copy them into the repository.
+- The live Qwen service was PID 73938 on port 19141 before the authorized stop. Restore the pre-task service configuration after the benchmark window, without changing its model files or settings.
+- Do not claim acceptance coverage without sabotaging the tested branch and observing the test fail, then restoring the change. Keep those failure messages in this log.
