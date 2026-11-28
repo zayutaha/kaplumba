@@ -32,6 +32,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 12. Bind every in-flight generation, prefill, and completion write to the conversation that started it. Switching chats must stop or discard the old view's work, clear its speculative lane metadata, and never send another chat's messages or write a reply into the newly selected chat. Shared engine KV may reuse only an exact matching token prefix.
 13. When Thinking is off, send Splash's disabled-thinking settings and do not display reasoning blocks. Measure whether the model still emits reasoning tokens despite the off setting; do not claim generation-time reasoning is disabled unless the response proves it.
 14. When reasoning is hidden, keep a visible busy indicator until answer text or a tool call appears. Do not leave a blank assistant response while hidden reasoning streams or prefill progress ends.
+15. Let users attach supported images by dropping them onto the composer, with the same validation and one-image-per-message behavior as the file picker. Before sending, show a small removable thumbnail preview; after sending, keep the image visible in the user message.
 
 ## Acceptance criteria
 
@@ -45,6 +46,7 @@ Serve the existing Unsloth-style Studio page from `~/.kaplumba/bin/stack-s93/roo
 - Switching between chats during an active reply or typeahead prefill never changes that request's message history or stores its output in another chat; distinct markers remain isolated across alternating follow-ups.
 - With Thinking off, the request carries disabled-thinking settings and no reasoning is shown in the Studio transcript; the benchmark records whether Splash/Inkling still generated hidden reasoning tokens.
 - During a Thinking-off response, the UI shows progress through the hidden-reasoning interval and transitions to the answer or tool result without a blank assistant bubble.
+- Dropping a supported image into the composer creates the same attachment as the file picker, shows a small preview that can be removed before sending, and sends the image through Studio to Splash.
 - Blank-chat navigation and setting toggles issue no speculative prefill; shared system-prompt prefix caching, if supported, is evidenced with cache-hit data and does not expose another conversation's history.
 - The 60 tok/s and 1,000 prompt tok/s gates pass with exact values and no memory increase; report whether the 80 tok/s stretch target passes.
 
