@@ -26,7 +26,8 @@ saved request/token IDs -> KV blocks -> composite-state publish/capture
 3. Identify which diagnostics distinguish causes and which missing counters prevent attribution.
 4. Compare the actual lost-state request boundary and branch topology with T1's fixture.
 5. Write one report with facts, deductions, unknowns, and the next test's explicit pass/fail outcomes. Do not modify source, load a model, or run the live service.
-6. T2, if required: implement an opt-in trace isolated behind a compile-time flag, with a fixed record/byte cap and no default-build code or allocation. Add fixture tests for event content, cap failure, and fail-then-pass. Build against the verified unchanged shader libraries; coordinator performs the model restart and live capture.
+6. T2, if required: implement an opt-in trace isolated behind a compile-time flag, with a fixed record/byte cap and no default-build code or allocation. Record only capture scheduling/cuts/results, state publish acceptance/rejection, state removal reasons, and lookup results. Drop verbose per-KV-block publication events unless they relate to a state.
+7. Add fixture tests for event content, cap marker without exception, and fail-then-pass. Build against the verified unchanged shader libraries; coordinator performs the model restart and live capture. A capped live sequence is incomplete and must not be interpreted.
 
 ## Risks and fallbacks
 
@@ -42,4 +43,4 @@ saved request/token IDs -> KV blocks -> composite-state publish/capture
 | Requirement | Task |
 |---|---|
 | 1–6 Source/evidence trace and bounded experiment design | T1 |
-| 7–9 Opt-in instrumentation and live capture | T2 |
+| 7–10 Opt-in instrumentation and live capture | T2 |
