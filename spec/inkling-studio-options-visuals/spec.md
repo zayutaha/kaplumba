@@ -31,6 +31,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 12. When visible common token prefixes disagree with reported cache hits, compare the exact normalized request identity and reusable engine-state boundary before changing cache or prompt construction.
 13. Changing Thinking effort must retain reusable prompt state where the serving engine permits it, while preserving the selected Thinking behavior exactly. If the template or engine makes that impossible, identify the precise invalidation key and smallest safe workaround; do not silently force a cache hit by removing Thinking controls or reusing incompatible state.
 14. Verify SVG tool routing in the live Studio for representative physics and chemistry schematics, including a semiconductor circuit, and compare topology/polarity against an authoritative reference. A turn that reads a skill but never calls `draw_svg` is a failure even if it completes quickly.
+15. Before changing the live inference engine, establish that the source tree used for the change produces the build identity reported by the running model service. Cache counters are aggregate; do not assign a Thinking toggle as the cause of state loss without correlating the exact state publication/eviction path.
 
 ## Acceptance criteria
 
@@ -47,6 +48,7 @@ Make the existing Inkling Studio controls reliable and predictable: run settings
 - If the UI token-prefix comparison disagrees with Splash cache reporting, capture normalized request/token identity and engine state-boundary counters; do not infer a cache bug from token LCP alone.
 - A Thinking-toggle follow-up must either show a cache hit for the stable prefix or have a measured, source-traced explanation for invalidation. Settings changes still must not trigger work before the next user turn.
 - Live drawing acceptance must show the rendered image inline and inspect the critical component relationships; merely listing/reading the skill does not pass.
+- Engine source changes must be based on a tree whose deterministic build id matches `/status.identity.cache.build_id` for the one running model, or the service must be relaunched from that exact verified candidate before results are claimed.
 
 ## Open questions
 
