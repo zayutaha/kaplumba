@@ -25,10 +25,10 @@ Use coarse decode timeline or step profile only after the audit explains which o
 
 ## Sequencing and dependencies
 
-1. T1 Luna audits the hooks, outputs, and profiler distortion; read-only, no model/GPU.
+1. T1 Luna audits repository hooks, outputs, and profiler distortion; read-only, no model/GPU.
 2. Coordinator reviews T1 before selecting env vars; snapshot identity and temporary restore command already documented in `spec/inkling-expert-offload-sweep/implementation_notes.md`.
-3. T2 coordinator runs one sampled decode case and one unique-salt cold prefill case, one model at a time, retaining only reports needed for bottleneck attribution.
-4. T3 coordinator compares profiles to unprofiled baseline and creates separate candidate specs; do not implement changes in this spec.
+3. T2 coordinator verifies that the installed binary supports those hooks, then runs one sampled decode case and one unique-salt cold prefill case, one model at a time. If hooks are absent, save the failed report attempts, available native counters, and exact runtime identity; do not invent attribution.
+4. T3 coordinator compares valid reports or negative support evidence to the unprofiled baseline and defines a separately scoped next step; do not implement changes in this spec.
 5. T4 restore and verify Studio, model identity, KV precision, expert cap, and port state.
 
 ## Risks and fallbacks
