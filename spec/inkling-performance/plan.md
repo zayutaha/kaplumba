@@ -32,7 +32,7 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 
 ## Sequence and dependencies
 
-1. T0: pin the model files and build a reproducible baseline harness; capture current behavior and quality checks.
+1. T0: pin the model files, adapt the benchmark harness to the verified llama.cpp server API, and capture current behavior and quality checks. Do not invent private `/generate` or `/prefill` routes.
 2. T1: audit supported runtime/model paths and choose the integration boundary. Complete; llama.cpp Inkling is the first candidate, not yet proven compatible or fast.
 3. T2: add the smallest local Rust-supervised llama.cpp process path that loads the pinned Inkling model and streams through the existing server/UI. Keep the current backend as a fallback. The Rust parent must acquire the existing engine GPU lock once before spawning the child; the child must not attempt to acquire the same lock.
 4. T3: implement exact expert offload for CPU memory and SSD as independently measured candidates; reject settings that miss the speed gates.
@@ -41,6 +41,8 @@ The Rust server owns cancellation and browser protocol translation. It forwards 
 7. T6: run UI integration and complete all acceptance measurements. Update final notes and report any remaining gap honestly.
 
 Each code task depends on a passing T0 baseline, the chosen T1 design, a completed separate worktree, and the preceding task's commit. Only one model process may load at a time. Parallel workers may inspect code or develop disjoint non-GPU changes, but model benchmarks are serialized.
+
+The local llama.cpp server exposes `POST /tokenize`, `POST /apply-template`, `POST /completion`, and optional `GET /metrics`. T0 must validate those exact routes against the checked-in local API documentation. Use `cache_prompt: false` for fresh-prefix prefill, `n_predict: 0` for prompt-only work, and response timing fields for prompt/decode rates. The harness only connects to an already-running coordinator-managed server; it never launches a model. Any later Rust adapter must be benchmarked separately from this direct-runtime baseline.
 
 ## Risks and fallbacks
 
