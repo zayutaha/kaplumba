@@ -24,8 +24,8 @@ Audit the actual bundled executable and launch path before changing arguments. T
 
 1. T1 Luna read-only audit: find actual controls and write a restart/restore recipe. Do not start or contact the running model.
 2. Coordinator reviews T1, confirms exact restore args, snapshots baseline `/status` and process identity.
-3. For each lower cap, stop only the existing Splash model service, restart with one cap change and identical remaining args, check target/layout hashes and bf16 KV, then run the matched serial screen. Restore 8 GiB before any next cap; compare A/B/A with one process only.
-4. If a cap passes the screen, run the full agreed sample matrix before considering it useful. Do not add code changes to this config sweep.
+3. For each screened lower cap, stop only the existing Splash model service, restart with one cap change and identical remaining args, check target/layout hashes and bf16 KV, then run the matched serial screen. Restore 8 GiB before any next cap; use one model process only.
+4. Stop lowering the cap after a clear speed regression; that and smaller cache candidates are disqualified from the no-regression target. If a cap passes the screen, run the full agreed sample matrix before considering it useful. Do not add code changes to this config sweep.
 5. Restore the 8 GiB service, verify Studio, record and commit each task's evidence/status.
 
 ## Risks and fallbacks
