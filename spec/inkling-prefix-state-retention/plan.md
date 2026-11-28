@@ -2,21 +2,23 @@
 
 ## Architecture and data flow
 
-Splash stores prompt blocks in a content-addressed KV tree and associates composite recurrent model states with selected KV block boundaries. `Cache::lookup` finds matching blocks, then leases the deepest state still available. The T1e probe matched 2,912 KV tokens but had no resumable state. T1h shows that states are reclaimed by class/recency and that aggregate evidence does not establish the specific victim.
+Splash stores prompt blocks in a content-addressed KV tree and associates composite recurrent model states with selected KV block boundaries. `Cache::lookup` finds matching blocks, then leases the deepest state still available. The bounded T2 traces now show two outcomes for the same four requests: one run reclaimed state block 91 at 2,912 tokens before request 4 and then reported `lost_state`; another retained and selected that state. In both runs requests 2 and 3 resumed at 2,944. The state cache is therefore pressure/branch-shape sensitive, not reliably retaining the reusable system prefix.
 
-The candidate changes only which eligible state is selected for reclaim. A KV block with multiple child branches has reuse value across distinct prompt suffixes. Under the same state-memory ceiling, reclaim should prefer a less-shared eligible state first. It must retain the current no-progress fallback so pressure can always reclaim something when possible.
+The candidate may change capture admission or reclaim selection, but must keep the same state bytes and entry limit. A prefix shared by settings variants has reuse value across distinct suffixes. The live trace also shows the deeper state can be in use while the earlier prefix state is reclaimable; merely preferring leaves is not enough. Test whether skipping or deferring a branch-specific cached state can preserve the common prefix under pressure. Keep current reclaim progress when every state is in use; never block recovery to pin a state.
 
 ```text
-shared prefix state ──┬── chat A suffix
-                      └── settings/chat B suffix
-leaf state ────────────── one prompt path
+state at 2,912 ───────────── system and tool prefix shared by variants
+     ├── state at 2,944 ─── branch A; may be leased during generation
+     └── settings variant ─ should still resume at 2,912
 
-reclaim preference: leaf state first; same memory cap and exact identity
+candidate: same cache bytes, preserve the shared boundary by admission,
+           capture or victim choice; exact salt and token identity
 ```
 
 ## File/module touchpoints
 
 - `runtime/engine/Cache.cpp` / `Cache.hpp`: state reclaim selection, candidate ordering, progress fallback.
+- `runtime/engine/Engine.cpp` / `Engine.hpp`: capture boundary scheduling/publication if preserving the prefix requires declining a deeper duplicate state.
 - `runtime/engine/KvCache.cpp` / `KvCache.hpp`: existing branch/child topology queries; do not add persistent metadata unless strictly necessary.
 - `runtime/engine/StateCache.cpp` / `StateCache.hpp`: current class/recency/pin and disk-write rules; preserve these invariants.
 - `dev/tests/engine/engine_cache_test.cpp`: fixture-level real admission, state publication, branch construction, reclaim, and lookup regression.
@@ -24,17 +26,18 @@ reclaim preference: leaf state first; same memory cap and exact identity
 
 ## Interfaces and data
 
-No request/API or disk-format change. Prompt identity remains token block IDs + image spans + cache salt. No new state allocation or budget. Branch status must be computed from the existing KV tree only during reclaim/candidate choice. Do not retain additional pointers or copies after reclaim returns.
+No request/API or disk-format change. Prompt identity remains token block IDs + image spans + cache salt. No new state allocation or budget. A candidate may change which already-computed boundaries are published as cached states, but active-request recurrent state and numerical values remain exact. Branch status comes from the existing KV tree; do not retain extra pointers/copies after reclaim returns.
 
 ## Sequence
 
-1. T1 audit identifies existing branch query and reclaim hook; if branch membership is not safely available without new hot-path work, stop.
-2. T2 adds a real CacheFixture test with one shared prefix state and multiple leaf states, asserts reclaim order and exact resume boundary.
-3. Demonstrate fail-then-pass sabotage on the exact new selection branch; revert sabotage.
-4. Run focused engine-cache test and relevant cache regressions using the build-matched source tree and independent build output.
-5. Coordinator reviews diff, memory bound, test path, and toolchain evidence. For this C++-only cache change, reuse the exact compiled libraries from the verified parent only if every Metal source and kernel header is unchanged; record their hashes and the resulting engine build id.
-6. Run a separate single-process Studio A/B with the same installed model/settings. Capture cache boundary/hit and lost-state counters for the shared-prefix option-change case, confirm stream/stop/follow-up health, and measure `phys_footprint`. Restore the original engine if cache reuse does not improve or any health/memory gate fails.
-7. If the candidate leaves the observed lost-state misses unchanged, do not tune reclaim heuristically. Create a separate diagnosis spec to trace publication, capture cuts, invalidation, reclaim, and lookup at the exact common-prefix boundary, then scope any fix from that evidence.
+1. T1 implements leaf-first reclaim preference; real Studio A/B shows it did not change cache misses.
+2. T2 diagnostic task records state lifecycle at the exact boundary. Completed: one safe replay observed reclaim/lost-state, another retained the same prefix state. Exact traces are in `spec/inkling-prefix-state-diagnosis/evidence/t2/`.
+3. Add a fixture that models the observed pressure point: shared state at 2,912, deeper state at 2,944 leased by an active branch, and a competing settings variant. Assert same byte count and exact resume boundary.
+4. Implement one bounded candidate that controls the captured cache states so the shared state survives without extra bytes. If no safe candidate exists, make the fixture prove why and stop before production changes.
+5. Add salt/token isolation and pinned/all-in-use reclaim-progress tests; sabotage the actual candidate path and prove fail-then-pass.
+6. Run focused engine-cache and related property/persistent/KV tests in an isolated build. Record compiler and shader-library identity evidence.
+7. Coordinator reviews and builds a candidate using exact parent shader libraries only after all Metal inputs match. Keep candidate isolated pending the live gate.
+8. Run repeated one-process Studio A/Bs on the saved four-request sequence. Capture reuse boundary, output exactness, stream/stop/follow-up, and `phys_footprint`; restore original engine if any gate fails.
 
 ## Risks and fallbacks
 
@@ -48,7 +51,8 @@ No request/API or disk-format change. Prompt identity remains token block IDs + 
 
 | Requirement | Task |
 |---|---|
-| 1–4 Exact identity, branch-aware reclaim, unchanged budget | T1 |
-| 5–6 Real cache regression and sabotage proof | T1 |
-| 7 Focused and existing cache tests | T1 |
+| 1–4 Exact identity, memory-neutral shared-prefix retention | T4–T5 |
+| 5–7 Cache regression, isolation and sabotage proof | T4–T5 |
+| 8 Focused and existing cache tests | T4–T5 |
+| 9–10 Candidate engine identity and live acceptance | T6 |
 | 8 State bytes/boundaries and no deployment | T1, coordinator review |
