@@ -24,6 +24,7 @@
 - Report TTFT at the first rendered content delta. Prefer Splash's `metrics.request_latency.stream_tokens_per_second` for decode throughput; fall back to usage-token count over the first-to-last rendered-delta window. Exclude tokenizer work after the stream.
 - Stream chunks must be parsed independent of TCP read boundaries. `[DONE]` is required for successful completion. HTTP errors, SSE `error`, malformed JSON, or EOF without `[DONE]` fail the worker.
 - Tokenizer response must supply integer `tokens`; use returned IDs for user content and completed assistant text.
+- Require `/status` to report `ready: true` and take the context limit from its `maximum_context_tokens` field before exposing the backend as ready.
 - Cancellation is observed while reading events and closes the response before returning `WorkerError::Cancelled`.
 
 ## Sequencing
