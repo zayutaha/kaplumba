@@ -24,7 +24,7 @@ Keep Inkling loaded once by Splash at `127.0.0.1:9321`. Extend the existing `stu
 6. T3: tune the existing 8 GiB expert cache without changing weights, KV, sampler or memory ceiling; benchmark decode variety and 1K/2K/8K/16K prefill, interleaving comparable settings.
 7. T4: test the exact BF16 mmproj with Splash's model/vision checks, link it into the model assembly, expose image modalities and UI attachment, then measure image peak footprint.
 8. T5: add an opt-in SVG drawing tool with a conservative sanitizer and safe image preview; verify via screenshot and adversarial SVG fixtures.
-9. Verify the browser's first turn, follow-up, cancellation, new-chat cache isolation, scroll, image input, and drawing; record evidence and commit notes.
+9. Verify the browser's first turn, follow-up, cancellation, new-chat cache isolation, scroll, image input, and drawing; record evidence and commit notes. A successful `draw_svg` call ends that tool loop so the model does not duplicate drawings on the following round.
 10. T6: trace Splash's block-prefix and cache-salt behavior. Suppress background warm requests for blank chats and settings-only changes. Use a shared exact-prefix cache namespace only if tests show the system prefix hits while tokens after the first chat divergence do not; measure footprint and retain exact KV. Otherwise record the supported boundary.
 
 ## Risks and fallbacks
