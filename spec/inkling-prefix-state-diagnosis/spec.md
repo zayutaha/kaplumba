@@ -8,7 +8,7 @@ Explain why the real Studio settings-change sequence reports a long common KV-to
 
 - Do not change default production behavior or install a diagnostic build as the normal Studio engine.
 - Any instrumentation must be compile-time opt-in, absent from the default production build, and limited to cache lifecycle events; it must not trace per-token or decode work.
-- Do not load a model, start a second model process, or make live requests.
+- Workers must not load a model or make live requests. The coordinator may stop the existing single model process, run the saved four-request sequence on one diagnostic process, then restore and verify the original build/configuration. Never overlap model processes.
 - Do not change prompt contents, cache identity, sampling, reasoning behavior, model weights, KV values, memory cap, or expert-cache limit.
 - Do not recommend retaining additional states or increasing memory unless the current fixed budget can be preserved.
 - No always-on tracing, allocation, logging, or overhead on the decode hot path.
@@ -32,9 +32,10 @@ Explain why the real Studio settings-change sequence reports a long common KV-to
 - A source-linked state-lifecycle trace covers the exact two lost-state requests and the earlier successful 2,944-token reuse.
 - The report clearly labels observed facts, source-supported deductions, and unresolved causes.
 - The report explains why T1 branch-aware reclaim did not change the live cache result.
-- A next diagnostic experiment has bounded scope and pass/fail interpretation; no code or service state changes occur.
+- A next diagnostic experiment has bounded scope and pass/fail interpretation; no cache-policy change is made by this diagnostic task.
 - A diagnostic build, if needed, demonstrably emits a bounded per-event trace for the same miss sequence, remains behaviorally identical outside logging, and is removed from Studio after evidence capture.
 - A trace-cap event never interrupts inference; if the test sequence exceeds either cap, it is reported as incomplete and cannot be used for root-cause attribution.
+- After capture, the original engine build, BF16 KV, 8 GiB expert cache, 17 GiB memory limit, and Studio route are restored and verified healthy.
 
 ## Open questions
 
