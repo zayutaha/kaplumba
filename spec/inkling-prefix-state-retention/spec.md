@@ -22,14 +22,15 @@ Keep the exact 2,912-token shared prompt state available across search/tools/thi
 2. Use the two T2 traces to model both outcomes: block 91 at 2,912 tokens reclaimed before request 4 in one run, retained and selected by request 4 in another. Preserve the salted root identity and request sequence.
 3. If source supports a bounded policy, protect the common 2,912-token state under pressure through candidate capture/reclaim choice, without changing checkpoint class, pin/use, disk-write, or resume-point safety.
 4. Keep the number of state entries and total bytes at or below the existing cache policy. If every candidate is pinned or in use, preserve reclaim progress; do not make memory recovery wait.
-4. Preserve exact prompt identity (token blocks, images, cache salt) and resume only an existing state on the matched KV chain.
-5. Add a focused real-cache regression test for the 2,912-token common state plus a deeper state held by an active request. Under the same cache budget, a competing settings variant must resume at 2,912 after pressure; an unrelated salt/token must not.
-6. Also cover linear/no-branch LRU behavior, pinned/resume-point behavior, disk/offload behavior where supported, and reclaim progress when all states are in use.
-7. Prove the test enters actual lookup/admission and fails under sabotage of the exact capture/reclaim policy, then passes after restoring it.
-8. Run the focused test and relevant cache regressions without a model. Record whether current Command Line Tools can build the C++ target without Apple's Metal compiler.
-9. Report state entry count/bytes and exact cache boundaries. Do not claim a user-visible speedup until a repeated live A/B demonstrates it.
-10. For a cache-only C++ change, reuse parent shader libraries only after verifying all Metal inputs are byte-identical; record both hashes and candidate engine build id.
-11. Before adopting the candidate, run the saved Studio sequence on one model process. Check repeated option-toggle cache reuse, stream/stop/follow-up health, output equivalence, and `/usr/bin/time -l` footprint; restore original engine if any gate fails.
+5. Preserve exact prompt identity (token blocks, images, cache salt) and resume only an existing state on the matched KV chain.
+6. Add a passing real-cache baseline fixture for a salted shared prefix at 2,912 tokens, a deeper state at 2,944 leased by an active request, and an alternate settings variant. Record current state bytes/entries and exact lookup boundaries without changing production policy.
+7. Implement one bounded candidate that preserves the shared 2,912-token state under pressure without increasing state bytes/entries. Extend the fixture to assert that the alternate variant resumes at 2,912 after reclaim; an unrelated salt/token must not.
+8. Also cover linear/no-branch LRU behavior, pinned/resume-point behavior, disk/offload behavior where supported, and reclaim progress when all states are in use.
+9. Prove the test enters actual lookup/admission and fails under sabotage of the exact capture/reclaim policy, then passes after restoring it.
+10. Run the focused test and relevant cache regressions without a model. Record whether current Command Line Tools can build the C++ target without Apple's Metal compiler.
+11. Report state entry count/bytes and exact cache boundaries. Do not claim a user-visible speedup until a repeated live A/B demonstrates it.
+12. For a cache-only C++ change, reuse parent shader libraries only after verifying all Metal inputs are byte-identical; record both hashes and candidate engine build id.
+13. Before adopting the candidate, run the saved Studio sequence on one model process. Check repeated option-toggle cache reuse, stream/stop/follow-up health, output exactness, and `/usr/bin/time -l` footprint; restore original engine if any gate fails.
 
 ## Acceptance criteria
 
