@@ -19,8 +19,9 @@ user's diagram request -> generic SVG skill -> model draws SVG -> existing sanit
 
 1. T1: Luna worker expands only `SKILL.md`; run generic-content checks and syntax/sanitizer tests, no model requests.
 2. Coordinator reviews/deploys the skill file into the current installation.
-3. T2: Coordinator sends representative academic prompts through the one existing Studio/model and checks outputs against authoritative sources. Capture screenshots; do not run a second model.
-4. If any rendering/tool limitation requires code, amend this spec/plan/tasks before a new implementation task.
+3. T3a updates the draw tool's contract to match the sanitizer and explicitly tell the model to call the tool instead of printing SVG markup.
+4. T3b lets one failed drawing call receive one model repair round; valid drawings complete immediately, and disabled tools remain denied.
+5. T2: Coordinator sends representative academic prompts through the one existing Studio/model and checks outputs against authoritative sources. Capture screenshots; do not run a second model.
 
 ## Risks and fallbacks
 
@@ -35,3 +36,4 @@ user's diagram request -> generic SVG skill -> model draws SVG -> existing sanit
 | 1–3 Generic correctness guidance | T1 |
 | 4 No syllabus-specific runtime content | T1, T2 |
 | 5 Model/browser correctness probes | T2 |
+| 6 Tool invocation, sanitized rendering, and bounded repair | T3a, T3b, T2 |
