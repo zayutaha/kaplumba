@@ -1,0 +1,11 @@
+Read `WORKER-RULES.md`, the current `spec/inkling-studio-options-visuals/spec.md`, and `plan.md`. Continue the existing T1 Studio page in a separate disposable worktree. Edit only `external/server/studio.html`; do not edit server files, stage, or commit. This input page already contains the first T1 changes (settings warm suppression, drag/drop capture handlers, drawing animation, SVG renderer, Skills UI).
+
+Complete T1b:
+
+1. Keep Search and Tools tool schemas stable in every model request, regardless of toggle state. Include the static tool guidance whenever tools exist. Add a hidden request-only system policy message after existing history and immediately before the newest user message, saying which group(s) are disabled and must not be called. Preserve cached historical tokens before this changing suffix. Keep `toolOff()` as a hard gate before any `/studio/tool` call, including when the model attempts a disabled tool. The state instruction is never rendered as a chat bubble.
+2. Keep the user's working Thinking generation request behavior and keep paired Thinking toggles from resetting sampler values. Normal manual preset selection must continue setting every sampling field, using that preset's value or the field default (preserve current Max Tokens as before). Verify request builders retain `enable_thinking`, effort, tool schemas, and sampler mappings.
+3. After a response completes and its final DOM replaces the streaming node, reliably place the viewport at the newest answer; do not let replacement leave the viewport at the top.
+4. Fix Skills UI contract to unwrap `{skill:{...}}`, use the server's `builtin` flag as read-only, display server error messages cleanly, and keep editor/upload/remove flows.
+5. Remove duplicate CSS introduced in the first T1 pass. Do not change attachment validation.
+
+Run `node --check` on inline scripts and focused tests for stable schemas/suffix placement, off-gate behavior, preset defaults vs paired toggles, skill response parsing/read-only status, and final-scroll behavior where feasible. Do not claim live browser acceptance; coordinator will test. No server/model starts. Finish with a short report and `git status --short`; do not commit.
