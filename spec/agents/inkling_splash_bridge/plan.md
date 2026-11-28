@@ -9,6 +9,7 @@
 - `crates/server/src/splash_executor.rs`: endpoint adapter, status, transcript/sampler mapping, SSE parsing, tokenization, chunk decoding, and mock-server tests.
 - `crates/server/src/lib.rs`: export the new executor module.
 - `crates/server/src/api.rs`: reject model load/swap and unload operations while the configured backend is external Splash.
+- `crates/server/build.rs` and `scripts/build-web`: package the existing Rust/WASM Studio output from repository-root `dist/`; the old paths point to a removed React/Vite tree and currently prevent building the UI.
 - `crates/server/Cargo.toml` and `Cargo.lock`: no new HTTP dependency is required; use a small synchronous HTTP/1.1 client on the existing model-owner thread.
 - `crates/cli/src/args.rs`: parse and validate `--splash-url` (only with `--serve`).
 - `crates/cli/src/main.rs`: pass Splash URL into serve dispatch without changing normal/local backend behavior.
@@ -29,8 +30,9 @@
 1. Implement and test request/SSE/tokenizer helpers in the new server module.
 2. Implement `EngineExecutor` and status reporting.
 3. Add CLI option and branch server startup; keep local engine path unchanged.
-4. Add local mock HTTP tests for stream events/settings/history/usage/error/cancellation and model swap rejection; sabotage the SSE guard before handoff.
-5. Coordinator reviews and commits; coordinator alone loads Splash and runs actual Studio/browser acceptance.
+4. Fix the Studio asset build path and build the existing UI.
+5. Add local mock HTTP tests for stream events/settings/history/usage/error/cancellation and model swap rejection; sabotage the SSE guard before handoff.
+6. Coordinator reviews and commits; coordinator alone loads Splash and runs actual Studio/browser acceptance.
 
 ## Risks and fallbacks
 
