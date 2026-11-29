@@ -22,8 +22,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const waitFor=async(fn,ms=15000)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(await fn()) return true; await sleep(150);} return false; };
   try{
     await fetch(BASE+"/__reset"); await d.get(BASE+"/");
-    await js("localStorage.clear()"); await d.get(BASE+"/");
-    ok(await waitFor(()=>js("return /Qwen/i.test(document.querySelector('#modelName').textContent)&&!document.querySelector('#send,#send')?.disabled===false||true")),"page loads");
+    await js("localStorage.clear();localStorage.setItem('studio.settings',JSON.stringify({speculate:true,toolsDefaultOff:true}))"); await d.get(BASE+"/");   // speculative prefill on: the only mode that prefills media
+    ok(await waitFor(()=>js("return /inkling/i.test(document.querySelector('#modelName').textContent)&&!document.querySelector('#send,#send')?.disabled===false||true")),"page loads");
     await waitFor(()=>js("return document.querySelector('#dot').classList.contains('ok')"));
     // --- A. PDF: spinner, cover only, send gated
     await attach("ok.pdf"); await sleep(400);
@@ -33,7 +33,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     let cl=await calls(); ok(cl.filter(x=>x.path==="/apply-template").length===1&&cl[0].files[0].mime.startsWith("data:application/pdf;base64"),"one /apply-template preflight with an inline PDF file part");
     // --- B. failure keeps Send disabled; removing the bad PDF re-prepares the good one
     await attach("bad.pdf"); await sleep(400); c=await cards(); ok(c.length===2&&c.every(x=>x.spin),"adding a PDF re-prepares the whole set (shared page budget)");
-    ok(await waitFor(async()=>(await cards()).every(x=>/password/.test(x.txt))),"server error shown beside PDFs"); ok(await sendDisabled()===true,"Send disabled after a failed PDF"); await shot("3-error");
+    ok(await waitFor(async()=>{const x=await cards(); return x.length===2&&/Ready/.test(x[0].txt)&&/password/.test(x[1].txt)}),"only the bad PDF shows the server error; the good one stays Ready"); ok(await sendDisabled()===true,"Send disabled after a failed PDF"); await shot("3-error");
     await js("document.querySelectorAll('#files .pdf-card')[1].querySelector('button[data-act=remove]').click()");
     ok(await waitFor(async()=>{const x=await cards(); return x.length===1&&/Ready/.test(x[0].txt)}),"removing the failed PDF re-prepares and succeeds"); ok(await sendDisabled()===false,"Send re-enabled");
     // --- C. page-limit error
@@ -42,7 +42,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     // --- D. image attach starts prefill with no text
     await fetch(BASE+"/__reset"); await attach("pic.png"); await sleep(300); ok(await sendDisabled()===true,"Send disabled while image prefill runs");
     ok(await waitFor(async()=>(await calls()).some(x=>x.prefillOnly&&x.images===1)),"image prefill request starts on attach (no Enter needed)");
-    cl=await calls(); const pf=cl.find(x=>x.prefillOnly); const last=pf.partTypes[pf.partTypes.length-1]; ok(JSON.stringify(last)===JSON.stringify(["image_url"]),"prefill message is the image alone: "+JSON.stringify(last));
+    cl=await calls(); const pf=cl.find(x=>x.prefillOnly&&x.images===1); const last=pf.partTypes[pf.partTypes.length-1]; ok(JSON.stringify(last)===JSON.stringify(["file","image_url"]),"prefill message is PDF then image, no text (same order as the final turn): "+JSON.stringify(last));
     ok(await waitFor(async()=>(await cards()).some(x=>x.cls.includes("image-chip")&&!x.spin)&&(await sendDisabled())===false),"image prepared; Send enabled"); await shot("4-image-ready");
     // --- E. send: attachments before text
     await fetch(BASE+"/__reset"); await d.findElement(By.css("#input,textarea")).sendKeys("What is in these?"); await js("document.querySelector('#send').click()");

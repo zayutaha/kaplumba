@@ -1,0 +1,12 @@
+model: inkling-2-mini
+PDF right after attach: ["PRACTICAL_EXAM_OF_CHEMISTRY_DATE_SHIFT.pdf Ready"] sendDisabled false
+PDF ready after ms: 2 sendDisabled false
+604-page PDF error after ms: 408 ["PRACTICAL_EXAM_OF_CHEMISTRY_DATE_SHIFT.pdf Ready","class-12-physics-ray-optics-and-optical-instruments-pyq.pdf PDF documents must contain 1–64 pages Retry"] sendDisabled true
+image sendDisabled right after attach: false
+image prefill done after ms: 4 engine delta {"kv":0,"reused":0,"enc":0,"embReuse":0,"pfTok":0}
+--- 5-first-answer: total ms 27250 | engine delta {"kv":2976,"reused":2944,"enc":7,"embReuse":0,"pfTok":8315}
+    page stats line: 542 tokens · 52.8 tok/s · TTFT 16.8s
+    answer: Worked for 7s The PDFs show Delhi Public School Srinagar’s Chemistry practical-examination schedule (Nov/Dec 2026), listing each candidate’s registration number, SID, section (S1–S4), name, subject co
+--- 6-followup: total ms 10430 | engine delta {"kv":11328,"reused":11232,"enc":0,"embReuse":1,"pfTok":606}
+    page stats line: 
+    answer: 

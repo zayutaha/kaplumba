@@ -1,0 +1,12 @@
+model: inkling-2-mini
+PDF right after attach: ["PRACTICAL_EXAM_OF_PHYSICS_DATE_SHIFT.pdf Ready"] sendDisabled false
+PDF ready after ms: 25 sendDisabled false
+604-page PDF error after ms: 612 ["PRACTICAL_EXAM_OF_PHYSICS_DATE_SHIFT.pdf Ready","class-12-physics-ray-optics-and-optical-instruments-pyq.pdf PDF documents must contain 1–64 pages Retry"] sendDisabled true
+image sendDisabled right after attach: true
+image prefill done after ms: 21244 engine delta {"kv":5888,"reused":5888,"enc":12,"embReuse":0,"pfTok":8882}
+--- 5-first-answer: total ms 43548 | engine delta {"kv":11520,"reused":2944,"enc":4,"embReuse":4,"pfTok":8899}
+    page stats line: 1563 tokens · 58.1 tok/s · TTFT 16.6s
+    answer: Worked for 25s The PDF is a Delhi Public School Srinagar practical-examination schedule for Physics lab (subject 042, venue PHY. LAB) on 27-11-2026 and 28-11-2026 across SHIFT 1 and SHIFT 2, listing c
+--- 6-followup: total ms 23186 | engine delta {"kv":13376,"reused":13376,"enc":0,"embReuse":0,"pfTok":68}
+    page stats line: 1155 tokens · 51.3 tok/s · TTFT 0.5s
+    answer: Worked for 22s The visible preview shows the first topic as “Chapter 9: Ray Optics” (the full title is cut off in the thumbnail). The exam-schedule PDF itself doesn’t list physics topics; it only list

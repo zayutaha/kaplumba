@@ -1,0 +1,12 @@
+model: inkling-2-mini
+PDF right after attach: ["Electric Charges and Fields Viva Questions.pdf Ready"] sendDisabled false
+PDF ready after ms: 1 sendDisabled false
+604-page PDF error after ms: 410 ["Electric Charges and Fields Viva Questions.pdf PDF documents must contain 1–64 pages Retry","class-12-physics-ray-optics-and-optical-instruments-pyq.pdf PDF documents must contain 1–64 pages Retry"] sendDisabled true
+image sendDisabled right after attach: true
+image prefill done after ms: 6321 engine delta {"kv":0,"reused":0,"enc":0,"embReuse":0,"pfTok":3595}
+--- 5-first-answer: total ms 24817 | engine delta {"kv":2944,"reused":2944,"enc":7,"embReuse":1,"pfTok":8444}
+    page stats line: 409 tokens · 54.4 tok/s · TTFT 17.2s
+    answer: Worked for 4s The PDF is a viva-question study guide on Electric Charges and Fields (Q1–Q54), covering charge properties, Coulomb's law, electric fields and field lines, dipoles, flux/Gauss's law, and
+--- 6-followup: total ms 3342 | engine delta {"kv":11776,"reused":11776,"enc":0,"embReuse":0,"pfTok":59}
+    page stats line: 166 tokens · 61.0 tok/s · TTFT 0.5s
+    answer: Worked for 3s The first topic listed is 1. Electric charge. 166 tokens · 61.0 tok/s · TTFT 0.5s
