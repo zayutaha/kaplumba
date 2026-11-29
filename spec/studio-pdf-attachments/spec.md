@@ -7,7 +7,7 @@ Let users attach one or more PDFs in the Unsloth-style Studio composer. Show onl
 ## Non-goals / restrictions
 
 - Keep the existing server-side PDFium renderer and its bounded worker; do not add another PDF renderer or a new Python path.
-- Preserve exact model weights, KV values, answer behavior, and existing image/text attachment behavior.
+- Preserve exact model weights and KV values. Keep prior saved message ordering unchanged; for newly attached images, place the image before the prompt text so the image prefix can be prepared first.
 - Do not render every page in the browser or display a page-thumbnail grid.
 - Do not send a user query while a PDF is still processing or has failed processing.
 - Keep saved-chat PDF follow-ups working without storing large base64 PDFs in localStorage: persist the source Blob in a dedicated IndexedDB object store and keep only its id/name in the chat record. Delete stored PDFs with their chat and revoke temporary object URLs when removed or sent.
@@ -26,6 +26,8 @@ Let users attach one or more PDFs in the Unsloth-style Studio composer. Show onl
 8. The visible cover/loading state is accessible: useful status text is exposed to assistive technology, and the spinner is decorative.
 9. Saved chats retain local PDF attachments across reloads through IndexedDB; chat message records in localStorage contain only attachment ids and filenames. Missing or quota-failed attachment storage is reported clearly and never silently sends a chat without its PDF.
 10. Deleting one chat or clearing all chats deletes its stored PDF Blobs; temporary chats do not persist PDFs.
+11. Selecting or dropping an image starts a silent image-only model prefill before Enter. Show a small circular preparation state and do not enable Send until preparation succeeds; removing/replacing the image cancels or invalidates stale work.
+12. A newly composed message serializes attached image parts before the user's typed text. Existing saved image turns keep their prior text/image order so their cached prefix is not rewritten.
 
 ## Acceptance criteria
 
@@ -35,6 +37,7 @@ Let users attach one or more PDFs in the Unsloth-style Studio composer. Show onl
 - A live gateway test preflights a PDF, then submits a query with that PDF; all pages are accepted and the request uses the existing document rendering path.
 - Negative tests cover malformed, encrypted, over-size, and over-page-limit PDFs; errors are visible and do not permit accidental send.
 - A browser-level check confirms only the first page is previewed, a circular spinner appears during processing, and it clears on success or error.
+- A gateway test confirms image prefill starts after attachment without query text, and the final prompt reuses the prepared image prefix with image parts before prompt text.
 - Existing relevant Studio attachment, server document, and protocol tests pass.
 
 ## Open questions
