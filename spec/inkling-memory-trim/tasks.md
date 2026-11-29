@@ -15,3 +15,9 @@
 
 ## Round 3
 - [x] T11 (owner: prefill agent; splash worktree /tmp/imt-prefill-wt, branch imt-prefill, commit `3becb28`) idle release (30 s) of the whole prefill arena + Inkling loop prefill scratch, RoPE tables moved to their own buffer, zero invariants cleared on restore, 7 unit tests with sabotage; binary /tmp/imt-prefill-build/splash. Not yet A/B measured (coordinator, T10).
+
+## Round 3 (2026-11-29): the expert cache (8.6 GB of the 12 GB active footprint)
+Facts: cache cap 8 GiB holds 2,567 of 3,072 experts (24 layers x 128); file is 9.5 GB; measured speed vs cap (spec/inkling-expert-offload-sweep): 7G -20% decode, 6G -33%, 4G -60%. Hypothesis: the loss at a lower cap comes from the eviction policy and cold reads, not from the cap itself; a better policy / prefetch could hold decode speed at a smaller cap, exactly (same weights, same math).
+- [ ] T12 (research agent, read-only + analysis; writes `research_expert_cache.md`) read runtime/model/ExpertStore.cpp/.hpp, ExpertChunkLayout.hpp, StreamedMemoryPlan.cpp, the SSD reader path: what is the eviction policy, what does a miss cost (path, bandwidth, page-cache role), how are experts prefetched, what is exposed in /status (hits/misses/read bytes). Propose concrete speed-neutral changes with an estimated hit-rate model: frequency-aware eviction (keep the globally hot experts), layer-ahead prefetch using the router's top-k of layer L to warm L+1, pinning, chunk granularity, using the OS file cache as the second tier. No model loading, no edits.
+- [ ] T13 (coordinator, after T12) trace one real chat's expert accesses (needs the model; coordinator only) and replay them against the proposed policies offline to get hit rate vs cache size curves before any engine change.
+- [ ] T14 implement the best policy in a worktree (own build dir), A/B at 8G, 6G, 4G against stock.
