@@ -1,0 +1,51 @@
+05:36:26 Loading · local/inkling-2-mini
+05:36:28 Weights loaded in 1.39 s.
+05:36:28 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+05:36:28 Routed experts stream from their files: 2567 slots for 3072 experts (83%) in 7721 MiB, a store of 8191 MiB in 8 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8191 MiB, 100% of its slots, being all of it.
+05:36:28 Kernel policy for GPU family 9 with 20 cores.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+05:36:28 Warming up · 0 of 11 steps
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+05:36:29 Chat template · renders later system messages in place, generation prompt 0 tokens
+05:36:31 Warming up · 1 of 11 steps
+05:36:31 Warming up · 2 of 11 steps
+05:36:31 Warming up · 3 of 11 steps
+05:36:31 Warming up · 4 of 11 steps
+05:36:31 Warming up · 5 of 11 steps
+05:36:32 Warming up · 6 of 11 steps
+05:36:32 Warming up · 7 of 11 steps
+05:36:32 Warming up · 8 of 11 steps
+05:36:32 Warming up · 9 of 11 steps
+05:36:32 Warming up · 10 of 11 steps
+05:36:33 Warming up · 11 of 11 steps
+05:36:33 Memory: growth paused; waiting=0; suspended=0
+05:36:33 Ready · local/inkling-2-mini · context 17K · http://127.0.0.1:9321
+05:36:38 Started · request 1 · input 8,189 · cached 0 · effort high · enable_thinking true
+05:36:38 Memory: in-service claim of request 1 needs 150.0 MiB, 103 pages: met past the host (0.0 MiB now, 0.0 later)
+05:36:38 Memory: optional claim of request 1 needs 4.4 MiB, 1 state buffers: short (0.0 MiB now, 0.0 later)
+05:36:38 Memory: in-service claim of request 1: granted
+05:36:45 Memory: in-service claim of request 1 needs 150.0 MiB, 9 pages: met past the host (0.0 MiB now, 0.0 later)
+05:36:45 Memory: in-service claim of request 1 needs 4.4 MiB, 1 state buffers: met past the host (0.0 MiB now, 0.0 later)
+05:36:51 Done · request 1 · input 8,189 · cached 0 · output 1 · TTFT 13.5s
+05:36:51 TTFT of request 1: 13461.7 ms: own prefill 13458, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 3.75404
+05:36:53 Started · request 2 · input 16,379 · cached 0 · effort high · enable_thinking true
+05:36:53 Memory: optional claim of request 2 needs 150.0 MiB, 113 pages: met past the host (0.0 MiB now, 0.0 later)
+05:36:53 Memory: host claim needs 275.0 MiB: met, took cache 275.0 (275.0 MiB now, 0.0 later)
+05:37:06 Memory: host claim needs 600.0 MiB: met, took cache 600.0 (600.0 MiB now, 0.0 later)
+05:37:21 TTFT of request 2: 27872.5 ms: own prefill 27864.7, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 7.79854
+05:37:21 Done · request 2 · input 16,379 · cached 0 · output 1 · TTFT 27.9s
+05:37:21 Memory: host claim needs 750.0 MiB: met, took cache 750.0 (750.0 MiB now, 0.0 later)
+05:37:23 Memory: growth available; resource wait cleared
+05:37:24 Memory: growth paused; waiting=0; suspended=0
+05:37:26 Memory: growth available; resource wait cleared
+05:37:27 Memory: growth paused; waiting=0; suspended=0
+05:37:27 Memory: growth available; resource wait cleared
+05:37:28 Memory: growth paused; waiting=0; suspended=0
+05:37:41 Memory: growth available; resource wait cleared
+05:37:47 Memory: growth paused; waiting=0; suspended=0
+05:37:48 Memory: growth available; resource wait cleared
+05:37:48 Memory: growth paused; waiting=0; suspended=0
+05:37:49 Memory: growth available; resource wait cleared
+05:37:49 Memory: growth paused; waiting=0; suspended=0
+05:38:02 Memory: growth available; resource wait cleared

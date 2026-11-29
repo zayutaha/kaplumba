@@ -2,7 +2,7 @@
 
 ## Goal
 
-Identify which Splash GPU kernels and host waits consume the most time when the existing Inkling model processes cold 8K and 16K prompts, so the next prefill optimization can target measured cost instead of guessing.
+Identify which production Splash GPU kernels consume the most time on exact cold 8K and 16K Inkling prompt token streams, so the next prefill optimization can target measured cost instead of guessing.
 
 ## Non-goals and restrictions
 
@@ -15,7 +15,7 @@ Identify which Splash GPU kernels and host waits consume the most time when the 
 ## Requirements
 
 1. Record the model hash, loaded layout hash, baseline and profile build IDs, served settings, Metal-library hashes, and OS footprint before/after profiling.
-2. Capture one profiled cold prefill at each 8,192 and 16,384 target prompt tokens, matching the baseline prompt generator and sampler, with unique salts and one generated token.
+2. Capture per-dispatch GPU timings for the exact 8,189- and 16,379-token streams produced by the baseline prompt generator. Use Splash’s `decode-profile` production-executor harness with BF16 KV, one lane, and one generated token. Keep ordinary served-request measurements separate from attributed timings.
 3. Record per-kernel GPU timings and request-level prompt progress, TTFT, token counts, and errors.
 4. Keep the existing Studio gateway available at port 18821 and restore the original backend after profiling.
 5. Do not claim the 1,000 tok/s target is met from profiled requests; report normal baseline measurements separately.
@@ -23,7 +23,7 @@ Identify which Splash GPU kernels and host waits consume the most time when the 
 ## Acceptance criteria
 
 - Both profile requests return HTTP 200 and complete with exactly one generated token.
-- Logs include GPU profile phase/kernel attribution and identify the largest timed kernels.
+- Logs from Splash’s built-in `decode-profile` harness include per-dispatch GPU timings for both exact prompt streams and identify the largest timed kernels.
 - Original backend build ID is restored and the Studio gateway returns HTTP 200.
 - Evidence includes commands, raw outputs, exact environment, and footprint snapshots.
 
