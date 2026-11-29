@@ -41,3 +41,7 @@ Target at most 8,000,000,000 bytes summed OS footprint at fresh ready state with
 ## T6 production-kernel mapped-weight gate
 
 Test mapped-file-backed, exact repacked expert planes as inputs to the production MoE compute path. Compare against anonymous Metal buffers using identical bytes, routes, kernels, and outputs. First prove exact nonzero output and warm timing parity in an isolated fixture; then measure each backing separately, including cold reads and process plus host physical memory. This fixture is a go/no-go gate only; it does not qualify as whole-service acceptance. Do not change service launch settings or ship a runtime path based only on a synthetic blit.
+
+## T7 whole-service mapped-image trial
+
+If the isolated T6 result warrants it, make an opt-in Splash build that uses an immutable file-backed mapping for prepared GGUF weight images, preserving exact repacked bytes and BF16 KV. Run it only as a temporary direct service candidate. Measure summed ready-state process footprint with model loaded and zero active KV, host pressure/swap, first-request latency, repeated sampled decode and prefill, and Studio streaming. Accept only if whole-service footprint reaches 8,000,000,000 bytes or less and speed/output parity pass; otherwise restore the existing service and report the gap. No launcher or persistent service changes.
