@@ -10,7 +10,7 @@ Let users attach one or more PDFs in the Unsloth-style Studio composer. Show onl
 - Preserve exact model weights, KV values, answer behavior, and existing image/text attachment behavior.
 - Do not render every page in the browser or display a page-thumbnail grid.
 - Do not send a user query while a PDF is still processing or has failed processing.
-- Do not persist PDF data in chat history beyond the existing local chat attachment lifecycle; revoke temporary object URLs when removed or sent.
+- Keep saved-chat PDF follow-ups working without storing large base64 PDFs in localStorage: persist the source Blob in a dedicated IndexedDB object store and keep only its id/name in the chat record. Delete stored PDFs with their chat and revoke temporary object URLs when removed or sent.
 - Do not exceed the server's existing 64-page-per-request limit; multiple PDFs share that limit.
 - Keep server limits and error responses authoritative (64 MiB source budget, rendered-size/time limits, password-protected PDFs rejected).
 
@@ -24,11 +24,14 @@ Let users attach one or more PDFs in the Unsloth-style Studio composer. Show onl
 6. Existing text and image attachment behavior, prompt construction, streaming, stop, and follow-up behavior continue to work.
 7. Removing a PDF cancels any stale preflight where possible and revokes its preview URL. A preflight completion from a removed/replaced attachment must not mark another attachment ready.
 8. The visible cover/loading state is accessible: useful status text is exposed to assistive technology, and the spinner is decorative.
+9. Saved chats retain local PDF attachments across reloads through IndexedDB; chat message records in localStorage contain only attachment ids and filenames. Missing or quota-failed attachment storage is reported clearly and never silently sends a chat without its PDF.
+10. Deleting one chat or clearing all chats deletes its stored PDF Blobs; temporary chats do not persist PDFs.
 
 ## Acceptance criteria
 
 - A test proves PDF MIME and extension detection, multiple-PDF shared page-limit behavior, and that Send remains disabled for processing/failed attachments and becomes enabled after all PDFs succeed.
 - A test proves Studio serializes the PDF as an inline `file` content part while retaining adjacent text and image parts in order.
+- A storage test proves PDF Blobs survive a saved-chat reload, are absent from the localStorage chat record, and are removed when the chat is deleted.
 - A live gateway test preflights a PDF, then submits a query with that PDF; all pages are accepted and the request uses the existing document rendering path.
 - Negative tests cover malformed, encrypted, over-size, and over-page-limit PDFs; errors are visible and do not permit accidental send.
 - A browser-level check confirms only the first page is previewed, a circular spinner appears during processing, and it clears on success or error.

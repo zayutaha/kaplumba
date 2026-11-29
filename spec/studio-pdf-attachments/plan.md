@@ -30,10 +30,10 @@ PDF selected/dropped
 
 ## Interface and lifecycle
 
-- File picker and drop produce the existing attachment objects plus PDF state: stable attachment id, filename, inline data URL, object URL, processing state, and optional error.
+- File picker and drop produce the existing attachment objects plus PDF state: stable attachment id, filename, inline data URL for the current page lifetime, object URL, processing state, and optional error. Save the Blob in IndexedDB before making the attachment sendable; store only the id and filename with the localStorage chat record, and hydrate the Blob when opening a saved chat.
 - Preflight body uses the same request options and message serializer as chat, with one user message carrying all current PDF file parts; `_splash_token_ids` is optional and must not require `SPLASH_TYPEAHEAD` to be enabled. The `/apply-template` response text is ignored; successful HTTP completion means preparation succeeded.
 - The cover preview uses a temporary object URL with the browser PDF viewer fixed to page one. The original PDF data URL, not the object URL, is serialized to the backend.
-- Multiple PDFs are preflighted as one request so `DocumentBudget.remaining_pages` enforces a shared 64-page limit. Cancellation/version checks prevent removed files from being marked ready by stale async completion.
+- Multiple PDFs are preflighted as one request so `DocumentBudget.remaining_pages` enforces a shared 64-page limit. Cancellation/version checks prevent removed files from being marked ready by stale async completion. Deleting a chat or clearing chats removes stored PDF Blobs referenced by those messages; temporary chats skip IndexedDB.
 - Chat serialization emits `{type:"file",file:{filename,file_data}}` in the user content list in attachment order. Text and image parts remain adjacent in their existing order.
 - Send availability is false whenever any PDF is processing or failed; removing failed PDFs restores normal send availability.
 
@@ -49,6 +49,7 @@ PDF selected/dropped
 - `apply-template` must actually execute document preparation on the live backend. Verify it with a real small PDF before depending on the document render cache.
 - Multiple rapid attachment changes can race preflight completion; use a generation id and abort controller, and do not trust stale results.
 - Many page images may still exceed the model's context even under the 64-page renderer limit. The existing server returns explicit errors; surface them and leave Send disabled until the user removes or changes the PDFs.
+- Studio currently stores chat JSON in localStorage. Do not embed PDF base64 there; IndexedDB quota failures must leave the attachment in an error state and disable Send.
 - The live page is installed under `~/.kaplumba/bin/stack-s93/root`, while the corresponding source worktree has unrelated uncommitted UI edits. Patch narrowly and do not stage or overwrite unrelated source changes.
 
 ## Requirement-to-task mapping

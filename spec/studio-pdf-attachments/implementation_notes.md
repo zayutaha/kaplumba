@@ -6,3 +6,4 @@
 - Live system renderer cap is `MAX_IMAGE_SPANS=64`; document request budget shares remaining pages across inline PDFs. Source input is capped at 64 MiB and worker footprint at 1 GiB with a 30 s worker timeout.
 - Live Studio page is `~/.kaplumba/bin/stack-s93/root/server/studio.html`; editable UI source worktree is `~/.kaplumba/dev/wt-rebuild/server/studio.html` and contains unrelated dirty changes. Patch narrowly; never overwrite or stage unrelated edits.
 - No implementation started yet; T1-T3 remain unchecked until tests pass and each task is committed.
+- Storage design update before implementation: chats are stored in localStorage (`persist()` serializes `chat.msgs`), so a 64 MiB PDF data URL cannot be placed in the chat record. Keep PDF Blobs in IndexedDB keyed by attachment id, persist id/name references only, hydrate on saved-chat open, and delete with the chat. This preserves local saved-chat PDF follow-ups without sending PDF bytes off-device.
