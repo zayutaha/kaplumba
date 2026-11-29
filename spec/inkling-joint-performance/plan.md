@@ -15,6 +15,16 @@ Measure the existing Studio-to-Splash contract. Follow the unchanged weights fro
 
 T1 has no inference dependency. A Luna worker surveys and quantifies bounds. The coordinator independently checks the report, scopes T2 from the strongest testable candidate, and implements or delegates isolated steps only after recording the test and failure thresholds. T-final runs the full joint gate. Avoid work that simply repeats smaller fixed expert arenas or relocates counted RAM into the OS file cache. Benchmark changes directly with the one-model lock and standard memory guard. A ceiling for one memory path is insufficient to establish infeasibility for all paths.
 
+### T2a isolated route instrumentation
+
+Use a detached Splash worktree and an explicit diagnostic environment switch, inactive by default. At the first load round after the GPU tile descriptors are available, observe the ordered unique routed expert IDs and the subset missing before slot claims. Include phase, shared weight block index, monotonic sequence and row count. Emit one parseable record per load on a separate diagnostic line. Keep source off the prompt, token, weight and state payloads. Preserve production loading, GPU work, requests and outputs. Reuse current host rendezvous so tracing adds no GPU synchronization. Trace-on timings are attribution only.
+
+Implement in `runtime/model/ExpertStore.cpp`, where `Impl::load` already calls `Impl::route` under the store lock. Use existing phase counters for source-byte deltas in the subsequent workload collection. A synthetic `expert_store_test` can exercise real host routing against the prior shipped metallib without loading a model. Verify trace-off silence, trace-on parseability, stable sequence per store and exact route/miss subset relation. Intentionally corrupt a trace event and require the verifier to identify it, then restore and rerun. Record equivalent fixture outcomes with trace off and on. The worker edits the isolated Splash checkout and produces a patch and handover for the coordinator. The live engine test requires an authorized one-engine window.
+
+### T2b request replay and decision
+
+Collect one matched cold long prompt and the existing seeded one-lane decode cases in an isolated engine. Align trace streams to response boundaries and record verify yield and source bytes from existing metrics. Replay whole-expert residency and forecast late reads with the measured decode sized I/O timings. A useful design keeps total observed memory plus uncertainty within budget and leaves less exposed I/O than the measured cycle's remaining time. This separates traffic avoided by retention from traffic delivered early by overlap.
+
 ## Mapping
 
 | Requirement | Tasks |
