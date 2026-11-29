@@ -1,0 +1,382 @@
+{
+ "_comment": [
+  "Sampling profiles for the Studio page. Nothing model-specific lives in studio.html.",
+  "The page matches the served model id (and its 'family', if the server reports one) against each",
+  "profile's 'match' regex, case-insensitively, first match wins; the last profile catches everything.",
+  "A preset sets any of the 'fields' keys plus 'thinking' (true/false, used only when the model can think).",
+  "The Thinking pill switches to the preset with the same 'pair' and the opposite 'thinking'.",
+  "Capabilities come from the server (/v1/models 'capabilities', read from the chat template);",
+  "a profile's 'capabilities' only fills in what an older server does not report.",
+  "To add a model: add a profile above the catch-all. To add a sampling knob the server accepts: add a field.",
+  "A profile's 'reasoning' lists the efforts its template accepts. Prefer as default an effort that adds no text to the prompt's start (check with /apply-template), so turning thinking on or off keeps Splash's cached prefix."
+ ],
+ "fields": [
+  {
+   "key": "temperature",
+   "label": "Temperature",
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "default": 0.7
+  },
+  {
+   "key": "top_p",
+   "label": "Top P",
+   "min": 0.05,
+   "max": 1,
+   "step": 0.01,
+   "default": 0.95
+  },
+  {
+   "key": "top_k",
+   "label": "Top K",
+   "min": 0,
+   "max": 200,
+   "step": 1,
+   "int": true,
+   "off": 0,
+   "default": 20
+  },
+  {
+   "key": "min_p",
+   "label": "Min P",
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "off": 0,
+   "default": 0
+  },
+  {
+   "key": "repetition_penalty",
+   "label": "Repetition Penalty",
+   "min": 1,
+   "max": 2,
+   "step": 0.01,
+   "off": 1,
+   "default": 1
+  },
+  {
+   "key": "presence_penalty",
+   "label": "Presence Penalty",
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "off": 0,
+   "default": 0
+  },
+  {
+   "key": "frequency_penalty",
+   "label": "Frequency Penalty",
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "off": 0,
+   "default": 0
+  },
+  {
+   "key": "penalty_last_n",
+   "label": "Penalty Window",
+   "min": -1,
+   "max": 4096,
+   "step": 1,
+   "int": true,
+   "default": 64,
+   "hint": "Tokens the penalties look back over; -1 means the whole answer."
+  },
+  {
+   "key": "max_tokens",
+   "label": "Max Tokens",
+   "min": 256,
+   "max": "context",
+   "step": 256,
+   "int": true,
+   "default": 32768
+  }
+ ],
+ "profiles": [
+  {
+   "name": "Qwen3.5 / 3.6 / 3.8",
+   "match": "qwen3\\.(5|6|8)",
+   "source": "Qwen and Unsloth recommended settings (also used by bin/splash-chat)",
+   "capabilities": {
+    "thinking": true,
+    "tools": true
+   },
+   "presets": [
+    {
+     "id": "instruct",
+     "label": "Instruct (recommended)",
+     "pair": "qwen",
+     "thinking": false,
+     "temperature": 0.7,
+     "top_p": 0.8,
+     "top_k": 20,
+     "min_p": 0,
+     "presence_penalty": 1.5,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "thinking",
+     "label": "Thinking (recommended)",
+     "pair": "qwen",
+     "thinking": true,
+     "temperature": 1.0,
+     "top_p": 0.95,
+     "top_k": 20,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "greedy",
+     "label": "Greedy (fastest)",
+     "thinking": false,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    }
+   ],
+   "reasoning": {
+    "default": "medium",
+    "efforts": [
+     {
+      "id": "low",
+      "label": "Low"
+     },
+     {
+      "id": "medium",
+      "label": "Medium"
+     },
+     {
+      "id": "xhigh",
+      "label": "Extra high"
+     }
+    ],
+    "note": "Medium adds nothing to the prompt, so switching thinking on or off reuses the cached chat. Low and Extra high add a system line at the top, so switching re-reads the whole chat."
+   }
+  },
+  {
+   "name": "Qwen3",
+   "match": "qwen3",
+   "source": "Qwen3 model card",
+   "capabilities": {
+    "thinking": true,
+    "tools": true
+   },
+   "presets": [
+    {
+     "id": "instruct",
+     "label": "Non-thinking (recommended)",
+     "pair": "qwen",
+     "thinking": false,
+     "temperature": 0.7,
+     "top_p": 0.8,
+     "top_k": 20,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "thinking",
+     "label": "Thinking (recommended)",
+     "pair": "qwen",
+     "thinking": true,
+     "temperature": 0.6,
+     "top_p": 0.95,
+     "top_k": 20,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "greedy",
+     "label": "Greedy (fastest)",
+     "thinking": false,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    }
+   ]
+  },
+  {
+   "name": "Gemma",
+   "match": "gemma",
+   "source": "Gemma model card",
+   "presets": [
+    {
+     "id": "default",
+     "label": "Default (recommended)",
+     "thinking": false,
+     "temperature": 1.0,
+     "top_p": 0.95,
+     "top_k": 64,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "greedy",
+     "label": "Greedy (fastest)",
+     "thinking": false,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0
+    }
+   ]
+  },
+  {
+   "name": "Llama",
+   "match": "llama",
+   "source": "Llama generation_config",
+   "presets": [
+    {
+     "id": "default",
+     "label": "Default (recommended)",
+     "thinking": false,
+     "temperature": 0.6,
+     "top_p": 0.9,
+     "top_k": 0,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "greedy",
+     "label": "Greedy (fastest)",
+     "thinking": false,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0
+    }
+   ]
+  },
+  {
+   "name": "Inkling 2",
+   "match": "inkling",
+   "source": "Inkling 2 Mini generation config (GGUF general.sampling: temp 1.0, top_k 50, top_p 1.0, min_p 0)",
+   "capabilities": {
+    "thinking": true,
+    "tools": true
+   },
+   "reasoning": {
+    "default": "high",
+    "efforts": [
+     {
+      "id": "minimal",
+      "label": "Minimal"
+     },
+     {
+      "id": "low",
+      "label": "Low"
+     },
+     {
+      "id": "medium",
+      "label": "Medium"
+     },
+     {
+      "id": "high",
+      "label": "High"
+     },
+     {
+      "id": "max",
+      "label": "Max"
+     }
+    ],
+    "note": "Inkling's template states the effort level in an early system line, so changing it (or turning thinking on or off) rereads the chat once."
+   },
+   "presets": [
+    {
+     "id": "thinking",
+     "label": "Thinking (recommended)",
+     "pair": "inkling",
+     "thinking": true,
+     "temperature": 1.0,
+     "top_p": 1.0,
+     "top_k": 50,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "instant",
+     "label": "Instant",
+     "pair": "inkling",
+     "thinking": false,
+     "temperature": 1.0,
+     "top_p": 1.0,
+     "top_k": 50,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "greedy",
+     "label": "Greedy (fastest)",
+     "thinking": false,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    }
+   ]
+  },
+  {
+   "name": "Any model",
+   "match": ".*",
+   "source": "Generic defaults",
+   "presets": [
+    {
+     "id": "balanced",
+     "label": "Balanced",
+     "pair": "generic",
+     "thinking": false,
+     "temperature": 0.7,
+     "top_p": 0.95,
+     "top_k": 40,
+     "min_p": 0.05,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "balanced-think",
+     "label": "Balanced + thinking",
+     "pair": "generic",
+     "thinking": true,
+     "temperature": 0.7,
+     "top_p": 0.95,
+     "top_k": 40,
+     "min_p": 0.05,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "precise",
+     "label": "Precise",
+     "thinking": false,
+     "temperature": 0.2,
+     "top_p": 0.9,
+     "top_k": 20,
+     "min_p": 0,
+     "presence_penalty": 0,
+     "repetition_penalty": 1
+    },
+    {
+     "id": "greedy",
+     "label": "Greedy (fastest)",
+     "thinking": false,
+     "temperature": 0,
+     "top_p": 1,
+     "top_k": 0
+    }
+   ]
+  }
+ ]
+}

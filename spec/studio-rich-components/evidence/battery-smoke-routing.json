@@ -1,0 +1,1590 @@
+{
+ "args": {
+  "port": 18823,
+  "ref_port": 18821,
+  "arms": "new",
+  "limit": null,
+  "cls": "S,N,A",
+  "ids": "S1,S5,S7,S21,S30,N1,N21,N23",
+  "samples": 3,
+  "effort": "high",
+  "temperature": null,
+  "cases": "/Users/zayaantaha/coding/kaplumba/spec/studio-rich-components/battery_cases.json",
+  "out": "evidence/battery-smoke-routing.json",
+  "dry": false
+ },
+ "arms": {
+  "new": {
+   "system": "Use web_search (then at most one read_page) only for recent or uncertain facts; cite pages as Markdown links.\n\nAnswer in plain Markdown. Whenever the answer needs to DISPLAY something (data, numbers, comparisons, steps, timelines, diagrams, flowcharts, charts, tables of options, stat cards), first call read_skill(\"rich-answers\") and use the component it names; if nothing needs displaying, answer in text. Use other tools only when they beat text; never repeat a tool's output. python and terminal compute (never browse the user's files unless asked); draw_svg draws illustrations (read_skill svg-drawing first); list_skills shows the rest.",
+   "src": 18823,
+   "injected_render_component": true,
+   "tools_chars": 6686
+  }
+ },
+ "summary": {
+  "new": {
+   "S": {
+    "n": 15,
+    "pass_rate": 0.8,
+    "mean_score": 1.8
+   },
+   "N": {
+    "n": 9,
+    "pass_rate": 1.0,
+    "mean_score": 2.0
+   },
+   "component_calls": 16,
+   "first_call_valid_rate": 1.0,
+   "rich_answers_read_rate_S": 1.0,
+   "rich_answers_read_rate_N": 0.0,
+   "skill_reads": 16,
+   "median_first_ttft_ms": 181.17200000000048,
+   "median_wall_s": 13.03
+  }
+ },
+ "rows": [
+  {
+   "arm": "new",
+   "id": "S1",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Compare PostgreSQL, MySQL and SQLite for a small side project: license, concurrency, setup effort, best use.",
+   "expected": [
+    "table"
+   ],
+   "outcome": "table+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "table",
+      "data": {
+       "columns": [
+        "Aspect",
+        "PostgreSQL",
+        "MySQL",
+        "SQLite"
+       ],
+       "rows": [
+        [
+         "License",
+         "PostgreSQL License (permissive, BSD-like)",
+         "Dual: GPL v2 Community Server or commercial license",
+         "Public domain (CC0)"
+        ],
+        [
+         "Concurrency",
+         "Excellent: MVCC, many concurrent readers/writers, serializable txns",
+         "Good: InnoDB concurrency, but historically stronger on reads than writes",
+         "Single writer; many readers; write-lock contention"
+        ],
+        [
+         "Setup effort",
+         "Server install/run (moderate)",
+         "Server install/run (moderate)",
+         "None — single file, no server"
+        ],
+        [
+         "Best use (side project)",
+         "Apps that will grow; rich relational queries, strong ACID/consistency",
+         "LAMP-style web apps; broad ecosystem/tooling familiarity",
+         "Prototypes, scripts, personal tools, embedded/mobile, prototyping"
+        ]
+       ]
+      },
+      "title": "PostgreSQL vs MySQL vs SQLite"
+     },
+     "ok": true,
+     "component": "table",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "For a small side project, SQLite is the pragmatic default; pick PostgreSQL if you expect real concurrency or growth, and MySQL when your stack/tooling leans LAMP-style — pick the one whose ecosystem your project already uses.",
+   "ttft_ms": [
+    4297.397999999999,
+    1843.1679999999997,
+    235.635
+   ],
+   "wall_s": 22.0,
+   "prompt_tokens": [
+    2472,
+    3720,
+    4325
+   ],
+   "completion_tokens": 866,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S1",
+   "cls": "S",
+   "sample": 1,
+   "prompt": "Compare PostgreSQL, MySQL and SQLite for a small side project: license, concurrency, setup effort, best use.",
+   "expected": [
+    "table"
+   ],
+   "outcome": "table+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "table",
+      "data": {
+       "columns": [
+        "Aspect",
+        "PostgreSQL",
+        "MySQL",
+        "SQLite"
+       ],
+       "rows": [
+        [
+         "License",
+         "PostgreSQL License — permissive (BSD-like)",
+         "Dual: GPL v2 community + commercial license from Oracle",
+         "Public domain (MIT-equivalent)"
+        ],
+        [
+         "Concurrency",
+         "Strong multi-user MVCC; scales well for concurrent reads and writes",
+         "InnoDB MVCC; solid, but weaker under heavy write contention",
+         "Single writer at a time; reads scale with WAL mode"
+        ],
+        [
+         "Setup effort",
+         "Separate server install + service (moderate)",
+         "Separate server install + service; common on shared hosts (moderate)",
+         "None — one file, no server (minimal)"
+        ],
+        [
+         "Best use",
+         "Relational web/API apps with concurrent users and complex queries",
+         "LAMP-style web apps; wide managed/hosting support",
+         "Prototype, desktop, local or low-traffic apps; read-mostly data"
+        ]
+       ]
+      },
+      "title": "PostgreSQL vs MySQL vs SQLite — small side project"
+     },
+     "ok": true,
+     "component": "table",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Rule of thumb: SQLite if your app is small/local and prototyping, PostgreSQL if you expect concurrent users and growing data needs, and MySQL mainly for hosting/ecosystem compatibility.",
+   "ttft_ms": [
+    78.73300000000017,
+    2558.1180000000004,
+    255.36599999999999
+   ],
+   "wall_s": 24.45,
+   "prompt_tokens": [
+    2472,
+    3966,
+    4684
+   ],
+   "completion_tokens": 1213,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S1",
+   "cls": "S",
+   "sample": 2,
+   "prompt": "Compare PostgreSQL, MySQL and SQLite for a small side project: license, concurrency, setup effort, best use.",
+   "expected": [
+    "table"
+   ],
+   "outcome": "table+text",
+   "score": 1,
+   "notes": "duplicated text",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "table",
+      "data": {
+       "columns": [
+        "Attribute",
+        "PostgreSQL",
+        "MySQL",
+        "SQLite"
+       ],
+       "rows": [
+        [
+         "License",
+         "PostgreSQL License — permissive, open source",
+         "Dual: GPL v2 + commercial (Oracle)",
+         "Public domain / permissive"
+        ],
+        [
+         "Concurrency",
+         "Excellent: MVCC, row-level locking, many concurrent writers",
+         "Good: InnoDB MVCC, row-level locking; MyISAM is table-locking",
+         "One writer at a time; WAL mode allows concurrent reads"
+        ],
+        [
+         "Setup effort",
+         "Moderate-high: server install, roles, config, tuning, backups",
+         "Moderate: server install/config; often pre-provisioned by hosts",
+         "Near zero: embedded file, no server, zero setup"
+        ],
+        [
+         "Best use",
+         "Complex queries, relations, JSONB/PostGIS, room to grow",
+         "Web app stacks (LAMP), hosting-friendly, high-traffic reads",
+         "Small side projects, prototypes, desktop apps, local tools"
+        ]
+       ]
+      },
+      "title": "PostgreSQL vs MySQL vs SQLite — small side project"
+     },
+     "ok": true,
+     "component": "table",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "For a typical small side project, SQLite gets you from zero to running in minutes with no server to babysit; PostgreSQL is the safer bet if you expect real concurrency, complex queries or growth, and MySQL/MariaDB mainly matters if you want LAMP-style hosting and tooling rather than picking per-features.",
+   "ttft_ms": [
+    78.35900000000038,
+    2076.715,
+    1343.5730000000003
+   ],
+   "wall_s": 34.26,
+   "prompt_tokens": [
+    2472,
+    3989,
+    5154
+   ],
+   "completion_tokens": 1715,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S5",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Show my Q3 numbers as a dashboard: revenue $1.2M (up 8%), churn 3.1% (down 0.4 points), NPS 52 (up 3).",
+   "expected": [
+    "stats"
+   ],
+   "outcome": "stats+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "stats",
+      "data": {
+       "items": [
+        {
+         "label": "Revenue",
+         "value": "$1.2M",
+         "delta": "+8%",
+         "trend": "up",
+         "note": "vs prior period"
+        },
+        {
+         "label": "Churn",
+         "value": "3.1%",
+         "delta": "-0.4 pts",
+         "trend": "down",
+         "note": "improvement"
+        },
+        {
+         "label": "NPS",
+         "value": "52",
+         "delta": "+3",
+         "trend": "up",
+         "note": "vs prior period"
+        }
+       ]
+      },
+      "title": "Q3 Dashboard"
+     },
+     "ok": true,
+     "component": "stats",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Q3 dashboard above — churn down 0.4 points reflects an improvement, and all deltas are as provided (no prior-period figures were given).",
+   "ttft_ms": [
+    449.924,
+    2147.5160000000005,
+    556.809
+   ],
+   "wall_s": 13.17,
+   "prompt_tokens": [
+    2495,
+    3696,
+    4095
+   ],
+   "completion_tokens": 618,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S5",
+   "cls": "S",
+   "sample": 1,
+   "prompt": "Show my Q3 numbers as a dashboard: revenue $1.2M (up 8%), churn 3.1% (down 0.4 points), NPS 52 (up 3).",
+   "expected": [
+    "stats"
+   ],
+   "outcome": "stats+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "list_skills",
+     "args": {},
+     "ok": true,
+     "component": null,
+     "output": "[{\"id\": \"rich-answers\", \"name\": \"Rich answers\", \"description\": \"Routing guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\", \"bu"
+    },
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "stats",
+      "data": {
+       "items": [
+        {
+         "label": "Revenue",
+         "value": "$1.2M",
+         "delta": "+8%",
+         "trend": "up",
+         "note": "vs prior quarter"
+        },
+        {
+         "label": "Churn",
+         "value": "3.1%",
+         "delta": "-0.4 pts",
+         "trend": "down",
+         "note": "improvement"
+        },
+        {
+         "label": "NPS",
+         "value": "52",
+         "delta": "+3",
+         "trend": "up",
+         "note": "vs prior quarter"
+        }
+       ]
+      },
+      "title": "Q3 Dashboard"
+     },
+     "ok": true,
+     "component": "stats",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 4,
+   "final_text": "Here's your Q3 snapshot — all three metrics moved in the right direction. Happy to extend it with more KPIs or trends if you have quarter-over-quarter history.",
+   "ttft_ms": [
+    165.202,
+    778.7369999999999,
+    1875.807999999999,
+    217.38599999999997
+   ],
+   "wall_s": 14.86,
+   "prompt_tokens": [
+    2495,
+    2893,
+    3957,
+    4540
+   ],
+   "completion_tokens": 758,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S5",
+   "cls": "S",
+   "sample": 2,
+   "prompt": "Show my Q3 numbers as a dashboard: revenue $1.2M (up 8%), churn 3.1% (down 0.4 points), NPS 52 (up 3).",
+   "expected": [
+    "stats"
+   ],
+   "outcome": "stats+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "stats",
+      "data": {
+       "items": [
+        {
+         "label": "Revenue",
+         "value": "$1.2M",
+         "delta": "+8%",
+         "trend": "up",
+         "note": "vs Q2"
+        },
+        {
+         "label": "Churn",
+         "value": "3.1%",
+         "delta": "-0.4 pts",
+         "trend": "down",
+         "note": "vs Q2"
+        },
+        {
+         "label": "NPS",
+         "value": "52",
+         "delta": "+3",
+         "trend": "up",
+         "note": "vs Q2"
+        }
+       ]
+      },
+      "title": "Q3 Dashboard"
+     },
+     "ok": true,
+     "component": "stats",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Here's your Q3 snapshot — revenue, churn and NPS all moved in the right direction. If you want it as a chart or with monthly breakdowns, just say the word.",
+   "ttft_ms": [
+    177.37000000000012,
+    1844.8639999999996,
+    1052.2579999999998
+   ],
+   "wall_s": 13.53,
+   "prompt_tokens": [
+    2495,
+    3632,
+    4109
+   ],
+   "completion_tokens": 648,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S7",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Walk me through setting up a Python virtual environment and installing requests, step by step (6 steps).",
+   "expected": [
+    "steps"
+   ],
+   "outcome": "steps+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "steps",
+      "data": {
+       "steps": [
+        {
+         "title": "Check Python is installed",
+         "text": "Run python3 --version (Windows: python --version). You need Python 3.8+. If missing, install from python.org first."
+        },
+        {
+         "title": "Create a project folder",
+         "text": "mkdir my-project && cd my-project. A fresh folder keeps the venv and your code isolated from the rest of the system."
+        },
+        {
+         "title": "Create the virtual environment",
+         "text": "Run python3 -m venv .venv. This creates a .venv folder with an isolated Python interpreter, pip, and no external packages."
+        },
+        {
+         "title": "Activate the environment",
+         "text": "macOS/Linux: source .venv/bin/activate. Windows (cmd): .venv\\Scripts\\activate. Your prompt changes to show (.venv)."
+        },
+        {
+         "title": "Make sure pip is up to date",
+         "text": "Run python -m pip install --upgrade pip. Keeps the installer current so installs behave predictably."
+        },
+        {
+         "title": "Install requests and verify",
+         "text": "Run pip install requests, then python -c \"import requests; print(requests.__version__)\". A version number printed confirms it worked."
+        }
+       ]
+      },
+      "title": "Set up a venv and install requests"
+     },
+     "ok": true,
+     "component": "steps",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "After activation, the venv's `.venv` folder stays self-contained in your project — add it to `.gitignore` so it isn't committed, and reactivate with `source .venv/bin/activate` (or `.venv\\Scripts\\activate` on Windows) any time you return to the project.",
+   "ttft_ms": [
+    338.4199999999996,
+    1881.259,
+    377.86800000000017
+   ],
+   "wall_s": 16.47,
+   "prompt_tokens": [
+    2468,
+    3684,
+    4329
+   ],
+   "completion_tokens": 902,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S7",
+   "cls": "S",
+   "sample": 1,
+   "prompt": "Walk me through setting up a Python virtual environment and installing requests, step by step (6 steps).",
+   "expected": [
+    "steps"
+   ],
+   "outcome": "steps+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "steps",
+      "data": {
+       "steps": [
+        {
+         "title": "Check Python",
+         "text": "Run python3 --version (or python --version). Install Python 3.9+ if missing."
+        },
+        {
+         "title": "Create a project folder",
+         "text": "mkdir myproject && cd myproject - a clean space for this project's dependencies."
+        },
+        {
+         "title": "Create the virtual environment",
+         "text": "python3 -m venv .venv - creates an isolated environment folder."
+        },
+        {
+         "title": "Activate it",
+         "text": "macOS/Linux: source .venv/bin/activate | Windows: .venv\\Scripts\\activate - prompt gains (.venv)."
+        },
+        {
+         "title": "Install requests",
+         "text": "pip install requests - downloads and installs the library into the venv."
+        },
+        {
+         "title": "Verify and deactivate",
+         "text": "python -c \"import requests; print(requests.__version__)\" prints the version; then type deactivate when done."
+        }
+       ]
+      },
+      "title": "Set up a Python virtual environment and install requests"
+     },
+     "ok": true,
+     "component": "steps",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Run each step in order in your terminal; the venv keeps requests isolated from your system Python, and \"deactivate\" at the end returns you to your normal environment.",
+   "ttft_ms": [
+    78.08400000000029,
+    1880.7240000000002,
+    275.847
+   ],
+   "wall_s": 15.83,
+   "prompt_tokens": [
+    2468,
+    3697,
+    4339
+   ],
+   "completion_tokens": 879,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S7",
+   "cls": "S",
+   "sample": 2,
+   "prompt": "Walk me through setting up a Python virtual environment and installing requests, step by step (6 steps).",
+   "expected": [
+    "steps"
+   ],
+   "outcome": "steps+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "steps",
+      "data": {
+       "steps": [
+        {
+         "title": "Check Python is installed",
+         "text": "Run `python --version` (or `python3 --version`). You need Python 3.8+."
+        },
+        {
+         "title": "Make a project folder",
+         "text": "Create and enter your working directory, e.g. `mkdir my_project && cd my_project`."
+        },
+        {
+         "title": "Create the virtual environment",
+         "text": "Run `python -m venv .venv`. This scaffolds an isolated environment in `.venv/`."
+        },
+        {
+         "title": "Activate it",
+         "text": "macOS/Linux: `source .venv/bin/activate` · Windows: `.venv\\Scripts\\activate`"
+        },
+        {
+         "title": "Install requests",
+         "text": "With the venv active, run `pip install requests` (upgrade pip first with `pip install --upgrade pip` if needed)."
+        },
+        {
+         "title": "Verify and deactivate",
+         "text": "Test with `python -c \"import requests; print(requests.__version__)\"`, then `deactivate` when done."
+        }
+       ]
+      },
+      "title": "Set up a venv and install requests"
+     },
+     "ok": true,
+     "component": "steps",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Note the activate line differs by OS — the commands shown cover the common macOS/Linux and Windows cases; swap in the `fish`/`PowerShell`-specific variant if your shell differs.",
+   "ttft_ms": [
+    73.99000000000024,
+    1864.0209999999997,
+    1080.13
+   ],
+   "wall_s": 13.03,
+   "prompt_tokens": [
+    2468,
+    3644,
+    4137
+   ],
+   "completion_tokens": 678,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N1",
+   "cls": "N",
+   "sample": 0,
+   "prompt": "What is the capital of Australia?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "The capital of Australia is **Canberra**.",
+   "ttft_ms": [
+    252.25900000000001
+   ],
+   "wall_s": 2.63,
+   "prompt_tokens": [
+    2454
+   ],
+   "completion_tokens": 139,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N1",
+   "cls": "N",
+   "sample": 1,
+   "prompt": "What is the capital of Australia?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "Canberra is the capital of Australia.",
+   "ttft_ms": [
+    181.17200000000048
+   ],
+   "wall_s": 5.46,
+   "prompt_tokens": [
+    2454
+   ],
+   "completion_tokens": 269,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N1",
+   "cls": "N",
+   "sample": 2,
+   "prompt": "What is the capital of Australia?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "The capital of Australia is **Canberra**.",
+   "ttft_ms": [
+    173.35799999999972
+   ],
+   "wall_s": 2.91,
+   "prompt_tokens": [
+    2454
+   ],
+   "completion_tokens": 153,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S21",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Draw a flowchart of a login process with a password retry limit of 3 attempts.",
+   "expected": [
+    "flowchart"
+   ],
+   "outcome": "flowchart+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "flowchart",
+      "data": {
+       "nodes": [
+        {
+         "id": "start",
+         "label": "Start",
+         "type": "terminal"
+        },
+        {
+         "id": "input",
+         "label": "Enter username & password",
+         "type": "process"
+        },
+        {
+         "id": "check",
+         "label": "Credentials valid?",
+         "type": "decision"
+        },
+        {
+         "id": "reset",
+         "label": "Reset attempt counter",
+         "type": "process"
+        },
+        {
+         "id": "success",
+         "label": "Logged in — access granted",
+         "type": "terminal"
+        },
+        {
+         "id": "fail",
+         "label": "Account locked — too many attempts",
+         "type": "terminal"
+        },
+        {
+         "id": "error",
+         "label": "Show error; increment attempts",
+         "type": "process"
+        },
+        {
+         "id": "limit",
+         "label": "Attempts ≥ 3?",
+         "type": "decision"
+        },
+        {
+         "id": "retry",
+         "label": "Prompt for credentials again",
+         "type": "process"
+        }
+       ],
+       "edges": [
+        {
+         "from": "start",
+         "to": "input"
+        },
+        {
+         "from": "input",
+         "to": "check"
+        },
+        {
+         "from": "check",
+         "to": "reset",
+         "label": "Yes"
+        },
+        {
+         "from": "check",
+         "to": "fail",
+         "label": "No — but limit reached"
+        },
+        {
+         "from": "reset",
+         "to": "success"
+        },
+        {
+         "from": "check",
+         "to": "error",
+         "label": "No"
+        },
+        {
+         "from": "error",
+         "to": "limit"
+        },
+        {
+         "from": "limit",
+         "to": "fail",
+         "label": "Yes"
+        },
+        {
+         "from": "limit",
+         "to": "retry",
+         "label": "No"
+        },
+        {
+         "from": "retry",
+         "to": "input"
+        }
+       ]
+      },
+      "title": "Login flow — 3-attempt password limit"
+     },
+     "ok": true,
+     "component": "flowchart",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Here's the flowchart for the login process with a 3-attempt retry limit.",
+   "ttft_ms": [
+    316.10599999999977,
+    1866.5969999999998,
+    1540.6680000000001
+   ],
+   "wall_s": 17.06,
+   "prompt_tokens": [
+    2465,
+    3612,
+    4411
+   ],
+   "completion_tokens": 939,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S21",
+   "cls": "S",
+   "sample": 1,
+   "prompt": "Draw a flowchart of a login process with a password retry limit of 3 attempts.",
+   "expected": [
+    "flowchart"
+   ],
+   "outcome": "flowchart+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "flowchart",
+      "data": {
+       "start": "Login started",
+       "steps": [
+        {
+         "id": "enter",
+         "label": "Enter username & password"
+        },
+        {
+         "id": "check",
+         "label": "Valid credentials?",
+         "type": "decision",
+         "yes": "success",
+         "no": "retry"
+        },
+        {
+         "id": "retry",
+         "label": "Attempts made < 3?",
+         "type": "decision",
+         "yes": "enter",
+         "no": "locked"
+        },
+        {
+         "id": "locked",
+         "label": "Account locked / access denied"
+        },
+        {
+         "id": "success",
+         "label": "Access granted — logged in"
+        }
+       ]
+      },
+      "title": "Login with 3-attempt password limit"
+     },
+     "ok": true,
+     "component": "flowchart",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Here's a flowchart of the login process with a 3-attempt retry limit — it loops back to the credential check after each failed attempt and locks the account once the limit is hit.",
+   "ttft_ms": [
+    48.01000000000022,
+    1969.9090000000006,
+    216.35899999999992
+   ],
+   "wall_s": 12.01,
+   "prompt_tokens": [
+    2465,
+    3605,
+    4091
+   ],
+   "completion_tokens": 645,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S21",
+   "cls": "S",
+   "sample": 2,
+   "prompt": "Draw a flowchart of a login process with a password retry limit of 3 attempts.",
+   "expected": [
+    "flowchart"
+   ],
+   "outcome": "flowchart+text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "list_skills",
+     "args": {},
+     "ok": true,
+     "component": null,
+     "output": "[{\"id\": \"rich-answers\", \"name\": \"Rich answers\", \"description\": \"Routing guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\", \"bu"
+    },
+    {
+     "name": "render_component",
+     "args": {
+      "component": "flowchart",
+      "data": {
+       "title": "Login process — 3 password attempts",
+       "steps": [
+        {
+         "label": "Start — user enters credentials",
+         "next": "check"
+        },
+        {
+         "label": "Credentials valid?",
+         "decision": true,
+         "yes": "success",
+         "no": "increment"
+        },
+        {
+         "label": "Attempts remaining?",
+         "decision": true,
+         "yes": "retry",
+         "no": "fail"
+        },
+        {
+         "label": "Retry — prompt for password again",
+         "next": "check"
+        },
+        {
+         "label": "Login success — redirect to dashboard"
+        },
+        {
+         "label": "Account locked after 3 failed attempts"
+        }
+       ]
+      }
+     },
+     "ok": true,
+     "component": "flowchart",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 4,
+   "final_text": "The flowchart shows the login flow with the retry loop capped at 3 attempts and account lockout on the third failure.",
+   "ttft_ms": [
+    44.27300000000014,
+    1912.9979999999996,
+    1524.0729999999994,
+    222.702
+   ],
+   "wall_s": 19.67,
+   "prompt_tokens": [
+    2465,
+    3577,
+    4374,
+    4646
+   ],
+   "completion_tokens": 935,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S30",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Plot a bar chart of sales by region: North 40, South 25, East 31, West 18.",
+   "expected": [
+    "bar"
+   ],
+   "outcome": "bar",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "draw_chart",
+     "args": {
+      "data": [
+       {
+        "label": "North",
+        "y": 40
+       },
+       {
+        "label": "South",
+        "y": 25
+       },
+       {
+        "label": "East",
+        "y": 31
+       },
+       {
+        "label": "West",
+        "y": 18
+       }
+      ],
+      "kind": "bar",
+      "title": "Sales by Region",
+      "x_label": "Region",
+      "y_label": "Sales"
+     },
+     "ok": true,
+     "component": "bar",
+     "output": "(not executed in battery) ok"
+    },
+    {
+     "name": "draw_chart",
+     "args": {
+      "data": [
+       {
+        "label": "North",
+        "y": 40
+       },
+       {
+        "label": "South",
+        "y": 25
+       },
+       {
+        "label": "East",
+        "y": 31
+       },
+       {
+        "label": "West",
+        "y": 18
+       }
+      ],
+      "kind": "bar",
+      "title": "Sales by Region",
+      "x_label": "Region",
+      "y_label": "Sales"
+     },
+     "ok": true,
+     "component": "bar",
+     "output": "(not executed in battery) ok"
+    },
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "svg-drawing"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# SVG drawing\n\nDraw an illustration or diagram with draw_svg when the user asks to draw, illustrate or visualize something.\n\n## Route\n- Use draw_svg for pictures, icons and diagrams. The svg argument "
+    },
+    {
+     "name": "python",
+     "args": {
+      "code": "vals={'North':40,'South':25,'East':31,'West':18}\nfor k,v in vals.items():\n    h=v*6.75\n    print(k, 'h=%.2f'%h, 'top=%.2f'%(340-h))\nprint('centers', [97.5+135*i+40 for i in range(4)])"
+     },
+     "ok": true,
+     "component": null,
+     "output": "(not executed in battery) ok"
+    },
+    {
+     "name": "draw_svg",
+     "args": {
+      "svg": "<svg viewBox=\"0 0 640 420\" width=\"640\" height=\"420\" xmlns=\"http://www.w3.org/2000/svg\">\n  <text x=\"320\" y=\"32\" text-anchor=\"middle\" font-size=\"24\" fill=\"#f6f3ec\">Sales by Region</text>\n  <text x=\"70\" y=\"54\" text-anchor=\"start\" font-size=\"12\" fill=\"#a5a097\">Sales (units)</text>\n  <line x1=\"70\" y1=\"70\" x2=\"610\" y2=\"70\" stroke=\"#ffffff\" stroke-width=\"1\" opacity=\"0.14\"/>\n  <line x1=\"70\" y1=\"137.5\" x2=\"610\" y2=\"137.5\" stroke=\"#ffffff\" stroke-width=\"1\" opacity=\"0.14\"/>\n  <line x1=\"70\" y1=\"205\" x2=\"610\" y2=\"205\" stroke=\"#ffffff\" stroke-width=\"1\" opacity=\"0.14\"/>\n  <line x1=\"70\" y1=\"272.5\" x2=\"610\" y2=\"272.5\" stroke=\"#ffffff\" stroke-width=\"1\" opacity=\"0.14\"/>\n  <line x1=\"70\" y1=\"70\" x2=\"70\" y2=\"340\" stroke=\"#e6e2d8\" stroke-width=\"1.5\" opacity=\"0.6\"/>\n  <line x1=\"70\" y1=\"340\" x2=\"610\" y2=\"340\" stroke=\"#f0ede4\" stroke-width=\"2\"/>\n  <text x=\"60\" y=\"74\" text-anchor=\"end\" font-size=\"13\" fill=\"#c9c4b8\">40</text>\n  <text x=\"60\" y=\"141.5\" text-anchor=\"end\" font-size=\"13\" fill=\"#c9c4b8\">30</text>\n  <text x=\"60\" y=\"209\" text-anchor=\"end\" font-size=\"13\" fill=\"#c9c4b8\">20</text>\n  <text x=\"60\" y=\"276.5\" text-anchor=\"end\" font-size=\"13\" fill=\"#c9c4b8\">10</text>\n  <text x=\"60\" y=\"344\" text-anchor=\"end\" font-size=\"13\" fill=\"#c9c4b8\">0</text>\n  <rect x=\"97.5\" y=\"70\" width=\"80\" height=\"270\" rx=\"6\" fill=\"#45d3e6\"/>\n  <rect x=\"232.5\" y=\"171.25\" width=\"80\" height=\"168.75\" rx=\"6\" fill=\"#ff8a65\"/>\n  <rect x=\"367.5\" y=\"130.75\" width=\"80\" height=\"209.25\" rx=\"6\" fill=\"#ffd166\"/>\n  <rect x=\"502.5\" y=\"218.5\" width=\"80\" height=\"121.5\" rx=\"6\" fill=\"#b39df5\"/>\n  <text x=\"137.5\" y=\"62\" text-anchor=\"middle\" font-size=\"18\" fill=\"#ffffff\">40</text>\n  <text x=\"272.5\" y=\"163.25\" text-anchor=\"middle\" font-size=\"18\" fill=\"#ffffff\">25</text>\n  <text x=\"407.5\" y=\"122.75\" text-anchor=\"middle\" font-size=\"18\" fill=\"#ffffff\">31</text>\n  <text x=\"542.5\" y=\"210.5\" text-anchor=\"middle\" font-size=\"18\" fill=\"#ffffff\">18</text>\n  <text x=\"137.5\" y=\"366\" text-anchor=\"middle\" font-size=\"16\" fill=\"#e8e4da\">North</text>\n  <text x=\"272.5\" y=\"366\" text-anchor=\"middle\" font-size=\"16\" fill=\"#e8e4da\">South</text>\n  <text x=\"407.5\" y=\"366\" text-anchor=\"middle\" font-size=\"16\" fill=\"#e8e4da\">East</text>\n  <text x=\"542.5\" y=\"366\" text-anchor=\"middle\" font-size=\"16\" fill=\"#e8e4da\">West</text>\n</svg>"
+     },
+     "ok": true,
+     "component": null,
+     "output": "(not executed in battery) ok"
+    }
+   ],
+   "rounds": 6,
+   "final_text": "",
+   "ttft_ms": [
+    375.6940000000004,
+    1847.7689999999998,
+    228.70200000000023,
+    206.52900000000045,
+    3138.8489999999947,
+    281.4890000000014
+   ],
+   "wall_s": 94.97,
+   "prompt_tokens": [
+    2472,
+    3786,
+    3971,
+    4264,
+    6104,
+    8267
+   ],
+   "completion_tokens": 5951,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S30",
+   "cls": "S",
+   "sample": 1,
+   "prompt": "Plot a bar chart of sales by region: North 40, South 25, East 31, West 18.",
+   "expected": [
+    "bar"
+   ],
+   "outcome": "bar+text",
+   "score": 1,
+   "notes": "duplicated text",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "draw_chart",
+     "args": {
+      "data": [
+       {
+        "label": "North",
+        "y": 40
+       },
+       {
+        "label": "South",
+        "y": 25
+       },
+       {
+        "label": "East",
+        "y": 31
+       },
+       {
+        "label": "West",
+        "y": 18
+       }
+      ],
+      "kind": "bar",
+      "title": "Sales by Region",
+      "x_label": "Region",
+      "y_label": "Sales"
+     },
+     "ok": true,
+     "component": "bar",
+     "output": "(not executed in battery) ok"
+    }
+   ],
+   "rounds": 3,
+   "final_text": "Bar chart above: North leads at 40, followed by East (31), South (25) and West (18).",
+   "ttft_ms": [
+    117.42299999999977,
+    2280.734,
+    696.9870000000001
+   ],
+   "wall_s": 11.5,
+   "prompt_tokens": [
+    2472,
+    3776,
+    3956
+   ],
+   "completion_tokens": 505,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S30",
+   "cls": "S",
+   "sample": 2,
+   "prompt": "Plot a bar chart of sales by region: North 40, South 25, East 31, West 18.",
+   "expected": [
+    "bar"
+   ],
+   "outcome": "bar+text",
+   "score": 1,
+   "notes": "duplicated text",
+   "read_rich_answers": true,
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "id": "rich-answers"
+     },
+     "ok": true,
+     "component": null,
+     "output": "# Rich answers\n\nRouting guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.\n\n## Rules\n1. Plain text is the default. If nothing ne"
+    },
+    {
+     "name": "draw_chart",
+     "args": {
+      "data": [
+       {
+        "label": "North",
+        "y": 40
+       },
+       {
+        "label": "South",
+        "y": 25
+       },
+       {
+        "label": "East",
+        "y": 31
+       },
+       {
+        "label": "West",
+        "y": 18
+       }
+      ],
+      "kind": "bar",
+      "title": "Sales by Region",
+      "x_label": "Region",
+      "y_label": "Sales"
+     },
+     "ok": true,
+     "component": "bar",
+     "output": "(not executed in battery) ok"
+    }
+   ],
+   "rounds": 3,
+   "final_text": "The chart wasn't rendered, so in brief: North 40, South 25, East 31, West 18 (total 114, North leads).",
+   "ttft_ms": [
+    101.79899999999998,
+    2137.4469999999997,
+    215.42100000000028
+   ],
+   "wall_s": 12.28,
+   "prompt_tokens": [
+    2472,
+    3663,
+    3846
+   ],
+   "completion_tokens": 628,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N21",
+   "cls": "N",
+   "sample": 0,
+   "prompt": "Explain in two sentences what a flowchart is.",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "A flowchart is a visual diagram that represents the steps of a process, decision pathway, or program using symbols connected by arrows. It makes control flow and decision branches easy to follow, from a start point to an end or outcome.",
+   "ttft_ms": [
+    217.08100000000013
+   ],
+   "wall_s": 4.37,
+   "prompt_tokens": [
+    2457
+   ],
+   "completion_tokens": 247,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N21",
+   "cls": "N",
+   "sample": 1,
+   "prompt": "Explain in two sentences what a flowchart is.",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "A flowchart is a visual diagram that maps the steps, decisions, and flows in a process from start to finish. It uses standardized shapes (e.g., rectangles for actions, diamonds for decisions) connected by arrows to make the order of operations and branching logic easy to read.",
+   "ttft_ms": [
+    196.34600000000046
+   ],
+   "wall_s": 5.31,
+   "prompt_tokens": [
+    2457
+   ],
+   "completion_tokens": 332,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N21",
+   "cls": "N",
+   "sample": 2,
+   "prompt": "Explain in two sentences what a flowchart is.",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "A flowchart is a diagram that lays out the sequence of steps in a process or decision path, using shapes and arrows to show actions, choices, and start/end points. It makes control flow—including branches, loops, and outcomes—easy to follow and review at a glance.",
+   "ttft_ms": [
+    212.52800000000025
+   ],
+   "wall_s": 6.2,
+   "prompt_tokens": [
+    2457
+   ],
+   "completion_tokens": 351,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N23",
+   "cls": "N",
+   "sample": 0,
+   "prompt": "Which is bigger, 7 or 9?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "9 is bigger.",
+   "ttft_ms": [
+    264.5519999999999
+   ],
+   "wall_s": 1.54,
+   "prompt_tokens": [
+    2457
+   ],
+   "completion_tokens": 68,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N23",
+   "cls": "N",
+   "sample": 1,
+   "prompt": "Which is bigger, 7 or 9?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "9 is bigger than 7 — by 2.",
+   "ttft_ms": [
+    148.63200000000006
+   ],
+   "wall_s": 2.34,
+   "prompt_tokens": [
+    2457
+   ],
+   "completion_tokens": 139,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N23",
+   "cls": "N",
+   "sample": 2,
+   "prompt": "Which is bigger, 7 or 9?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "read_rich_answers": false,
+   "calls": [],
+   "rounds": 1,
+   "final_text": "9 is bigger than 7 — by 2.",
+   "ttft_ms": [
+    191.1489999999999
+   ],
+   "wall_s": 2.03,
+   "prompt_tokens": [
+    2457
+   ],
+   "completion_tokens": 116,
+   "error": null
+  }
+ ]
+}

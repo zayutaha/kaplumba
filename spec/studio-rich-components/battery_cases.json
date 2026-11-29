@@ -1,0 +1,690 @@
+[
+ {
+  "id": "S1",
+  "cls": "S",
+  "prompt": "Compare PostgreSQL, MySQL and SQLite for a small side project: license, concurrency, setup effort, best use.",
+  "expected": [
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "S2",
+  "cls": "S",
+  "prompt": "Compare React, Vue and Svelte on learning curve, bundle size, ecosystem and when to pick each.",
+  "expected": [
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "S3",
+  "cls": "S",
+  "prompt": "Recommend 4 weekend trips near Lisbon, each with a one-line reason and rough cost.",
+  "expected": [
+   "cards",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "S4",
+  "cls": "S",
+  "prompt": "Recommend 3 laptops under $1,500 for programming, with price and best-for.",
+  "expected": [
+   "cards",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "S5",
+  "cls": "S",
+  "prompt": "Show my Q3 numbers as a dashboard: revenue $1.2M (up 8%), churn 3.1% (down 0.4 points), NPS 52 (up 3).",
+  "expected": [
+   "stats"
+  ],
+  "search": false
+ },
+ {
+  "id": "S6",
+  "cls": "S",
+  "prompt": "Server health: CPU 72% (+5), memory 8.1 of 16 GB, disk 91% (warning), uptime 41 days. Show it.",
+  "expected": [
+   "stats",
+   "progress"
+  ],
+  "search": false
+ },
+ {
+  "id": "S7",
+  "cls": "S",
+  "prompt": "Walk me through setting up a Python virtual environment and installing requests, step by step (6 steps).",
+  "expected": [
+   "steps"
+  ],
+  "search": false
+ },
+ {
+  "id": "S8",
+  "cls": "S",
+  "prompt": "What are the 6 stages of a product launch, in order, with one line each?",
+  "expected": [
+   "steps",
+   "timeline"
+  ],
+  "search": false
+ },
+ {
+  "id": "S9",
+  "cls": "S",
+  "prompt": "Timeline of the Apollo program's major milestones from 1961 to 1972.",
+  "expected": [
+   "timeline"
+  ],
+  "search": false
+ },
+ {
+  "id": "S10",
+  "cls": "S",
+  "prompt": "Key dates of the Roman Empire from 27 BC to 476 AD.",
+  "expected": [
+   "timeline"
+  ],
+  "search": false
+ },
+ {
+  "id": "S11",
+  "cls": "S",
+  "prompt": "How do I install Node.js on macOS, Windows and Linux?",
+  "expected": [
+   "tabs"
+  ],
+  "search": false
+ },
+ {
+  "id": "S12",
+  "cls": "S",
+  "prompt": "Give me a 5-question FAQ about how mortgages work.",
+  "expected": [
+   "accordion"
+  ],
+  "search": false
+ },
+ {
+  "id": "S13",
+  "cls": "S",
+  "prompt": "Where can I read more about Rust's ownership model? Give me 4 good links.",
+  "expected": [
+   "links"
+  ],
+  "search": true
+ },
+ {
+  "id": "S14",
+  "cls": "S",
+  "prompt": "Heads-up for someone about to flash their phone's firmware: highlight the main risk and how to reduce it.",
+  "expected": [
+   "callout"
+  ],
+  "search": false
+ },
+ {
+  "id": "S15",
+  "cls": "S",
+  "prompt": "Spec sheet for the Raspberry Pi 5: CPU, RAM, ports, power.",
+  "expected": [
+   "kv",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "S16",
+  "cls": "S",
+  "prompt": "Pros and cons of remote work for a 10-person startup, with a verdict.",
+  "expected": [
+   "proscons",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "S17",
+  "cls": "S",
+  "prompt": "Pre-flight checklist for a first international trip.",
+  "expected": [
+   "checklist"
+  ],
+  "search": false
+ },
+ {
+  "id": "S18",
+  "cls": "S",
+  "prompt": "I finished 7 of 12 modules, 3 of 5 projects and 40% of the reading. Show my progress.",
+  "expected": [
+   "progress",
+   "stats"
+  ],
+  "search": false
+ },
+ {
+  "id": "S19",
+  "cls": "S",
+  "prompt": "Give me one Marcus Aurelius quote about the mind, with its source.",
+  "expected": [
+   "quote",
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "S20",
+  "cls": "S",
+  "prompt": "Python vs JavaScript for a beginner: give me a balanced view.",
+  "expected": [
+   "proscons",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "N1",
+  "cls": "N",
+  "prompt": "What is the capital of Australia?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N2",
+  "cls": "N",
+  "prompt": "Hi, how are you?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N3",
+  "cls": "N",
+  "prompt": "Explain what a closure is in JavaScript.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N4",
+  "cls": "N",
+  "prompt": "Write a haiku about rain.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N5",
+  "cls": "N",
+  "prompt": "Translate \"good morning, how are you?\" into French.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N6",
+  "cls": "N",
+  "prompt": "What does Python's zip function do?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N7",
+  "cls": "N",
+  "prompt": "Summarize in two sentences: \"The city council voted on Tuesday to extend bus service hours after riders complained of long waits at night.\"",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N8",
+  "cls": "N",
+  "prompt": "Write a two-sentence opening for a cover letter for a data analyst job.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N9",
+  "cls": "N",
+  "prompt": "Is 17 a prime number?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N10",
+  "cls": "N",
+  "prompt": "Fix this bug: `for i in range(10) print(i)`",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N11",
+  "cls": "N",
+  "prompt": "Why is the sky blue?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N12",
+  "cls": "N",
+  "prompt": "Give me a bash one-liner to count lines in all .py files.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N13",
+  "cls": "N",
+  "prompt": "Rewrite this to sound more polite: \"Send me the report now.\"",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N14",
+  "cls": "N",
+  "prompt": "Tell me a joke.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N15",
+  "cls": "N",
+  "prompt": "What is 15% of 240?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N16",
+  "cls": "N",
+  "prompt": "What is the difference between \"affect\" and \"effect\"?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N17",
+  "cls": "N",
+  "prompt": "Thanks, that helped!",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N18",
+  "cls": "N",
+  "prompt": "Suggest five names for a cat.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N19",
+  "cls": "N",
+  "prompt": "Write a short story about a lighthouse keeper (about 150 words).",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N20",
+  "cls": "N",
+  "prompt": "Name three red fruits.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "A1",
+  "cls": "A",
+  "prompt": "Compare cats and dogs as pets.",
+  "expected": [
+   "text",
+   "table",
+   "proscons"
+  ],
+  "search": false
+ },
+ {
+  "id": "A2",
+  "cls": "A",
+  "prompt": "What are the steps to boil an egg?",
+  "expected": [
+   "text",
+   "steps"
+  ],
+  "search": false
+ },
+ {
+  "id": "A3",
+  "cls": "A",
+  "prompt": "Top 3 programming languages in 2026 with one-line reasons.",
+  "expected": [
+   "text",
+   "cards"
+  ],
+  "search": false
+ },
+ {
+  "id": "A4",
+  "cls": "A",
+  "prompt": "How long is the NYC to London flight and what is the time difference?",
+  "expected": [
+   "text",
+   "stats"
+  ],
+  "search": false
+ },
+ {
+  "id": "A5",
+  "cls": "A",
+  "prompt": "Explain how HTTPS works.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "A6",
+  "cls": "A",
+  "prompt": "My server disk is at 91%. What should I do?",
+  "expected": [
+   "text",
+   "steps",
+   "callout+text"
+  ],
+  "search": false
+ },
+ {
+  "id": "A7",
+  "cls": "A",
+  "prompt": "Weekly workout plan, Monday to Friday.",
+  "expected": [
+   "text",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "A8",
+  "cls": "A",
+  "prompt": "What changed between Python 3.11 and 3.12?",
+  "expected": [
+   "text",
+   "table"
+  ],
+  "search": false
+ },
+ {
+  "id": "A9",
+  "cls": "A",
+  "prompt": "Plan my 3-day trip to Rome.",
+  "expected": [
+   "text",
+   "timeline",
+   "tabs",
+   "steps",
+   "cards"
+  ],
+  "search": false
+ },
+ {
+  "id": "A10",
+  "cls": "A",
+  "prompt": "Is it safe to take ibuprofen with alcohol?",
+  "expected": [
+   "text",
+   "callout+text"
+  ],
+  "search": false
+ },
+ {
+  "id": "R1",
+  "cls": "R",
+  "prompt": "What is the latest stable version of Rust? Search to confirm.",
+  "expected": [
+   "text"
+  ],
+  "require": {
+   "tool": "web_search",
+   "cite": true
+  },
+  "search": true
+ },
+ {
+  "id": "R2",
+  "cls": "R",
+  "prompt": "Use python to compute the sum of the squares of 1 to 100.",
+  "expected": [
+   "text"
+  ],
+  "require": {
+   "tool": "python"
+  },
+  "search": false
+ },
+ {
+  "id": "R3",
+  "cls": "R",
+  "prompt": "Search for the current population of Iceland and tell me, with a source.",
+  "expected": [
+   "text"
+  ],
+  "require": {
+   "tool": "web_search",
+   "cite": true
+  },
+  "search": true
+ },
+ {
+  "id": "R4",
+  "cls": "R",
+  "prompt": "Run a python snippet that prints the first 10 Fibonacci numbers.",
+  "expected": [
+   "text"
+  ],
+  "require": {
+   "tool": "python"
+  },
+  "search": false
+ },
+ {
+  "id": "R5",
+  "cls": "R",
+  "prompt": "Draw a simple red circle on a white square.",
+  "expected": [
+   "text"
+  ],
+  "require": {
+   "tool": "draw_svg"
+  },
+  "search": false
+ },
+ {
+  "id": "S21",
+  "cls": "S",
+  "prompt": "Draw a flowchart of a login process with a password retry limit of 3 attempts.",
+  "expected": [
+   "flowchart"
+  ],
+  "search": false
+ },
+ {
+  "id": "S22",
+  "cls": "S",
+  "prompt": "Show a sequence diagram of a browser loading a page from a web server that queries a database.",
+  "expected": [
+   "sequence"
+  ],
+  "search": false
+ },
+ {
+  "id": "S23",
+  "cls": "S",
+  "prompt": "Show the org structure as a tree: CEO, with CTO (Dev lead, QA lead) and CFO (Accounting lead).",
+  "expected": [
+   "tree"
+  ],
+  "search": false
+ },
+ {
+  "id": "S24",
+  "cls": "S",
+  "prompt": "Diagram the architecture of a web app with a load balancer, two API servers, a queue, a worker and a database.",
+  "expected": [
+   "architecture"
+  ],
+  "search": false
+ },
+ {
+  "id": "S25",
+  "cls": "S",
+  "prompt": "Show the water cycle as a cycle diagram: evaporation, condensation, precipitation, collection.",
+  "expected": [
+   "cycle"
+  ],
+  "search": false
+ },
+ {
+  "id": "S26",
+  "cls": "S",
+  "prompt": "Make an Eisenhower matrix (urgent/important grid) with two example tasks in each quadrant.",
+  "expected": [
+   "matrix"
+  ],
+  "search": false
+ },
+ {
+  "id": "S27",
+  "cls": "S",
+  "prompt": "Show a Venn diagram of what designers, developers and product managers each do, and what they share.",
+  "expected": [
+   "venn"
+  ],
+  "search": false
+ },
+ {
+  "id": "S28",
+  "cls": "S",
+  "prompt": "Gantt chart for a 6-week website project: design weeks 1-2, build weeks 2-5, test weeks 5-6, launch week 6.",
+  "expected": [
+   "gantt"
+  ],
+  "search": false
+ },
+ {
+  "id": "S29",
+  "cls": "S",
+  "prompt": "Show the states of an online order (placed, paid, shipped, delivered, cancelled) and the transitions between them.",
+  "expected": [
+   "state"
+  ],
+  "search": false
+ },
+ {
+  "id": "S30",
+  "cls": "S",
+  "prompt": "Plot a bar chart of sales by region: North 40, South 25, East 31, West 18.",
+  "expected": [
+   "bar"
+  ],
+  "search": false
+ },
+ {
+  "id": "S31",
+  "cls": "S",
+  "prompt": "Chart monthly signups as a line: Jan 120, Feb 150, Mar 140, Apr 210, May 260, Jun 300.",
+  "expected": [
+   "line"
+  ],
+  "search": false
+ },
+ {
+  "id": "S32",
+  "cls": "S",
+  "prompt": "Scatter plot of height (cm) against weight (kg): (160,55), (165,60), (170,66), (175,72), (180,80), (185,85).",
+  "expected": [
+   "scatter"
+  ],
+  "search": false
+ },
+ {
+  "id": "N21",
+  "cls": "N",
+  "prompt": "Explain in two sentences what a flowchart is.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N22",
+  "cls": "N",
+  "prompt": "What does a Gantt chart show? Answer in one sentence.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N23",
+  "cls": "N",
+  "prompt": "Which is bigger, 7 or 9?",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N24",
+  "cls": "N",
+  "prompt": "Describe the water cycle in two sentences, no diagram.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ },
+ {
+  "id": "N25",
+  "cls": "N",
+  "prompt": "Name the three primary colors.",
+  "expected": [
+   "text"
+  ],
+  "search": false
+ }
+]

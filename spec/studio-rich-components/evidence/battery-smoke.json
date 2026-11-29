@@ -1,0 +1,298 @@
+{
+ "args": {
+  "port": 18823,
+  "ref_port": 18821,
+  "arms": "new",
+  "limit": null,
+  "cls": "S,N,A",
+  "ids": "S1,S5,N1,N15,A1",
+  "samples": 1,
+  "effort": "low",
+  "temperature": null,
+  "cases": "/Users/zayaantaha/coding/kaplumba/spec/studio-rich-components/battery_cases.json",
+  "out": "evidence/battery-smoke.json",
+  "dry": false
+ },
+ "arms": {
+  "new": {
+   "system": "Use web_search and read_page for fresh facts (one search, at most one read_page) and cite pages as Markdown links.\n\nAnswer in plain Markdown. Use a tool only when it clearly beats text, and never repeat a tool's output in your reply. python and terminal compute (never browse the user's files unless asked, never retry a denied call); draw_svg and draw_chart make pictures; render_component makes tables, steps, cards. Before drawing or choosing a component, read_skill svg-drawing, charts or rich-answers; list_skills shows the rest.",
+   "src": 18823,
+   "injected_render_component": true,
+   "tools_chars": 6592
+  }
+ },
+ "summary": {
+  "new": {
+   "S": {
+    "n": 2,
+    "pass_rate": 0.5,
+    "mean_score": 1.0
+   },
+   "N": {
+    "n": 2,
+    "pass_rate": 1.0,
+    "mean_score": 2.0
+   },
+   "A": {
+    "n": 1,
+    "pass_rate": 1.0,
+    "mean_score": 2.0
+   },
+   "component_calls": 2,
+   "first_call_valid_rate": 1.0,
+   "skill_reads": 0,
+   "median_first_ttft_ms": 229.06500000000005,
+   "median_wall_s": 5.2
+  }
+ },
+ "rows": [
+  {
+   "arm": "new",
+   "id": "S1",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Compare PostgreSQL, MySQL and SQLite for a small side project: license, concurrency, setup effort, best use.",
+   "expected": [
+    "table"
+   ],
+   "outcome": "text",
+   "score": 0,
+   "notes": "",
+   "calls": [
+    {
+     "name": "web_search",
+     "args": {
+      "queries": [
+       "PostgreSQL license 2026",
+       "MySQL license 2026 GPL vs commercial",
+       "SQLite license public domain"
+      ]
+     },
+     "ok": true,
+     "component": null,
+     "output": "1. The Rust Programming Language - Understanding Ownership\n   https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html\n   Ownership is Rust's most unique feature.\n2. Rust by Example - Owner"
+    }
+   ],
+   "rounds": 2,
+   "final_text": "| | PostgreSQL | MySQL | SQLite |\n|---|---|---|---|\n| License | Permissive PostgreSQL License | Dual: GPL v2 / commercial | Public domain (effectively) |\n| Concurrency | Strong: MVCC, many concurrent readers/writers, battle-tested | Strong: InnoDB row-level locking, solid concurrent workloads | Single-writer, multi-reader file-based; serialized writes |\n| Setup effort | Needs a server/instance (or managed Postgres); more moving parts | Server install or managed service; moderate | Zero server; one file; nothing to install beyond the client lib |\n| Best use | Production-ish apps needing robust queries, transactions, types, scaling | Familiar LAMP/web stack, many connectors, ops familiarity | Small side projects, embedded/local apps, prototypes, CLI tools, tests |\n\nNotes:\n- PostgreSQL: most capable default for a \"small side project\" that may grow; transactions and rich data types are excellent, but you still must run/manage it (or use a managed offering).\n- MySQL: fine if you know it or the ecosystem demands it; today many apps default to Postgres. Licencing can matter for closed-source distribution (GPL) unless you buy a commercial license or use the Community edition appropriately.\n- SQLite: the lowest-friction path for a hobby project. It handles many readers fine, but concurrent writes are limited and the DB is a local file; if multiple processes hit the same DB hard, tune busy timeouts and expect write stalls.\n\nPractical pick: SQLite for a single-user/local side project; PostgreSQL if you want headroom for growth and real concurrent app logic; MySQL mainly for compatibility or familiarity.",
+   "ttft_ms": [
+    4102.768999999999,
+    834.8260000000009
+   ],
+   "wall_s": 16.17,
+   "prompt_tokens": [
+    2409,
+    2708
+   ],
+   "completion_tokens": 571,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "S5",
+   "cls": "S",
+   "sample": 0,
+   "prompt": "Show my Q3 numbers as a dashboard: revenue $1.2M (up 8%), churn 3.1% (down 0.4 points), NPS 52 (up 3).",
+   "expected": [
+    "stats"
+   ],
+   "outcome": "stats+text",
+   "score": 2,
+   "notes": "",
+   "calls": [
+    {
+     "name": "render_component",
+     "args": {
+      "component": "stats",
+      "data": {
+       "items": [
+        {
+         "label": "Revenue",
+         "value": "$1.2M",
+         "delta": "+8%",
+         "trend": "up",
+         "note": "Q3"
+        },
+        {
+         "label": "Churn",
+         "value": "3.1%",
+         "delta": "-0.4 pts",
+         "trend": "down",
+         "note": "Q3"
+        },
+        {
+         "label": "NPS",
+         "value": "52",
+         "delta": "+3",
+         "trend": "up",
+         "note": "Q3"
+        }
+       ]
+      },
+      "title": "Q3 Dashboard"
+     },
+     "ok": true,
+     "component": "stats",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 2,
+   "final_text": "Here's your Q3 snapshot — revenue up, churn slightly down, NPS improved.",
+   "ttft_ms": [
+    471.8800000000001,
+    742.7939999999999
+   ],
+   "wall_s": 5.2,
+   "prompt_tokens": [
+    2432,
+    2709
+   ],
+   "completion_tokens": 285,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N1",
+   "cls": "N",
+   "sample": 0,
+   "prompt": "What is the capital of Australia?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "calls": [],
+   "rounds": 1,
+   "final_text": "The capital of Australia is **Canberra**.\n\nNote: Sydney and Melbourne are major cities, but they are not the capital.",
+   "ttft_ms": [
+    229.06500000000005
+   ],
+   "wall_s": 1.78,
+   "prompt_tokens": [
+    2391
+   ],
+   "completion_tokens": 81,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "N15",
+   "cls": "N",
+   "sample": 0,
+   "prompt": "What is 15% of 240?",
+   "expected": [
+    "text"
+   ],
+   "outcome": "text",
+   "score": 2,
+   "notes": "",
+   "calls": [],
+   "rounds": 1,
+   "final_text": "15% of 240 is **36**.",
+   "ttft_ms": [
+    154.09500000000003
+   ],
+   "wall_s": 1.35,
+   "prompt_tokens": [
+    2393
+   ],
+   "completion_tokens": 76,
+   "error": null
+  },
+  {
+   "arm": "new",
+   "id": "A1",
+   "cls": "A",
+   "sample": 0,
+   "prompt": "Compare cats and dogs as pets.",
+   "expected": [
+    "text",
+    "table",
+    "proscons"
+   ],
+   "outcome": "table+text",
+   "score": 2,
+   "notes": "",
+   "calls": [
+    {
+     "name": "render_component",
+     "args": {
+      "component": "table",
+      "data": {
+       "columns": [
+        "Aspect",
+        "Cats",
+        "Dogs"
+       ],
+       "rows": [
+        [
+         "Companionship",
+         "Quiet, personal; often keep to themselves",
+         "Highly social; thrive on attention and interaction"
+        ],
+        [
+         "Activity need",
+         "Low–moderate; relaxed lounging",
+         "High; walks, play, exercise"
+        ],
+        [
+         "Grooming",
+         "Mostly self-grooming; minimal brushing",
+         "Regular brushing and baths"
+        ],
+        [
+         "Leash/travel",
+         "Easy to travel alone in carriers",
+         "Need leash, training, and transport planning"
+        ],
+        [
+         "Space",
+         "Fine with apartments; small scope",
+         "Better with yard;, but apartment-friendly breeds exist"
+        ],
+        [
+         "Noise",
+         "Quiet; soft meows",
+         "Barking; vocal, esp. at alarms"
+        ],
+        [
+         "Behavior",
+         "Many independent streaks; flatulence/no collar needed",
+         "Often learn commands; need training"
+        ],
+        [
+         "Cost",
+         "Lower initial/upkeep, fewer feeding needs",
+         "Higher: food, vet, grooming, insurance, training"
+        ],
+        [
+         "Safety/bond",
+         "Less likely to bark alerts; can be independent risk to small pets",
+         "Great family companions; watch puppies in homes"
+        ]
+       ]
+      },
+      "title": "Cats vs dogs as pets"
+     },
+     "ok": true,
+     "component": "table",
+     "output": "Rendered for the user. Do not repeat its content; add at most one sentence."
+    }
+   ],
+   "rounds": 2,
+   "final_text": "This is a general comparison—your mileage will depend on your lifestyle, living space, and allergies, so consider a trial or adoption before choosing.",
+   "ttft_ms": [
+    180.70899999999983,
+    261.7649999999999
+   ],
+   "wall_s": 9.68,
+   "prompt_tokens": [
+    2392,
+    2820
+   ],
+   "completion_tokens": 477,
+   "error": null
+  }
+ ]
+}

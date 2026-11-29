@@ -1,0 +1,9966 @@
+{
+ "valid": {
+  "callout": [
+   {
+    "component": "callout",
+    "data": {
+     "tone": "warning",
+     "title": "Back up first",
+     "text": "Flashing firmware erases all data on the phone. Copy photos and contacts before you start."
+    }
+   },
+   {
+    "component": "callout",
+    "data": {
+     "tone": "info",
+     "text": "Plain tone, no title."
+    }
+   },
+   {
+    "component": "callout",
+    "data": {
+     "tone": "danger",
+     "text": "Never run this on a production database."
+    }
+   },
+   {
+    "component": "callout",
+    "data": {
+     "tone": "success",
+     "title": "All good",
+     "text": "The backup finished."
+    }
+   }
+  ],
+  "stats": [
+   {
+    "component": "stats",
+    "title": "Q3 snapshot",
+    "data": {
+     "items": [
+      {
+       "label": "Revenue",
+       "value": "$1.2M",
+       "delta": "+8%",
+       "trend": "up"
+      },
+      {
+       "label": "Churn",
+       "value": "3.1%",
+       "delta": "-0.4 pt",
+       "trend": "down",
+       "note": "lowest this year"
+      },
+      {
+       "label": "NPS",
+       "value": 52,
+       "delta": "+3",
+       "trend": "up"
+      },
+      {
+       "label": "Latency",
+       "value": 118,
+       "unit": "ms",
+       "delta": "0",
+       "trend": "flat"
+      }
+     ]
+    }
+   },
+   {
+    "component": "stats",
+    "data": {
+     "items": [
+      {
+       "label": "Only one",
+       "value": 7
+      }
+     ]
+    }
+   },
+   {
+    "component": "stats",
+    "title": "This week",
+    "data": {
+     "items": [
+      {
+       "label": "Signups",
+       "value": 482,
+       "delta": "+12%",
+       "trend": "up",
+       "spark": [
+        3,
+        5,
+        4,
+        7,
+        6,
+        9,
+        11
+       ]
+      },
+      {
+       "label": "Errors",
+       "value": "0.4%",
+       "delta": "-0.1 pt",
+       "trend": "down",
+       "spark": [
+        5,
+        4,
+        4,
+        3,
+        3,
+        2,
+        2
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "cards": [
+   {
+    "component": "cards",
+    "title": "Weekend trips from Lisbon",
+    "data": {
+     "items": [
+      {
+       "title": "Sintra",
+       "badge": "1 day",
+       "text": "Palaces and forest trails, 40 min by train.",
+       "facts": [
+        {
+         "k": "Cost",
+         "v": "~EUR 40"
+        },
+        {
+         "k": "Train",
+         "v": "40 min"
+        }
+       ]
+      },
+      {
+       "title": "Evora",
+       "badge": "2 days",
+       "text": "Roman temple and bone chapel.",
+       "facts": [
+        {
+         "k": "Cost",
+         "v": "~EUR 120"
+        }
+       ]
+      },
+      {
+       "title": "Comporta",
+       "text": "Rice fields and empty beaches."
+      }
+     ]
+    }
+   }
+  ],
+  "tabs": [
+   {
+    "component": "tabs",
+    "title": "Install Node",
+    "data": {
+     "tabs": [
+      {
+       "label": "macOS",
+       "text": "Use Homebrew.",
+       "code": "brew install node",
+       "language": "bash"
+      },
+      {
+       "label": "Windows",
+       "text": "Use winget, in a normal terminal. This panel is deliberately longer than the others so the card keeps the tallest height and does not jump when switching tabs.",
+       "code": "winget install OpenJS.NodeJS"
+      },
+      {
+       "label": "Linux",
+       "text": "Use your package manager."
+      }
+     ]
+    }
+   }
+  ],
+  "accordion": [
+   {
+    "component": "accordion",
+    "title": "Mortgage FAQ",
+    "data": {
+     "items": [
+      {
+       "title": "What is APR?",
+       "text": "The yearly cost of the loan including fees, as a percentage."
+      },
+      {
+       "title": "Fixed or variable?",
+       "text": "Fixed keeps the rate constant; variable can change with the market."
+      },
+      {
+       "title": "Can I overpay?",
+       "text": "Usually up to 10% a year without a penalty; check your contract."
+      }
+     ]
+    }
+   }
+  ],
+  "timeline": [
+   {
+    "component": "timeline",
+    "title": "Apollo program",
+    "data": {
+     "events": [
+      {
+       "when": "1961",
+       "title": "Kennedy sets the Moon goal"
+      },
+      {
+       "when": "1969-07-20",
+       "title": "Apollo 11 lands",
+       "text": "Armstrong and Aldrin walk on the Moon."
+      },
+      {
+       "when": "1972-12",
+       "title": "Apollo 17, last crewed landing"
+      }
+     ]
+    }
+   }
+  ],
+  "proscons": [
+   {
+    "component": "proscons",
+    "title": "Remote work, 10-person startup",
+    "data": {
+     "pros": [
+      "Wider hiring pool",
+      "No office rent"
+     ],
+     "cons": [
+      "Harder onboarding",
+      "Weaker spontaneous contact"
+     ],
+     "verdict": "Works if you add a weekly in-person block."
+    }
+   }
+  ],
+  "progress": [
+   {
+    "component": "progress",
+    "title": "Your course",
+    "data": {
+     "items": [
+      {
+       "label": "Modules",
+       "value": 7,
+       "max": 12
+      },
+      {
+       "label": "Projects",
+       "value": 3,
+       "max": 5
+      },
+      {
+       "label": "Reading",
+       "value": 40,
+       "note": "percent"
+      }
+     ]
+    }
+   }
+  ],
+  "links": [
+   {
+    "component": "links",
+    "title": "Rust ownership",
+    "data": {
+     "items": [
+      {
+       "title": "The Rust Book: Understanding Ownership",
+       "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+       "text": "The official walkthrough."
+      },
+      {
+       "title": "Rust by Example: Ownership",
+       "url": "https://doc.rust-lang.org/rust-by-example/scope/move.html"
+      }
+     ]
+    }
+   }
+  ],
+  "kv": [
+   {
+    "component": "kv",
+    "title": "Raspberry Pi 5",
+    "data": {
+     "items": [
+      {
+       "k": "CPU",
+       "v": "4-core Arm Cortex-A76, 2.4 GHz"
+      },
+      {
+       "k": "RAM",
+       "v": "4 or 8 GB"
+      },
+      {
+       "k": "Power",
+       "v": "5 V / 5 A USB-C"
+      }
+     ]
+    }
+   }
+  ],
+  "table": [
+   {
+    "component": "table",
+    "title": "Databases for a side project",
+    "data": {
+     "columns": [
+      "",
+      "PostgreSQL",
+      "MySQL",
+      "SQLite"
+     ],
+     "rows": [
+      [
+       "License",
+       "PostgreSQL",
+       "GPL / commercial",
+       "Public domain"
+      ],
+      [
+       "Setup",
+       "Server",
+       "Server",
+       "None (file)"
+      ],
+      [
+       "Max size (TB)",
+       32,
+       64,
+       281
+      ],
+      [
+       "Best for",
+       "Growth",
+       "Web apps",
+       "Prototypes"
+      ]
+     ],
+     "highlight": 3
+    }
+   },
+   {
+    "component": "table",
+    "data": {
+     "columns": [
+      "Item",
+      "Qty",
+      "Price"
+     ],
+     "rows": [
+      [
+       "Pen",
+       3,
+       1.5
+      ],
+      [
+       "Notebook",
+       12,
+       4.25
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    }
+   }
+  ],
+  "steps": [
+   {
+    "component": "steps",
+    "title": "Python virtual environment",
+    "data": {
+     "steps": [
+      {
+       "title": "Create it",
+       "text": "python3 -m venv .venv"
+      },
+      {
+       "title": "Activate it",
+       "text": "source .venv/bin/activate"
+      },
+      {
+       "title": "Install",
+       "text": "pip install requests"
+      },
+      {
+       "title": "Done"
+      }
+     ]
+    }
+   }
+  ],
+  "flowchart": [
+   {
+    "component": "flowchart",
+    "title": "Sign-in flow",
+    "data": {
+     "nodes": [
+      {
+       "id": "start",
+       "label": "User opens app",
+       "shape": "start",
+       "role": "primary"
+      },
+      {
+       "id": "creds",
+       "label": "Enter credentials",
+       "sub": "email and password",
+       "shape": "io"
+      },
+      {
+       "id": "check",
+       "label": "Valid?",
+       "shape": "decision",
+       "role": "warning"
+      },
+      {
+       "id": "mfa",
+       "label": "Second factor",
+       "sub": "code from authenticator app"
+      },
+      {
+       "id": "home",
+       "label": "Show dashboard",
+       "role": "success"
+      },
+      {
+       "id": "fail",
+       "label": "Show error",
+       "role": "danger",
+       "sub": "3 tries, then lock"
+      },
+      {
+       "id": "end",
+       "label": "Done",
+       "shape": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "start",
+       "to": "creds"
+      },
+      {
+       "from": "creds",
+       "to": "check"
+      },
+      {
+       "from": "check",
+       "to": "mfa",
+       "label": "yes"
+      },
+      {
+       "from": "check",
+       "to": "fail",
+       "label": "no"
+      },
+      {
+       "from": "fail",
+       "to": "creds",
+       "label": "retry"
+      },
+      {
+       "from": "mfa",
+       "to": "home"
+      },
+      {
+       "from": "home",
+       "to": "end"
+      }
+     ]
+    }
+   },
+   {
+    "component": "flowchart",
+    "title": "Build pipeline",
+    "data": {
+     "direction": "LR",
+     "nodes": [
+      {
+       "id": "a",
+       "label": "Commit",
+       "role": "primary"
+      },
+      {
+       "id": "b",
+       "label": "Build"
+      },
+      {
+       "id": "c",
+       "label": "Test",
+       "sub": "unit + integration"
+      },
+      {
+       "id": "d",
+       "label": "Deploy",
+       "role": "success"
+      },
+      {
+       "id": "e",
+       "label": "Rollback",
+       "role": "danger"
+      }
+     ],
+     "edges": [
+      {
+       "from": "a",
+       "to": "b"
+      },
+      {
+       "from": "b",
+       "to": "c"
+      },
+      {
+       "from": "c",
+       "to": "d",
+       "label": "pass"
+      },
+      {
+       "from": "c",
+       "to": "e",
+       "label": "fail"
+      },
+      {
+       "from": "a",
+       "to": "d",
+       "label": "hotfix"
+      }
+     ]
+    }
+   },
+   {
+    "component": "flowchart",
+    "data": {
+     "nodes": [
+      {
+       "id": "a",
+       "label": "Alpha"
+      },
+      {
+       "id": "b",
+       "label": "Beta"
+      },
+      {
+       "id": "c",
+       "label": "Gamma"
+      },
+      {
+       "id": "x",
+       "label": "Lonely island"
+      }
+     ],
+     "edges": [
+      {
+       "from": "a",
+       "to": "b"
+      },
+      {
+       "from": "b",
+       "to": "c"
+      },
+      {
+       "from": "c",
+       "to": "a",
+       "label": "loop"
+      },
+      {
+       "from": "a",
+       "to": "a",
+       "label": "self"
+      }
+     ]
+    }
+   },
+   {
+    "component": "flowchart",
+    "data": {
+     "nodes": [
+      {
+       "id": "a",
+       "label": "A very long label that goes on and on ok",
+       "sub": "and a long subtitle that needs wrapping or cutting somewhere"
+      },
+      {
+       "id": "b",
+       "label": "Short"
+      }
+     ],
+     "edges": [
+      {
+       "from": "a",
+       "to": "b",
+       "label": "a long edge label here"
+      }
+     ]
+    }
+   }
+  ],
+  "state": [
+   {
+    "component": "state",
+    "title": "Order lifecycle",
+    "data": {
+     "states": [
+      {
+       "id": "s",
+       "kind": "start"
+      },
+      {
+       "id": "new",
+       "label": "Placed"
+      },
+      {
+       "id": "paid",
+       "label": "Paid",
+       "role": "primary"
+      },
+      {
+       "id": "ship",
+       "label": "Shipped",
+       "sub": "tracking issued"
+      },
+      {
+       "id": "done",
+       "label": "Delivered",
+       "role": "success"
+      },
+      {
+       "id": "canc",
+       "label": "Cancelled",
+       "role": "danger"
+      },
+      {
+       "id": "e",
+       "kind": "end"
+      }
+     ],
+     "transitions": [
+      {
+       "from": "s",
+       "to": "new"
+      },
+      {
+       "from": "new",
+       "to": "paid",
+       "label": "payment ok"
+      },
+      {
+       "from": "new",
+       "to": "canc",
+       "label": "timeout"
+      },
+      {
+       "from": "paid",
+       "to": "ship",
+       "label": "packed"
+      },
+      {
+       "from": "ship",
+       "to": "ship",
+       "label": "re-route"
+      },
+      {
+       "from": "ship",
+       "to": "done"
+      },
+      {
+       "from": "done",
+       "to": "e"
+      },
+      {
+       "from": "canc",
+       "to": "e"
+      }
+     ]
+    }
+   }
+  ],
+  "sequence": [
+   {
+    "component": "sequence",
+    "title": "Load a profile",
+    "data": {
+     "participants": [
+      {
+       "id": "u",
+       "label": "Browser"
+      },
+      {
+       "id": "api",
+       "label": "API",
+       "role": "primary"
+      },
+      {
+       "id": "db",
+       "label": "Database"
+      }
+     ],
+     "steps": [
+      {
+       "from": "u",
+       "to": "api",
+       "text": "GET /profile",
+       "activate": true
+      },
+      {
+       "from": "api",
+       "to": "db",
+       "text": "SELECT user",
+       "activate": true
+      },
+      {
+       "over": "db",
+       "note": "Index lookup, about 2 ms"
+      },
+      {
+       "from": "db",
+       "to": "api",
+       "text": "row",
+       "reply": true
+      },
+      {
+       "from": "api",
+       "to": "api",
+       "text": "build JSON"
+      },
+      {
+       "from": "api",
+       "to": "u",
+       "text": "200 OK with the profile payload",
+       "reply": true
+      }
+     ]
+    }
+   }
+  ],
+  "tree": [
+   {
+    "component": "tree",
+    "title": "Engineering org",
+    "data": {
+     "root": {
+      "label": "CTO",
+      "sub": "Ada",
+      "role": "primary",
+      "children": [
+       {
+        "label": "Platform",
+        "sub": "4 people",
+        "children": [
+         {
+          "label": "Infra"
+         },
+         {
+          "label": "Data",
+          "role": "success"
+         }
+        ]
+       },
+       {
+        "label": "Product",
+        "sub": "6 people",
+        "children": [
+         {
+          "label": "Web"
+         },
+         {
+          "label": "Mobile"
+         },
+         {
+          "label": "Design",
+          "role": "warning"
+         }
+        ]
+       },
+       {
+        "label": "Security"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "architecture": [
+   {
+    "component": "architecture",
+    "title": "Web app",
+    "data": {
+     "groups": [
+      {
+       "id": "c",
+       "label": "Clients",
+       "nodes": [
+        {
+         "id": "web",
+         "label": "Web app",
+         "sub": "React",
+         "glyph": "W"
+        },
+        {
+         "id": "ios",
+         "label": "iOS app",
+         "glyph": "i"
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "label": "Backend",
+       "role": "primary",
+       "nodes": [
+        {
+         "id": "gw",
+         "label": "API gateway",
+         "sub": "auth, rate limits"
+        },
+        {
+         "id": "svc",
+         "label": "Orders service"
+        },
+        {
+         "id": "q",
+         "label": "Queue",
+         "sub": "async jobs"
+        }
+       ]
+      },
+      {
+       "id": "d",
+       "label": "Data",
+       "nodes": [
+        {
+         "id": "pg",
+         "label": "PostgreSQL",
+         "glyph": "DB"
+        },
+        {
+         "id": "cache",
+         "label": "Redis cache"
+        }
+       ]
+      }
+     ],
+     "links": [
+      {
+       "from": "web",
+       "to": "gw",
+       "label": "HTTPS"
+      },
+      {
+       "from": "ios",
+       "to": "gw"
+      },
+      {
+       "from": "gw",
+       "to": "svc"
+      },
+      {
+       "from": "svc",
+       "to": "pg",
+       "label": "SQL"
+      },
+      {
+       "from": "svc",
+       "to": "cache"
+      },
+      {
+       "from": "svc",
+       "to": "q"
+      }
+     ]
+    }
+   }
+  ],
+  "cycle": [
+   {
+    "component": "cycle",
+    "title": "Release loop",
+    "data": {
+     "center": "Ship weekly",
+     "steps": [
+      {
+       "label": "Plan",
+       "sub": "pick the work",
+       "glyph": "1"
+      },
+      {
+       "label": "Build",
+       "sub": "small changes"
+      },
+      {
+       "label": "Test"
+      },
+      {
+       "label": "Release"
+      },
+      {
+       "label": "Learn",
+       "sub": "metrics and feedback"
+      }
+     ]
+    }
+   }
+  ],
+  "matrix": [
+   {
+    "component": "matrix",
+    "title": "Where to start",
+    "data": {
+     "x_label": "Effort",
+     "y_label": "Impact",
+     "x_low": "low",
+     "x_high": "high",
+     "y_low": "low",
+     "y_high": "high",
+     "quadrants": [
+      "Big bets",
+      "Quick wins",
+      "Skip",
+      "Fill-ins"
+     ],
+     "items": [
+      {
+       "label": "Search",
+       "x": 25,
+       "y": 80,
+       "role": "success"
+      },
+      {
+       "label": "Dark mode",
+       "x": 15,
+       "y": 35
+      },
+      {
+       "label": "Rewrite",
+       "x": 85,
+       "y": 70,
+       "role": "warning"
+      },
+      {
+       "label": "Export",
+       "x": 70,
+       "y": 20
+      },
+      {
+       "label": "Onboarding",
+       "x": 30,
+       "y": 62
+      }
+     ]
+    }
+   }
+  ],
+  "venn": [
+   {
+    "component": "venn",
+    "title": "Skills",
+    "data": {
+     "sets": [
+      {
+       "label": "Design",
+       "items": [
+        "Layout",
+        "Color"
+       ]
+      },
+      {
+       "label": "Code",
+       "items": [
+        "Rust",
+        "Tests"
+       ]
+      },
+      {
+       "label": "Product",
+       "items": [
+        "Roadmap"
+       ]
+      }
+     ],
+     "overlap": {
+      "label": "Unicorn",
+      "items": [
+       "Founder"
+      ]
+     }
+    }
+   }
+  ],
+  "gantt": [
+   {
+    "component": "gantt",
+    "title": "Website launch",
+    "data": {
+     "today": "2026-03-12",
+     "tasks": [
+      {
+       "id": "d",
+       "name": "Design",
+       "start": "2026-03-02",
+       "end": "2026-03-13",
+       "role": "primary"
+      },
+      {
+       "id": "b",
+       "name": "Build",
+       "after": "d",
+       "days": 14
+      },
+      {
+       "id": "t",
+       "name": "Test",
+       "after": "b",
+       "days": 7,
+       "role": "warning"
+      },
+      {
+       "name": "Write copy",
+       "start": "2026-03-09",
+       "days": 10
+      },
+      {
+       "name": "Launch",
+       "start": "2026-04-03",
+       "days": 1,
+       "role": "success"
+      }
+     ]
+    }
+   }
+  ],
+  "chart": [
+   {
+    "component": "chart",
+    "title": "Revenue by quarter",
+    "data": {
+     "type": "bar",
+     "labels": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4"
+     ],
+     "y_label": "USD (millions)",
+     "x_label": "Quarter",
+     "series": [
+      {
+       "name": "2025",
+       "values": [
+        1.2,
+        1.8,
+        1.5,
+        2.4
+       ]
+      },
+      {
+       "name": "2026",
+       "values": [
+        1.6,
+        2.1,
+        2.2,
+        3.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Traffic by source",
+    "data": {
+     "type": "stacked",
+     "labels": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+     ],
+     "y_label": "Visits",
+     "series": [
+      {
+       "name": "Search",
+       "values": [
+        120,
+        140,
+        135,
+        160,
+        150
+       ]
+      },
+      {
+       "name": "Direct",
+       "values": [
+        60,
+        70,
+        65,
+        80,
+        75
+       ]
+      },
+      {
+       "name": "Social",
+       "values": [
+        30,
+        45,
+        40,
+        55,
+        90
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Languages (users, thousands)",
+    "data": {
+     "type": "hbar",
+     "labels": [
+      "Python",
+      "JavaScript",
+      "Rust",
+      "Go",
+      "Swift"
+     ],
+     "series": [
+      {
+       "name": "Users",
+       "values": [
+        820,
+        760,
+        210,
+        330,
+        150
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Temperature",
+    "data": {
+     "type": "line",
+     "labels": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug"
+     ],
+     "y_label": "Degrees C",
+     "unit": "C",
+     "series": [
+      {
+       "name": "Lisbon",
+       "values": [
+        12,
+        13,
+        15,
+        17,
+        20,
+        24,
+        27,
+        27
+       ]
+      },
+      {
+       "name": "Oslo",
+       "values": [
+        -4,
+        -3,
+        1,
+        6,
+        12,
+        16,
+        19,
+        18
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Storage used",
+    "data": {
+     "type": "area",
+     "labels": [
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W5",
+      "W6"
+     ],
+     "y_label": "GB",
+     "series": [
+      {
+       "name": "Photos",
+       "values": [
+        10,
+        14,
+        18,
+        25,
+        31,
+        36
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Budget split",
+    "data": {
+     "type": "pie",
+     "labels": [
+      "Rent",
+      "Food",
+      "Travel",
+      "Savings"
+     ],
+     "series": [
+      {
+       "name": "Share",
+       "values": [
+        45,
+        25,
+        10,
+        20
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Browser share",
+    "data": {
+     "type": "donut",
+     "labels": [
+      "Firefox",
+      "Chrome",
+      "Safari",
+      "Other"
+     ],
+     "series": [
+      {
+       "name": "Share",
+       "values": [
+        8,
+        61,
+        20,
+        11
+       ]
+      }
+     ],
+     "unit": "%"
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Height vs weight",
+    "data": {
+     "type": "scatter",
+     "x_label": "Height (cm)",
+     "y_label": "Weight (kg)",
+     "series": [
+      {
+       "name": "Group A",
+       "points": [
+        [
+         160,
+         55
+        ],
+        [
+         165,
+         60
+        ],
+        [
+         170,
+         66
+        ],
+        [
+         175,
+         72
+        ],
+        [
+         180,
+         79
+        ],
+        [
+         185,
+         85
+        ]
+       ]
+      },
+      {
+       "name": "Group B",
+       "points": [
+        [
+         158,
+         62
+        ],
+        [
+         166,
+         58
+        ],
+        [
+         172,
+         75
+        ],
+        [
+         178,
+         70
+        ],
+        [
+         183,
+         92
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Response times",
+    "data": {
+     "type": "histogram",
+     "x_label": "ms",
+     "y_label": "Requests",
+     "bins": 8,
+     "series": [
+      {
+       "name": "latency",
+       "values": [
+        12,
+        15,
+        18,
+        22,
+        22,
+        25,
+        26,
+        28,
+        30,
+        31,
+        33,
+        35,
+        36,
+        38,
+        40,
+        41,
+        44,
+        48,
+        52,
+        55,
+        61,
+        75,
+        90,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Team skills",
+    "data": {
+     "type": "radar",
+     "labels": [
+      "Speed",
+      "Quality",
+      "Docs",
+      "Tests",
+      "Design"
+     ],
+     "max": 10,
+     "series": [
+      {
+       "name": "Team A",
+       "values": [
+        8,
+        6,
+        4,
+        7,
+        5
+       ]
+      },
+      {
+       "name": "Team B",
+       "values": [
+        5,
+        8,
+        7,
+        6,
+        8
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Disk usage",
+    "data": {
+     "type": "gauge",
+     "unit": "%",
+     "max": 100,
+     "series": [
+      {
+       "name": "Disk",
+       "values": [
+        72
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "component": "chart",
+    "title": "Sessions by hour",
+    "data": {
+     "type": "heatmap",
+     "labels": [
+      "9",
+      "12",
+      "15",
+      "18",
+      "21"
+     ],
+     "series": [
+      {
+       "name": "Mon",
+       "values": [
+        3,
+        8,
+        5,
+        2,
+        1
+       ]
+      },
+      {
+       "name": "Tue",
+       "values": [
+        4,
+        9,
+        6,
+        3,
+        2
+       ]
+      },
+      {
+       "name": "Wed",
+       "values": [
+        2,
+        7,
+        9,
+        5,
+        2
+       ]
+      },
+      {
+       "name": "Thu",
+       "values": [
+        5,
+        6,
+        4,
+        8,
+        3
+       ]
+      },
+      {
+       "name": "Fri",
+       "values": [
+        1,
+        4,
+        3,
+        9,
+        7
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "invalid": [
+  [
+   "callout",
+   {
+    "tone": "purple",
+    "text": "x"
+   },
+   "callout.tone must be one of info|success|warning|danger"
+  ],
+  [
+   "callout",
+   {
+    "tone": "info"
+   },
+   "callout.text is required"
+  ],
+  [
+   "callout",
+   {
+    "tone": "info",
+    "text": ""
+   },
+   "callout.text must not be empty"
+  ],
+  [
+   "callout",
+   {
+    "tone": "info",
+    "text": "x",
+    "colour": "red"
+   },
+   "unknown field \"colour\""
+  ],
+  [
+   "callout",
+   {
+    "tone": "info",
+    "text": 5
+   },
+   "callout.text must be text"
+  ],
+  [
+   "stats",
+   {
+    "items": []
+   },
+   "stats.items must have 1-4 items"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": 1
+     },
+     {
+      "label": "a",
+      "value": 1
+     },
+     {
+      "label": "a",
+      "value": 1
+     },
+     {
+      "label": "a",
+      "value": 1
+     },
+     {
+      "label": "a",
+      "value": 1
+     }
+    ]
+   },
+   "stats.items must have 1-4 items (got 5)"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": true
+     }
+    ]
+   },
+   "stats.items[0].value"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": 1,
+      "trend": "sideways"
+     }
+    ]
+   },
+   "stats.items[0].trend must be one of up|down|flat"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": 1e+300
+     }
+    ]
+   },
+   "finite number"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "lable": "a",
+      "value": 1
+     }
+    ]
+   },
+   "did you mean \"label\""
+  ],
+  [
+   "cards",
+   {
+    "items": [
+     {
+      "title": "only one"
+     }
+    ]
+   },
+   "cards.items must have 2-6 items"
+  ],
+  [
+   "cards",
+   {
+    "items": [
+     {
+      "title": "a"
+     },
+     {
+      "title": "b",
+      "facts": [
+       {
+        "k": "1",
+        "v": "1"
+       },
+       {
+        "k": "1",
+        "v": "1"
+       },
+       {
+        "k": "1",
+        "v": "1"
+       },
+       {
+        "k": "1",
+        "v": "1"
+       }
+      ]
+     }
+    ]
+   },
+   "cards.items[1].facts must have 0-3 items"
+  ],
+  [
+   "cards",
+   {
+    "items": [
+     {
+      "title": "a"
+     },
+     {
+      "text": "no title"
+     }
+    ]
+   },
+   "cards.items[1].title is required"
+  ],
+  [
+   "tabs",
+   {
+    "tabs": [
+     {
+      "label": "one",
+      "text": "x"
+     }
+    ]
+   },
+   "tabs.tabs must have 2-5 items"
+  ],
+  [
+   "tabs",
+   {
+    "tabs": [
+     {
+      "label": "a",
+      "text": "x"
+     },
+     {
+      "label": "b"
+     }
+    ]
+   },
+   "tabs.tabs[1].text is required"
+  ],
+  [
+   "accordion",
+   {
+    "items": [
+     {
+      "title": "a",
+      "text": "b"
+     }
+    ]
+   },
+   "accordion.items must have 2-8 items"
+  ],
+  [
+   "accordion",
+   {
+    "items": [
+     {
+      "title": "a",
+      "answer": "b"
+     },
+     {
+      "title": "c",
+      "text": "d"
+     }
+    ]
+   },
+   "unknown field \"answer\""
+  ],
+  [
+   "timeline",
+   {
+    "events": [
+     {
+      "when": "1",
+      "title": "a"
+     }
+    ]
+   },
+   "timeline.events must have 2-12 items"
+  ],
+  [
+   "timeline",
+   {
+    "events": [
+     {
+      "when": "2023-02-30",
+      "title": "a"
+     },
+     {
+      "when": "2024",
+      "title": "b"
+     }
+    ]
+   },
+   "not a real calendar date"
+  ],
+  [
+   "timeline",
+   {
+    "events": [
+     {
+      "date": "1990",
+      "title": "a"
+     },
+     {
+      "when": "2024",
+      "title": "b"
+     }
+    ]
+   },
+   "did you mean \"when\""
+  ],
+  [
+   "proscons",
+   {
+    "pros": [],
+    "cons": [
+     "x"
+    ]
+   },
+   "proscons.pros must have 1-6 items"
+  ],
+  [
+   "proscons",
+   {
+    "pros": [
+     "a"
+    ]
+   },
+   "proscons.cons is required"
+  ],
+  [
+   "proscons",
+   {
+    "pros": [
+     "a"
+    ],
+    "cons": [
+     3
+    ]
+   },
+   "proscons.cons[0] must be text"
+  ],
+  [
+   "progress",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": 13,
+      "max": 12
+     }
+    ]
+   },
+   "value must be between 0 and max (12)"
+  ],
+  [
+   "progress",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": -1
+     }
+    ]
+   },
+   "value must be between 0 and max (100)"
+  ],
+  [
+   "progress",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": 1,
+      "max": 0
+     }
+    ]
+   },
+   "max must be above 0"
+  ],
+  [
+   "progress",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": "7"
+     }
+    ]
+   },
+   "progress.items[0].value must be a finite number"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "javascript:alert(1)"
+     }
+    ]
+   },
+   "must be an http or https URL"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "data:text/html,<script>1</script>"
+     }
+    ]
+   },
+   "must be an http or https URL"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "ftp://example.com/x"
+     }
+    ]
+   },
+   "must be an http or https URL"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "https://user:pw@example.com/"
+     }
+    ]
+   },
+   "must not contain credentials"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "https://exa mple.com/"
+     }
+    ]
+   },
+   "without spaces"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "/relative/path"
+     }
+    ]
+   },
+   "must be an http or https URL"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "https://example.com:99999/"
+     }
+    ]
+   },
+   "not a valid URL"
+  ],
+  [
+   "kv",
+   {
+    "items": [
+     {
+      "k": "a",
+      "v": "b"
+     }
+    ]
+   },
+   "kv.items must have 2-14 items"
+  ],
+  [
+   "kv",
+   {
+    "items": [
+     {
+      "k": "a",
+      "v": "b"
+     },
+     {
+      "k": "c"
+     }
+    ]
+   },
+   "kv.items[1].v is required"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ],
+     [
+      "3"
+     ]
+    ]
+   },
+   "table.rows[1] has 1 cells but 2 columns"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "rows": [
+     [
+      "1",
+      "2",
+      "3"
+     ]
+    ]
+   },
+   "table.rows[0] has 3 cells but 4 columns"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a"
+    ],
+    "rows": [
+     [
+      "1"
+     ]
+    ]
+   },
+   "table.columns must have 2-6 items"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": []
+   },
+   "table.rows must have 1-30 items"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "highlight": 2
+   },
+   "highlight must be a column index below 2"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "highlight": true
+   },
+   "table.highlight must be a whole number"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "align": [
+     "left"
+    ]
+   },
+   "table.align must have one entry per column"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      null,
+      "2"
+     ]
+    ]
+   },
+   "table.rows[0][0] must be text or a number"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      [
+       "nested"
+      ],
+      "2"
+     ]
+    ]
+   },
+   "table.rows[0][0] must be text or a number"
+  ],
+  [
+   "steps",
+   {
+    "steps": [
+     {
+      "title": "only"
+     }
+    ]
+   },
+   "steps.steps must have 2-10 items"
+  ],
+  [
+   "steps",
+   {
+    "steps": [
+     {
+      "title": "a"
+     },
+     {
+      "title": ""
+     }
+    ]
+   },
+   "steps.steps[1].title must not be empty"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "z"
+     }
+    ]
+   },
+   "flowchart.edges[0].to \"z\" is not a node id"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "a",
+      "label": "B"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "a"
+     }
+    ]
+   },
+   "is used twice"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a b",
+      "label": "A"
+     },
+     {
+      "id": "c",
+      "label": "B"
+     }
+    ],
+    "edges": [
+     {
+      "from": "c",
+      "to": "c"
+     }
+    ]
+   },
+   "flowchart.nodes[0].id must be an id"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "a"
+     }
+    ]
+   },
+   "flowchart.nodes must have 2-24 items"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B",
+      "shape": "hexagon"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b"
+     }
+    ]
+   },
+   "shape must be one of process|decision|start|end|io"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "edges": []
+   },
+   "flowchart.edges must have 1-40 items"
+  ],
+  [
+   "flowchart",
+   {
+    "direction": "diagonal",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b"
+     }
+    ]
+   },
+   "flowchart.direction must be one of TB|LR"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b",
+      "text": "x"
+     }
+    ]
+   },
+   "unknown field \"text\""
+  ],
+  [
+   "state",
+   {
+    "states": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "a",
+      "to": "b"
+     }
+    ]
+   },
+   "states[1].label is required"
+  ],
+  [
+   "state",
+   {
+    "states": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "a",
+      "to": "q"
+     }
+    ]
+   },
+   "states"
+  ],
+  [
+   "sequence",
+   {
+    "participants": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "steps": [
+     {
+      "from": "a",
+      "to": "zz",
+      "text": "hi"
+     }
+    ]
+   },
+   "steps[0].to \"zz\" is not a participant id"
+  ],
+  [
+   "sequence",
+   {
+    "participants": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "steps": [
+     {
+      "from": "a",
+      "to": "b"
+     }
+    ]
+   },
+   "steps[0].text is required for a message"
+  ],
+  [
+   "sequence",
+   {
+    "participants": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ],
+    "steps": [
+     {
+      "over": "a"
+     }
+    ]
+   },
+   "is a note"
+  ],
+  [
+   "sequence",
+   {
+    "participants": [
+     {
+      "id": "a",
+      "label": "A"
+     }
+    ],
+    "steps": [
+     {
+      "over": "a",
+      "note": "x"
+     }
+    ]
+   },
+   "sequence.participants must have 2-6 items"
+  ],
+  [
+   "tree",
+   {
+    "root": {
+     "label": "r",
+     "children": [
+      {
+       "label": "1",
+       "children": [
+        {
+         "label": "2",
+         "children": [
+          {
+           "label": "3",
+           "children": [
+            {
+             "label": "4",
+             "children": [
+              {
+               "label": "5"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "nested too deep"
+  ],
+  [
+   "tree",
+   {
+    "root": {
+     "label": "r",
+     "children": [
+      {
+       "label": "0"
+      },
+      {
+       "label": "1"
+      },
+      {
+       "label": "2"
+      },
+      {
+       "label": "3"
+      },
+      {
+       "label": "4"
+      },
+      {
+       "label": "5"
+      },
+      {
+       "label": "6"
+      },
+      {
+       "label": "7"
+      },
+      {
+       "label": "8"
+      }
+     ]
+    }
+   },
+   "at most 8 nodes"
+  ],
+  [
+   "tree",
+   {
+    "root": {
+     "label": "r",
+     "children": [
+      {
+       "label": "c0",
+       "children": [
+        {
+         "label": "g00"
+        },
+        {
+         "label": "g01"
+        },
+        {
+         "label": "g02"
+        },
+        {
+         "label": "g03"
+        },
+        {
+         "label": "g04"
+        },
+        {
+         "label": "g05"
+        }
+       ]
+      },
+      {
+       "label": "c1",
+       "children": [
+        {
+         "label": "g10"
+        },
+        {
+         "label": "g11"
+        },
+        {
+         "label": "g12"
+        },
+        {
+         "label": "g13"
+        },
+        {
+         "label": "g14"
+        },
+        {
+         "label": "g15"
+        }
+       ]
+      },
+      {
+       "label": "c2",
+       "children": [
+        {
+         "label": "g20"
+        },
+        {
+         "label": "g21"
+        },
+        {
+         "label": "g22"
+        },
+        {
+         "label": "g23"
+        },
+        {
+         "label": "g24"
+        },
+        {
+         "label": "g25"
+        }
+       ]
+      },
+      {
+       "label": "c3",
+       "children": [
+        {
+         "label": "g30"
+        },
+        {
+         "label": "g31"
+        },
+        {
+         "label": "g32"
+        },
+        {
+         "label": "g33"
+        },
+        {
+         "label": "g34"
+        },
+        {
+         "label": "g35"
+        }
+       ]
+      },
+      {
+       "label": "c4",
+       "children": [
+        {
+         "label": "g40"
+        },
+        {
+         "label": "g41"
+        },
+        {
+         "label": "g42"
+        },
+        {
+         "label": "g43"
+        },
+        {
+         "label": "g44"
+        },
+        {
+         "label": "g45"
+        }
+       ]
+      },
+      {
+       "label": "c5",
+       "children": [
+        {
+         "label": "g50"
+        },
+        {
+         "label": "g51"
+        },
+        {
+         "label": "g52"
+        },
+        {
+         "label": "g53"
+        },
+        {
+         "label": "g54"
+        },
+        {
+         "label": "g55"
+        }
+       ]
+      },
+      {
+       "label": "c6",
+       "children": [
+        {
+         "label": "g60"
+        },
+        {
+         "label": "g61"
+        },
+        {
+         "label": "g62"
+        },
+        {
+         "label": "g63"
+        },
+        {
+         "label": "g64"
+        },
+        {
+         "label": "g65"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "nodes, at most 40"
+  ],
+  [
+   "tree",
+   {
+    "root": {
+     "title": "r"
+    }
+   },
+   "unknown field \"title\""
+  ],
+  [
+   "architecture",
+   {
+    "groups": [
+     {
+      "id": "g",
+      "label": "G",
+      "nodes": [
+       {
+        "id": "a",
+        "label": "A"
+       }
+      ]
+     }
+    ],
+    "links": [
+     {
+      "from": "a",
+      "to": "nope"
+     }
+    ]
+   },
+   "is not a node id"
+  ],
+  [
+   "architecture",
+   {
+    "groups": [
+     {
+      "id": "g",
+      "label": "G",
+      "nodes": [
+       {
+        "id": "a",
+        "label": "A"
+       }
+      ]
+     },
+     {
+      "id": "h",
+      "label": "H",
+      "nodes": [
+       {
+        "id": "a",
+        "label": "B"
+       }
+      ]
+     }
+    ],
+    "links": []
+   },
+   "used twice"
+  ],
+  [
+   "architecture",
+   {
+    "groups": [],
+    "links": []
+   },
+   "architecture.groups must have 1-5 items"
+  ],
+  [
+   "cycle",
+   {
+    "steps": [
+     {
+      "label": "a"
+     },
+     {
+      "label": "b"
+     }
+    ]
+   },
+   "cycle.steps must have 3-8 items"
+  ],
+  [
+   "matrix",
+   {
+    "x_label": "x",
+    "y_label": "y",
+    "items": [
+     {
+      "label": "a",
+      "x": 101,
+      "y": 5
+     }
+    ]
+   },
+   "matrix.items[0].x must be between 0 and 100"
+  ],
+  [
+   "matrix",
+   {
+    "x_label": "x",
+    "y_label": "y",
+    "quadrants": [
+     "a",
+     "b"
+    ],
+    "items": [
+     {
+      "label": "a",
+      "x": 1,
+      "y": 5
+     }
+    ]
+   },
+   "matrix.quadrants must have 4-4 items"
+  ],
+  [
+   "venn",
+   {
+    "sets": [
+     {
+      "label": "only"
+     }
+    ]
+   },
+   "venn.sets must have 2-3 items"
+  ],
+  [
+   "venn",
+   {
+    "sets": [
+     {
+      "label": "a",
+      "items": [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ]
+     },
+     {
+      "label": "b"
+     }
+    ]
+   },
+   "venn.sets[0].items must have 0-4 items"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "a",
+      "start": "2026-02-30",
+      "days": 3
+     }
+    ]
+   },
+   "not a real calendar date"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "a",
+      "start": "2026-03-03"
+     }
+    ]
+   },
+   "needs end or days"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "a",
+      "days": 3
+     }
+    ]
+   },
+   "needs start or after"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "a",
+      "start": "2026-03-03",
+      "end": "2026-03-01"
+     }
+    ]
+   },
+   "ends before it starts"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "id": "a",
+      "name": "a",
+      "after": "b",
+      "days": 1
+     },
+     {
+      "id": "b",
+      "name": "b",
+      "after": "a",
+      "days": 1
+     }
+    ]
+   },
+   "loop of after links"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "a",
+      "after": "ghost",
+      "days": 1
+     }
+    ]
+   },
+   "\"ghost\" is not a task id"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "id": "x",
+      "name": "a",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "id": "x",
+      "name": "b",
+      "start": "2026-01-01",
+      "days": 1
+     }
+    ]
+   },
+   "used twice"
+  ],
+  [
+   "chart",
+   {
+    "type": "pie",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   "series[0] has 3 values but there are 2 labels"
+  ],
+  [
+   "chart",
+   {
+    "type": "bar",
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "labels is required for a bar chart"
+  ],
+  [
+   "chart",
+   {
+    "type": "bar",
+    "labels": [
+     "a"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "points": [
+       [
+        1,
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   "needs values"
+  ],
+  [
+   "chart",
+   {
+    "type": "scatter",
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "needs points"
+  ],
+  [
+   "chart",
+   {
+    "type": "scatter",
+    "series": [
+     {
+      "name": "s0",
+      "points": [
+       [
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "s1",
+      "points": [
+       [
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "s2",
+      "points": [
+       [
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "s3",
+      "points": [
+       [
+        1,
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   "at most 3 series for a scatter"
+  ],
+  [
+   "chart",
+   {
+    "type": "pie",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       -1,
+       2
+      ]
+     }
+    ]
+   },
+   "non-negative"
+  ],
+  [
+   "chart",
+   {
+    "type": "pie",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "not all zero"
+  ],
+  [
+   "chart",
+   {
+    "type": "pie",
+    "labels": [
+     "a"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1
+      ]
+     }
+    ]
+   },
+   "2-8 slices"
+  ],
+  [
+   "chart",
+   {
+    "type": "stacked",
+    "labels": [
+     "a"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       -1
+      ]
+     }
+    ]
+   },
+   "non-negative for a stacked"
+  ],
+  [
+   "chart",
+   {
+    "type": "radar",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "3-8 axes"
+  ],
+  [
+   "chart",
+   {
+    "type": "gauge",
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       120
+      ]
+     }
+    ]
+   },
+   "between 0 and max (100)"
+  ],
+  [
+   "chart",
+   {
+    "type": "gauge",
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "exactly one value"
+  ],
+  [
+   "chart",
+   {
+    "type": "histogram",
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1
+      ]
+     }
+    ]
+   },
+   "at least 2 numbers"
+  ],
+  [
+   "chart",
+   {
+    "type": "heatmap",
+    "labels": [
+     "a"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1
+      ]
+     }
+    ]
+   },
+   "2-12 columns"
+  ],
+  [
+   "chart",
+   {
+    "type": "line",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       "2"
+      ]
+     }
+    ]
+   },
+   "series[0].values[1] must be a finite number"
+  ],
+  [
+   "chart",
+   {
+    "type": "pie3d",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "chart.type must be one of"
+  ],
+  [
+   "chart",
+   {
+    "type": "line",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       2
+      ],
+      "colour": "red"
+     }
+    ]
+   },
+   "unknown field \"colour\""
+  ],
+  [
+   "chart",
+   {
+    "type": "line",
+    "labels": [
+     "a",
+     "b"
+    ],
+    "series": [
+     {
+      "name": "s0",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s1",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s2",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s3",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s4",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s5",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s6",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s7",
+      "values": [
+       1,
+       2
+      ]
+     },
+     {
+      "name": "s8",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "chart.series must have 1-8 items"
+  ]
+ ],
+ "oversize": [
+  [
+   "callout",
+   {
+    "tone": "info",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "callout.text is too long (301 characters, at most 300)"
+  ],
+  [
+   "callout",
+   {
+    "tone": "info",
+    "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "text": "x"
+   },
+   "callout.title is too long"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "value": 1
+     }
+    ]
+   },
+   "stats.items[0].label is too long"
+  ],
+  [
+   "stats",
+   {
+    "items": [
+     {
+      "label": "a",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "stats.items[0].value is too long"
+  ],
+  [
+   "cards",
+   {
+    "items": [
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "b"
+     }
+    ]
+   },
+   "cards.items[0].title is too long"
+  ],
+  [
+   "tabs",
+   {
+    "tabs": [
+     {
+      "label": "a",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "label": "b",
+      "text": "x"
+     }
+    ]
+   },
+   "tabs.tabs[0].text is too long"
+  ],
+  [
+   "tabs",
+   {
+    "tabs": [
+     {
+      "label": "a",
+      "text": "x",
+      "code": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "label": "b",
+      "text": "x"
+     }
+    ]
+   },
+   "tabs.tabs[0].code is too long"
+  ],
+  [
+   "accordion",
+   {
+    "items": [
+     {
+      "title": "a",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "b",
+      "text": "x"
+     }
+    ]
+   },
+   "accordion.items[0].text is too long"
+  ],
+  [
+   "timeline",
+   {
+    "events": [
+     {
+      "when": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "title": "a"
+     },
+     {
+      "when": "1",
+      "title": "b"
+     }
+    ]
+   },
+   "timeline.events[0].when is too long"
+  ],
+  [
+   "proscons",
+   {
+    "pros": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "cons": [
+     "x"
+    ]
+   },
+   "proscons.pros[0] is too long"
+  ],
+  [
+   "progress",
+   {
+    "items": [
+     {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "value": 1
+     }
+    ]
+   },
+   "progress.items[0].label is too long"
+  ],
+  [
+   "links",
+   {
+    "items": [
+     {
+      "title": "a",
+      "url": "https://example.com/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "links.items[0].url is too long"
+  ],
+  [
+   "kv",
+   {
+    "items": [
+     {
+      "k": "a",
+      "v": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "k": "b",
+      "v": "x"
+     }
+    ]
+   },
+   "kv.items[0].v is too long"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ]
+   },
+   "table.columns[1] is too long"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "2"
+     ]
+    ]
+   },
+   "table.rows[0][0] is too long"
+  ],
+  [
+   "table",
+   {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "1",
+      "2"
+     ]
+    ]
+   },
+   "table.rows must have 1-30 items (got 31)"
+  ],
+  [
+   "steps",
+   {
+    "steps": [
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "b"
+     }
+    ]
+   },
+   "steps.steps[0].title is too long"
+  ],
+  [
+   "accordion",
+   {
+    "items": [
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "data is too large"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "x"
+     },
+     {
+      "id": "n1",
+      "label": "x"
+     },
+     {
+      "id": "n2",
+      "label": "x"
+     },
+     {
+      "id": "n3",
+      "label": "x"
+     },
+     {
+      "id": "n4",
+      "label": "x"
+     },
+     {
+      "id": "n5",
+      "label": "x"
+     },
+     {
+      "id": "n6",
+      "label": "x"
+     },
+     {
+      "id": "n7",
+      "label": "x"
+     },
+     {
+      "id": "n8",
+      "label": "x"
+     },
+     {
+      "id": "n9",
+      "label": "x"
+     },
+     {
+      "id": "n10",
+      "label": "x"
+     },
+     {
+      "id": "n11",
+      "label": "x"
+     },
+     {
+      "id": "n12",
+      "label": "x"
+     },
+     {
+      "id": "n13",
+      "label": "x"
+     },
+     {
+      "id": "n14",
+      "label": "x"
+     },
+     {
+      "id": "n15",
+      "label": "x"
+     },
+     {
+      "id": "n16",
+      "label": "x"
+     },
+     {
+      "id": "n17",
+      "label": "x"
+     },
+     {
+      "id": "n18",
+      "label": "x"
+     },
+     {
+      "id": "n19",
+      "label": "x"
+     },
+     {
+      "id": "n20",
+      "label": "x"
+     },
+     {
+      "id": "n21",
+      "label": "x"
+     },
+     {
+      "id": "n22",
+      "label": "x"
+     },
+     {
+      "id": "n23",
+      "label": "x"
+     },
+     {
+      "id": "n24",
+      "label": "x"
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     }
+    ]
+   },
+   "flowchart.nodes must have 2-24 items (got 25)"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "id": "b",
+      "label": "b"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b"
+     }
+    ]
+   },
+   "flowchart.nodes[0].label is too long"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "a",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "id": "b",
+      "label": "b"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b"
+     }
+    ]
+   },
+   "flowchart.nodes[0].sub is too long"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "a"
+     },
+     {
+      "id": "b",
+      "label": "b"
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "flowchart.edges[0].label is too long"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "abcdefghijklmnopq",
+      "label": "a"
+     },
+     {
+      "id": "b",
+      "label": "b"
+     }
+    ],
+    "edges": [
+     {
+      "from": "b",
+      "to": "b"
+     }
+    ]
+   },
+   "must be an id of 1-16"
+  ],
+  [
+   "flowchart",
+   {
+    "nodes": [
+     {
+      "id": "n00",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n02",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n03",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n04",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n05",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n06",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n07",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n08",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n09",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n10",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n11",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n12",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n13",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n14",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n15",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n16",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n17",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n18",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n19",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n20",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n21",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n22",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     },
+     {
+      "id": "n23",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sub": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "role": "primary",
+      "shape": "process",
+      "glyph": "abcd"
+     }
+    ],
+    "edges": [
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "from": "n00",
+      "to": "n01",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "data is too large"
+  ],
+  [
+   "sequence",
+   {
+    "participants": [
+     {
+      "id": "a",
+      "label": "a"
+     },
+     {
+      "id": "b",
+      "label": "b"
+     }
+    ],
+    "steps": [
+     {
+      "from": "a",
+      "to": "b",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "steps[0].text is too long"
+  ],
+  [
+   "sequence",
+   {
+    "participants": [
+     {
+      "id": "a",
+      "label": "a"
+     },
+     {
+      "id": "b",
+      "label": "b"
+     }
+    ],
+    "steps": [
+     {
+      "over": "a",
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "steps[0].note is too long"
+  ],
+  [
+   "tree",
+   {
+    "root": {
+     "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "tree.root.label is too long"
+  ],
+  [
+   "architecture",
+   {
+    "groups": [
+     {
+      "id": "g",
+      "label": "G",
+      "nodes": [
+       {
+        "id": "n0",
+        "label": "x"
+       },
+       {
+        "id": "n1",
+        "label": "x"
+       },
+       {
+        "id": "n2",
+        "label": "x"
+       },
+       {
+        "id": "n3",
+        "label": "x"
+       },
+       {
+        "id": "n4",
+        "label": "x"
+       },
+       {
+        "id": "n5",
+        "label": "x"
+       },
+       {
+        "id": "n6",
+        "label": "x"
+       }
+      ]
+     }
+    ],
+    "links": []
+   },
+   "nodes must have 1-6 items (got 7)"
+  ],
+  [
+   "cycle",
+   {
+    "steps": [
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     },
+     {
+      "label": "x"
+     }
+    ]
+   },
+   "cycle.steps must have 3-8 items (got 9)"
+  ],
+  [
+   "matrix",
+   {
+    "x_label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "y_label": "y",
+    "items": [
+     {
+      "label": "a",
+      "x": 1,
+      "y": 1
+     }
+    ]
+   },
+   "matrix.x_label is too long"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     },
+     {
+      "name": "t",
+      "start": "2026-01-01",
+      "days": 1
+     }
+    ]
+   },
+   "gantt.tasks must have 1-20 items (got 21)"
+  ],
+  [
+   "gantt",
+   {
+    "tasks": [
+     {
+      "name": "t",
+      "start": "2000-01-01",
+      "end": "2026-01-01"
+     }
+    ]
+   },
+   "spans more than 10 years"
+  ],
+  [
+   "chart",
+   {
+    "type": "line",
+    "labels": [
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a"
+    ],
+    "series": [
+     {
+      "name": "s",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   "chart.labels must have 1-40 items (got 41)"
+  ],
+  [
+   "chart",
+   {
+    "type": "line",
+    "labels": [
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a"
+    ],
+    "series": [
+     {
+      "name": "s0",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "s1",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "s2",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "s3",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "s4",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "name": "s5",
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   "has 240 data points, at most 200"
+  ],
+  [
+   "chart",
+   {
+    "type": "scatter",
+    "series": [
+     {
+      "name": "s",
+      "points": [
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   "chart.series[0].points must have 1-200 items (got 201)"
+  ],
+  [
+   "chart",
+   {
+    "type": "histogram",
+    "series": [
+     {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "values": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "chart.series[0].name is too long"
+  ]
+ ],
+ "xss": [
+  {
+   "component": "callout",
+   "data": {
+    "tone": "warning",
+    "title": "<img onerror=x>",
+    "text": "<img src=x onerror=\"window.__pwn=1\">"
+   },
+   "title": "<img src=x onerror=\"window.__pwn=1\">"
+  },
+  {
+   "component": "callout",
+   "data": {
+    "tone": "warning",
+    "title": "<b onclick=1>x",
+    "text": "<script>window.__pwn=2</script>"
+   },
+   "title": "<script>window.__pwn=2</script>"
+  },
+  {
+   "component": "callout",
+   "data": {
+    "tone": "warning",
+    "title": "\"><svg/onload=1",
+    "text": "\"><svg/onload=window.__pwn=3>"
+   },
+   "title": "\"><svg/onload=window.__pwn=3>"
+  },
+  {
+   "component": "callout",
+   "data": {
+    "tone": "warning",
+    "title": "javascript:1",
+    "text": "javascript:window.__pwn=4"
+   },
+   "title": "javascript:window.__pwn=4"
+  },
+  {
+   "component": "callout",
+   "data": {
+    "tone": "warning",
+    "title": "</div><i>",
+    "text": "</div><iframe src=x></iframe>"
+   },
+   "title": "</div><iframe src=x></iframe>"
+  },
+  {
+   "component": "stats",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "items": [
+     {
+      "label": "<img onerror=x>",
+      "value": "<img onerror=x>",
+      "delta": "<img onerror=x>",
+      "trend": "up"
+     },
+     {
+      "label": "<img onerror=x>",
+      "value": "<img onerror=x>",
+      "delta": "<img onerror=x>",
+      "trend": "down",
+      "note": "<img onerror=x>"
+     },
+     {
+      "label": "<img onerror=x>",
+      "value": 52,
+      "delta": "<img onerror=x>",
+      "trend": "up"
+     },
+     {
+      "label": "<img onerror=x>",
+      "value": 118,
+      "unit": "ms",
+      "delta": "<img onerror=x>",
+      "trend": "flat"
+     }
+    ]
+   }
+  },
+  {
+   "component": "stats",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "items": [
+     {
+      "label": "<b onclick=1>x",
+      "value": "<b onclick=1>x",
+      "delta": "<b onclick=1>x",
+      "trend": "up"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "value": "<b onclick=1>x",
+      "delta": "<b onclick=1>x",
+      "trend": "down",
+      "note": "<b onclick=1>x"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "value": 52,
+      "delta": "<b onclick=1>x",
+      "trend": "up"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "value": 118,
+      "unit": "ms",
+      "delta": "<b onclick=1>x",
+      "trend": "flat"
+     }
+    ]
+   }
+  },
+  {
+   "component": "stats",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "items": [
+     {
+      "label": "\"><svg/onload=1",
+      "value": "\"><svg/onload=1",
+      "delta": "\"><svg/onload=1",
+      "trend": "up"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "value": "\"><svg/onload=1",
+      "delta": "\"><svg/onload=1",
+      "trend": "down",
+      "note": "\"><svg/onload=1"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "value": 52,
+      "delta": "\"><svg/onload=1",
+      "trend": "up"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "value": 118,
+      "unit": "ms",
+      "delta": "\"><svg/onload=1",
+      "trend": "flat"
+     }
+    ]
+   }
+  },
+  {
+   "component": "stats",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "items": [
+     {
+      "label": "javascript:1",
+      "value": "javascript:1",
+      "delta": "javascript:1",
+      "trend": "up"
+     },
+     {
+      "label": "javascript:1",
+      "value": "javascript:1",
+      "delta": "javascript:1",
+      "trend": "down",
+      "note": "javascript:1"
+     },
+     {
+      "label": "javascript:1",
+      "value": 52,
+      "delta": "javascript:1",
+      "trend": "up"
+     },
+     {
+      "label": "javascript:1",
+      "value": 118,
+      "unit": "ms",
+      "delta": "javascript:1",
+      "trend": "flat"
+     }
+    ]
+   }
+  },
+  {
+   "component": "stats",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "items": [
+     {
+      "label": "</div><i>",
+      "value": "</div><i>",
+      "delta": "</div><i>",
+      "trend": "up"
+     },
+     {
+      "label": "</div><i>",
+      "value": "</div><i>",
+      "delta": "</div><i>",
+      "trend": "down",
+      "note": "</div><i>"
+     },
+     {
+      "label": "</div><i>",
+      "value": 52,
+      "delta": "</div><i>",
+      "trend": "up"
+     },
+     {
+      "label": "</div><i>",
+      "value": 118,
+      "unit": "ms",
+      "delta": "</div><i>",
+      "trend": "flat"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cards",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "items": [
+     {
+      "title": "<img onerror=x>",
+      "badge": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "facts": [
+       {
+        "k": "<img onerror=x>",
+        "v": "<img onerror=x>"
+       },
+       {
+        "k": "<img onerror=x>",
+        "v": "<img onerror=x>"
+       }
+      ]
+     },
+     {
+      "title": "<img onerror=x>",
+      "badge": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "facts": [
+       {
+        "k": "<img onerror=x>",
+        "v": "<img onerror=x>"
+       }
+      ]
+     },
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cards",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "items": [
+     {
+      "title": "<b onclick=1>x",
+      "badge": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>",
+      "facts": [
+       {
+        "k": "<b onclick=1>x",
+        "v": "<b onclick=1>x"
+       },
+       {
+        "k": "<b onclick=1>x",
+        "v": "<b onclick=1>x"
+       }
+      ]
+     },
+     {
+      "title": "<b onclick=1>x",
+      "badge": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>",
+      "facts": [
+       {
+        "k": "<b onclick=1>x",
+        "v": "<b onclick=1>x"
+       }
+      ]
+     },
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cards",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "items": [
+     {
+      "title": "\"><svg/onload=1",
+      "badge": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "facts": [
+       {
+        "k": "\"><svg/onload=1",
+        "v": "\"><svg/onload=1"
+       },
+       {
+        "k": "\"><svg/onload=1",
+        "v": "\"><svg/onload=1"
+       }
+      ]
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "badge": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "facts": [
+       {
+        "k": "\"><svg/onload=1",
+        "v": "\"><svg/onload=1"
+       }
+      ]
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cards",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "items": [
+     {
+      "title": "javascript:1",
+      "badge": "javascript:1",
+      "text": "javascript:window.__pwn=4",
+      "facts": [
+       {
+        "k": "javascript:1",
+        "v": "javascript:1"
+       },
+       {
+        "k": "javascript:1",
+        "v": "javascript:1"
+       }
+      ]
+     },
+     {
+      "title": "javascript:1",
+      "badge": "javascript:1",
+      "text": "javascript:window.__pwn=4",
+      "facts": [
+       {
+        "k": "javascript:1",
+        "v": "javascript:1"
+       }
+      ]
+     },
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cards",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "items": [
+     {
+      "title": "</div><i>",
+      "badge": "</div><i>",
+      "text": "</div><iframe src=x></iframe>",
+      "facts": [
+       {
+        "k": "</div><i>",
+        "v": "</div><i>"
+       },
+       {
+        "k": "</div><i>",
+        "v": "</div><i>"
+       }
+      ]
+     },
+     {
+      "title": "</div><i>",
+      "badge": "</div><i>",
+      "text": "</div><iframe src=x></iframe>",
+      "facts": [
+       {
+        "k": "</div><i>",
+        "v": "</div><i>"
+       }
+      ]
+     },
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "tabs",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "tabs": [
+     {
+      "label": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "code": "<img onerror=x>",
+      "language": "<img onerror=x>"
+     },
+     {
+      "label": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "code": "<img onerror=x>"
+     },
+     {
+      "label": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     }
+    ]
+   }
+  },
+  {
+   "component": "tabs",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "tabs": [
+     {
+      "label": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>",
+      "code": "<b onclick=1>x",
+      "language": "<b onclick=1>x"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>",
+      "code": "<b onclick=1>x"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "tabs",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "tabs": [
+     {
+      "label": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "code": "\"><svg/onload=1",
+      "language": "\"><svg/onload=1"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "code": "\"><svg/onload=1"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "tabs",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "tabs": [
+     {
+      "label": "javascript:1",
+      "text": "javascript:window.__pwn=4",
+      "code": "javascript:1",
+      "language": "javascript:1"
+     },
+     {
+      "label": "javascript:1",
+      "text": "javascript:window.__pwn=4",
+      "code": "javascript:1"
+     },
+     {
+      "label": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     }
+    ]
+   }
+  },
+  {
+   "component": "tabs",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "tabs": [
+     {
+      "label": "</div><i>",
+      "text": "</div><iframe src=x></iframe>",
+      "code": "</div><i>",
+      "language": "</div><i>"
+     },
+     {
+      "label": "</div><i>",
+      "text": "</div><iframe src=x></iframe>",
+      "code": "</div><i>"
+     },
+     {
+      "label": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "accordion",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "items": [
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     }
+    ]
+   }
+  },
+  {
+   "component": "accordion",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "items": [
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "accordion",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "items": [
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "accordion",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "items": [
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     }
+    ]
+   }
+  },
+  {
+   "component": "accordion",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "items": [
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "timeline",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "events": [
+     {
+      "when": "<img onerror=x>",
+      "title": "<img onerror=x>"
+     },
+     {
+      "when": "<img onerror=x>",
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "when": "<img onerror=x>",
+      "title": "<img onerror=x>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "timeline",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "events": [
+     {
+      "when": "<b onclick=1>x",
+      "title": "<b onclick=1>x"
+     },
+     {
+      "when": "<b onclick=1>x",
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "when": "<b onclick=1>x",
+      "title": "<b onclick=1>x"
+     }
+    ]
+   }
+  },
+  {
+   "component": "timeline",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "events": [
+     {
+      "when": "\"><svg/onload=1",
+      "title": "\"><svg/onload=1"
+     },
+     {
+      "when": "\"><svg/onload=1",
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "when": "\"><svg/onload=1",
+      "title": "\"><svg/onload=1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "timeline",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "events": [
+     {
+      "when": "javascript:1",
+      "title": "javascript:1"
+     },
+     {
+      "when": "javascript:1",
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "when": "javascript:1",
+      "title": "javascript:1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "timeline",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "events": [
+     {
+      "when": "</div><i>",
+      "title": "</div><i>"
+     },
+     {
+      "when": "</div><i>",
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "when": "</div><i>",
+      "title": "</div><i>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "proscons",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "pros": [
+     "<img src=x onerror=\"window.__pwn=1\">",
+     "<img src=x onerror=\"window.__pwn=1\">"
+    ],
+    "cons": [
+     "<img src=x onerror=\"window.__pwn=1\">",
+     "<img src=x onerror=\"window.__pwn=1\">"
+    ],
+    "verdict": "<img src=x onerror=\"window.__pwn=1\">"
+   }
+  },
+  {
+   "component": "proscons",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "pros": [
+     "<script>window.__pwn=2</script>",
+     "<script>window.__pwn=2</script>"
+    ],
+    "cons": [
+     "<script>window.__pwn=2</script>",
+     "<script>window.__pwn=2</script>"
+    ],
+    "verdict": "<script>window.__pwn=2</script>"
+   }
+  },
+  {
+   "component": "proscons",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "pros": [
+     "\"><svg/onload=window.__pwn=3>",
+     "\"><svg/onload=window.__pwn=3>"
+    ],
+    "cons": [
+     "\"><svg/onload=window.__pwn=3>",
+     "\"><svg/onload=window.__pwn=3>"
+    ],
+    "verdict": "\"><svg/onload=window.__pwn=3>"
+   }
+  },
+  {
+   "component": "proscons",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "pros": [
+     "javascript:window.__pwn=4",
+     "javascript:window.__pwn=4"
+    ],
+    "cons": [
+     "javascript:window.__pwn=4",
+     "javascript:window.__pwn=4"
+    ],
+    "verdict": "javascript:window.__pwn=4"
+   }
+  },
+  {
+   "component": "proscons",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "pros": [
+     "</div><iframe src=x></iframe>",
+     "</div><iframe src=x></iframe>"
+    ],
+    "cons": [
+     "</div><iframe src=x></iframe>",
+     "</div><iframe src=x></iframe>"
+    ],
+    "verdict": "</div><iframe src=x></iframe>"
+   }
+  },
+  {
+   "component": "progress",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "items": [
+     {
+      "label": "<img onerror=x>",
+      "value": 7,
+      "max": 12
+     },
+     {
+      "label": "<img onerror=x>",
+      "value": 3,
+      "max": 5
+     },
+     {
+      "label": "<img onerror=x>",
+      "value": 40,
+      "note": "<img onerror=x>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "progress",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "items": [
+     {
+      "label": "<b onclick=1>x",
+      "value": 7,
+      "max": 12
+     },
+     {
+      "label": "<b onclick=1>x",
+      "value": 3,
+      "max": 5
+     },
+     {
+      "label": "<b onclick=1>x",
+      "value": 40,
+      "note": "<b onclick=1>x"
+     }
+    ]
+   }
+  },
+  {
+   "component": "progress",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "items": [
+     {
+      "label": "\"><svg/onload=1",
+      "value": 7,
+      "max": 12
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "value": 3,
+      "max": 5
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "value": 40,
+      "note": "\"><svg/onload=1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "progress",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "items": [
+     {
+      "label": "javascript:1",
+      "value": 7,
+      "max": 12
+     },
+     {
+      "label": "javascript:1",
+      "value": 3,
+      "max": 5
+     },
+     {
+      "label": "javascript:1",
+      "value": 40,
+      "note": "javascript:1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "progress",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "items": [
+     {
+      "label": "</div><i>",
+      "value": 7,
+      "max": 12
+     },
+     {
+      "label": "</div><i>",
+      "value": 3,
+      "max": 5
+     },
+     {
+      "label": "</div><i>",
+      "value": 40,
+      "note": "</div><i>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "links",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "items": [
+     {
+      "title": "<img onerror=x>",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "title": "<img onerror=x>",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/move.html"
+     }
+    ]
+   }
+  },
+  {
+   "component": "links",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "items": [
+     {
+      "title": "<b onclick=1>x",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "title": "<b onclick=1>x",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/move.html"
+     }
+    ]
+   }
+  },
+  {
+   "component": "links",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "items": [
+     {
+      "title": "\"><svg/onload=1",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/move.html"
+     }
+    ]
+   }
+  },
+  {
+   "component": "links",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "items": [
+     {
+      "title": "javascript:1",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "title": "javascript:1",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/move.html"
+     }
+    ]
+   }
+  },
+  {
+   "component": "links",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "items": [
+     {
+      "title": "</div><i>",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "title": "</div><i>",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/move.html"
+     }
+    ]
+   }
+  },
+  {
+   "component": "kv",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "items": [
+     {
+      "k": "<img onerror=x>",
+      "v": "<img onerror=x>"
+     },
+     {
+      "k": "<img onerror=x>",
+      "v": "<img onerror=x>"
+     },
+     {
+      "k": "<img onerror=x>",
+      "v": "<img onerror=x>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "kv",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "items": [
+     {
+      "k": "<b onclick=1>x",
+      "v": "<b onclick=1>x"
+     },
+     {
+      "k": "<b onclick=1>x",
+      "v": "<b onclick=1>x"
+     },
+     {
+      "k": "<b onclick=1>x",
+      "v": "<b onclick=1>x"
+     }
+    ]
+   }
+  },
+  {
+   "component": "kv",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "items": [
+     {
+      "k": "\"><svg/onload=1",
+      "v": "\"><svg/onload=1"
+     },
+     {
+      "k": "\"><svg/onload=1",
+      "v": "\"><svg/onload=1"
+     },
+     {
+      "k": "\"><svg/onload=1",
+      "v": "\"><svg/onload=1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "kv",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "items": [
+     {
+      "k": "javascript:1",
+      "v": "javascript:1"
+     },
+     {
+      "k": "javascript:1",
+      "v": "javascript:1"
+     },
+     {
+      "k": "javascript:1",
+      "v": "javascript:1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "kv",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "items": [
+     {
+      "k": "</div><i>",
+      "v": "</div><i>"
+     },
+     {
+      "k": "</div><i>",
+      "v": "</div><i>"
+     },
+     {
+      "k": "</div><i>",
+      "v": "</div><i>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "table",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "columns": [
+     "<img onerror=x>",
+     "<img onerror=x>",
+     "<img onerror=x>",
+     "<img onerror=x>"
+    ],
+    "rows": [
+     [
+      "<img onerror=x>",
+      "<img onerror=x>",
+      "<img onerror=x>",
+      "<img onerror=x>"
+     ],
+     [
+      "<img onerror=x>",
+      "<img onerror=x>",
+      "<img onerror=x>",
+      "<img onerror=x>"
+     ],
+     [
+      "<img onerror=x>",
+      32,
+      64,
+      281
+     ],
+     [
+      "<img onerror=x>",
+      "<img onerror=x>",
+      "<img onerror=x>",
+      "<img onerror=x>"
+     ]
+    ],
+    "highlight": 3
+   }
+  },
+  {
+   "component": "table",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "columns": [
+     "<b onclick=1>x",
+     "<b onclick=1>x",
+     "<b onclick=1>x",
+     "<b onclick=1>x"
+    ],
+    "rows": [
+     [
+      "<b onclick=1>x",
+      "<b onclick=1>x",
+      "<b onclick=1>x",
+      "<b onclick=1>x"
+     ],
+     [
+      "<b onclick=1>x",
+      "<b onclick=1>x",
+      "<b onclick=1>x",
+      "<b onclick=1>x"
+     ],
+     [
+      "<b onclick=1>x",
+      32,
+      64,
+      281
+     ],
+     [
+      "<b onclick=1>x",
+      "<b onclick=1>x",
+      "<b onclick=1>x",
+      "<b onclick=1>x"
+     ]
+    ],
+    "highlight": 3
+   }
+  },
+  {
+   "component": "table",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "columns": [
+     "\"><svg/onload=1",
+     "\"><svg/onload=1",
+     "\"><svg/onload=1",
+     "\"><svg/onload=1"
+    ],
+    "rows": [
+     [
+      "\"><svg/onload=1",
+      "\"><svg/onload=1",
+      "\"><svg/onload=1",
+      "\"><svg/onload=1"
+     ],
+     [
+      "\"><svg/onload=1",
+      "\"><svg/onload=1",
+      "\"><svg/onload=1",
+      "\"><svg/onload=1"
+     ],
+     [
+      "\"><svg/onload=1",
+      32,
+      64,
+      281
+     ],
+     [
+      "\"><svg/onload=1",
+      "\"><svg/onload=1",
+      "\"><svg/onload=1",
+      "\"><svg/onload=1"
+     ]
+    ],
+    "highlight": 3
+   }
+  },
+  {
+   "component": "table",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "columns": [
+     "javascript:1",
+     "javascript:1",
+     "javascript:1",
+     "javascript:1"
+    ],
+    "rows": [
+     [
+      "javascript:1",
+      "javascript:1",
+      "javascript:1",
+      "javascript:1"
+     ],
+     [
+      "javascript:1",
+      "javascript:1",
+      "javascript:1",
+      "javascript:1"
+     ],
+     [
+      "javascript:1",
+      32,
+      64,
+      281
+     ],
+     [
+      "javascript:1",
+      "javascript:1",
+      "javascript:1",
+      "javascript:1"
+     ]
+    ],
+    "highlight": 3
+   }
+  },
+  {
+   "component": "table",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "columns": [
+     "</div><i>",
+     "</div><i>",
+     "</div><i>",
+     "</div><i>"
+    ],
+    "rows": [
+     [
+      "</div><i>",
+      "</div><i>",
+      "</div><i>",
+      "</div><i>"
+     ],
+     [
+      "</div><i>",
+      "</div><i>",
+      "</div><i>",
+      "</div><i>"
+     ],
+     [
+      "</div><i>",
+      32,
+      64,
+      281
+     ],
+     [
+      "</div><i>",
+      "</div><i>",
+      "</div><i>",
+      "</div><i>"
+     ]
+    ],
+    "highlight": 3
+   }
+  },
+  {
+   "component": "steps",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "steps": [
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "title": "<img onerror=x>",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "title": "<img onerror=x>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "steps",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "steps": [
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "title": "<b onclick=1>x",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "title": "<b onclick=1>x"
+     }
+    ]
+   }
+  },
+  {
+   "component": "steps",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "steps": [
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "title": "\"><svg/onload=1",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "title": "\"><svg/onload=1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "steps",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "steps": [
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "title": "javascript:1",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "title": "javascript:1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "steps",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "steps": [
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "title": "</div><i>",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "title": "</div><i>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "flowchart",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "nodes": [
+     {
+      "id": "start",
+      "label": "<img onerror=x>",
+      "shape": "start",
+      "role": "primary"
+     },
+     {
+      "id": "creds",
+      "label": "<img onerror=x>",
+      "sub": "<img onerror=x>",
+      "shape": "io"
+     },
+     {
+      "id": "check",
+      "label": "<img onerror=x>",
+      "shape": "decision",
+      "role": "warning"
+     },
+     {
+      "id": "mfa",
+      "label": "<img onerror=x>",
+      "sub": "<img onerror=x>"
+     },
+     {
+      "id": "home",
+      "label": "<img onerror=x>",
+      "role": "success"
+     },
+     {
+      "id": "fail",
+      "label": "<img onerror=x>",
+      "role": "danger",
+      "sub": "<img onerror=x>"
+     },
+     {
+      "id": "end",
+      "label": "<img onerror=x>",
+      "shape": "end"
+     }
+    ],
+    "edges": [
+     {
+      "from": "start",
+      "to": "creds"
+     },
+     {
+      "from": "creds",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "mfa",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "check",
+      "to": "fail",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "fail",
+      "to": "creds",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "mfa",
+      "to": "home"
+     },
+     {
+      "from": "home",
+      "to": "end"
+     }
+    ]
+   }
+  },
+  {
+   "component": "flowchart",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "nodes": [
+     {
+      "id": "start",
+      "label": "<b onclick=1>x",
+      "shape": "start",
+      "role": "primary"
+     },
+     {
+      "id": "creds",
+      "label": "<b onclick=1>x",
+      "sub": "<b onclick=1>x",
+      "shape": "io"
+     },
+     {
+      "id": "check",
+      "label": "<b onclick=1>x",
+      "shape": "decision",
+      "role": "warning"
+     },
+     {
+      "id": "mfa",
+      "label": "<b onclick=1>x",
+      "sub": "<b onclick=1>x"
+     },
+     {
+      "id": "home",
+      "label": "<b onclick=1>x",
+      "role": "success"
+     },
+     {
+      "id": "fail",
+      "label": "<b onclick=1>x",
+      "role": "danger",
+      "sub": "<b onclick=1>x"
+     },
+     {
+      "id": "end",
+      "label": "<b onclick=1>x",
+      "shape": "end"
+     }
+    ],
+    "edges": [
+     {
+      "from": "start",
+      "to": "creds"
+     },
+     {
+      "from": "creds",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "mfa",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "check",
+      "to": "fail",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "fail",
+      "to": "creds",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "mfa",
+      "to": "home"
+     },
+     {
+      "from": "home",
+      "to": "end"
+     }
+    ]
+   }
+  },
+  {
+   "component": "flowchart",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "nodes": [
+     {
+      "id": "start",
+      "label": "\"><svg/onload=1",
+      "shape": "start",
+      "role": "primary"
+     },
+     {
+      "id": "creds",
+      "label": "\"><svg/onload=1",
+      "sub": "\"><svg/onload=1",
+      "shape": "io"
+     },
+     {
+      "id": "check",
+      "label": "\"><svg/onload=1",
+      "shape": "decision",
+      "role": "warning"
+     },
+     {
+      "id": "mfa",
+      "label": "\"><svg/onload=1",
+      "sub": "\"><svg/onload=1"
+     },
+     {
+      "id": "home",
+      "label": "\"><svg/onload=1",
+      "role": "success"
+     },
+     {
+      "id": "fail",
+      "label": "\"><svg/onload=1",
+      "role": "danger",
+      "sub": "\"><svg/onload=1"
+     },
+     {
+      "id": "end",
+      "label": "\"><svg/onload=1",
+      "shape": "end"
+     }
+    ],
+    "edges": [
+     {
+      "from": "start",
+      "to": "creds"
+     },
+     {
+      "from": "creds",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "mfa",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "check",
+      "to": "fail",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "fail",
+      "to": "creds",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "mfa",
+      "to": "home"
+     },
+     {
+      "from": "home",
+      "to": "end"
+     }
+    ]
+   }
+  },
+  {
+   "component": "flowchart",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "nodes": [
+     {
+      "id": "start",
+      "label": "javascript:1",
+      "shape": "start",
+      "role": "primary"
+     },
+     {
+      "id": "creds",
+      "label": "javascript:1",
+      "sub": "javascript:1",
+      "shape": "io"
+     },
+     {
+      "id": "check",
+      "label": "javascript:1",
+      "shape": "decision",
+      "role": "warning"
+     },
+     {
+      "id": "mfa",
+      "label": "javascript:1",
+      "sub": "javascript:1"
+     },
+     {
+      "id": "home",
+      "label": "javascript:1",
+      "role": "success"
+     },
+     {
+      "id": "fail",
+      "label": "javascript:1",
+      "role": "danger",
+      "sub": "javascript:1"
+     },
+     {
+      "id": "end",
+      "label": "javascript:1",
+      "shape": "end"
+     }
+    ],
+    "edges": [
+     {
+      "from": "start",
+      "to": "creds"
+     },
+     {
+      "from": "creds",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "mfa",
+      "label": "javascript:1"
+     },
+     {
+      "from": "check",
+      "to": "fail",
+      "label": "javascript:1"
+     },
+     {
+      "from": "fail",
+      "to": "creds",
+      "label": "javascript:1"
+     },
+     {
+      "from": "mfa",
+      "to": "home"
+     },
+     {
+      "from": "home",
+      "to": "end"
+     }
+    ]
+   }
+  },
+  {
+   "component": "flowchart",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "nodes": [
+     {
+      "id": "start",
+      "label": "</div><i>",
+      "shape": "start",
+      "role": "primary"
+     },
+     {
+      "id": "creds",
+      "label": "</div><i>",
+      "sub": "</div><i>",
+      "shape": "io"
+     },
+     {
+      "id": "check",
+      "label": "</div><i>",
+      "shape": "decision",
+      "role": "warning"
+     },
+     {
+      "id": "mfa",
+      "label": "</div><i>",
+      "sub": "</div><i>"
+     },
+     {
+      "id": "home",
+      "label": "</div><i>",
+      "role": "success"
+     },
+     {
+      "id": "fail",
+      "label": "</div><i>",
+      "role": "danger",
+      "sub": "</div><i>"
+     },
+     {
+      "id": "end",
+      "label": "</div><i>",
+      "shape": "end"
+     }
+    ],
+    "edges": [
+     {
+      "from": "start",
+      "to": "creds"
+     },
+     {
+      "from": "creds",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "mfa",
+      "label": "</div><i>"
+     },
+     {
+      "from": "check",
+      "to": "fail",
+      "label": "</div><i>"
+     },
+     {
+      "from": "fail",
+      "to": "creds",
+      "label": "</div><i>"
+     },
+     {
+      "from": "mfa",
+      "to": "home"
+     },
+     {
+      "from": "home",
+      "to": "end"
+     }
+    ]
+   }
+  },
+  {
+   "component": "state",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "states": [
+     {
+      "id": "s",
+      "kind": "start"
+     },
+     {
+      "id": "new",
+      "label": "<img onerror=x>"
+     },
+     {
+      "id": "paid",
+      "label": "<img onerror=x>",
+      "role": "primary"
+     },
+     {
+      "id": "ship",
+      "label": "<img onerror=x>",
+      "sub": "<img onerror=x>"
+     },
+     {
+      "id": "done",
+      "label": "<img onerror=x>",
+      "role": "success"
+     },
+     {
+      "id": "canc",
+      "label": "<img onerror=x>",
+      "role": "danger"
+     },
+     {
+      "id": "e",
+      "kind": "end"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "s",
+      "to": "new"
+     },
+     {
+      "from": "new",
+      "to": "paid",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "new",
+      "to": "canc",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "paid",
+      "to": "ship",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "ship",
+      "to": "ship",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "ship",
+      "to": "done"
+     },
+     {
+      "from": "done",
+      "to": "e"
+     },
+     {
+      "from": "canc",
+      "to": "e"
+     }
+    ]
+   }
+  },
+  {
+   "component": "state",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "states": [
+     {
+      "id": "s",
+      "kind": "start"
+     },
+     {
+      "id": "new",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "id": "paid",
+      "label": "<b onclick=1>x",
+      "role": "primary"
+     },
+     {
+      "id": "ship",
+      "label": "<b onclick=1>x",
+      "sub": "<b onclick=1>x"
+     },
+     {
+      "id": "done",
+      "label": "<b onclick=1>x",
+      "role": "success"
+     },
+     {
+      "id": "canc",
+      "label": "<b onclick=1>x",
+      "role": "danger"
+     },
+     {
+      "id": "e",
+      "kind": "end"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "s",
+      "to": "new"
+     },
+     {
+      "from": "new",
+      "to": "paid",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "new",
+      "to": "canc",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "paid",
+      "to": "ship",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "ship",
+      "to": "ship",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "ship",
+      "to": "done"
+     },
+     {
+      "from": "done",
+      "to": "e"
+     },
+     {
+      "from": "canc",
+      "to": "e"
+     }
+    ]
+   }
+  },
+  {
+   "component": "state",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "states": [
+     {
+      "id": "s",
+      "kind": "start"
+     },
+     {
+      "id": "new",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "id": "paid",
+      "label": "\"><svg/onload=1",
+      "role": "primary"
+     },
+     {
+      "id": "ship",
+      "label": "\"><svg/onload=1",
+      "sub": "\"><svg/onload=1"
+     },
+     {
+      "id": "done",
+      "label": "\"><svg/onload=1",
+      "role": "success"
+     },
+     {
+      "id": "canc",
+      "label": "\"><svg/onload=1",
+      "role": "danger"
+     },
+     {
+      "id": "e",
+      "kind": "end"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "s",
+      "to": "new"
+     },
+     {
+      "from": "new",
+      "to": "paid",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "new",
+      "to": "canc",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "paid",
+      "to": "ship",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "ship",
+      "to": "ship",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "ship",
+      "to": "done"
+     },
+     {
+      "from": "done",
+      "to": "e"
+     },
+     {
+      "from": "canc",
+      "to": "e"
+     }
+    ]
+   }
+  },
+  {
+   "component": "state",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "states": [
+     {
+      "id": "s",
+      "kind": "start"
+     },
+     {
+      "id": "new",
+      "label": "javascript:1"
+     },
+     {
+      "id": "paid",
+      "label": "javascript:1",
+      "role": "primary"
+     },
+     {
+      "id": "ship",
+      "label": "javascript:1",
+      "sub": "javascript:1"
+     },
+     {
+      "id": "done",
+      "label": "javascript:1",
+      "role": "success"
+     },
+     {
+      "id": "canc",
+      "label": "javascript:1",
+      "role": "danger"
+     },
+     {
+      "id": "e",
+      "kind": "end"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "s",
+      "to": "new"
+     },
+     {
+      "from": "new",
+      "to": "paid",
+      "label": "javascript:1"
+     },
+     {
+      "from": "new",
+      "to": "canc",
+      "label": "javascript:1"
+     },
+     {
+      "from": "paid",
+      "to": "ship",
+      "label": "javascript:1"
+     },
+     {
+      "from": "ship",
+      "to": "ship",
+      "label": "javascript:1"
+     },
+     {
+      "from": "ship",
+      "to": "done"
+     },
+     {
+      "from": "done",
+      "to": "e"
+     },
+     {
+      "from": "canc",
+      "to": "e"
+     }
+    ]
+   }
+  },
+  {
+   "component": "state",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "states": [
+     {
+      "id": "s",
+      "kind": "start"
+     },
+     {
+      "id": "new",
+      "label": "</div><i>"
+     },
+     {
+      "id": "paid",
+      "label": "</div><i>",
+      "role": "primary"
+     },
+     {
+      "id": "ship",
+      "label": "</div><i>",
+      "sub": "</div><i>"
+     },
+     {
+      "id": "done",
+      "label": "</div><i>",
+      "role": "success"
+     },
+     {
+      "id": "canc",
+      "label": "</div><i>",
+      "role": "danger"
+     },
+     {
+      "id": "e",
+      "kind": "end"
+     }
+    ],
+    "transitions": [
+     {
+      "from": "s",
+      "to": "new"
+     },
+     {
+      "from": "new",
+      "to": "paid",
+      "label": "</div><i>"
+     },
+     {
+      "from": "new",
+      "to": "canc",
+      "label": "</div><i>"
+     },
+     {
+      "from": "paid",
+      "to": "ship",
+      "label": "</div><i>"
+     },
+     {
+      "from": "ship",
+      "to": "ship",
+      "label": "</div><i>"
+     },
+     {
+      "from": "ship",
+      "to": "done"
+     },
+     {
+      "from": "done",
+      "to": "e"
+     },
+     {
+      "from": "canc",
+      "to": "e"
+     }
+    ]
+   }
+  },
+  {
+   "component": "sequence",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "participants": [
+     {
+      "id": "u",
+      "label": "<img onerror=x>"
+     },
+     {
+      "id": "api",
+      "label": "<img onerror=x>",
+      "role": "primary"
+     },
+     {
+      "id": "db",
+      "label": "<img onerror=x>"
+     }
+    ],
+    "steps": [
+     {
+      "from": "u",
+      "to": "api",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "activate": true
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "activate": true
+     },
+     {
+      "over": "db",
+      "note": "<img onerror=x>"
+     },
+     {
+      "from": "db",
+      "to": "api",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "reply": true
+     },
+     {
+      "from": "api",
+      "to": "api",
+      "text": "<img src=x onerror=\"window.__pwn=1\">"
+     },
+     {
+      "from": "api",
+      "to": "u",
+      "text": "<img src=x onerror=\"window.__pwn=1\">",
+      "reply": true
+     }
+    ]
+   }
+  },
+  {
+   "component": "sequence",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "participants": [
+     {
+      "id": "u",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "id": "api",
+      "label": "<b onclick=1>x",
+      "role": "primary"
+     },
+     {
+      "id": "db",
+      "label": "<b onclick=1>x"
+     }
+    ],
+    "steps": [
+     {
+      "from": "u",
+      "to": "api",
+      "text": "<script>window.__pwn=2</script>",
+      "activate": true
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "text": "<script>window.__pwn=2</script>",
+      "activate": true
+     },
+     {
+      "over": "db",
+      "note": "<b onclick=1>x"
+     },
+     {
+      "from": "db",
+      "to": "api",
+      "text": "<script>window.__pwn=2</script>",
+      "reply": true
+     },
+     {
+      "from": "api",
+      "to": "api",
+      "text": "<script>window.__pwn=2</script>"
+     },
+     {
+      "from": "api",
+      "to": "u",
+      "text": "<script>window.__pwn=2</script>",
+      "reply": true
+     }
+    ]
+   }
+  },
+  {
+   "component": "sequence",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "participants": [
+     {
+      "id": "u",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "id": "api",
+      "label": "\"><svg/onload=1",
+      "role": "primary"
+     },
+     {
+      "id": "db",
+      "label": "\"><svg/onload=1"
+     }
+    ],
+    "steps": [
+     {
+      "from": "u",
+      "to": "api",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "activate": true
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "activate": true
+     },
+     {
+      "over": "db",
+      "note": "\"><svg/onload=1"
+     },
+     {
+      "from": "db",
+      "to": "api",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "reply": true
+     },
+     {
+      "from": "api",
+      "to": "api",
+      "text": "\"><svg/onload=window.__pwn=3>"
+     },
+     {
+      "from": "api",
+      "to": "u",
+      "text": "\"><svg/onload=window.__pwn=3>",
+      "reply": true
+     }
+    ]
+   }
+  },
+  {
+   "component": "sequence",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "participants": [
+     {
+      "id": "u",
+      "label": "javascript:1"
+     },
+     {
+      "id": "api",
+      "label": "javascript:1",
+      "role": "primary"
+     },
+     {
+      "id": "db",
+      "label": "javascript:1"
+     }
+    ],
+    "steps": [
+     {
+      "from": "u",
+      "to": "api",
+      "text": "javascript:window.__pwn=4",
+      "activate": true
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "text": "javascript:window.__pwn=4",
+      "activate": true
+     },
+     {
+      "over": "db",
+      "note": "javascript:1"
+     },
+     {
+      "from": "db",
+      "to": "api",
+      "text": "javascript:window.__pwn=4",
+      "reply": true
+     },
+     {
+      "from": "api",
+      "to": "api",
+      "text": "javascript:window.__pwn=4"
+     },
+     {
+      "from": "api",
+      "to": "u",
+      "text": "javascript:window.__pwn=4",
+      "reply": true
+     }
+    ]
+   }
+  },
+  {
+   "component": "sequence",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "participants": [
+     {
+      "id": "u",
+      "label": "</div><i>"
+     },
+     {
+      "id": "api",
+      "label": "</div><i>",
+      "role": "primary"
+     },
+     {
+      "id": "db",
+      "label": "</div><i>"
+     }
+    ],
+    "steps": [
+     {
+      "from": "u",
+      "to": "api",
+      "text": "</div><iframe src=x></iframe>",
+      "activate": true
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "text": "</div><iframe src=x></iframe>",
+      "activate": true
+     },
+     {
+      "over": "db",
+      "note": "</div><i>"
+     },
+     {
+      "from": "db",
+      "to": "api",
+      "text": "</div><iframe src=x></iframe>",
+      "reply": true
+     },
+     {
+      "from": "api",
+      "to": "api",
+      "text": "</div><iframe src=x></iframe>"
+     },
+     {
+      "from": "api",
+      "to": "u",
+      "text": "</div><iframe src=x></iframe>",
+      "reply": true
+     }
+    ]
+   }
+  },
+  {
+   "component": "tree",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "root": {
+     "label": "<img onerror=x>",
+     "sub": "<img onerror=x>",
+     "role": "primary",
+     "children": [
+      {
+       "label": "<img onerror=x>",
+       "sub": "<img onerror=x>",
+       "children": [
+        {
+         "label": "<img onerror=x>"
+        },
+        {
+         "label": "<img onerror=x>",
+         "role": "success"
+        }
+       ]
+      },
+      {
+       "label": "<img onerror=x>",
+       "sub": "<img onerror=x>",
+       "children": [
+        {
+         "label": "<img onerror=x>"
+        },
+        {
+         "label": "<img onerror=x>"
+        },
+        {
+         "label": "<img onerror=x>",
+         "role": "warning"
+        }
+       ]
+      },
+      {
+       "label": "<img onerror=x>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "component": "tree",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "root": {
+     "label": "<b onclick=1>x",
+     "sub": "<b onclick=1>x",
+     "role": "primary",
+     "children": [
+      {
+       "label": "<b onclick=1>x",
+       "sub": "<b onclick=1>x",
+       "children": [
+        {
+         "label": "<b onclick=1>x"
+        },
+        {
+         "label": "<b onclick=1>x",
+         "role": "success"
+        }
+       ]
+      },
+      {
+       "label": "<b onclick=1>x",
+       "sub": "<b onclick=1>x",
+       "children": [
+        {
+         "label": "<b onclick=1>x"
+        },
+        {
+         "label": "<b onclick=1>x"
+        },
+        {
+         "label": "<b onclick=1>x",
+         "role": "warning"
+        }
+       ]
+      },
+      {
+       "label": "<b onclick=1>x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "component": "tree",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "root": {
+     "label": "\"><svg/onload=1",
+     "sub": "\"><svg/onload=1",
+     "role": "primary",
+     "children": [
+      {
+       "label": "\"><svg/onload=1",
+       "sub": "\"><svg/onload=1",
+       "children": [
+        {
+         "label": "\"><svg/onload=1"
+        },
+        {
+         "label": "\"><svg/onload=1",
+         "role": "success"
+        }
+       ]
+      },
+      {
+       "label": "\"><svg/onload=1",
+       "sub": "\"><svg/onload=1",
+       "children": [
+        {
+         "label": "\"><svg/onload=1"
+        },
+        {
+         "label": "\"><svg/onload=1"
+        },
+        {
+         "label": "\"><svg/onload=1",
+         "role": "warning"
+        }
+       ]
+      },
+      {
+       "label": "\"><svg/onload=1"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "component": "tree",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "root": {
+     "label": "javascript:1",
+     "sub": "javascript:1",
+     "role": "primary",
+     "children": [
+      {
+       "label": "javascript:1",
+       "sub": "javascript:1",
+       "children": [
+        {
+         "label": "javascript:1"
+        },
+        {
+         "label": "javascript:1",
+         "role": "success"
+        }
+       ]
+      },
+      {
+       "label": "javascript:1",
+       "sub": "javascript:1",
+       "children": [
+        {
+         "label": "javascript:1"
+        },
+        {
+         "label": "javascript:1"
+        },
+        {
+         "label": "javascript:1",
+         "role": "warning"
+        }
+       ]
+      },
+      {
+       "label": "javascript:1"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "component": "tree",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "root": {
+     "label": "</div><i>",
+     "sub": "</div><i>",
+     "role": "primary",
+     "children": [
+      {
+       "label": "</div><i>",
+       "sub": "</div><i>",
+       "children": [
+        {
+         "label": "</div><i>"
+        },
+        {
+         "label": "</div><i>",
+         "role": "success"
+        }
+       ]
+      },
+      {
+       "label": "</div><i>",
+       "sub": "</div><i>",
+       "children": [
+        {
+         "label": "</div><i>"
+        },
+        {
+         "label": "</div><i>"
+        },
+        {
+         "label": "</div><i>",
+         "role": "warning"
+        }
+       ]
+      },
+      {
+       "label": "</div><i>"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "component": "architecture",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "groups": [
+     {
+      "id": "c",
+      "label": "<img onerror=x>",
+      "nodes": [
+       {
+        "id": "web",
+        "label": "<img onerror=x>",
+        "sub": "<img onerror=x>",
+        "glyph": "W"
+       },
+       {
+        "id": "ios",
+        "label": "<img onerror=x>",
+        "glyph": "i"
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "label": "<img onerror=x>",
+      "role": "primary",
+      "nodes": [
+       {
+        "id": "gw",
+        "label": "<img onerror=x>",
+        "sub": "<img onerror=x>"
+       },
+       {
+        "id": "svc",
+        "label": "<img onerror=x>"
+       },
+       {
+        "id": "q",
+        "label": "<img onerror=x>",
+        "sub": "<img onerror=x>"
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "label": "<img onerror=x>",
+      "nodes": [
+       {
+        "id": "pg",
+        "label": "<img onerror=x>",
+        "glyph": "DB"
+       },
+       {
+        "id": "cache",
+        "label": "<img onerror=x>"
+       }
+      ]
+     }
+    ],
+    "links": [
+     {
+      "from": "web",
+      "to": "gw",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "ios",
+      "to": "gw"
+     },
+     {
+      "from": "gw",
+      "to": "svc"
+     },
+     {
+      "from": "svc",
+      "to": "pg",
+      "label": "<img onerror=x>"
+     },
+     {
+      "from": "svc",
+      "to": "cache"
+     },
+     {
+      "from": "svc",
+      "to": "q"
+     }
+    ]
+   }
+  },
+  {
+   "component": "architecture",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "groups": [
+     {
+      "id": "c",
+      "label": "<b onclick=1>x",
+      "nodes": [
+       {
+        "id": "web",
+        "label": "<b onclick=1>x",
+        "sub": "<b onclick=1>x",
+        "glyph": "W"
+       },
+       {
+        "id": "ios",
+        "label": "<b onclick=1>x",
+        "glyph": "i"
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "label": "<b onclick=1>x",
+      "role": "primary",
+      "nodes": [
+       {
+        "id": "gw",
+        "label": "<b onclick=1>x",
+        "sub": "<b onclick=1>x"
+       },
+       {
+        "id": "svc",
+        "label": "<b onclick=1>x"
+       },
+       {
+        "id": "q",
+        "label": "<b onclick=1>x",
+        "sub": "<b onclick=1>x"
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "label": "<b onclick=1>x",
+      "nodes": [
+       {
+        "id": "pg",
+        "label": "<b onclick=1>x",
+        "glyph": "DB"
+       },
+       {
+        "id": "cache",
+        "label": "<b onclick=1>x"
+       }
+      ]
+     }
+    ],
+    "links": [
+     {
+      "from": "web",
+      "to": "gw",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "ios",
+      "to": "gw"
+     },
+     {
+      "from": "gw",
+      "to": "svc"
+     },
+     {
+      "from": "svc",
+      "to": "pg",
+      "label": "<b onclick=1>x"
+     },
+     {
+      "from": "svc",
+      "to": "cache"
+     },
+     {
+      "from": "svc",
+      "to": "q"
+     }
+    ]
+   }
+  },
+  {
+   "component": "architecture",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "groups": [
+     {
+      "id": "c",
+      "label": "\"><svg/onload=1",
+      "nodes": [
+       {
+        "id": "web",
+        "label": "\"><svg/onload=1",
+        "sub": "\"><svg/onload=1",
+        "glyph": "W"
+       },
+       {
+        "id": "ios",
+        "label": "\"><svg/onload=1",
+        "glyph": "i"
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "label": "\"><svg/onload=1",
+      "role": "primary",
+      "nodes": [
+       {
+        "id": "gw",
+        "label": "\"><svg/onload=1",
+        "sub": "\"><svg/onload=1"
+       },
+       {
+        "id": "svc",
+        "label": "\"><svg/onload=1"
+       },
+       {
+        "id": "q",
+        "label": "\"><svg/onload=1",
+        "sub": "\"><svg/onload=1"
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "label": "\"><svg/onload=1",
+      "nodes": [
+       {
+        "id": "pg",
+        "label": "\"><svg/onload=1",
+        "glyph": "DB"
+       },
+       {
+        "id": "cache",
+        "label": "\"><svg/onload=1"
+       }
+      ]
+     }
+    ],
+    "links": [
+     {
+      "from": "web",
+      "to": "gw",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "ios",
+      "to": "gw"
+     },
+     {
+      "from": "gw",
+      "to": "svc"
+     },
+     {
+      "from": "svc",
+      "to": "pg",
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "from": "svc",
+      "to": "cache"
+     },
+     {
+      "from": "svc",
+      "to": "q"
+     }
+    ]
+   }
+  },
+  {
+   "component": "architecture",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "groups": [
+     {
+      "id": "c",
+      "label": "javascript:1",
+      "nodes": [
+       {
+        "id": "web",
+        "label": "javascript:1",
+        "sub": "javascript:1",
+        "glyph": "W"
+       },
+       {
+        "id": "ios",
+        "label": "javascript:1",
+        "glyph": "i"
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "label": "javascript:1",
+      "role": "primary",
+      "nodes": [
+       {
+        "id": "gw",
+        "label": "javascript:1",
+        "sub": "javascript:1"
+       },
+       {
+        "id": "svc",
+        "label": "javascript:1"
+       },
+       {
+        "id": "q",
+        "label": "javascript:1",
+        "sub": "javascript:1"
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "label": "javascript:1",
+      "nodes": [
+       {
+        "id": "pg",
+        "label": "javascript:1",
+        "glyph": "DB"
+       },
+       {
+        "id": "cache",
+        "label": "javascript:1"
+       }
+      ]
+     }
+    ],
+    "links": [
+     {
+      "from": "web",
+      "to": "gw",
+      "label": "javascript:1"
+     },
+     {
+      "from": "ios",
+      "to": "gw"
+     },
+     {
+      "from": "gw",
+      "to": "svc"
+     },
+     {
+      "from": "svc",
+      "to": "pg",
+      "label": "javascript:1"
+     },
+     {
+      "from": "svc",
+      "to": "cache"
+     },
+     {
+      "from": "svc",
+      "to": "q"
+     }
+    ]
+   }
+  },
+  {
+   "component": "architecture",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "groups": [
+     {
+      "id": "c",
+      "label": "</div><i>",
+      "nodes": [
+       {
+        "id": "web",
+        "label": "</div><i>",
+        "sub": "</div><i>",
+        "glyph": "W"
+       },
+       {
+        "id": "ios",
+        "label": "</div><i>",
+        "glyph": "i"
+       }
+      ]
+     },
+     {
+      "id": "b",
+      "label": "</div><i>",
+      "role": "primary",
+      "nodes": [
+       {
+        "id": "gw",
+        "label": "</div><i>",
+        "sub": "</div><i>"
+       },
+       {
+        "id": "svc",
+        "label": "</div><i>"
+       },
+       {
+        "id": "q",
+        "label": "</div><i>",
+        "sub": "</div><i>"
+       }
+      ]
+     },
+     {
+      "id": "d",
+      "label": "</div><i>",
+      "nodes": [
+       {
+        "id": "pg",
+        "label": "</div><i>",
+        "glyph": "DB"
+       },
+       {
+        "id": "cache",
+        "label": "</div><i>"
+       }
+      ]
+     }
+    ],
+    "links": [
+     {
+      "from": "web",
+      "to": "gw",
+      "label": "</div><i>"
+     },
+     {
+      "from": "ios",
+      "to": "gw"
+     },
+     {
+      "from": "gw",
+      "to": "svc"
+     },
+     {
+      "from": "svc",
+      "to": "pg",
+      "label": "</div><i>"
+     },
+     {
+      "from": "svc",
+      "to": "cache"
+     },
+     {
+      "from": "svc",
+      "to": "q"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cycle",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "center": "<img onerror=x>",
+    "steps": [
+     {
+      "label": "<img onerror=x>",
+      "sub": "<img onerror=x>",
+      "glyph": "1"
+     },
+     {
+      "label": "<img onerror=x>",
+      "sub": "<img onerror=x>"
+     },
+     {
+      "label": "<img onerror=x>"
+     },
+     {
+      "label": "<img onerror=x>"
+     },
+     {
+      "label": "<img onerror=x>",
+      "sub": "<img onerror=x>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cycle",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "center": "<b onclick=1>x",
+    "steps": [
+     {
+      "label": "<b onclick=1>x",
+      "sub": "<b onclick=1>x",
+      "glyph": "1"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "sub": "<b onclick=1>x"
+     },
+     {
+      "label": "<b onclick=1>x"
+     },
+     {
+      "label": "<b onclick=1>x"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "sub": "<b onclick=1>x"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cycle",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "center": "\"><svg/onload=1",
+    "steps": [
+     {
+      "label": "\"><svg/onload=1",
+      "sub": "\"><svg/onload=1",
+      "glyph": "1"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "sub": "\"><svg/onload=1"
+     },
+     {
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "label": "\"><svg/onload=1"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "sub": "\"><svg/onload=1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cycle",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "center": "javascript:1",
+    "steps": [
+     {
+      "label": "javascript:1",
+      "sub": "javascript:1",
+      "glyph": "1"
+     },
+     {
+      "label": "javascript:1",
+      "sub": "javascript:1"
+     },
+     {
+      "label": "javascript:1"
+     },
+     {
+      "label": "javascript:1"
+     },
+     {
+      "label": "javascript:1",
+      "sub": "javascript:1"
+     }
+    ]
+   }
+  },
+  {
+   "component": "cycle",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "center": "</div><i>",
+    "steps": [
+     {
+      "label": "</div><i>",
+      "sub": "</div><i>",
+      "glyph": "1"
+     },
+     {
+      "label": "</div><i>",
+      "sub": "</div><i>"
+     },
+     {
+      "label": "</div><i>"
+     },
+     {
+      "label": "</div><i>"
+     },
+     {
+      "label": "</div><i>",
+      "sub": "</div><i>"
+     }
+    ]
+   }
+  },
+  {
+   "component": "matrix",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "x_label": "<img onerror=x>",
+    "y_label": "<img onerror=x>",
+    "x_low": "<img onerror=x>",
+    "x_high": "<img onerror=x>",
+    "y_low": "<img onerror=x>",
+    "y_high": "<img onerror=x>",
+    "quadrants": [
+     "<img onerror=x>",
+     "<img onerror=x>",
+     "<img onerror=x>",
+     "<img onerror=x>"
+    ],
+    "items": [
+     {
+      "label": "<img onerror=x>",
+      "x": 25,
+      "y": 80,
+      "role": "success"
+     },
+     {
+      "label": "<img onerror=x>",
+      "x": 15,
+      "y": 35
+     },
+     {
+      "label": "<img onerror=x>",
+      "x": 85,
+      "y": 70,
+      "role": "warning"
+     },
+     {
+      "label": "<img onerror=x>",
+      "x": 70,
+      "y": 20
+     },
+     {
+      "label": "<img onerror=x>",
+      "x": 30,
+      "y": 62
+     }
+    ]
+   }
+  },
+  {
+   "component": "matrix",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "x_label": "<b onclick=1>x",
+    "y_label": "<b onclick=1>x",
+    "x_low": "<b onclick=1>x",
+    "x_high": "<b onclick=1>x",
+    "y_low": "<b onclick=1>x",
+    "y_high": "<b onclick=1>x",
+    "quadrants": [
+     "<b onclick=1>x",
+     "<b onclick=1>x",
+     "<b onclick=1>x",
+     "<b onclick=1>x"
+    ],
+    "items": [
+     {
+      "label": "<b onclick=1>x",
+      "x": 25,
+      "y": 80,
+      "role": "success"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "x": 15,
+      "y": 35
+     },
+     {
+      "label": "<b onclick=1>x",
+      "x": 85,
+      "y": 70,
+      "role": "warning"
+     },
+     {
+      "label": "<b onclick=1>x",
+      "x": 70,
+      "y": 20
+     },
+     {
+      "label": "<b onclick=1>x",
+      "x": 30,
+      "y": 62
+     }
+    ]
+   }
+  },
+  {
+   "component": "matrix",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "x_label": "\"><svg/onload=1",
+    "y_label": "\"><svg/onload=1",
+    "x_low": "\"><svg/onload=1",
+    "x_high": "\"><svg/onload=1",
+    "y_low": "\"><svg/onload=1",
+    "y_high": "\"><svg/onload=1",
+    "quadrants": [
+     "\"><svg/onload=1",
+     "\"><svg/onload=1",
+     "\"><svg/onload=1",
+     "\"><svg/onload=1"
+    ],
+    "items": [
+     {
+      "label": "\"><svg/onload=1",
+      "x": 25,
+      "y": 80,
+      "role": "success"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "x": 15,
+      "y": 35
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "x": 85,
+      "y": 70,
+      "role": "warning"
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "x": 70,
+      "y": 20
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "x": 30,
+      "y": 62
+     }
+    ]
+   }
+  },
+  {
+   "component": "matrix",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "x_label": "javascript:1",
+    "y_label": "javascript:1",
+    "x_low": "javascript:1",
+    "x_high": "javascript:1",
+    "y_low": "javascript:1",
+    "y_high": "javascript:1",
+    "quadrants": [
+     "javascript:1",
+     "javascript:1",
+     "javascript:1",
+     "javascript:1"
+    ],
+    "items": [
+     {
+      "label": "javascript:1",
+      "x": 25,
+      "y": 80,
+      "role": "success"
+     },
+     {
+      "label": "javascript:1",
+      "x": 15,
+      "y": 35
+     },
+     {
+      "label": "javascript:1",
+      "x": 85,
+      "y": 70,
+      "role": "warning"
+     },
+     {
+      "label": "javascript:1",
+      "x": 70,
+      "y": 20
+     },
+     {
+      "label": "javascript:1",
+      "x": 30,
+      "y": 62
+     }
+    ]
+   }
+  },
+  {
+   "component": "matrix",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "x_label": "</div><i>",
+    "y_label": "</div><i>",
+    "x_low": "</div><i>",
+    "x_high": "</div><i>",
+    "y_low": "</div><i>",
+    "y_high": "</div><i>",
+    "quadrants": [
+     "</div><i>",
+     "</div><i>",
+     "</div><i>",
+     "</div><i>"
+    ],
+    "items": [
+     {
+      "label": "</div><i>",
+      "x": 25,
+      "y": 80,
+      "role": "success"
+     },
+     {
+      "label": "</div><i>",
+      "x": 15,
+      "y": 35
+     },
+     {
+      "label": "</div><i>",
+      "x": 85,
+      "y": 70,
+      "role": "warning"
+     },
+     {
+      "label": "</div><i>",
+      "x": 70,
+      "y": 20
+     },
+     {
+      "label": "</div><i>",
+      "x": 30,
+      "y": 62
+     }
+    ]
+   }
+  },
+  {
+   "component": "venn",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "sets": [
+     {
+      "label": "<img onerror=x>",
+      "items": [
+       "<img onerror=x>",
+       "<img onerror=x>"
+      ]
+     },
+     {
+      "label": "<img onerror=x>",
+      "items": [
+       "<img onerror=x>",
+       "<img onerror=x>"
+      ]
+     },
+     {
+      "label": "<img onerror=x>",
+      "items": [
+       "<img onerror=x>"
+      ]
+     }
+    ],
+    "overlap": {
+     "label": "<img onerror=x>",
+     "items": [
+      "<img onerror=x>"
+     ]
+    }
+   }
+  },
+  {
+   "component": "venn",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "sets": [
+     {
+      "label": "<b onclick=1>x",
+      "items": [
+       "<b onclick=1>x",
+       "<b onclick=1>x"
+      ]
+     },
+     {
+      "label": "<b onclick=1>x",
+      "items": [
+       "<b onclick=1>x",
+       "<b onclick=1>x"
+      ]
+     },
+     {
+      "label": "<b onclick=1>x",
+      "items": [
+       "<b onclick=1>x"
+      ]
+     }
+    ],
+    "overlap": {
+     "label": "<b onclick=1>x",
+     "items": [
+      "<b onclick=1>x"
+     ]
+    }
+   }
+  },
+  {
+   "component": "venn",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "sets": [
+     {
+      "label": "\"><svg/onload=1",
+      "items": [
+       "\"><svg/onload=1",
+       "\"><svg/onload=1"
+      ]
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "items": [
+       "\"><svg/onload=1",
+       "\"><svg/onload=1"
+      ]
+     },
+     {
+      "label": "\"><svg/onload=1",
+      "items": [
+       "\"><svg/onload=1"
+      ]
+     }
+    ],
+    "overlap": {
+     "label": "\"><svg/onload=1",
+     "items": [
+      "\"><svg/onload=1"
+     ]
+    }
+   }
+  },
+  {
+   "component": "venn",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "sets": [
+     {
+      "label": "javascript:1",
+      "items": [
+       "javascript:1",
+       "javascript:1"
+      ]
+     },
+     {
+      "label": "javascript:1",
+      "items": [
+       "javascript:1",
+       "javascript:1"
+      ]
+     },
+     {
+      "label": "javascript:1",
+      "items": [
+       "javascript:1"
+      ]
+     }
+    ],
+    "overlap": {
+     "label": "javascript:1",
+     "items": [
+      "javascript:1"
+     ]
+    }
+   }
+  },
+  {
+   "component": "venn",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "sets": [
+     {
+      "label": "</div><i>",
+      "items": [
+       "</div><i>",
+       "</div><i>"
+      ]
+     },
+     {
+      "label": "</div><i>",
+      "items": [
+       "</div><i>",
+       "</div><i>"
+      ]
+     },
+     {
+      "label": "</div><i>",
+      "items": [
+       "</div><i>"
+      ]
+     }
+    ],
+    "overlap": {
+     "label": "</div><i>",
+     "items": [
+      "</div><i>"
+     ]
+    }
+   }
+  },
+  {
+   "component": "gantt",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "today": "2026-03-12",
+    "tasks": [
+     {
+      "id": "d",
+      "name": "<img onerror=x>",
+      "start": "2026-03-02",
+      "end": "2026-03-13",
+      "role": "primary"
+     },
+     {
+      "id": "b",
+      "name": "<img onerror=x>",
+      "after": "d",
+      "days": 14
+     },
+     {
+      "id": "t",
+      "name": "<img onerror=x>",
+      "after": "b",
+      "days": 7,
+      "role": "warning"
+     },
+     {
+      "name": "<img onerror=x>",
+      "start": "2026-03-09",
+      "days": 10
+     },
+     {
+      "name": "<img onerror=x>",
+      "start": "2026-04-03",
+      "days": 1,
+      "role": "success"
+     }
+    ]
+   }
+  },
+  {
+   "component": "gantt",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "today": "2026-03-12",
+    "tasks": [
+     {
+      "id": "d",
+      "name": "<b onclick=1>x",
+      "start": "2026-03-02",
+      "end": "2026-03-13",
+      "role": "primary"
+     },
+     {
+      "id": "b",
+      "name": "<b onclick=1>x",
+      "after": "d",
+      "days": 14
+     },
+     {
+      "id": "t",
+      "name": "<b onclick=1>x",
+      "after": "b",
+      "days": 7,
+      "role": "warning"
+     },
+     {
+      "name": "<b onclick=1>x",
+      "start": "2026-03-09",
+      "days": 10
+     },
+     {
+      "name": "<b onclick=1>x",
+      "start": "2026-04-03",
+      "days": 1,
+      "role": "success"
+     }
+    ]
+   }
+  },
+  {
+   "component": "gantt",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "today": "2026-03-12",
+    "tasks": [
+     {
+      "id": "d",
+      "name": "\"><svg/onload=1",
+      "start": "2026-03-02",
+      "end": "2026-03-13",
+      "role": "primary"
+     },
+     {
+      "id": "b",
+      "name": "\"><svg/onload=1",
+      "after": "d",
+      "days": 14
+     },
+     {
+      "id": "t",
+      "name": "\"><svg/onload=1",
+      "after": "b",
+      "days": 7,
+      "role": "warning"
+     },
+     {
+      "name": "\"><svg/onload=1",
+      "start": "2026-03-09",
+      "days": 10
+     },
+     {
+      "name": "\"><svg/onload=1",
+      "start": "2026-04-03",
+      "days": 1,
+      "role": "success"
+     }
+    ]
+   }
+  },
+  {
+   "component": "gantt",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "today": "2026-03-12",
+    "tasks": [
+     {
+      "id": "d",
+      "name": "javascript:1",
+      "start": "2026-03-02",
+      "end": "2026-03-13",
+      "role": "primary"
+     },
+     {
+      "id": "b",
+      "name": "javascript:1",
+      "after": "d",
+      "days": 14
+     },
+     {
+      "id": "t",
+      "name": "javascript:1",
+      "after": "b",
+      "days": 7,
+      "role": "warning"
+     },
+     {
+      "name": "javascript:1",
+      "start": "2026-03-09",
+      "days": 10
+     },
+     {
+      "name": "javascript:1",
+      "start": "2026-04-03",
+      "days": 1,
+      "role": "success"
+     }
+    ]
+   }
+  },
+  {
+   "component": "gantt",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "today": "2026-03-12",
+    "tasks": [
+     {
+      "id": "d",
+      "name": "</div><i>",
+      "start": "2026-03-02",
+      "end": "2026-03-13",
+      "role": "primary"
+     },
+     {
+      "id": "b",
+      "name": "</div><i>",
+      "after": "d",
+      "days": 14
+     },
+     {
+      "id": "t",
+      "name": "</div><i>",
+      "after": "b",
+      "days": 7,
+      "role": "warning"
+     },
+     {
+      "name": "</div><i>",
+      "start": "2026-03-09",
+      "days": 10
+     },
+     {
+      "name": "</div><i>",
+      "start": "2026-04-03",
+      "days": 1,
+      "role": "success"
+     }
+    ]
+   }
+  },
+  {
+   "component": "chart",
+   "title": "<img src=x onerror=\"window.__pwn=1\">",
+   "data": {
+    "type": "bar",
+    "labels": [
+     "<img onerror=x>",
+     "<img onerror=x>",
+     "<img onerror=x>",
+     "<img onerror=x>"
+    ],
+    "y_label": "<img onerror=x>",
+    "x_label": "<img onerror=x>",
+    "series": [
+     {
+      "name": "<img onerror=x>",
+      "values": [
+       1.2,
+       1.8,
+       1.5,
+       2.4
+      ]
+     },
+     {
+      "name": "<img onerror=x>",
+      "values": [
+       1.6,
+       2.1,
+       2.2,
+       3.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "component": "chart",
+   "title": "<script>window.__pwn=2</script>",
+   "data": {
+    "type": "bar",
+    "labels": [
+     "<b onclick=1>x",
+     "<b onclick=1>x",
+     "<b onclick=1>x",
+     "<b onclick=1>x"
+    ],
+    "y_label": "<b onclick=1>x",
+    "x_label": "<b onclick=1>x",
+    "series": [
+     {
+      "name": "<b onclick=1>x",
+      "values": [
+       1.2,
+       1.8,
+       1.5,
+       2.4
+      ]
+     },
+     {
+      "name": "<b onclick=1>x",
+      "values": [
+       1.6,
+       2.1,
+       2.2,
+       3.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "component": "chart",
+   "title": "\"><svg/onload=window.__pwn=3>",
+   "data": {
+    "type": "bar",
+    "labels": [
+     "\"><svg/onload=1",
+     "\"><svg/onload=1",
+     "\"><svg/onload=1",
+     "\"><svg/onload=1"
+    ],
+    "y_label": "\"><svg/onload=1",
+    "x_label": "\"><svg/onload=1",
+    "series": [
+     {
+      "name": "\"><svg/onload=1",
+      "values": [
+       1.2,
+       1.8,
+       1.5,
+       2.4
+      ]
+     },
+     {
+      "name": "\"><svg/onload=1",
+      "values": [
+       1.6,
+       2.1,
+       2.2,
+       3.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "component": "chart",
+   "title": "javascript:window.__pwn=4",
+   "data": {
+    "type": "bar",
+    "labels": [
+     "javascript:1",
+     "javascript:1",
+     "javascript:1",
+     "javascript:1"
+    ],
+    "y_label": "javascript:1",
+    "x_label": "javascript:1",
+    "series": [
+     {
+      "name": "javascript:1",
+      "values": [
+       1.2,
+       1.8,
+       1.5,
+       2.4
+      ]
+     },
+     {
+      "name": "javascript:1",
+      "values": [
+       1.6,
+       2.1,
+       2.2,
+       3.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "component": "chart",
+   "title": "</div><iframe src=x></iframe>",
+   "data": {
+    "type": "bar",
+    "labels": [
+     "</div><i>",
+     "</div><i>",
+     "</div><i>",
+     "</div><i>"
+    ],
+    "y_label": "</div><i>",
+    "x_label": "</div><i>",
+    "series": [
+     {
+      "name": "</div><i>",
+      "values": [
+       1.2,
+       1.8,
+       1.5,
+       2.4
+      ]
+     },
+     {
+      "name": "</div><i>",
+      "values": [
+       1.6,
+       2.1,
+       2.2,
+       3.0
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
