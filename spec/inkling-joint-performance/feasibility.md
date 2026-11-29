@@ -169,6 +169,19 @@ The pinned target GGUF contains 9,523,298,304 packed expert-weight bytes across 
 | Q2_0 | 286,654,464 | 2,359,206 | 90.49% |
 
 Best-per-window extrapolates to **9.33 GB packed experts**, about **2.04% saved**. Shuffled level 15 alone gives 9.332 GB. Even if the entire 8 GB cap were available to expert weights, these encodings would exceed it. The current approximately 3.3 GB expert headroom calls for an approximately 65% reduction if every expert stays resident. All sample decodes, including inverse shuffle, matched the original bytes. These results reject the tested general-purpose codecs as the route to all-resident experts and say nothing about the upper limit of a specialized codec. Prioritize a request trace to test bounded residency and quantify the resulting data transfers.
+
+## Coordinator follow-up: bounded prefill paging model
+
+The target's installed config and `Inkling2LoopSchedule::weightLayer` visit 24 weight layers in 48 applications: layers `[0,6)`, then `[6,18)` three times, then `[18,24)`. The GGUF header puts 5,212,864,512 B of the 9,523,298,304 B packed expert bytes in the repeated layers. The largest individual layer is 483,065,856 B. One sweep through the 48 applications with all experts used and no reuse requests 19,949,027,328 B. The current streamed prefill geometry permits four 2,048-row chunks per group, so the recorded 8,189/16,379-token workloads need one/two groups at maximum packing.
+
+With the estimated 3.3 GB expert allowance, reserving the historical 492,830,720 B staging and two largest-layer packed buffers leaves 1,841,037,568 B for experts from the repeated layers. Pinning 1,840,485,888 B of whole experts gives the following source traffic for a full-coverage schedule. The first access to a pinned expert is charged to the request if the pinned pool starts empty. Temporary buffers are reused across layers. This models packed source bytes and counts each chosen pin against the allowance.
+
+| Prompt | Unpinned sweep | Pinned pool starts empty | Pinned pool already loaded | Source time, starts empty at 3.35 GB/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 8,189 tokens | 19.949 GB | 16.268 GB | 14.428 GB | 4.856 s |
+| 16,379 tokens | 39.898 GB | 30.696 GB | 28.855 GB | 9.163 s |
+
+For overlap, model a read of the next layer during computation of the current layer, with the measured GPU time divided evenly across applications. At 2× faster GPU work, the schedule finishes in an estimated 6.72 s and 13.83 s including the first read and final computation, versus 8.189 s and 16.379 s required. With the same assumptions the minimum GPU speedups are 1.63× and 1.69×. Reserving time for host overhead, repacking and attention variation increases those requirements. This calculation shows that the historical SSD byte rate alone does not rule out an exact prefill path within the estimated memory allowance. It provides no new GPU speed, memory, or decode measurement. Native prepared-plane sizes and file residency can exceed this packed-storage calculation. Profile per-layer read, compute and overlap on the real model before committing to whole-layer prefetch. Decode needs its own policy based on actual expert selections across successive verify cycles.
 - `spec/inkling-prefill-profile/profile_report.md` and `evidence/profile-{8k,16k}.log`
 - `spec/inkling-m64-prefill-probe/{spec.md,plan.md,implementation_notes.md}`
 - `spec/inkling-expert-offload-sweep/{t1_runtime_audit.md,evidence/cap-screen-2026-11-28.md,evidence/t6a-mapped-moe.md,evidence/t6b-isolated-memory.md,evidence/t7b-mapped-service-rejected.md}`
