@@ -1,0 +1,18 @@
+[S1 text turn 1] TTFT 5.1s | total 14646 ms | reused 0 | prefilled 2971
+[S1 text turn 2] TTFT 1.4s | total 5071 ms | reused 2944 | prefilled 722
+[S2 PDF mid-chat] attach->ready ms 19391
+[S2 first question] TTFT 0.4s | total 48422 ms | reused 12288 | prefilled 36
+[S2 follow-up 1] TTFT 5.3s | total 17259 ms | reused 12320 | prefilled 2654
+[S2 follow-up 2] TTFT 1.9s | total 8926 ms | reused 14944 | prefilled 781
+[S2 follow-up 3] TTFT 1.4s | total 3047 ms | reused 15712 | prefilled 546
+[S3 after effort change + background warm-up] TTFT 0.3s | total 9143 ms | reused 16352 | prefilled 27
+[S3 next follow-up (must be fast)] TTFT 1.6s | total 5884 ms | reused 16352 | prefilled 628
+reopened chat messages: 16
+[S4 reload + reopen follow-up] TTFT 1.1s | total 7325 ms | reused 16960 | prefilled 331
+[S4 next follow-up] TTFT 1.2s | total 6087 ms | reused 17280 | prefilled 430
+[S5 new chat same PDF] attach->ready ms 18511
+[S5 first question] TTFT 0.4s | total 3243 ms | reused 11296 | prefilled 29
+[S6 second PDF] attach->ready ms 6309
+[S6 first question with two PDFs] TTFT 0.3s | total 4055 ms | reused 13920 | prefilled 13
+[S6 follow-up] TTFT 0.9s | total 2643 ms | reused 13920 | prefilled 233
+RESULTS {"text1":5.1,"text2":1.4,"q1":0.4,"q2":5.3,"q3":1.9,"q4":1.4,"eff1":0.3,"eff2":1.6,"reopen":1.1,"reopen2":1.2,"same":0.4,"two":0.3,"two2":0.9}

@@ -104,7 +104,8 @@ def main():
                 "/usr/bin/lockf", "-k", "-t", "0", LOCK, PYTHON, "-m", "server.server",
                 MODEL_DIR, "--model", MODEL_ID, "--port", str(args.backend_port),
                 "--binary", ENGINE, "--max-memory", "17G", "--max-context", str(args.context),
-                "--kv-format", "bf16", "--verify-rows", "auto", "--max-cache-disk", "0",
+                "--kv-format", "bf16", "--verify-rows", "auto", "--max-cache-disk", "4G",   # saved chat states spill to SSD (cap 4G, wiped on exit); with 0 a long answer evicted the PDF resume point and the next follow-up re-read the whole PDF (22-25 s, measured 2026-11-29)
+               
                 "--expert-memory", "8G", "--max-concurrent-requests", "2",   # 1 keeps only ~2 saved conversation states: long-PDF follow-ups re-read everything (measured 2026-11-29)
             ]
             backend = subprocess.Popen(command, env=env, stdout=backend_log, stderr=subprocess.STDOUT)

@@ -440,6 +440,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
           <button class="pill" id="toolsPill" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
           <span class="sp"></span>
           <span id="warmStat" hidden></span><button class="pill model" id="modelBtn"><i class="dot" id="dot"></i><span id="modelName">Connecting…</span><svg class="i"><use href="#i-chev-m"/></svg></button>
+          <button class="pill" id="effortPill" data-tip="Thinking effort" hidden><span id="effortPillName">Thinking effort</span><svg class="i"><use href="#i-chev"/></svg></button>
           <button class="mic" id="mic" data-tip="Dictate" aria-label="Dictate"><svg class="i"><use href="#i-mic"/></svg></button>
           <button id="send" disabled aria-label="Send message"><svg class="i"><use href="#i-send"/></svg></button>
         </div>
@@ -453,7 +454,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
   <div class="ph"><span>Run settings</span><button class="ib" id="closePanel" aria-label="Close run settings"><svg class="i"><use href="#i-panel"/></svg></button></div>
   <div class="pb">
     <section class="ps"><button>Preset<svg class="i"><use href="#i-chev"/></svg></button><div class="pc">
-      <div class="sel"><select id="preset"></select><svg class="i"><use href="#i-chev"/></svg></div><p class="hint" id="presetSrc"></p><div id="effortBox" hidden><div class="lh" style="display:flex;height:28px;align-items:center;margin-top:14px"><label for="effort" style="font:500 12.19px/15.2px var(--sans);color:var(--nav)">Thinking effort</label></div><div class="sel"><select id="effort"></select><svg class="i"><use href="#i-chev"/></svg></div><p class="hint" id="effortNote"></p></div>
+      <div class="sel"><select id="preset"></select><svg class="i"><use href="#i-chev"/></svg></div><p class="hint" id="presetSrc"></p><div id="effortBox" hidden><div class="lh" style="display:flex;height:28px;align-items:center;margin-top:14px"><label for="effort" style="font:500 12.19px/15.2px var(--sans);color:var(--nav)">Thinking effort</label></div><select id="effort" hidden></select><div style="display:flex;justify-content:space-between;font:500 12px var(--sans);color:var(--nav);margin:4px 2px"><span id="effortName"></span><span style="opacity:.6">drag to set</span></div><input type="range" id="effortSl" min="0" max="0" step="1" style="width:100%"><p class="hint" id="effortNote"></p></div>
     </div></section>
     <section class="ps"><button>System Prompt<svg class="i"><use href="#i-chev"/></svg></button><div class="pc">
       <div class="ta"><textarea id="system" placeholder="Example: You are a helpful assistant..."></textarea></div>
@@ -940,9 +941,12 @@ function requestBody(tools,c=chat,draft){
   const body={model:model?.id,messages:requestMessages(c,draft),stream:true,stream_options:{include_usage:true},cache_salt:"inkling-studio-system-prefix-v1"};
   for(const f of FIELDS){ let v=S.vals[f.key]??f.default; if(v==null) continue; if(f.int) v=Math.round(v);
     if(f.key==="max_tokens") v=Math.min(v,ctxLen); body[f.key]=v; }
-  if(caps.thinking){ body.chat_template_kwargs={enable_thinking:!!S.think};
-    if(!S.think) body.reasoning_effort="none";
-    else if(caps.reasoning_effort&&profile?.reasoning) body.reasoning_effort=effortNow(); }
+  if(caps.thinking){ body.chat_template_kwargs={enable_thinking:true};   /* constant: see below */
+    // The effort line sits in the FIRST system message, so changing it (e.g. "none" when thinking is off) changes the start of
+    // the prompt and the engine re-reads everything (a PDF: 40-90 s). Inkling reasons regardless of "none", so keep the
+    // same line with thinking on or off; the toggle then only decides whether the reasoning is shown.
+    if(caps.reasoning_effort&&profile?.reasoning) body.reasoning_effort=effortNow();
+    else if(!S.think) body.reasoning_effort="none"; }
   if(tools&&tools.length) body.tools=tools;
   return body;
 }
@@ -1255,6 +1259,19 @@ function prefillMedia(){
   }catch(e){ if(e.name!=="AbortError"&&gen===prepGen.image) setState(all,"error",e.message||"Couldn't read the attachment"); } })();
 }
 function prepareImages(){ prefillMedia(); }
+/* After the effort level changes the whole prompt differs from its first line on, so the engine must re-read the chat once
+   (measured 22 s on a 11k-token PDF chat). Do it now in the background, while the user types, with a throwaway 8-token request
+   that ends where the next question will go; the real question then reuses it (TTFT ~0.7 s instead of ~22 s). */
+let warmCtl=null;
+function warmChat(){
+  warmCtl?.abort(); if(busy||!chat||!chat.msgs||!chat.msgs.length) return;
+  const ctl=warmCtl=new AbortController();
+  (async()=>{ try{
+    const body=requestBody(toolSchemas(),chat,{content:"."}); body.max_tokens=8; body.stream=false; delete body.stream_options;
+    const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
+    await r.arrayBuffer();
+  }catch(e){} })();
+}
 // The server renders page 1 anyway; a small image is all the card needs (no PDF viewer in the page).
 function setCover(f,url){ if(!f||!url) return; f.cover=url; const img=f.node?.querySelector(".pdf-cover img"); if(img) img.src=url; }
 function release(f){ if(f.url) URL.revokeObjectURL(f.url); if(f.kind==="pdf") pdfData.delete(f.id); }
@@ -1348,8 +1365,10 @@ $("#mic").onclick=()=>{ if(!SR) return toast("Dictation isn't supported in this 
 
 /* ================= composer pills ================= */
 function syncPills(){
-  const think=$("#thinkPill"); think.hidden=!caps.thinking; think.classList.toggle("on",!!S.think);
+  const think=$("#thinkPill"); think.hidden=true; if(caps.thinking&&!S.think) S.think=true;   /* no on/off toggle: the effort box is the control */
   think.dataset.tip=S.think?"Thinking on · click to turn off":"Thinking off · click to turn on";
+  const ER=caps.thinking&&caps.reasoning_effort&&profile?.reasoning, ep=$("#effortPill"); ep.hidden=!ER;
+  if(ER){ const ef=ER.efforts||[], cur=ef.find(e=>e.id===effortNow()); $("#effortPillName").textContent=cur?cur.label:"Thinking effort"; }
   const hasSearch=TOOLS.some(t=>t.group==="search"), hasTools=TOOLS.some(t=>t.group==="tools");
   const sp=$("#searchPill"), tp=$("#toolsPill"), pp=$("#permPill");
   sp.hidden=!hasSearch; sp.classList.toggle("on",S.search); sp.dataset.tip=S.search?"Disable web search":"Enable web search";
@@ -1382,7 +1401,8 @@ function buildPanel(){
   const sel=$("#preset"); sel.innerHTML=(profile?.presets||[]).map(p=>`<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("")+`<option value="custom">Custom</option>`;
   sel.value=S.preset||"custom"; $("#presetSrc").textContent=profile?`${profile.name} · ${profile.source||""}`:"";
   const R=caps.thinking&&caps.reasoning_effort&&profile?.reasoning; $("#effortBox").hidden=!R;
-  if(R){ $("#effort").innerHTML=(R.efforts||[]).map(e=>`<option value="${esc(e.id)}">${esc(e.label)}${e.id===R.default?" (default)":""}</option>`).join(""); $("#effort").value=effortNow(); $("#effortNote").textContent=R.note||""; }
+  if(R){ $("#effort").innerHTML=(R.efforts||[]).map(e=>`<option value="${esc(e.id)}">${esc(e.label)}${e.id===R.default?" (default)":""}</option>`).join(""); $("#effort").value=effortNow(); const ef=R.efforts||[], sl=$("#effortSl"); sl.max=Math.max(0,ef.length-1); sl.value=Math.max(0,ef.findIndex(e=>e.id===effortNow())); $("#effortName").textContent=ef[sl.value]?.label||"";
+    $("#effortNote").textContent=(R.note?R.note+" ":"")+"Changing the level rewrites the first line of the prompt, so the next message re-reads the chat once (a PDF: ~40 s); after that it is cached again."; }
   $("#sliders").innerHTML=FIELDS.map(f=>`<div class="sl"><div class="lh"><label for="r-${f.key}"${f.hint?` data-tip="${esc(f.hint)}"`:""}>${esc(f.label)}</label><input class="num" id="n-${f.key}" inputmode="decimal"></div><input type="range" id="r-${f.key}" min="${f.min}" max="${fieldMax(f)}" step="${f.step}"></div>`).join("");
   $("#system").value=S.system; $("#apiKey").value=S.apiKey; syncSliders();
 }
@@ -1394,6 +1414,13 @@ $("#sliders").addEventListener("change",e=>{ if(!e.target.classList.contains("nu
   let v=parseFloat(e.target.value); if(e.target.value.trim().toLowerCase()==="off"&&f.off!=null) v=f.off;
   if(!isNaN(v)){ S.vals[k]=Math.min(fieldMax(f),Math.max(f.min,f.int?Math.round(v):v)); S.preset="custom"; saveS(); } syncSliders(); });
 $("#preset").onchange=e=>applyPreset(e.target.value);
+$("#effortPill").onclick=e=>{ e.stopPropagation(); if(pop){closePop();return;} const R=profile?.reasoning; if(!R) return; const ef=R.efforts||[], r=e.currentTarget.getBoundingClientRect();
+  const i=Math.max(0,ef.findIndex(x=>x.id===effortNow()));
+  const p=popup(`<div style="width:230px;padding:8px 10px 10px"><div id="epName" style="text-align:center;font:500 14px var(--sans);margin-bottom:10px">${esc(ef[i]?.label||"")}</div><input type="range" id="epSl" min="0" max="${ef.length-1}" step="1" value="${i}" style="width:100%"><div style="font:12px var(--sans);opacity:.6;margin-top:8px">Changing the level re-reads the chat once.</div></div>`,r.left,r.top-110);
+  const sl=p.querySelector("#epSl"); sl.oninput=()=>{ p.querySelector("#epName").textContent=ef[+sl.value]?.label||""; };
+  sl.onchange=()=>{ const x=ef[+sl.value]; if(!x) return; S.effort=x.id; $("#effort").value=x.id; $("#effortSl").value=sl.value; $("#effortName").textContent=x.label; invalidatePrefill(); saveS(); syncPills(); warmChat(); }; };
+$("#effortSl").oninput=e=>{const ef=profile?.reasoning?.efforts||[], x=ef[+e.target.value]; if(!x) return; $("#effortName").textContent=x.label; };
+$("#effortSl").onchange=e=>{const ef=profile?.reasoning?.efforts||[], x=ef[+e.target.value]; if(!x) return; S.effort=x.id; $("#effort").value=x.id; $("#effortName").textContent=x.label; invalidatePrefill(); saveS(); syncPills(); warmChat();};
 $("#effort").onchange=e=>{invalidatePrefill();S.effort=e.target.value;saveS()};
 $("#specBox").checked=!!S.speculate; $("#specBox").onchange=e=>{invalidatePrefill();S.speculate=e.target.checked;saveS()};
 $("#system").oninput=e=>{invalidatePrefill();S.system=e.target.value;saveS()};

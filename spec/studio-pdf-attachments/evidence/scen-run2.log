@@ -1,0 +1,10 @@
+[S1 text turn 1] TTFT 0.3s | total 4282 ms | reused 2944 | prefilled 27
+[S1 text turn 2] TTFT 0.4s | total 2844 ms | reused 3232 | prefilled 59
+[S2 PDF mid-chat] attach->ready ms 18763
+[S2 first question] TTFT 0.4s | total 32608 ms | reused 11840 | prefilled 28
+[S2 follow-up 1] TTFT 22.2s | total 30617 ms | reused 2944 | prefilled 10713
+[S2 follow-up 2] TTFT 0.5s | total 14181 ms | reused 14176 | prefilled 46
+[S2 follow-up 3] TTFT 2.1s | total 4866 ms | reused 14208 | prefilled 946
+[S3 after effort change + background warm-up] TTFT 0.5s | total 11975 ms | reused 15328 | prefilled 36
+[S3 next follow-up (must be fast)] TTFT 1.8s | total 12767 ms | reused 15360 | prefilled 736
+RESULTS {"text1":0.3,"text2":0.4,"q1":0.4,"q2":22.2,"q3":0.5,"q4":2.1,"eff1":0.5,"eff2":1.8}

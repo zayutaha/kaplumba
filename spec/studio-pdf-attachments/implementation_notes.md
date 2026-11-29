@@ -41,3 +41,11 @@ User directives: (1) pass the PDF as IMAGES of its pages (no extracted text, no 
 - Gateway now logs one fingerprint line per chat request (`~/.kaplumba/bin/inkling-studio-gateway.log`: hash per message, image-list hash, flags) to compare prompts by eye.
 - Tests: stub suite `ui/ui_test.cjs` 29/29 (cover img, no viewer, 8-token media request in final order, 32768 cap, per-PDF errors); `verify_studio_prompt.cjs` passes; live Firefox runs `evidence/live-inkling-run{4..11}*.log`. The gateway Python (`gateway/studio_pdf.py`) has NO unit tests of its own; it was exercised only through the live runs above.
 - State at end of session: engine (pid via `pgrep -f serve-native`, 2 lanes, 64k) and a hand-started gateway (`python -m server.studio_gateway ... --port 18821`) are running WITHOUT the `splash-studio` wrapper; the user's own terminal wrapper may be stale. Starting `splash-studio` normally will use the new defaults (64k, 2 lanes) and the new gateway code.
+
+## T9 (2026-11-29): follow-up TTFT scenarios, effort slider, state spill
+Scenario script `ui/ui_scen.cjs` (real Inkling, one chat: text turns, PDF mid-chat, 3 follow-ups, effort change, reload+reopen, new chat same PDF, second PDF). Logs in `evidence/scen-run{1..4}*.log`.
+- Root cause of 22-25 s follow-ups: with `--max-cache-disk 0` the saved-state pool (48 MB RAM, ~1 entry) lost the PDF resume checkpoint after a long answer (`lost_state_misses` 2 -> 8; follow-up reused only 2,944 tokens and re-read ~11k). 4 lanes made it worse (most follow-ups re-read); 2 lanes were intermittent.
+- Fix: `--max-cache-disk 4G` (non-persistent, wiped on exit; `--cache-dir` needs `--persistent-cache`). Run 4: all follow-ups 0.3-5.3 s, `lost_state_misses` 0, disk read 552 MB. Cost: 2.9 GB written to SSD during one ~10-minute scenario run (reached the cap).
+- Effort level is the first prompt line (template) so changing it re-reads once (22.5 s on an 11k-token chat): Studio now re-reads in the background right after the change (`warmChat`), the next question takes 0.3-0.5 s.
+- Studio sends a constant `enable_thinking:true` + effort so toggling cannot change the prompt start; thinking toggle removed, effort box after the model button.
+Open: SSD write volume (2.9 GB/session) not yet reduced (`--max-cache-disk-writes`); a 2.9 s/5.3 s follow-up appears when the previous long reasoning is re-read.
