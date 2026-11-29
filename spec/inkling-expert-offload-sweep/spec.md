@@ -33,3 +33,7 @@ Find whether reducing Inkling's 8 GiB expert cache can lower measured physical m
 ## Open questions
 
 None. User previously authorized both CPU-memory and SSD-backed offload experiments, exact weights/KV, minimum memory, and restoring the existing Studio path.
+
+## Whole-service follow-up
+
+Target at most 8,000,000,000 bytes summed OS footprint at fresh ready state with loaded weights and zero active chat KV, including native engine, API and Studio gateway. Preserve vision, model weights, exact KV and sampler behavior. Require paired baseline parity on first visible reply latency, prompt processing, and sampled throughput before accepting; report active and peak footprint as well. A delayed allocation that makes the first real request slower fails acceptance.
