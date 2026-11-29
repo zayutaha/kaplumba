@@ -200,6 +200,19 @@ At the concurrent median, the 16K paging model's 30.70 GB source traffic would t
 The production repack kernels converted original Inkling weights using eight experts from each of the eight actual gate/up and down format combinations. The slot and image byte comparisons against the independent CPU layout reference passed. A deliberately flipped destination bit made the slot test report `PLANES DIFFER` and exit 1 before the clean run. The 32-expert slot batches took 0.75–1.88 ms on the GPU and processed 64.1–81.5 GB/s of packed input. The single-expert slot batches took 0.054–0.097 ms. These are warm GPU preparation timings with source bytes already staged. See `evidence/inkling-expert-repack.log`.
 
 The layout table expands IQ3_S gate/up blocks from 110 packed bytes per 256 elements to 130 bytes. This applies to layers 9, 10, 15 and 21. Their complete prepared expert planes are **536,150,016 B per layer**, rather than the 483,065,856 B packed size. Nominal prepared planes total 9,735,634,944 B across all experts. With two prepared buffers and the earlier staging allowance, the approximate 3.3 GB budget leaves 1,734,869,248 B for pins. Prefer repeated layers whose planes do not expand. A revised whole-expert selection pins 1,731,953,664 B and raises the empty-pool source projections to **16.49 GB for 8K** and **31.24 GB for 16K**, about 3.47/6.57 s at the prior concurrent SSD rate. Simple division using the measured repack range adds 0.20–0.26/0.38–0.49 s of GPU command time as planning sensitivities. Those intervals are not end-to-end timing bounds. Slot groups, allocation alignment, staging copies and overlap dependencies still require verification in a complete candidate.
+
+## Decode-sized read deadlines
+
+A separate read-only fixture selected one, two, four or eight uncached experts at each of Inkling's 48 layer applications and fetched their actual packed bytes. Four readers could work concurrently within an application. Each next application waited for the preceding application's reads, to model demand reads the GPU is waiting on. Three deterministic expert selections per condition gave these medians:
+
+| Simulated misses per application | Aligned source bytes per circuit | Median sum of read-stage times | Three-run spread |
+| ---: | ---: | ---: | ---: |
+| 1 | 157 MB | 44.33 ms | 43.89–45.86 ms |
+| 2 | 315 MB | 80.22 ms | 80.19–80.94 ms |
+| 4 | 630 MB | 145.49 ms | 144.99–145.95 ms |
+| 8 | 1,259 MB | 277.82 ms | 277.20–278.16 ms |
+
+One simulated miss per application already exceeds the **40 ms wall budget for a four-output verify cycle** before GPU compute or repack. Splitting the fused gate/up projection into two reads took 44.70 ms median at one miss, with overlapping spread versus the coalesced read. Coalescing those extents is not a multi-fold speed path. As an illustrative planning budget, a 30 ms compute cycle with four outputs leaves under 10 ms exposed for reads, roughly ten isolated one-expert stalls at the observed per-stage cost. Eight accepted outputs or earlier fetches change the deadline. Real route skew, repeated experts, disk pressure and already-overlapped reads can change the miss pattern, so this fixture establishes a test threshold rather than a bound on production throughput. Trace actual expert hit order and proposal acceptance together, then replay residence and prefetch policies against the deadline. Raw samples are in `evidence/decode-layer-io.log`.
 - `spec/inkling-prefill-profile/profile_report.md` and `evidence/profile-{8k,16k}.log`
 - `spec/inkling-m64-prefill-probe/{spec.md,plan.md,implementation_notes.md}`
 - `spec/inkling-expert-offload-sweep/{t1_runtime_audit.md,evidence/cap-screen-2026-11-28.md,evidence/t6a-mapped-moe.md,evidence/t6b-isolated-memory.md,evidence/t7b-mapped-service-rejected.md}`
