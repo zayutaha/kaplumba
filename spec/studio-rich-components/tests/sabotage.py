@@ -42,7 +42,7 @@ JS = [  # (name, file, old, new)
     ("inactive tab panels removed from layout (height jumps)", "studio-assets/widgets.css", '.rc-tabpanel{grid-area:1/1;min-width:0;visibility:hidden;', '.rc-tabpanel{grid-area:1/1;min-width:0;display:none;'),
     ("muted text too light in light theme", "studio-assets/widgets.css", '--rc-muted:#626262;', '--rc-muted:#aaaaaa;'),
     ("danger callout not role=alert", "studio-assets/widgets.js", 'd.tone==="danger"?"alert":"status"', '"status"'),
-    ("legacy render_widget conversion dropped", "studio-assets/widgets.js", 'if(p.name==="render_widget")a=legacy(a);', ''),
+    ("legacy render_widget conversion dropped", "studio-assets/widgets.js", 'if(p.name==="render_widget")a=legacy(a);else if', 'if(false)a=legacy(a);else if'),
     ("graph layout: long edges get no routing nodes (edges cross nodes)", "studio-assets/widgets-graph.js", "for(let r=rank[e.u]+1;r<rank[e.v];r++){all.push", "for(let r=rank[e.u]+1;r<rank[e.u];r++){all.push"),
     ("graph layout: node gap negative (nodes overlap)", "studio-assets/widgets-graph.js", "const GAP=34,cx=", "const GAP=-40,cx="),
     ("flowchart nodes not keyboard focusable", "studio-assets/widgets-graph.js", "box.tabIndex=0;box.setAttribute(\"role\",\"group\");box.setAttribute(\"aria-label\",label", "box.setAttribute(\"role\",\"group\");box.setAttribute(\"aria-label\",label"),
@@ -51,9 +51,10 @@ JS = [  # (name, file, old, new)
     ("chart scale divides by zero (NaN geometry)", "studio-assets/widgets-viz.js", "const iw=W-g.l-g.r,ih=H-g.t-g.b,band=iw/n,y=v=>g.t+(nt.hi-v)/(nt.hi-nt.lo)*ih;", "const iw=W-g.l-g.r,ih=H-g.t-g.b,band=iw/n,y=v=>g.t+(nt.hi-v)/(nt.hi-nt.hi)*ih;"),
     ("SVG text set via innerHTML (XSS in diagrams)", "studio-assets/widgets.js", 'if(text!=null)e.textContent=String(text);return e;};\nfunction sparkline', 'if(text!=null)e.innerHTML=String(text);return e;};\nfunction sparkline'),
     ("legacy draw_chart conversion dropped", "studio-assets/widgets.js", 'else if(p.name==="draw_chart")a=legacyChart(a);', ''),
-    ("JS gantt loop detection removed", "studio-assets/widgets.js", 'if(st.get(i)===1)throw new Error("gantt loop");', ''),
+    ("JS gantt dependency starts at the wrong end", "studio-assets/widgets.js", 'start=go(ids.get(t.after))[1];', 'start=go(ids.get(t.after))[0];'),
+    ("studio control policy goes back to a generic 'Tools are disabled'", "studio.html", 'const show=TOOLS.some(t=>t.group==="display")?', 'const show=false?'),
     ("JS pie validation removed", "studio-assets/widgets.js", 'if(t==="pie"||t==="donut"){if(S.length!==1', 'if(false){if(S.length!==1'),
-    ("glyph contrast too low", "studio-assets/widgets.css", "border-radius:7px;background:var(--rc-c,var(--rc-muted));", "border-radius:7px;background:#dddddd;"),
+    ("glyph contrast too low", "studio-assets/widgets.css", ".rc-role-none .rc-glyph,.rc-role-neutral .rc-glyph{background:var(--rc-muted)}", ".rc-role-none .rc-glyph,.rc-role-neutral .rc-glyph{background:#dddddd}"),
     ("schema parity: JS table width check removed", "studio-assets/widgets.js", 'if(r.length!==cols)throw new Error(path+".rows["+i+"] width");', ''),
 ]
 

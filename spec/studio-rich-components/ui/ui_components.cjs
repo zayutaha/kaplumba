@@ -175,6 +175,11 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
     ok(ch["Revenue by quarter"].rows===4&&ch["Height vs weight"].rows===11,"chart tables hold every data point");
     await load(first);
 
+    // ---- 4c. gantt date maths in JS equals the Python reference; control policy names the exact tools
+    const gr=await js(`return StudioWidgets.u.ganttResolve(arguments[0]).map(x=>x.map(ms=>new Date(ms).toISOString().slice(0,10)))`,FX.valid.gantt[0].data.tasks);
+    ok(JSON.stringify(gr)===JSON.stringify([["2026-03-02","2026-03-13"],["2026-03-13","2026-03-27"],["2026-03-27","2026-04-03"],["2026-03-09","2026-03-19"],["2026-04-03","2026-04-04"]]),"gantt: dependencies and day counts resolve like Python "+JSON.stringify(gr));
+    const pol=await js(`TOOLS.splice(0,TOOLS.length,{name:"draw_svg",group:"display"},{name:"render_component",group:"display"},{name:"read_skill",group:"display"},{name:"python",group:"tools"},{name:"terminal",group:"tools"},{name:"web_search",group:"search"});S.tools=false;S.search=true;return studioControlPolicy()`);
+    ok(/code tools \(python, terminal\) is turned off/.test(pol)&&/display tools \(draw_svg, render_component, read_skill\) are always available/.test(pol)&&!/Search/.test(pol),"control policy names the off tools and says display tools stay on: "+pol);
     // ---- 5. XSS: hostile strings become text, never elements, never run
     await load(FX.xss);
     const x=await js(`return {pwn:window.__pwn===undefined,

@@ -73,7 +73,7 @@ _SKILLS_LOCK = threading.RLock()
 
 TOOLS = [
     {
-        "group": "tools",
+        "group": "display",
         "label": "Draw SVG",
         "schema": {
             "type": "function",
@@ -89,7 +89,7 @@ TOOLS = [
         },
     },
     {
-        "group": "tools", "label": "Render component",
+        "group": "display", "label": "Render component",
         "schema": {"type": "function", "function": {
             "name": "render_component",
             "description": (
@@ -133,13 +133,13 @@ TOOLS = [
         }},
     },
     {
-        "group": "tools", "label": "List skills",
+        "group": "display", "label": "List skills",
         "schema": {"type": "function", "function": {"name": "list_skills",
             "description": "List available built-in and user drawing skills. Use read_skill to load one when relevant.",
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}},
     },
     {
-        "group": "tools", "label": "Read skill",
+        "group": "display", "label": "Read skill",
         "schema": {"type": "function", "function": {"name": "read_skill",
             "description": "Read a skill by its id from the registered skills list. Never accepts a file path.",
             "parameters": {"type": "object", "properties": {"id": {"type": "string", "maxLength": 80}},
@@ -244,7 +244,7 @@ def available():
     """The tools this server offers, for GET /studio/tools."""
     if MODE in ("none", "off-all"):
         return []
-    tools = [t for t in TOOLS if MODE not in ("0", "false", "no", "off") or t["group"] == "search"]
+    tools = [t for t in TOOLS if MODE not in ("0", "false", "no", "off") or t["group"] in ("search", "display")]
     return [
         {"name": t["schema"]["function"]["name"], "group": t["group"], "label": t["label"], "schema": t["schema"]}
         for t in tools
@@ -255,40 +255,17 @@ def available():
 # chat's start date), so it never changes the prompt's prefix between turns.
 GUIDANCE = {
     "search": (
-        "You can search the web with web_search and read pages with read_page. Answer directly "
-        "when you already know the answer or the question is about the conversation itself; search "
-        "only for recent events, specific facts you are unsure of, or when the user asks you to "
-        "look something up. Use one web_search query by default. Add multiple queries only when "
-        "the question needs distinct searches to cover separate aspects or compare sources; do not "
-        "split one straightforward lookup into several queries. Keep it short: after searching, "
-        "use at most one read_page call with the 2-3 best URLs, then answer. Read a "
-        "further part of a page only when the part you have is cut off before the answer. Cite the "
-        "pages you used as markdown links. If a tool says it is turned off, answer from what you know."
+        "Use web_search (then at most one read_page) only for recent or uncertain facts; cite pages as Markdown links."
+    ),
+    "display": (
+        "Answer in plain Markdown. Whenever the answer needs to DISPLAY something (data, numbers, comparisons, "
+        "steps, timelines, diagrams, flowcharts, charts, tables of options, stat cards), first call "
+        "read_skill(\"rich-answers\") and use the component it names; if nothing needs displaying, answer in text."
     ),
     "tools": (
-        "You can run Python with the python tool and shell commands with the terminal tool, in a "
-        "working folder on the user's Mac. Use them only when the task needs computation, data work "
-        "or running code. Never look through the user's files or folders unless they ask you to. "
-        "You can also create and display vector artwork with draw_svg, or a bar, line, or scatter "
-        "chart with draw_chart using labeled numeric data. Use render_widget with metric, comparison, or timeline "
-        "only when comparing structured options/results, showing a sequence, or highlighting a meaningful metric. "
-        "Keep simple facts and short explanations as plain text, and use text as a fallback if a widget is not useful. "
-        "Use list_skills and read_skill to load the bundled svg-drawing skill when it is available and relevant. "
-        "When the user explicitly asks to draw, illustrate, or visualize something, route the request through "
-        "draw_svg; its svg argument must be exactly one complete, self-contained SVG document, not markup in prose. "
-        "Allowed tags: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. "
-        "Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, "
-        "cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. "
-        "Never include code fences, explanatory prose in the argument, XML comments, unsupported attributes such as "
-        "role, aria-label, font-weight, fill-opacity, or stroke-dasharray, styles, scripts, images, foreign objects, "
-        "links, or external references. Make a complete, self-contained SVG "
-        "with a viewBox, deliberate colors, and a clear composition; use simple shapes and paths, "
-        "unless the user asks for a background color, leave the canvas transparent by omitting any "
-        "full-canvas background shape so the drawing preview matches the Studio chat theme; honor "
-        "an explicitly requested background color, "
-        "no scripts, stylesheets, embedded content, or external assets. Call draw_svg only once; "
-        "the Studio renders its result, so do not call it again or repeat the SVG in text. After the "
-        "tool returns, give at most one short sentence. Some calls need the user's approval; if one is denied, don't retry it."
+        "Use other tools only when they beat text; never repeat a tool's output. python and terminal "
+        "compute (never browse the user's files unless asked); draw_svg draws "
+        "illustrations (read_skill svg-drawing first); list_skills shows the rest."
     ),
 }
 

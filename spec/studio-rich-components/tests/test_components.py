@@ -221,6 +221,21 @@ class TestToolDefinition(unittest.TestCase):
         self.assertFalse(p["additionalProperties"])
         self.assertEqual(p["required"], ["component", "data"])
 
+    def test_display_tools_are_always_available(self):
+        names = {t["name"]: t["group"] for t in T.available()}
+        for n in ("render_component", "read_skill", "list_skills", "draw_svg"):
+            self.assertEqual(names.get(n), "display", n)
+        self.assertNotIn("draw_chart", names)
+        old = T.MODE
+        try:
+            T.MODE = "0"            # code tools off: display and search must stay
+            off = {t["name"] for t in T.available()}
+            self.assertTrue({"render_component", "read_skill", "list_skills", "draw_svg", "web_search"} <= off)
+            self.assertNotIn("python", off)
+            self.assertIn("read_skill", T.guidance())     # the display sentence is always in the prompt
+        finally:
+            T.MODE = old
+
     def test_render_widget_is_not_offered_but_still_runs(self):
         self.assertNotIn("render_widget", [t["name"] for t in T.available()])
         r = T.run({"name": "render_widget", "level": "off",

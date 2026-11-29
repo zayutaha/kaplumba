@@ -852,10 +852,13 @@ function apiMessages(m,withReasoning){
   flush(); return out.filter(x=>x.content||x.tool_calls||x.role==="tool");
 }
 function studioControlPolicy(){
-  const disabled=[];
-  if(TOOLS.some(t=>t.group==="search")&&!S.search) disabled.push("Search");
-  if(TOOLS.some(t=>t.group==="tools")&&!S.tools) disabled.push("Tools");
-  return disabled.length?`Studio control policy: ${disabled.join(" and ")} ${disabled.length===1?"is":"are"} disabled by the user. Do not call any ${disabled.join(" or ")} tools.`:"";
+  // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
+  // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
+  const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
+  if(TOOLS.some(t=>t.group==="search")&&!S.search) off.push(`web search (${names("search")})`);
+  if(TOOLS.some(t=>t.group==="tools")&&!S.tools) off.push(`code tools (${names("tools")})`);
+  const show=TOOLS.some(t=>t.group==="display")?` The display tools (${names("display")}) are always available: use them whenever the answer needs to show data, steps, comparisons, charts or diagrams.`:"";
+  return off.length?`Studio control policy: ${off.join(" and ")} ${off.length===1?"is":"are"} turned off by the user; do not call ${off.length===1?"it":"them"}.${show}`:"";
 }
 /* Everything here keeps the prompt's beginning identical from turn to turn, so Splash reuses its cached
    prefix and only prefills what is new: the date line is fixed per chat, and when a long chat outgrows the
