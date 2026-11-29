@@ -18,14 +18,15 @@ No public API, protocol, or disk format changes are planned. Keep the existing t
 ## Sequence
 
 1. T1: Reproduce the image follow-up through Studio request construction and engine fixtures; identify whether history/token identity or native state retention causes the miss.
-2. T2: Implement the smallest fix at the proven failure point and add a regression test that rejects the old behavior.
-3. T3: Run relevant tests and an end-to-end Studio stream/follow-up check; record cache counters and limitations.
+2. T2: Add an engine regression test for a text-only completed turn followed by an image-bearing turn. Change runtime behavior only if T1 reproduces a runtime defect.
+3. T3: Run relevant tests and an isolated Studio chat API image-follow-up check; record cache counters and limitations.
 
 ## Risks and fallbacks
 
 - Existing aggregate counters can conflate image requests with unrelated recent requests. Use a paired, isolated sequence or deterministic engine fixture.
 - KV block hits are not proof of native state reuse; acceptance uses `reused_tokens`.
 - Image tokens increase the request's working memory and may expose state-capture pressure. If that is the root cause, make a bounded memory-neutral policy change only if it preserves reclamation progress and exact state identity; otherwise report the specific memory limit without claiming a fix.
+- A completed answer may have no retained checkpoint through its final generated tokens. Reuse starts at the longest published checkpoint, so a small tail may be recomputed even when earlier conversation history is reused.
 - An older-turn edit necessarily changes following context and is outside this scope.
 
 ## Requirement-to-task mapping
