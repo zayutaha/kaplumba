@@ -17,7 +17,7 @@ Test whether using Splash's existing 64-row MoE expert kernels on this 20-core M
 1. For the Inkling shape (8 routed experts of 128), select M64 only for prefill chunks with at least 64 routes per expert (1,024 tokens); shorter prefill and all decode remain M32/M8 as before.
 2. Add boundary tests for Apple9 20-core selection and prove Apple9 10/other-core and Apple10 device selections retain their existing calibration.
 3. Sabotage the new calibration to its old M32-only value and confirm the boundary test fails, then restore and rerun tests.
-4. Verify the reused M64 shader functions exist in the exact installed Metal library and compare candidate vs original on the exact Inkling model through the existing Studio route.
+4. Verify the reused M64 shader functions exist in the exact installed Metal library and compare candidate vs original production MoE outputs for the Inkling shape. The comparator must use production kernels, not a test-only gate path. If test metallib symbols are missing, use an isolated production-kernel harness and record that limitation.
 5. Run three cold 8K and three cold 16K prefill samples per arm, interleaved on one model process at a time. Report per-run throughput, paired differences, prompt/cache state, sampled output, and exact native footprint.
 6. Accept only if M64 is actually dispatched, all exactness checks pass, candidate prefill improves beyond baseline spread, and native footprint does not grow. Otherwise revert the selection change.
 
