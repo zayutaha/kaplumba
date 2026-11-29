@@ -145,3 +145,6 @@ Active 12 GB; after ~50 s idle footprint 461 MB-1.2 GB (weights, experts, scratc
 
 ## Typing wake-up + idle release 30 s (2026-11-29, evidence/wake-run1.log in spec/studio-pdf-attachments)
 Studio sends a throwaway 1-token request on first typing / focus / tab return (max once per 15 s) so the engine restores its weights while the user types. Firefox, real Inkling, idle-release 30 s, after the weights were released: typed-then-Send TTFT 1.1 s and 1.2 s; no-typing controls 5.1 s and 1.1 s (the second control is not clean: a window focus event can also fire the wake-up). So it is shown to save up to ~4 s on the first message after a pause, but a stricter control (no focus events) is still open. Launcher default now --idle-release 30.
+
+## 2026-11-29 REVERTED by the user: --idle-release and the Studio typing wake-up ("I don't want this. I need it lower when ACTIVE")
+Launcher no longer passes --idle-release (engine default 600 s) and studio.html has no wakeEngine. The idle-release measurements above stay as facts but are not the goal: the goal is the footprint WHILE ACTIVE (expert cache, round 3). The vision + prefill-scratch idle releases inside the installed engine binary remain (speed-neutral, they only free memory between requests).

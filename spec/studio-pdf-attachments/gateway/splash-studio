@@ -106,8 +106,8 @@ def main():
                 "--binary", ENGINE, "--max-memory", "17G", "--max-context", str(args.context),
                 "--kv-format", "bf16", "--verify-rows", "auto", "--max-cache-disk", "4G",   # saved chat states spill to SSD (cap 4G, wiped on exit); with 0 a long answer evicted the PDF resume point and the next follow-up re-read the whole PDF (22-25 s, measured 2026-11-29)
                
-                "--expert-memory", "8G", "--max-concurrent-requests", "2", "--idle-release", "30",   # idle > 30 s hands ALL weights back (12 GB -> ~1.2 GB, saved chats kept); first message after costs ~2-3 s (measured 2026-11-29)
-                  # 1 keeps only ~2 saved conversation states: long-PDF follow-ups re-read everything (measured 2026-11-29)
+                "--expert-memory", "8G", "--max-concurrent-requests", "2",
+               # 1 keeps only ~2 saved conversation states: long-PDF follow-ups re-read everything (measured 2026-11-29)
             ]
             backend = subprocess.Popen(command, env=env, stdout=backend_log, stderr=subprocess.STDOUT)
             wait_for(lambda: ready(args.backend_port), backend, "Inkling Splash backend")
