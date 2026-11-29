@@ -25,6 +25,8 @@ Implement in `runtime/model/ExpertStore.cpp`, where `Impl::load` already calls `
 
 Collect one matched cold long prompt and the existing seeded one-lane decode cases in an isolated engine. Align trace streams to response boundaries and record verify yield and source bytes from existing metrics. Replay whole-expert residency and forecast late reads with the measured decode sized I/O timings. A useful design keeps total observed memory plus uncertainty within budget and leaves less exposed I/O than the measured cycle's remaining time. This separates traffic avoided by retention from traffic delivered early by overlap.
 
+Offline preparation uses `replay_routes.rb`. It accepts a complete, attributed trace for one store, an optional scored sequence range, a map of native and prepared bytes per block, and an expert-residency budget separate from staging. Replay starts empty and warms from earlier events in the same capture. At each layer application determine all hits before claiming space, protect the full routed set until the application completes, and evict older unprotected experts by recency. Report expert-byte proxies and miss-stage histograms by phase, with no claim about physical reads, causal prefetch, or throughput. A stage whose routed set exceeds the budget makes this specific residency model infeasible. Use a synthetic trace to test sequence continuity, mixed slot sizes, simultaneous routes, and miss accounting before any model run.
+
 ## Mapping
 
 | Requirement | Tasks |
