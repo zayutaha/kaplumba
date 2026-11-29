@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Unsloth Studio · Splash</title>
 <link rel="icon" href="/studio-assets/favicon.png" type="image/png">
+<script src="/studio-assets/widgets.js"></script>
 <link rel="preload" href="/studio-assets/hellix-semibold.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 /* Theme before first paint (Studio's theme-boot.js): "system" follows the OS. */
@@ -323,18 +324,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .tb pre{margin:0;font:400 11.25px/17.44px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;color:var(--hl-fg)}
 .tb .svg-sec{background:var(--bg)}
 .tb .svg-preview{display:block;max-width:min(100%,640px);max-height:480px;margin:8px auto 2px;background:transparent;border:1px solid var(--border);border-radius:10px}
-.widget-card{padding:14px 16px;color:var(--fg);font:410 13.5px/20px var(--sans);letter-spacing:var(--track)}
-.widget-card h3{margin:0 0 12px;font:600 15px/20px var(--head);letter-spacing:0;overflow-wrap:anywhere}
-.widget-metric{display:grid;gap:3px}.widget-metric .label{color:var(--muted);font-size:12px}
-.widget-metric .value{font:600 clamp(24px,5vw,34px)/1.15 var(--head);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.widget-detail,.widget-description,.widget-event-detail{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
-.widget-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0;padding:0;list-style:none}
-.widget-comparison li{min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--wash)}
-.widget-comparison .value{display:block;margin-top:5px;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.widget-timeline{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--border)}
-.widget-timeline li{position:relative;padding:0 0 14px 13px;overflow-wrap:anywhere}.widget-timeline li:last-child{padding-bottom:0}
-.widget-timeline li:before{content:"";position:absolute;left:-18px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px var(--code-bg)}
-.widget-timeline time{display:block;color:var(--muted);font-size:11.5px;margin-bottom:2px}
 .srcs{display:flex;flex-direction:column;gap:8px}
 .srcs a{display:block;text-decoration:none;color:var(--fg);font:500 12.5px/17px var(--sans)}
 .srcs a:hover span{text-decoration:underline}
@@ -533,7 +522,7 @@ let chat=null, temp=false, busy=null;
 function upgrade(m){ if(m.role!=="assistant"||m.parts) return m;
   const parts=[]; if(m.reasoning) parts.push({type:"reasoning",text:m.reasoning,dur:m.dur}); if(m.content) parts.push({type:"text",text:m.content});
   return {role:"assistant",parts,stats:m.stats,error:m.error}; }
-const textOf=m=>m.role==="user"?m.content:m.parts.filter(p=>p.type==="text").map(p=>p.text).join("\n\n");
+const textOf=m=>m.role==="user"?m.content:m.parts.map(p=>p.type==="text"?p.text:p.type==="tool"?(window.StudioWidgets&&StudioWidgets.textFor(p)):null).filter(Boolean).join("\n\n");
 function persist(owner=chat){ if(!owner||owner.temp||!owner.msgs.length) return;
   owner.t=Date.now(); store.set("c."+owner.id,owner.msgs);
   const i=index.findIndex(c=>c.id===owner.id), row={id:owner.id,title:owner.title,t:owner.t};
@@ -705,39 +694,6 @@ function safeSvg(raw){
 }
 /* ================= tool rows ================= */
 const drawingTool=n=>n==="draw_svg"||n==="draw_chart";
-function widgetPayload(raw){
-  try{
-    const d=JSON.parse(raw);
-    const text=(v,n,max,optional=false)=>typeof v==="string"&&v.length<=max&&(optional||!!v.trim());
-    const value=v=>(typeof v==="string"&&text(v,"value",80))||(typeof v==="number"&&Number.isFinite(v));
-    if(!d||typeof d!=="object"||Array.isArray(d)||!text(d.title,"title",100)||!(["metric","comparison","timeline"].includes(d.kind)))return null;
-    const only=(keys)=>Object.keys(d).every(k=>keys.includes(k));
-    if(d.kind==="metric"){
-      if(!only(["kind","title","label","value","detail"])||!text(d.label,"label",60)||!value(d.value)||("detail" in d&&!text(d.detail,"detail",160,true)))return null;
-    }else if(d.kind==="comparison"){
-      if(!only(["kind","title","items"])||!Array.isArray(d.items)||d.items.length<2||d.items.length>4||!d.items.every(i=>i&&typeof i==="object"&&!Array.isArray(i)&&Object.keys(i).every(k=>["label","value","description"].includes(k))&&text(i.label,"label",60)&&value(i.value)&&(!("description" in i)||text(i.description,"description",120,true))))return null;
-    }else{
-      if(!only(["kind","title","events"])||!Array.isArray(d.events)||d.events.length<1||d.events.length>12||!d.events.every(i=>i&&typeof i==="object"&&!Array.isArray(i)&&Object.keys(i).every(k=>["date","title","detail"].includes(k))&&text(i.date,"date",40)&&text(i.title,"event title",100)&&(!("detail" in i)||text(i.detail,"detail",160,true))))return null;
-    }
-    return d;
-  }catch{return null;}
-}
-function buildWidgetCard(d){
-  const card=document.createElement("article");card.className="widget-card";card.setAttribute("aria-label",d.title);
-  const heading=document.createElement("h3");heading.textContent=d.title;card.append(heading);
-  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;};
-  if(d.kind==="metric"){
-    const metric=node("div","widget-metric");metric.setAttribute("role","group");metric.setAttribute("aria-label",d.label);
-    metric.append(node("span","label",d.label),node("strong","value",d.value));if(d.detail)metric.append(node("span","widget-detail",d.detail));card.append(metric);
-  }else if(d.kind==="comparison"){
-    const list=node("ul","widget-comparison");list.setAttribute("aria-label","Comparison items");
-    for(const item of d.items){const li=node("li");li.append(node("span","label",item.label),node("strong","value",item.value));if(item.description)li.append(node("span","widget-description",item.description));list.append(li);}card.append(list);
-  }else{
-    const list=node("ol","widget-timeline");list.setAttribute("aria-label","Timeline events");
-    for(const event of d.events){const li=node("li"),time=node("time","",event.date);li.append(time,node("strong","",event.title));if(event.detail)li.append(node("div","widget-event-detail",event.detail));list.append(li);}card.append(list);
-  }
-  return card;
-}
 const toolMeta=name=>{ const t=TOOLS.find(x=>x.name===name); return {label:t?t.label:name, icon:name==="web_search"||name==="read_page"?"web":name==="terminal"?"term":name==="python"?"code":drawingTool(name)?"images":"wrench"}; };
 function parseArgs(p){ try{ return JSON.parse(p.args||"{}") }catch{ return {} } }
 function toolSummary(p){ const a=parseArgs(p), m=toolMeta(p.name);
@@ -756,6 +712,7 @@ const stripAnsi=s=>String(s||"").replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g,"");
 function toolNode(p){
   const n=el("div","tool"+(p._open?" open":"")); n._p=p; fillTool(n,p); return n; }
 function fillTool(n,p){
+  if(window.StudioWidgets&&StudioWidgets.fill(n,p)) return;   // rich components draw themselves (widgets.js)
   const m=toolMeta(p.name), [verb,detail,isName]=toolSummary(p), a=parseArgs(p);
   const live=p.status==="pending"||p.status==="running";
   n.classList.toggle("err",p.status==="error"||p.status==="denied");
@@ -768,10 +725,8 @@ function fillTool(n,p){
     const resultSec=drawingTool(p.name)?"sec svg-sec":"sec";
     const svg=p.status==="done"&&drawingTool(p.name)?safeSvg(p.result):null;
     const isSvg=!!svg;
-    const widget=p.status==="done"&&p.name==="render_widget"?widgetPayload(p.result):null;
     body+=`<div class="${resultSec}"><div class="cap">${isSvg?"Drawing":`Output${p.secs!=null?` · ${p.secs}s`:""}`}</div>`;
-    if(widget) body+='<div class="widget-host"></div>';
-    else if(!isSvg) body+=`<pre>${esc(stripAnsi(p.result))}</pre>`;
+    if(!isSvg) body+=`<pre>${esc(stripAnsi(p.result))}</pre>`;
     if(isSvg) {
       if(p._svgSource!==svg){ if(p._svgUrl) URL.revokeObjectURL(p._svgUrl); p._svgSource=svg; p._svgUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})); }
       body+=`<img class="svg-preview" alt="${p.name==="draw_chart"?"Generated chart":"AI generated SVG drawing"}" src="${esc(p._svgUrl)}">`;
@@ -790,10 +745,6 @@ function fillTool(n,p){
     n.innerHTML=head+tail;
   }
   n._toolHead=head;
-  if(p.status==="done"&&p.name==="render_widget"){
-    const data=widgetPayload(p.result),host=n.querySelector(".widget-host");
-    if(data&&host)host.append(buildWidgetCard(data));
-  }
 }
 
 /* ================= thread ================= */
@@ -1019,7 +970,7 @@ async function postTool(p,approved,signal){
   return r.json();
 }
 async function runCall(p,node,ctl){
-  const refresh=()=>{ const n=[...node.querySelectorAll(".tool")].find(x=>x._p===p); if(n){ fillTool(n,p); if((drawingTool(p.name)&&p.status==="done"&&safeSvg(p.result))||(p.name==="render_widget"&&p.status==="done")){ p._open=true; n.classList.add("open"); } } if(stick) viewport.scrollTop=viewport.scrollHeight; };
+  const refresh=()=>{ const n=[...node.querySelectorAll(".tool")].find(x=>x._p===p); if(n){ fillTool(n,p); if((drawingTool(p.name)&&p.status==="done"&&safeSvg(p.result))){ p._open=true; n.classList.add("open"); } } if(stick) viewport.scrollTop=viewport.scrollHeight; };
   const off=toolOff(p.name);
   if(off){ p.status="denied"; p.off=true; p.result=off; refresh(); return; }
   p.status="running"; refresh();

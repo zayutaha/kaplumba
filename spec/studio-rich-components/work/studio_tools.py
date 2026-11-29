@@ -17,6 +17,7 @@ SPLASH_STUDIO_TOOLS=none turns every tool off, and SPLASH_STUDIO_WORKSPACE moves
 the workspace (default ~/.kaplumba/studio-workspace).
 """
 
+import difflib
 import html
 import ipaddress
 import math
@@ -34,7 +35,7 @@ import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 import time
-from datetime import date
+from datetime import date, timedelta
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -88,57 +89,46 @@ TOOLS = [
         },
     },
     {
-        "group": "tools", "label": "Draw chart",
-        "schema": {
-            "type": "function",
-            "function": {
-                "name": "draw_chart",
-                "description": "Create a readable, high-contrast bar, line, or scatter chart from labeled numeric data. The result is rendered as an image.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "kind": {"type": "string", "enum": ["bar", "line", "scatter"]},
-                        "title": {"type": "string", "maxLength": 120},
-                        "x_label": {"type": "string", "maxLength": 60},
-                        "y_label": {"type": "string", "maxLength": 60},
-                        "data": {"type": "array", "minItems": 1, "maxItems": 40,
-                                 "items": {"type": "object", "properties": {
-                                     "label": {"type": "string", "maxLength": 32},
-                                     "x": {"type": "number"}, "y": {"type": "number"}},
-                                     "required": ["y"], "additionalProperties": False}},
-                    },
-                    "required": ["kind", "data"], "additionalProperties": False,
-                },
-            },
-        },
-    },
-    {
-        "group": "tools", "label": "Render widget",
+        "group": "tools", "label": "Render component",
         "schema": {"type": "function", "function": {
-            "name": "render_widget",
-            "description": ("Render a compact metric, comparison, or timeline. Use only when comparing structured "
-                            "options/results, showing a sequence, or highlighting a meaningful metric. Use plain "
-                            "text for simple facts and short explanations. Fields are data, never HTML."),
+            "name": "render_component",
+            "description": (
+                "Show an answer as a visual component instead of text. Use only when the answer is structured data a "
+                "reader will scan or compare; otherwise answer in text. Never repeat its content afterwards; add at "
+                "most one sentence. Data is plain text, never HTML. Shapes for data:\n"
+                "callout {tone:info|success|warning|danger,text,title?}\n"
+                "stats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\n"
+                "table {columns:[2-6],rows:[[cells]] up to 30,highlight?:column index}\n"
+                "cards {items:[{title,text?,badge?,facts?:[{k,v}] up to 3}] 2-6}\n"
+                "steps {steps:[{title,text?}] 2-10}\n"
+                "timeline {events:[{when,title,text?}] 2-12}\n"
+                "tabs {tabs:[{label,text,code?,language?}] 2-5}\n"
+                "accordion {items:[{title,text}] 2-8}\n"
+                "kv {items:[{k,v}] 2-14}\n"
+                "proscons {pros:[],cons:[],verdict?}\n"
+                "links {items:[{title,url,text?}] 1-6, real URLs only}\n"
+                "progress {items:[{label,value,max?,note?}] 1-8}\n"
+                "flowchart {direction?:TB|LR,nodes:[{id,label,sub?,role?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\n"
+                "state {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\n"
+                "sequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?,activate?} or {over,note}] 1-30}\n"
+                "tree {root:{label,sub?,children?:[...]}} up to 40 nodes\n"
+                "architecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\n"
+                "cycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\n"
+                "gantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\n"
+                "chart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?} up to 200 points\n"
+                "Processes and flows -> flowchart/sequence/state; numbers over categories or time -> chart; free-form art -> draw_svg.\n"
+                "When unsure which one, read_skill rich-answers."),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "kind": {"type": "string", "enum": ["metric", "comparison", "timeline"]},
-                    "title": {"type": "string", "minLength": 1, "maxLength": 100},
-                    "label": {"type": "string", "minLength": 1, "maxLength": 60},
-                    "value": {"oneOf": [{"type": "string", "minLength": 1, "maxLength": 80}, {"type": "number"}]},
-                    "detail": {"type": "string", "maxLength": 160},
-                    "items": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "object",
-                        "properties": {"label": {"type": "string", "minLength": 1, "maxLength": 60},
-                                       "value": {"oneOf": [{"type": "string", "minLength": 1, "maxLength": 80}, {"type": "number"}]},
-                                       "description": {"type": "string", "maxLength": 120}},
-                        "required": ["label", "value"], "additionalProperties": False}},
-                    "events": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "object",
-                        "properties": {"date": {"type": "string", "minLength": 1, "maxLength": 40},
-                                       "title": {"type": "string", "minLength": 1, "maxLength": 100},
-                                       "detail": {"type": "string", "maxLength": 160}},
-                        "required": ["date", "title"], "additionalProperties": False}},
+                    "component": {"type": "string", "enum": [
+                        "callout", "stats", "table", "cards", "steps", "timeline", "tabs", "accordion",
+                        "kv", "proscons", "links", "progress", "flowchart", "sequence", "state", "tree", "architecture",
+                        "cycle", "matrix", "venn", "gantt", "chart"]},
+                    "title": {"type": "string", "maxLength": 100},
+                    "data": {"type": "object"},
                 },
-                "required": ["kind", "title"], "additionalProperties": False,
+                "required": ["component", "data"], "additionalProperties": False,
             },
         }},
     },
@@ -481,82 +471,465 @@ def _chart_value(value, field):
     return float(value)
 
 
-def _widget_text(value, field, limit, optional=False):
-    if not isinstance(value, str) or len(value) > limit or (not optional and not value.strip()):
-        raise ValueError(f"{field} must be non-empty text of at most {limit} characters")
-    if any(ord(c) < 32 and c not in "\t\n\r" for c in value):
-        raise ValueError(f"{field} contains control characters")
+# --------------------------------------------------------------------------------------------------
+# render_component: strict per-component schemas (studio-assets/component-schemas.json is the single
+# source of truth; widgets.js reads the same file and re-checks before drawing). Every error names the
+# field and gives the shape, so a small model can fix the call on its second try.
+# --------------------------------------------------------------------------------------------------
+_COMPONENT_SCHEMAS = None
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def component_schemas():
+    global _COMPONENT_SCHEMAS
+    if _COMPONENT_SCHEMAS is None:
+        path = Path(__file__).resolve().parent / "studio-assets" / "component-schemas.json"
+        _COMPONENT_SCHEMAS = json.loads(path.read_text(encoding="utf-8"))
+    return _COMPONENT_SCHEMAS
+
+
+# words a model reaches for instead of the schema's field name
+_FIELD_SYNONYMS = {"date": "when", "time": "when", "year": "when", "period": "when", "description": "text", "detail": "text",
+                   "details": "text", "desc": "text", "body": "text", "content": "text", "summary": "text", "answer": "text",
+                   "name": "title", "heading": "title", "header": "title", "question": "title", "key": "k", "value": "v",
+                   "label": "title", "link": "url", "href": "url", "steps": "items", "rows": "items", "list": "items"}
+
+
+def _len(s):
+    return len(s)
+
+
+def _c_text(value, path, spec, number_ok=False):
+    lo, hi = spec.get("min", 1), spec["max"]
+    if number_ok and not isinstance(value, bool) and isinstance(value, (int, float)):
+        if not math.isfinite(value) or abs(value) > 1e15:
+            raise ValueError(f"{path} must be text or a finite number")
+        return value
+    if not isinstance(value, str):
+        raise ValueError(f"{path} must be {'text or a number' if number_ok else 'text'}, not {type(value).__name__}")
+    if _CONTROL.search(value):
+        raise ValueError(f"{path} contains control characters")
     try:
         value.encode("utf-8", "strict")
     except UnicodeEncodeError as error:
-        raise ValueError(f"{field} must contain valid Unicode text") from error
+        raise ValueError(f"{path} must contain valid Unicode text") from error
+    n = _len(value)
+    if n > hi:
+        raise ValueError(f"{path} is too long ({n} characters, at most {hi})")
+    if n < lo or (lo >= 1 and not value.strip()):
+        raise ValueError(f"{path} must not be empty (1-{hi} characters)")
     return value
 
 
-def _widget_value(value, field):
-    if isinstance(value, bool):
-        raise ValueError(f"{field} must be text or a finite number")
-    if isinstance(value, str):
-        return _widget_text(value, field, 80)
-    if isinstance(value, (int, float)) and math.isfinite(value):
+def _c_url(value, path, spec):
+    value = _c_text(value, path, spec)
+    if any(c.isspace() for c in value):
+        raise ValueError(f"{path} must be a single http(s) URL without spaces")
+    try:
+        parts = urllib.parse.urlsplit(value)
+        host = parts.hostname
+        parts.port  # noqa: B018 - raises on a bad port
+    except ValueError as error:
+        raise ValueError(f"{path} is not a valid URL") from error
+    if parts.scheme not in ("http", "https") or not host:
+        raise ValueError(f"{path} must be an http or https URL")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError(f"{path} must not contain credentials")
+    return value
+
+
+def _c_check(spec, value, path):
+    kind = spec["type"]
+    if kind == "str":
+        return _c_text(value, path, spec)
+    if kind == "strnum":
+        return _c_text(value, path, spec, number_ok=True)
+    if kind == "url":
+        return _c_url(value, path, spec)
+    if kind == "num":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or abs(value) > 1e15:
+            raise ValueError(f"{path} must be a finite number")
+        if not spec.get("min", -1e15) <= value <= spec.get("max", 1e15):
+            raise ValueError(f"{path} must be between {spec.get('min', -1e15)} and {spec.get('max', 1e15)}")
         return value
-    raise ValueError(f"{field} must be text or a finite number")
+    if kind == "bool":
+        if not isinstance(value, bool):
+            raise ValueError(f"{path} must be true or false")
+        return value
+    if kind == "id":
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,16}", value):
+            raise ValueError(f"{path} must be an id of 1-16 letters, digits, _ or -")
+        return value
+    if kind == "date":
+        if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise ValueError(f"{path} must be a date like 2026-03-31")
+        try:
+            date.fromisoformat(value)
+        except ValueError as error:
+            raise ValueError(f"{path} is not a real calendar date") from error
+        return value
+    if kind == "treenode":
+        return _c_treenode(value, path, 0)
+    if kind == "int":
+        if isinstance(value, bool) or not isinstance(value, int) or not spec.get("min", 0) <= value <= spec.get("max", 1 << 30):
+            raise ValueError(f"{path} must be a whole number between {spec.get('min', 0)} and {spec.get('max')}")
+        return value
+    if kind == "enum":
+        if value not in spec["values"] or not isinstance(value, str):
+            raise ValueError(f"{path} must be one of {'|'.join(spec['values'])}")
+        return value
+    if kind == "list":
+        if not isinstance(value, list):
+            raise ValueError(f"{path} must be a list, not {type(value).__name__}")
+        if not spec["min"] <= len(value) <= spec["max"]:
+            raise ValueError(f"{path} must have {spec['min']}-{spec['max']} items (got {len(value)})")
+        return [_c_check(spec["item"], item, f"{path}[{i}]") for i, item in enumerate(value)]
+    if kind == "obj":
+        return _c_obj(spec["fields"], value, path)
+    raise ValueError(f"internal: unknown schema type {kind}")
+
+
+_ROLES = ("primary", "success", "warning", "danger", "neutral")
+_TREE_FIELDS = {"label": {"type": "str", "max": 40}, "sub": {"type": "str", "max": 60, "optional": True},
+                "role": {"type": "enum", "values": list(_ROLES), "optional": True}}
+
+
+def _c_treenode(value, path, depth):
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must be an object, not {type(value).__name__}")
+    kids = value.get("children")
+    out = _c_obj(_TREE_FIELDS, {k: v for k, v in value.items() if k != "children"}, path)
+    if "children" in value:
+        if not isinstance(kids, list) or len(kids) > 8:
+            raise ValueError(f"{path}.children must be a list of at most 8 nodes")
+        if kids and depth >= 4:
+            raise ValueError(f"{path} is nested too deep (at most 4 levels below the root)")
+        out["children"] = [_c_treenode(k, f"{path}.children[{i}]", depth + 1) for i, k in enumerate(kids)]
+    return out
+
+
+def _c_obj(fields, value, path):
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must be an object, not {type(value).__name__}")
+    for key in value:
+        if key not in fields:
+            near = [_FIELD_SYNONYMS[key]] if _FIELD_SYNONYMS.get(key) in fields else difflib.get_close_matches(str(key), list(fields), n=1, cutoff=0.5)
+            hint = f' (did you mean "{near[0]}"?)' if near else ""
+            raise ValueError(f'{path} has unknown field "{key}"{hint}; allowed: {", ".join(fields)}')
+    out = {}
+    for key, spec in fields.items():
+        if key not in value:
+            if not spec.get("optional"):
+                raise ValueError(f"{path}.{key} is required")
+            continue
+        out[key] = _c_check(spec, value[key], f"{path}.{key}")
+    return out
+
+
+def _c_custom(name, data, path):
+    if name == "table":
+        cols = len(data["columns"])
+        for i, row in enumerate(data["rows"]):
+            if len(row) != cols:
+                raise ValueError(f"{path}.rows[{i}] has {len(row)} cells but {cols} columns")
+        if "highlight" in data and data["highlight"] >= cols:
+            raise ValueError(f"{path}.highlight must be a column index below {cols}")
+        if "align" in data and len(data["align"]) != cols:
+            raise ValueError(f"{path}.align must have one entry per column ({cols})")
+    elif name == "progress":
+        for i, item in enumerate(data["items"]):
+            top = item.get("max", 100)
+            if top <= 0:
+                raise ValueError(f"{path}.items[{i}].max must be above 0")
+            if not 0 <= item["value"] <= top:
+                raise ValueError(f"{path}.items[{i}].value must be between 0 and max ({top})")
+    elif name in ("graph", "state"):
+        _custom_graph(name, data, path)
+    elif name == "sequence":
+        _custom_sequence(data, path)
+    elif name == "tree":
+        count = [0]
+        def walk(node):
+            count[0] += 1
+            for kid in node.get("children", []):
+                walk(kid)
+        walk(data["root"])
+        if count[0] > 40:
+            raise ValueError(f"{path} has {count[0]} nodes, at most 40")
+    elif name == "architecture":
+        _custom_architecture(data, path)
+    elif name == "gantt":
+        _custom_gantt(data, path)
+    elif name == "chart":
+        _custom_chart(data, path)
+    elif name == "timeline":
+        for i, ev in enumerate(data["events"]):
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", ev["when"]):
+                try:
+                    date.fromisoformat(ev["when"])
+                except ValueError as error:
+                    raise ValueError(f"{path}.events[{i}].when is not a real calendar date") from error
+
+
+def _unique_ids(items, key, path):
+    seen = {}
+    for i, it in enumerate(items):
+        if it[key] in seen:
+            raise ValueError(f'{path}[{i}].{key} "{it[key]}" is used twice (ids must be unique)')
+        seen[it[key]] = i
+    return seen
+
+
+def _custom_graph(name, data, path):
+    nodes, edges = (data["nodes"], data["edges"]) if name == "graph" else (data["states"], data["transitions"])
+    nkey, ekey = ("nodes", "edges") if name == "graph" else ("states", "transitions")
+    ids = _unique_ids(nodes, "id", f"{path}.{nkey}")
+    for i, n in enumerate(nodes):
+        if "label" not in n and not (name == "state" and n.get("kind") in ("start", "end")):
+            raise ValueError(f"{path}.{nkey}[{i}].label is required")
+    for i, e in enumerate(edges):
+        for end in ("from", "to"):
+            if e[end] not in ids:
+                near = difflib.get_close_matches(e[end], list(ids), n=1, cutoff=0.5)
+                hint = f' (did you mean "{near[0]}"?)' if near else ""
+                raise ValueError(f'{path}.{ekey}[{i}].{end} "{e[end]}" is not a node id{hint}; ids: {", ".join(ids)}')
+
+
+def _custom_sequence(data, path):
+    ids = _unique_ids(data["participants"], "id", f"{path}.participants")
+    for i, st in enumerate(data["steps"]):
+        p = f"{path}.steps[{i}]"
+        if "note" in st or "over" in st:
+            if "note" not in st or "over" not in st or any(k in st for k in ("from", "to", "text", "reply", "activate")):
+                raise ValueError(f"{p} is a note: use only over and note")
+            if st["over"] not in ids:
+                raise ValueError(f'{p}.over "{st["over"]}" is not a participant id; ids: {", ".join(ids)}')
+            continue
+        for k in ("from", "to", "text"):
+            if k not in st:
+                raise ValueError(f"{p}.{k} is required for a message (or use over and note)")
+        for k in ("from", "to"):
+            if st[k] not in ids:
+                raise ValueError(f'{p}.{k} "{st[k]}" is not a participant id; ids: {", ".join(ids)}')
+
+
+def _custom_architecture(data, path):
+    _unique_ids(data["groups"], "id", f"{path}.groups")
+    ids = {}
+    for gi, g in enumerate(data["groups"]):
+        for ni, n in enumerate(g["nodes"]):
+            if n["id"] in ids:
+                raise ValueError(f'{path}.groups[{gi}].nodes[{ni}].id "{n["id"]}" is used twice (ids must be unique across groups)')
+            ids[n["id"]] = 1
+    for i, l in enumerate(data["links"]):
+        for end in ("from", "to"):
+            if l[end] not in ids:
+                raise ValueError(f'{path}.links[{i}].{end} "{l[end]}" is not a node id; ids: {", ".join(ids)}')
+
+
+def gantt_resolve(tasks):
+    """Resolve each task to (start, end) dates; raises ValueError naming the task. Shared rules with widgets.js."""
+    ids = {t["id"]: i for i, t in enumerate(tasks) if "id" in t}
+    out, state = {}, {}
+    def go(i):
+        if i in out:
+            return out[i]
+        if state.get(i) == 1:
+            raise ValueError(f"gantt.tasks[{i}] depends on itself through a loop of after links")
+        state[i] = 1
+        t = tasks[i]
+        if "start" in t:
+            start = date.fromisoformat(t["start"])
+        elif "after" in t:
+            if t["after"] not in ids:
+                raise ValueError(f'gantt.tasks[{i}].after "{t["after"]}" is not a task id; ids: {", ".join(ids) or "none (give tasks an id)"}')
+            start = go(ids[t["after"]])[1]
+        else:
+            raise ValueError(f"gantt.tasks[{i}] needs start or after")
+        if "end" in t:
+            end = date.fromisoformat(t["end"])
+        elif "days" in t:
+            end = start + timedelta(days=t["days"])
+        else:
+            raise ValueError(f"gantt.tasks[{i}] needs end or days")
+        if end < start:
+            raise ValueError(f"gantt.tasks[{i}] ends before it starts")
+        state[i] = 2
+        out[i] = (start, end)
+        return out[i]
+    return [go(i) for i in range(len(tasks))]
+
+
+def _custom_gantt(data, path):
+    _unique_ids([t for t in data["tasks"] if "id" in t], "id", f"{path}.tasks")
+    spans = gantt_resolve(data["tasks"])
+    lo, hi = min(s for s, _ in spans), max(e for _, e in spans)
+    if (hi - lo).days > 3650:
+        raise ValueError(f"{path} spans more than 10 years")
+
+
+def _custom_chart(data, path):
+    t, series, labels = data["type"], data["series"], data.get("labels")
+    total = sum(len(s.get("values", [])) + len(s.get("points", [])) for s in series)
+    if total > 200:
+        raise ValueError(f"{path} has {total} data points, at most 200")
+    def need(cond, msg):
+        if not cond:
+            raise ValueError(f"{path}.{msg}")
+    for i, s in enumerate(series):
+        if t == "scatter":
+            need("points" in s and "values" not in s, f"series[{i}] needs points:[[x,y],...] (and no values) for a scatter chart")
+        else:
+            need("values" in s and "points" not in s, f"series[{i}] needs values:[numbers] (and no points) for a {t} chart")
+    if t == "scatter":
+        need(len(series) <= 3, "series must have at most 3 series for a scatter chart")
+        need(labels is None, "labels is not used by a scatter chart")
+    elif t == "histogram":
+        need(len(series) == 1, "series must have exactly 1 series for a histogram")
+        need(len(series[0]["values"]) >= 2, "series[0].values needs at least 2 numbers for a histogram")
+    elif t == "gauge":
+        need(len(series) == 1 and len(series[0]["values"]) == 1, "series must be one series with exactly one value for a gauge")
+        top = data.get("max", 100)
+        need(top > 0 and 0 <= series[0]["values"][0] <= top, f"series[0].values[0] must be between 0 and max ({top})")
+    else:
+        need(labels is not None, f"labels is required for a {t} chart")
+        for i, s in enumerate(series):
+            need(len(s["values"]) == len(labels), f"series[{i}] has {len(s['values'])} values but there are {len(labels)} labels")
+        if t in ("pie", "donut"):
+            need(len(series) == 1, f"series must have exactly 1 series for a {t} chart")
+            need(2 <= len(labels) <= 8, f"labels must have 2-8 slices for a {t} chart")
+            need(all(v >= 0 for v in series[0]["values"]) and sum(series[0]["values"]) > 0, "series[0].values must be non-negative and not all zero")
+        if t == "radar":
+            need(3 <= len(labels) <= 8, "labels must have 3-8 axes for a radar chart")
+            need(all(v >= 0 for s in series for v in s["values"]), "series values must be non-negative for a radar chart")
+        if t == "stacked":
+            need(all(v >= 0 for s in series for v in s["values"]), "series values must be non-negative for a stacked chart")
+        if t == "heatmap":
+            need(2 <= len(labels) <= 12, "labels must have 2-12 columns for a heatmap")
+    if t in ("pie", "donut", "gauge", "histogram", "scatter") and "unit" in data and False:
+        pass
+
+
+def validate_component(args):
+    """Return the normalized {component, title?, data} or raise ValueError naming the field and the shape."""
+    schemas = component_schemas()
+    comps = schemas["components"]
+    if not isinstance(args, dict):
+        raise ValueError("render_component: arguments must be an object {component, title?, data}")
+    name = args.get("component")
+    if name not in comps:
+        raise ValueError(f"render_component: component must be one of {', '.join(comps)}. Or answer in text.")
+    shape = f"Shape for {name}: {comps[name]['shape']}."
+    tail = " Fix and call again once, or answer in text."
+    try:
+        extra = [k for k in args if k not in ("component", "title", "data")]
+        if extra:
+            if "data" not in args:
+                raise ValueError(f'put the fields {", ".join(map(repr, extra))} inside "data", e.g. {{"component":"{name}","data":{{...}}}}')
+            raise ValueError(f'render_component has unknown field "{extra[0]}"; allowed: component, title, data')
+        if "data" not in args:
+            raise ValueError(f'render_component.data is required')
+        out = {"component": name}
+        if "title" in args:
+            out["title"] = _c_text(args["title"], "render_component.title", {"max": schemas["title_max"], "min": 0})
+            if not out["title"].strip():
+                del out["title"]
+        data = args["data"]
+        if isinstance(data, str):
+            raise ValueError("render_component.data must be an object, not a JSON string")
+        data = _c_obj(comps[name]["fields"], data, f"{name}")
+        if comps[name].get("custom"):
+            _c_custom(comps[name]["custom"], data, name)
+        size = len(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+        cap = comps[name].get("max_chars", schemas["max_data_chars"])
+        if size > cap:
+            raise ValueError(f"{name} data is too large ({size} characters, at most {cap}); show less or answer in text")
+        out["data"] = data
+        return out
+    except ValueError as error:
+        raise ValueError(f"render_component: {str(error).removeprefix('render_component: ')}. {shape}{tail}") from None
+
+
+def _component_counts(c):
+    d = c["data"]
+    if c["component"] == "table":
+        return f"{len(d['columns'])} columns, {len(d['rows'])} rows"
+    if c["component"] == "flowchart":
+        return f"{len(d['nodes'])} nodes, {len(d['edges'])} edges"
+    if c["component"] == "state":
+        return f"{len(d['states'])} states, {len(d['transitions'])} transitions"
+    if c["component"] == "chart":
+        return f"{d['type']}, {sum(len(x.get('values', [])) + len(x.get('points', [])) for x in d['series'])} points"
+    if c["component"] == "sequence":
+        return f"{len(d['participants'])} participants, {len(d['steps'])} steps"
+    if c["component"] == "gantt":
+        return f"{len(d['tasks'])} tasks"
+    for key in ("items", "tabs", "steps", "events"):
+        if key in d:
+            return f"{len(d[key])} items"
+    if c["component"] == "proscons":
+        return f"{len(d['pros'])} pros, {len(d['cons'])} cons"
+    return "1 block"
+
+
+def _widget_to_component(args):
+    """The old render_widget(kind=metric|comparison|timeline) payload, as a render_component call."""
+    if not isinstance(args, dict):
+        raise ValueError("render_component: arguments must be an object")
+    kind = args.get("kind")
+    title = args.get("title")
+    if kind == "metric":
+        item = {"label": args.get("label"), "value": args.get("value")}
+        if args.get("detail"):
+            item["note"] = args["detail"]
+        data = {"items": [item]}
+        comp = "stats"
+    elif kind == "comparison":
+        data = {"items": [({"label": i.get("label"), "value": i.get("value"),
+                            **({"note": i["description"]} if i.get("description") else {})}
+                           if isinstance(i, dict) else i) for i in (args.get("items") or [])]}
+        comp = "stats"
+    elif kind == "timeline":
+        data = {"events": [({"when": e.get("date"), "title": e.get("title"),
+                             **({"text": e["detail"]} if e.get("detail") else {})}
+                            if isinstance(e, dict) else e) for e in (args.get("events") or [])]}
+        comp = "timeline"
+    else:
+        raise ValueError("render_widget: kind must be metric, comparison, or timeline (use render_component)")
+    return {"component": comp, **({"title": title} if title else {}), "data": data}
+
+
+def _drawchart_to_component(args):
+    """The old draw_chart(kind, data:[{label?,x?,y}]) payload, as a render_component chart call."""
+    if not isinstance(args, dict) or args.get("kind") not in ("bar", "line", "scatter") or not isinstance(args.get("data"), list):
+        raise ValueError("draw_chart: kind must be bar, line or scatter and data a list of points (use render_component chart)")
+    pts = [p for p in args["data"] if isinstance(p, dict)]
+    data = {"type": args["kind"]}
+    for k in ("x_label", "y_label"):
+        if isinstance(args.get(k), str) and args[k]:
+            data[k] = args[k][:40]
+    if args["kind"] == "scatter":
+        data["series"] = [{"name": "Points", "points": [[p.get("x", i + 1), p.get("y")] for i, p in enumerate(pts)]}]
+    else:
+        data["labels"] = [str(p.get("label", p.get("x", i + 1)))[:24] or "-" for i, p in enumerate(pts)]
+        data["series"] = [{"name": (args.get("y_label") or "Value")[:30], "values": [p.get("y") for p in pts]}]
+    return {"component": "chart", **({"title": args["title"]} if args.get("title") else {}), "data": data}
+
+
+def render_component(args, alias=False):
+    """Validate one component call and return the SHORT tool result (the page draws from the call arguments)."""
+    if alias == "draw_chart":
+        args = _drawchart_to_component(args)
+    elif alias:
+        args = _widget_to_component(args)
+    c = validate_component(args)
+    return (f"Rendered {c['component']} ({_component_counts(c)}) for the user. "
+            "Do not repeat its content; add at most one sentence.")
 
 
 def render_widget(args):
-    """Validate and compactly normalize one allowlisted widget payload."""
-    if not isinstance(args, dict):
-        raise ValueError("arguments must be an object")
-    kind = args.get("kind")
-    fields = {"metric": {"kind", "title", "label", "value", "detail"},
-              "comparison": {"kind", "title", "items"},
-              "timeline": {"kind", "title", "events"}}
-    if kind not in fields:
-        raise ValueError("kind must be metric, comparison, or timeline")
-    if set(args) - fields[kind]:
-        raise ValueError("unknown field for widget kind")
-    result = {"kind": kind, "title": _widget_text(args.get("title"), "title", 100)}
-    if kind == "metric":
-        if not {"label", "value"} <= set(args):
-            raise ValueError("metric needs label and value")
-        result["label"] = _widget_text(args["label"], "label", 60)
-        result["value"] = _widget_value(args["value"], "value")
-        if "detail" in args:
-            result["detail"] = _widget_text(args["detail"], "detail", 160, optional=True)
-    elif kind == "comparison":
-        items = args.get("items")
-        if not isinstance(items, list) or not 2 <= len(items) <= 4:
-            raise ValueError("items must contain between 2 and 4 comparisons")
-        normalized = []
-        for item in items:
-            if not isinstance(item, dict) or set(item) - {"label", "value", "description"} or not {"label", "value"} <= set(item):
-                raise ValueError("each item needs label and value, with optional description")
-            entry = {"label": _widget_text(item["label"], "item label", 60),
-                     "value": _widget_value(item["value"], "item value")}
-            if "description" in item:
-                entry["description"] = _widget_text(item["description"], "description", 120, optional=True)
-            normalized.append(entry)
-        result["items"] = normalized
-    else:
-        events = args.get("events")
-        if not isinstance(events, list) or not 1 <= len(events) <= 12:
-            raise ValueError("events must contain between 1 and 12 entries")
-        normalized = []
-        for event in events:
-            if not isinstance(event, dict) or set(event) - {"date", "title", "detail"} or not {"date", "title"} <= set(event):
-                raise ValueError("each event needs date and title, with optional detail")
-            label = _widget_text(event["date"], "event date or sequence label", 40)
-            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", label):
-                try:
-                    date.fromisoformat(label)
-                except ValueError as error:
-                    raise ValueError("event date is not a valid calendar date") from error
-            entry = {"date": label, "title": _widget_text(event["title"], "event title", 100)}
-            if "detail" in event:
-                entry["detail"] = _widget_text(event["detail"], "event detail", 160, optional=True)
-            normalized.append(entry)
-        result["events"] = normalized
-    return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    """Legacy alias of render_component for the old metric/comparison/timeline payloads."""
+    return render_component(args, alias=True)
 
 
 def _safe_skill_root():
@@ -1082,7 +1455,7 @@ def run(body):
     level = body.get("level", "ask")
     if level not in LEVELS:
         return {"ok": False, "output": f"unknown permission level {level!r}"}
-    if name not in {t["name"] for t in available()}:
+    if name not in {t["name"] for t in available()} | ({"render_widget", "draw_chart"} if "render_component" in {t["name"] for t in available()} else set()):
         return {"ok": False, "output": f"The tool {name!r} is not available."}
     approved = body.get("approved") is True
     if not approved:
@@ -1097,16 +1470,11 @@ def run(body):
                 result = {"ok": True, "output": output}
             except ValueError as error:
                 result = {"ok": False, "output": f"Could not draw SVG: {error}"}
-        elif name == "draw_chart":
+        elif name in ("render_component", "render_widget", "draw_chart"):
             try:
-                result = {"ok": True, "output": draw_chart(args)}
+                result = {"ok": True, "output": render_component(args, alias=(name if name != "render_component" else False))}
             except (ValueError, TypeError) as error:
-                result = {"ok": False, "output": f"Could not draw chart: {error}"}
-        elif name == "render_widget":
-            try:
-                result = {"ok": True, "output": render_widget(args)}
-            except (ValueError, TypeError) as error:
-                result = {"ok": False, "output": f"Could not render widget: {error}"}
+                result = {"ok": False, "output": str(error)}
         elif name == "list_skills":
             result = {"ok": True, "output": json.dumps(skills_list(), ensure_ascii=False)}
         elif name == "read_skill":

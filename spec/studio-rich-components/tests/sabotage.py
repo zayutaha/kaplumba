@@ -7,7 +7,7 @@ import os, re, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = Path(os.environ.get("RC_SRC", "/tmp/rc-root/server"))
+SRC = Path(os.environ.get("RC_SRC", "/tmp/rc-v2/server"))
 DST = Path("/tmp/rc-sab/server")
 NODE_PATH = os.environ.get("NODE_PATH", "")
 PY = [  # (test class, file, old, new, what is broken)
@@ -19,12 +19,18 @@ PY = [  # (test class, file, old, new, what is broken)
     ("TestXss", "studio_tools.py", 'return (f"Rendered {c[\'component\']} (', 'return (f"Rendered {c[\'component\']} \'{c.get(\'title\', \'\')}\' (', "tool result echoes the model's title"),
     ("TestResultIsShort", "studio_tools.py", '    return (f"Rendered {c[\'component\']} (', '    return json.dumps(c) + (f"Rendered {c[\'component\']} (', "tool result echoes the full payload"),
     ("TestToolDefinition", "studio_tools.py", '"kv {items:[{k,v}] 2-14}\\n"', '""', "kv shape line dropped from the tool description"),
-    ("TestToolDefinition", "studio_tools.py", '"kv", "proscons", "links", "progress"]', '"proscons", "links", "progress"]', "kv dropped from the tool enum"),
+    ("TestToolDefinition", "studio_tools.py", '"kv", "proscons", "links", "progress", "flowchart",', '"proscons", "links", "progress", "flowchart",', "kv dropped from the tool enum"),
     ("TestLegacyAlias", "studio_tools.py", '{"when": e.get("date")', '{"when": e.get("when")', "legacy timeline date no longer mapped"),
     ("TestInvalidPerComponent", "studio_tools.py", "            if len(row) != cols:", "            if False:", "table ragged-row check disabled"),
+    ("TestInvalidPerComponent", "studio_tools.py", "            if e[end] not in ids:", "            if False:", "graph edge endpoints not checked"),
+    ("TestInvalidPerComponent", "studio_tools.py", '            need(len(s["values"]) == len(labels),', '            need(True or len(s["values"]) == len(labels),', "chart series/label length check disabled"),
+    ("TestInvalidPerComponent", "studio_tools.py", '        if state.get(i) == 1:', '        if False:', "gantt loop detection disabled (stack overflow instead of a message)"),
+    ("TestOversize", "studio_tools.py", "    if total > 200:", "    if total > 20000:", "chart 200-point cap removed"),
+    ("TestGraphsAndCharts", "studio_tools.py", 'data["labels"] = [str(p.get("label", p.get("x", i + 1)))[:24] or "-" for i, p in enumerate(pts)]', 'data["labels"] = ["x"]', "draw_chart alias maps labels wrongly"),
+    ("TestOversize", "studio_tools.py", 'cap = comps[name].get("max_chars", schemas["max_data_chars"])', 'cap = 10**9', "size cap removed"),
 ]
 JS = [  # (name, file, old, new)
-    ("renderer uses innerHTML (XSS)", "studio-assets/widgets.js", 'if(text!=null)e.textContent=String(text);return e;}', 'if(text!=null)e.innerHTML=String(text);return e;}'),
+    ("renderer uses innerHTML (XSS)", "studio-assets/widgets.js", 'if(text!=null)e.textContent=String(text);return e;};\nconst num=x=>', 'if(text!=null)e.innerHTML=String(text);return e;};\nconst num=x=>'),
     ("tabs arrow keys removed", "studio-assets/widgets.js", 'if(e.key==="ArrowRight")k=(i+1)%n;', 'if(false)k=(i+1)%n;'),
     ("accordion aria-expanded not updated", "studio-assets/widgets.js", 'b.setAttribute("aria-expanded",o);p.hidden=!o;', 'p.hidden=!o;'),
     ("skeleton rebuilt on every token", "studio-assets/widgets.js", 'if(!c&&n._rcSkel&&n._rcName===name&&n.firstChild){', 'if(false){'),
@@ -37,6 +43,17 @@ JS = [  # (name, file, old, new)
     ("muted text too light in light theme", "studio-assets/widgets.css", '--rc-muted:#626262;', '--rc-muted:#aaaaaa;'),
     ("danger callout not role=alert", "studio-assets/widgets.js", 'd.tone==="danger"?"alert":"status"', '"status"'),
     ("legacy render_widget conversion dropped", "studio-assets/widgets.js", 'if(p.name==="render_widget")a=legacy(a);', ''),
+    ("graph layout: long edges get no routing nodes (edges cross nodes)", "studio-assets/widgets-graph.js", "for(let r=rank[e.u]+1;r<rank[e.v];r++){all.push", "for(let r=rank[e.u]+1;r<rank[e.u];r++){all.push"),
+    ("graph layout: node gap negative (nodes overlap)", "studio-assets/widgets-graph.js", "const GAP=34,cx=", "const GAP=-40,cx="),
+    ("flowchart nodes not keyboard focusable", "studio-assets/widgets-graph.js", "box.tabIndex=0;box.setAttribute(\"role\",\"group\");box.setAttribute(\"aria-label\",label", "box.setAttribute(\"role\",\"group\");box.setAttribute(\"aria-label\",label"),
+    ("tree toggle does not hide children", "studio-assets/widgets-graph.js", "b.setAttribute(\"aria-expanded\",o);ul.hidden=!o;", "b.setAttribute(\"aria-expanded\",o);"),
+    ("chart tooltips never shown", "studio-assets/widgets.js", 'target.addEventListener("pointerenter",()=>tip.show(target,title,lines));', ''),
+    ("chart scale divides by zero (NaN geometry)", "studio-assets/widgets-viz.js", "const iw=W-g.l-g.r,ih=H-g.t-g.b,band=iw/n,y=v=>g.t+(nt.hi-v)/(nt.hi-nt.lo)*ih;", "const iw=W-g.l-g.r,ih=H-g.t-g.b,band=iw/n,y=v=>g.t+(nt.hi-v)/(nt.hi-nt.hi)*ih;"),
+    ("SVG text set via innerHTML (XSS in diagrams)", "studio-assets/widgets.js", 'if(text!=null)e.textContent=String(text);return e;};\nfunction sparkline', 'if(text!=null)e.innerHTML=String(text);return e;};\nfunction sparkline'),
+    ("legacy draw_chart conversion dropped", "studio-assets/widgets.js", 'else if(p.name==="draw_chart")a=legacyChart(a);', ''),
+    ("JS gantt loop detection removed", "studio-assets/widgets.js", 'if(st.get(i)===1)throw new Error("gantt loop");', ''),
+    ("JS pie validation removed", "studio-assets/widgets.js", 'if(t==="pie"||t==="donut"){if(S.length!==1', 'if(false){if(S.length!==1'),
+    ("glyph contrast too low", "studio-assets/widgets.css", "border-radius:7px;background:var(--rc-c,var(--rc-muted));", "border-radius:7px;background:#dddddd;"),
     ("schema parity: JS table width check removed", "studio-assets/widgets.js", 'if(r.length!==cols)throw new Error(path+".rows["+i+"] width");', ''),
 ]
 
@@ -69,7 +86,7 @@ def run_js():
                                "--backend-kind", "splash", "--port", str(port), "--model-name", "sab"], cwd="/tmp/rc-sab", env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             import time; time.sleep(2.5)
-            r = subprocess.run(["node", "ui_components.cjs"], cwd=HERE.parent / "ui", env={**os.environ, "BASE": f"http://127.0.0.1:{port}", "OUT_DIR": "/tmp/rc-sab/shots"}, capture_output=True, text=True, timeout=400)
+            r = subprocess.run(["node", "ui_components.cjs"], cwd=HERE.parent / "ui", env={**os.environ, "BASE": f"http://127.0.0.1:{port}", "OUT_DIR": "/tmp/rc-sab/shots", "NOSHOTS": "1"}, capture_output=True, text=True, timeout=400)
             out = r.stdout.splitlines()
             fails = [l for l in out if l.startswith(("FAIL", "ERROR"))]
             print(f"[js] {name}\n     -> exit {r.returncode}; {len(fails)} FAIL lines; first: {(fails[0][:230] if fails else 'NONE (sabotage survived!)')}")

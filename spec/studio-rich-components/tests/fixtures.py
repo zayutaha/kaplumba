@@ -217,7 +217,7 @@ VALID.update({
     ],
     "matrix": [
         {"component": "matrix", "title": "Where to start", "data": {"x_label": "Effort", "y_label": "Impact", "x_low": "low", "x_high": "high", "y_low": "low", "y_high": "high",
-            "quadrants": ["Big bets", "Quick wins", "Skip", "Fill-ins"], "items": [
+            "quadrants": ["Quick wins", "Big bets", "Fill-ins", "Skip"], "items": [
             {"label": "Search", "x": 25, "y": 80, "role": "success"}, {"label": "Dark mode", "x": 15, "y": 35}, {"label": "Rewrite", "x": 85, "y": 70, "role": "warning"},
             {"label": "Export", "x": 70, "y": 20}, {"label": "Onboarding", "x": 30, "y": 62}]}},
     ],

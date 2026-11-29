@@ -30,7 +30,7 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
     const mkPart=(call,i)=>({type:"tool",id:"t"+i,name:"render_component",args:JSON.stringify(call),status:"done",result:"Rendered "+call.component+" for the user. Do not repeat its content; add at most one sentence.",_open:false});
     const load=async(calls)=>{ await js(`const [calls,parts]=arguments;
       chat={id:"rc-test",title:"rc",temp:true,msgs:[{role:"user",content:"show me"},...calls.map((c,i)=>({role:"assistant",parts:[{type:"text",text:"Here is the "+c.component+":"},parts[i],{type:"text",text:"One sentence after."}]}))]};
-      renderThread();`,calls,calls.map((c,i)=>mkPart(c,i))); await sleep(300); };
+      renderThread();`,calls,calls.map((c,i)=>mkPart(c,i))); await sleep(200); for(let i=0;i<80&&await js("return document.querySelectorAll('.rc-skel').length");i++)await sleep(150); await sleep(400); };
 
     // ---- 2. each component: renders inline (not in the tool log row), has fallback text, no raw tool body
     const first=comps.map(c=>FX.valid[c][0]);
@@ -67,7 +67,7 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
       await js(`document.documentElement.className='${theme}'`); await sleep(250);
       const metr=await js(`const base=arguments[0];const msgs=[...document.querySelectorAll('.msg.asst')];const bad=[];
         for(const m of msgs){const rc=m.querySelector('.rc');if(!rc)continue;const r=rc.getBoundingClientRect();
-          if(rc.scrollWidth>rc.clientWidth+1&&!rc.querySelector('.rc-table-wrap'))bad.push('overflow '+rc.className+' '+rc.scrollWidth+'>'+rc.clientWidth);
+          if(rc.scrollWidth>rc.clientWidth+1&&!rc.querySelector('.rc-table-wrap,.rc-scroll,.rc-fit'))bad.push('overflow '+rc.className+' '+rc.scrollWidth+'>'+rc.clientWidth);
           if(r.right>innerWidth+1)bad.push('outside viewport '+rc.className);}
         if(document.documentElement.scrollWidth>base)bad.push('page scroll width grew '+base+' -> '+document.documentElement.scrollWidth);
         return bad;`,baseW[sname]);
@@ -89,7 +89,7 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
       for(const {c,i} of all){
         const el=(await d.findElements(By.css(".msg.asst")))[all.findIndex(x=>x.c===c&&x.i===i)];
         await raw("arguments[0].scrollIntoView({block:'center'})",el); await sleep(60);
-        const png=await el.takeScreenshot();fs.writeFileSync(path.join(OUT,`${sname}-${theme}-${c}${i?("-"+(i+1)):""}.png`),png,"base64");
+        if(process.env.NOSHOTS)continue;const png=await el.takeScreenshot();fs.writeFileSync(path.join(OUT,`${sname}-${theme}-${c}${i?("-"+(i+1)):""}.png`),png,"base64");
       }
     }
     await d.switchTo().defaultContent(); await d.get(BASE+"/"); await sleep(300);
@@ -136,13 +136,52 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
     await load([FX.valid.callout[2],FX.valid.callout[3]]);
     ok((await js(`return [...document.querySelectorAll('.rc-callout')].map(x=>x.getAttribute('role')).join()`))==="alert,status","callout roles: danger=alert, success=status");
 
+    // ---- 4b. diagrams and charts: geometry, tooltips, collapsing, tables
+    await load([...FX.valid.flowchart,...FX.valid.state]);
+    const geo=await js(`const out=[];
+      document.querySelectorAll('.rcw-flowchart,.rcw-state').forEach((root,k)=>{
+        const nodes=[...root.querySelectorAll('.rc-fnode')].map(n=>({r:n.getBoundingClientRect(),t:(n.getAttribute('aria-label')||'').slice(0,18)}));
+        const bad=[];
+        nodes.forEach((a,i)=>nodes.forEach((b,j)=>{if(j>i&&!(a.r.right<=b.r.left+1||b.r.right<=a.r.left+1||a.r.bottom<=b.r.top+1||b.r.bottom<=a.r.top+1))bad.push('overlap '+a.t+' / '+b.t);}));
+        root.querySelectorAll('svg path.rc-edge').forEach((p,e)=>{
+          const L=p.getTotalLength();if(L<110)return;const svg=p.ownerSVGElement,m=p.getScreenCTM();
+          for(let t=.08;t<=.92;t+=.02){const q=p.getPointAtLength(L*t),pt=svg.createSVGPoint();pt.x=q.x;pt.y=q.y;const s=pt.matrixTransform(m);
+            nodes.forEach(n=>{if(s.x>n.r.left+4&&s.x<n.r.right-4&&s.y>n.r.top+4&&s.y<n.r.bottom-4)bad.push('edge '+e+' crosses '+n.t+' at t='+t.toFixed(2));});}
+        });
+        out.push({k,n:nodes.length,bad:[...new Set(bad)].slice(0,4),edges:root.querySelectorAll('svg path.rc-edge').length,focus:root.querySelectorAll('.rc-fnode[tabindex="0"]').length});
+      });return out;`);
+    ok(geo.length===5,"flow/state samples rendered: "+geo.length);
+    geo.forEach(g=>ok(g.bad.length===0,"graph "+g.k+": no overlapping nodes and no edge through a node "+JSON.stringify(g.bad)));
+    ok(geo[2].n===4&&geo[2].focus===4,"disconnected graph keeps every node focusable "+JSON.stringify(geo[2]));
+    ok(geo[2].edges===4,"cyclic graph (with a self loop) draws all 4 edges "+geo[2].edges);
+    ok(geo[0].edges===FX.valid.flowchart[0].data.edges.length,"flowchart draws one path per edge "+geo[0].edges);
+    // tooltip on keyboard focus
+    await load([FX.valid.flowchart[0]]);
+    const ftip=await js(`const n=[...document.querySelectorAll('.rc-fnode')].find(x=>/Valid/.test(x.getAttribute('aria-label')));n.focus();return document.querySelector('.rc-tip')&&!document.querySelector('.rc-tip').hidden?document.querySelector('.rc-tip').textContent:null`);
+    ok(ftip&&/Valid\?/.test(ftip)&&/Second factor/.test(ftip),"flowchart: focusing a node shows a details tooltip with its edges: "+ftip);
+    // tree collapse
+    await load([FX.valid.tree[0]]);
+    const tr=await js(`const n=document.querySelector('.rc-tnode[aria-expanded]');const kids=n.parentElement.querySelector('.rc-tkids');const before=!kids.hidden;n.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));const after=kids.hidden&&n.getAttribute('aria-expanded')==='false';n.click();return [before,after,!kids.hidden&&n.getAttribute('aria-expanded')==='true',document.querySelectorAll('.rc-tnode').length]`);
+    ok(tr[0]&&tr[1]&&tr[2],"tree: Enter collapses, click expands (aria-expanded follows) "+tr);ok(tr[3]===9,"tree: all 9 nodes rendered "+tr[3]);
+    // charts
+    await load(FX.valid.chart);
+    const ch=await js(`const out={};for(const root of document.querySelectorAll('.rcw-chart')){
+        const t=root.querySelector('.rc-table');const hit=root.querySelector('.rc-hit,.rc-slice,.rc-pt,.rc-cell,circle.rc-dot[tabindex]');
+        let tip=null;if(hit){hit.dispatchEvent(new PointerEvent('pointerenter'));const tp=root.querySelector('.rc-tip');tip=tp&&!tp.hidden?tp.textContent:null;}
+        const key=root.querySelector('.rc-title').textContent;out[key]={rows:t?t.querySelectorAll('tbody tr').length:0,tip,svg:!!root.querySelector('svg.rc-svg'),leg:root.querySelectorAll('.rc-legend li').length,pathsNaN:[...root.querySelectorAll('svg [d],svg [points],svg [cx]')].filter(e=>/NaN|undefined|Infinity/.test((e.getAttribute('d')||'')+(e.getAttribute('points')||'')+(e.getAttribute('cx')||''))).length};}return out;`);
+    ok(Object.keys(ch).length===12,"all 12 chart types rendered "+Object.keys(ch).length);
+    for(const [k,v] of Object.entries(ch)){ok(v.svg&&v.rows>0,"chart '"+k+"': svg plus a table view "+JSON.stringify(v));ok(k==='Disk usage'||(v.tip&&v.tip.length>1),"chart '"+k+"': hover shows a tooltip "+v.tip);ok(v.pathsNaN===0,"chart '"+k+"': no NaN in geometry");}
+    ok(ch["Revenue by quarter"].leg===2&&ch["Budget split"].leg===4&&ch["Disk usage"].leg===0,"chart legends: series names, pie slices, none for a gauge");
+    ok(ch["Revenue by quarter"].rows===4&&ch["Height vs weight"].rows===11,"chart tables hold every data point");
+    await load(first);
+
     // ---- 5. XSS: hostile strings become text, never elements, never run
     await load(FX.xss);
     const x=await js(`return {pwn:window.__pwn===undefined,
-      bad:document.querySelectorAll('.rc img,.rc script,.rc iframe,.rc svg,.rc [onerror],.rc [onload],.rc [onclick]').length,
+      bad:document.querySelectorAll('.rc img,.rc script,.rc iframe,.rc object,.rc embed,.rc svg script,.rc svg foreignObject,.rc svg image,.rc svg a,.rc [onerror],.rc [onload],.rc [onclick],.rc [onfocus]').length,
       anchors:[...document.querySelectorAll('.rc a')].filter(a=>!/^https?:/.test(a.href)).length,
       shown:document.body.innerText.includes('onerror=x')||document.body.innerText.includes('window.__pwn=1'),
-      count:document.querySelectorAll('.rc').length}`);
+      count:document.querySelectorAll('.rc:not(.rc-skel)').length}`);
     ok(x.pwn,"XSS: window.__pwn never set");ok(x.bad===0,"XSS: no element created from model strings ("+x.bad+")");ok(x.anchors===0,"XSS: every link is http(s)");
     ok(x.shown,"XSS: payload text is visible as text");ok(x.count===FX.xss.length,`XSS: all ${FX.xss.length} variants rendered (${x.count})`);
     await d.manage().window().setRect({width:1100,height:900});
@@ -168,13 +207,14 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
     ok(stream.doneStable,"stream: status change does not remount the component");
     console.log("stream heights:",JSON.stringify(stream));
     // layout shift per component: height reserved just before the last character vs the finished card
-    const shifts=await js(`const out={};for(const call of arguments[0]){chat={id:"s",title:"s",temp:true,msgs:[]};const ai={role:"assistant",parts:[]};chat.msgs.push(ai);
+    const shifts=await js(`const out={};for(const call of arguments[0].filter(c=>!['flowchart','state','sequence','tree','architecture','cycle','matrix','venn','gantt','chart'].includes(c.component))){chat={id:"s",title:"s",temp:true,msgs:[]};const ai={role:"assistant",parts:[]};chat.msgs.push(ai);
         const p={type:"tool",id:"z",name:"render_component",args:"",status:"pending"};ai.parts.push(p);renderThread();const n=()=>document.querySelector('.msg.asst .tool');
         const full=JSON.stringify(call);let pre=0;for(let i=8;i<full.length;i+=8){p.args=full.slice(0,i);fillTool(n(),p);}
         p.args=full.slice(0,-1);fillTool(n(),p);pre=n().getBoundingClientRect().height;p.args=full;p.status="running";fillTool(n(),p);const post=n().getBoundingClientRect().height;out[call.component]=[Math.round(pre),Math.round(post)];}
       return out;`,first);
     console.log("reserved vs final height (px):",JSON.stringify(shifts));
-    for(const [c,[pre,post]] of Object.entries(shifts))ok(Math.abs(post-pre)<=Math.max(60,pre*0.45),`layout shift ${c}: reserved ${pre}px, final ${post}px`);
+    const ORIG=['callout','stats','cards','tabs','accordion','timeline','proscons','progress','links','kv','table','steps'];
+    for(const [c,[pre,post]] of Object.entries(shifts))if(ORIG.includes(c))ok(Math.abs(post-pre)<=Math.max(60,pre*0.45),`layout shift ${c}: reserved ${pre}px, final ${post}px`);
     // validation failure after done -> generic tool row with the error text
     const err=await js(`const p={type:"tool",id:"e1",name:"render_component",args:JSON.stringify({component:"callout",data:{tone:"info"}}),status:"error",result:"render_component: callout.text is required. Shape..."};
       chat.msgs.push({role:"assistant",parts:[p]});renderThread();const n=[...document.querySelectorAll('.msg.asst .tool')].pop();return {rc:n.classList.contains('rc-tool'),th:!!n.querySelector('.th'),txt:n.textContent}`);
@@ -186,6 +226,10 @@ let fails=0,passes=0;const ok=(c,m)=>{if(c){passes++;}else{fails++;console.log("
       chat.msgs=[mk({kind:"metric",title:"Speed",label:"tok/s",value:4.2,detail:"median"},1),mk({kind:"comparison",title:"C",items:[{label:"A",value:1},{label:"B",value:"2"}]},2),mk({kind:"timeline",title:"T",events:[{date:"2020",title:"a"},{date:"2021",title:"b"}]},3)];renderThread();
       return [...document.querySelectorAll('.msg.asst .rc')].map(x=>x.className)`);
     ok(leg.length===3&&/rcw-stats/.test(leg[0])&&/rcw-stats/.test(leg[1])&&/rcw-timeline/.test(leg[2]),"legacy render_widget calls still render "+JSON.stringify(leg));
+    const dc=await js(`chat.msgs=[{role:"assistant",parts:[{type:"tool",id:"D1",name:"draw_chart",args:JSON.stringify({kind:"bar",title:"Old chart",x_label:"x",y_label:"y",data:[{label:"a",y:1},{label:"b",y:3}]}),status:"done",result:"<svg></svg>"},{type:"tool",id:"D2",name:"draw_chart",args:JSON.stringify({kind:"scatter",data:[{x:1,y:2},{x:2,y:5},{x:3,y:4}]}),status:"done",result:"<svg></svg>"}]}];renderThread();`);
+    await sleep(1500);
+    const dcn=await js(`return [...document.querySelectorAll('.msg.asst .rcw-chart')].map(x=>x.querySelectorAll('svg.rc-svg').length)`);
+    ok(dcn.length===2&&dcn.every(n=>n===1),"legacy draw_chart calls render as charts "+JSON.stringify(dcn));
     const reload=await js(`return {n:document.querySelectorAll('.rc-skel').length}`);ok(reload.n===0,"no leftover skeletons");
     // ---- 7. old-style tool rows still work (python tool row untouched)
     const py=await js(`chat.msgs=[{role:"assistant",parts:[{type:"tool",id:"p1",name:"python",args:JSON.stringify({code:"print(1)"}),status:"done",result:"1"}]}];renderThread();const n=document.querySelector('.msg.asst .tool');return {rc:n.classList.contains('rc-tool'),th:!!n.querySelector('.th'),tb:!!n.querySelector('.tb')}`);

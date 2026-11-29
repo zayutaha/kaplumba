@@ -20,10 +20,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const bad=await js(`const o=[];for(const r of document.querySelectorAll('.rc')){if(r.scrollWidth>r.clientWidth+1&&!r.querySelector('.rc-table-wrap,.rc-scroll'))o.push(r.className+' '+r.scrollWidth+'>'+r.clientWidth);}
       if(document.documentElement.scrollWidth>innerWidth+1)o.push('page scrolls horizontally '+document.documentElement.scrollWidth+'>'+innerWidth);return o;`);
     if(bad.length)errs.push(mode+"/"+theme+": "+JSON.stringify(bad));
-    const groups=await d.findElements(By.css("section.grp"));
     const tag=mode==="phone"?(theme==="light"?"mobile":"mobile-dark"):theme;
-    for(let i=0;i<groups.length;i++){
-      fs.writeFileSync(path.join(OUT,`${PREFIX}-${tag}-${i+1}-${names[i]}.png`),await groups[i].takeScreenshot(),"base64");
+    const count=(await d.findElements(By.css("section.grp"))).length;
+    for(let i=0;i<count;i++){
+      const hh=await js("return Math.ceil(document.querySelectorAll('section.grp')["+i+"].getBoundingClientRect().height)+130");
+      if(mode==="desktop"){await d.manage().window().setRect({width:1000,height:Math.min(hh,7500)});}
+      else{await d.switchTo().defaultContent();await js("document.getElementById('ph').style.height='"+Math.min(hh,9000)+"px'");await d.manage().window().setRect({width:900,height:Math.min(hh+40,7500)});await d.switchTo().frame(await d.findElement(By.css("#ph")));}
+      await sleep(900);
+      const el=(await d.findElements(By.css("section.grp")))[i];
+      fs.writeFileSync(path.join(OUT,`${PREFIX}-${tag}-${i+1}-${names[i]}.png`),await el.takeScreenshot(),"base64");
     }
     console.log(mode,theme,"done");
   }

@@ -1,0 +1,1064 @@
+{
+ "version": 1,
+ "max_data_chars": 4000,
+ "title_max": 100,
+ "components": {
+  "callout": {
+   "shape": "{tone:info|success|warning|danger, text (<=300), title? (<=60)}",
+   "fields": {
+    "tone": {
+     "type": "enum",
+     "values": [
+      "info",
+      "success",
+      "warning",
+      "danger"
+     ]
+    },
+    "title": {
+     "type": "str",
+     "max": 60,
+     "optional": true
+    },
+    "text": {
+     "type": "str",
+     "max": 300
+    }
+   }
+  },
+  "stats": {
+   "shape": "{items:[{label (<=40), value (text <=24 or number), unit? (<=12), delta? (<=16), trend?: up|down|flat, note? (<=80), spark?:[numbers] 2-30}] 1-4 items}",
+   "fields": {
+    "items": {
+     "type": "list",
+     "min": 1,
+     "max": 4,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "label": {
+        "type": "str",
+        "max": 40
+       },
+       "value": {
+        "type": "strnum",
+        "max": 24
+       },
+       "unit": {
+        "type": "str",
+        "max": 12,
+        "optional": true
+       },
+       "delta": {
+        "type": "str",
+        "max": 16,
+        "optional": true
+       },
+       "trend": {
+        "type": "enum",
+        "values": [
+         "up",
+         "down",
+         "flat"
+        ],
+        "optional": true
+       },
+       "note": {
+        "type": "str",
+        "max": 80,
+        "optional": true
+       },
+       "spark": {
+        "type": "list",
+        "min": 2,
+        "max": 30,
+        "item": {
+         "type": "num"
+        },
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "cards": {
+   "shape": "{items:[{title (<=60), text? (<=160), badge? (<=20), facts?:[{k (<=24), v (<=40)}] up to 3}] 2-6 items}",
+   "fields": {
+    "items": {
+     "type": "list",
+     "min": 2,
+     "max": 6,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "title": {
+        "type": "str",
+        "max": 60
+       },
+       "text": {
+        "type": "str",
+        "max": 160,
+        "optional": true
+       },
+       "badge": {
+        "type": "str",
+        "max": 20,
+        "optional": true
+       },
+       "facts": {
+        "type": "list",
+        "min": 0,
+        "max": 3,
+        "optional": true,
+        "item": {
+         "type": "obj",
+         "fields": {
+          "k": {
+           "type": "str",
+           "max": 24
+          },
+          "v": {
+           "type": "str",
+           "max": 40
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "tabs": {
+   "shape": "{tabs:[{label (<=24), text (<=600), code? (<=800), language? (<=16)}] 2-5 tabs}",
+   "fields": {
+    "tabs": {
+     "type": "list",
+     "min": 2,
+     "max": 5,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "label": {
+        "type": "str",
+        "max": 24
+       },
+       "text": {
+        "type": "str",
+        "max": 600
+       },
+       "code": {
+        "type": "str",
+        "max": 800,
+        "optional": true
+       },
+       "language": {
+        "type": "str",
+        "max": 16,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "accordion": {
+   "shape": "{items:[{title (<=100), text (<=500)}] 2-8 items}",
+   "fields": {
+    "items": {
+     "type": "list",
+     "min": 2,
+     "max": 8,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "title": {
+        "type": "str",
+        "max": 100
+       },
+       "text": {
+        "type": "str",
+        "max": 500
+       }
+      }
+     }
+    }
+   }
+  },
+  "timeline": {
+   "shape": "{events:[{when (<=40, e.g. 1969 or 1969-07-20), title (<=100), text? (<=160)}] 2-12 events}",
+   "custom": "timeline",
+   "fields": {
+    "events": {
+     "type": "list",
+     "min": 2,
+     "max": 12,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "when": {
+        "type": "str",
+        "max": 40
+       },
+       "title": {
+        "type": "str",
+        "max": 100
+       },
+       "text": {
+        "type": "str",
+        "max": 160,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "proscons": {
+   "shape": "{pros:[text <=120] 1-6, cons:[text <=120] 1-6, verdict? (<=200)}",
+   "fields": {
+    "pros": {
+     "type": "list",
+     "min": 1,
+     "max": 6,
+     "item": {
+      "type": "str",
+      "max": 120
+     }
+    },
+    "cons": {
+     "type": "list",
+     "min": 1,
+     "max": 6,
+     "item": {
+      "type": "str",
+      "max": 120
+     }
+    },
+    "verdict": {
+     "type": "str",
+     "max": 200,
+     "optional": true
+    }
+   }
+  },
+  "progress": {
+   "shape": "{items:[{label (<=50), value (number >=0), max? (number >0, default 100), note? (<=60)}] 1-8 items}",
+   "custom": "progress",
+   "fields": {
+    "items": {
+     "type": "list",
+     "min": 1,
+     "max": 8,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "label": {
+        "type": "str",
+        "max": 50
+       },
+       "value": {
+        "type": "num"
+       },
+       "max": {
+        "type": "num",
+        "optional": true
+       },
+       "note": {
+        "type": "str",
+        "max": 60,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "links": {
+   "shape": "{items:[{title (<=80), url (http/https, <=300), text? (<=140)}] 1-6 items}",
+   "fields": {
+    "items": {
+     "type": "list",
+     "min": 1,
+     "max": 6,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "title": {
+        "type": "str",
+        "max": 80
+       },
+       "url": {
+        "type": "url",
+        "max": 300
+       },
+       "site": {
+        "type": "str",
+        "max": 40,
+        "optional": true
+       },
+       "text": {
+        "type": "str",
+        "max": 140,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "kv": {
+   "shape": "{items:[{k (<=40), v (<=120)}] 2-14 items}",
+   "fields": {
+    "items": {
+     "type": "list",
+     "min": 2,
+     "max": 14,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "k": {
+        "type": "str",
+        "max": 40
+       },
+       "v": {
+        "type": "str",
+        "max": 120
+       }
+      }
+     }
+    }
+   }
+  },
+  "table": {
+   "shape": "{columns:[text <=30] 2-6, rows:[[cell (text <=80 or number)] one cell per column] 1-30 rows, highlight? (column index), align?:[left|right per column]}",
+   "custom": "table",
+   "fields": {
+    "columns": {
+     "type": "list",
+     "min": 2,
+     "max": 6,
+     "item": {
+      "type": "str",
+      "max": 30,
+      "min": 0
+     }
+    },
+    "rows": {
+     "type": "list",
+     "min": 1,
+     "max": 30,
+     "item": {
+      "type": "list",
+      "min": 1,
+      "max": 6,
+      "item": {
+       "type": "strnum",
+       "max": 80,
+       "min": 0
+      }
+     }
+    },
+    "highlight": {
+     "type": "int",
+     "min": 0,
+     "max": 5,
+     "optional": true
+    },
+    "align": {
+     "type": "list",
+     "min": 1,
+     "max": 6,
+     "optional": true,
+     "item": {
+      "type": "enum",
+      "values": [
+       "left",
+       "right"
+      ]
+     }
+    }
+   }
+  },
+  "steps": {
+   "shape": "{steps:[{title (<=80), text? (<=200)}] 2-10 steps}",
+   "fields": {
+    "steps": {
+     "type": "list",
+     "min": 2,
+     "max": 10,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "title": {
+        "type": "str",
+        "max": 80
+       },
+       "text": {
+        "type": "str",
+        "max": 200,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "flowchart": {
+   "shape": "{direction?:TB|LR, nodes:[{id (a-z0-9_-, <=16), label (<=40), sub? (<=60), role?:primary|success|warning|danger|neutral, shape?:process|decision|start|end|io, glyph? (<=4)}] 2-24, edges:[{from (id), to (id), label? (<=24)}] 1-40}",
+   "custom": "graph",
+   "max_chars": 6000,
+   "fields": {
+    "direction": {
+     "type": "enum",
+     "values": [
+      "TB",
+      "LR"
+     ],
+     "optional": true
+    },
+    "nodes": {
+     "type": "list",
+     "min": 2,
+     "max": 24,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "id": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 40
+       },
+       "sub": {
+        "type": "str",
+        "max": 60,
+        "optional": true
+       },
+       "role": {
+        "type": "enum",
+        "values": [
+         "primary",
+         "success",
+         "warning",
+         "danger",
+         "neutral"
+        ],
+        "optional": true
+       },
+       "shape": {
+        "type": "enum",
+        "values": [
+         "process",
+         "decision",
+         "start",
+         "end",
+         "io"
+        ],
+        "optional": true
+       },
+       "glyph": {
+        "type": "str",
+        "max": 4,
+        "optional": true
+       }
+      }
+     }
+    },
+    "edges": {
+     "type": "list",
+     "min": 1,
+     "max": 40,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "from": {
+        "type": "id"
+       },
+       "to": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 24,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "state": {
+   "shape": "{direction?:TB|LR, states:[{id, label (<=40, optional for start/end), sub? (<=60), role?, kind?:normal|start|end}] 2-16, transitions:[{from, to, label? (<=24)}] 1-30}",
+   "custom": "state",
+   "max_chars": 5000,
+   "fields": {
+    "direction": {
+     "type": "enum",
+     "values": [
+      "TB",
+      "LR"
+     ],
+     "optional": true
+    },
+    "states": {
+     "type": "list",
+     "min": 2,
+     "max": 16,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "id": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 40,
+        "optional": true
+       },
+       "sub": {
+        "type": "str",
+        "max": 60,
+        "optional": true
+       },
+       "role": {
+        "type": "enum",
+        "values": [
+         "primary",
+         "success",
+         "warning",
+         "danger",
+         "neutral"
+        ],
+        "optional": true
+       },
+       "kind": {
+        "type": "enum",
+        "values": [
+         "normal",
+         "start",
+         "end"
+        ],
+        "optional": true
+       }
+      }
+     }
+    },
+    "transitions": {
+     "type": "list",
+     "min": 1,
+     "max": 30,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "from": {
+        "type": "id"
+       },
+       "to": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 24,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "sequence": {
+   "shape": "{participants:[{id, label (<=24), role?}] 2-6, steps:[{from, to, text (<=60), reply?:true, activate?:true} or {over (id), note (<=80)}] 1-30}",
+   "custom": "sequence",
+   "max_chars": 5000,
+   "fields": {
+    "participants": {
+     "type": "list",
+     "min": 2,
+     "max": 6,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "id": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 24
+       },
+       "role": {
+        "type": "enum",
+        "values": [
+         "primary",
+         "success",
+         "warning",
+         "danger",
+         "neutral"
+        ],
+        "optional": true
+       }
+      }
+     }
+    },
+    "steps": {
+     "type": "list",
+     "min": 1,
+     "max": 30,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "from": {
+        "type": "id",
+        "optional": true
+       },
+       "to": {
+        "type": "id",
+        "optional": true
+       },
+       "text": {
+        "type": "str",
+        "max": 60,
+        "optional": true
+       },
+       "reply": {
+        "type": "bool",
+        "optional": true
+       },
+       "activate": {
+        "type": "bool",
+        "optional": true
+       },
+       "over": {
+        "type": "id",
+        "optional": true
+       },
+       "note": {
+        "type": "str",
+        "max": 80,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "tree": {
+   "shape": "{root:{label (<=40), sub? (<=60), role?, children?:[same shape, up to 8 each]}} depth <= 4 below the root, <= 40 nodes in all",
+   "custom": "tree",
+   "max_chars": 4000,
+   "fields": {
+    "root": {
+     "type": "treenode"
+    }
+   }
+  },
+  "architecture": {
+   "shape": "{direction?:TB|LR, groups:[{id, label (<=30), role?, nodes:[{id, label (<=30), sub? (<=40), glyph? (<=4)}] 1-6}] 1-5, links:[{from (node id), to (node id), label? (<=24)}] 0-20}",
+   "custom": "architecture",
+   "max_chars": 5000,
+   "fields": {
+    "direction": {
+     "type": "enum",
+     "values": [
+      "TB",
+      "LR"
+     ],
+     "optional": true
+    },
+    "groups": {
+     "type": "list",
+     "min": 1,
+     "max": 5,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "id": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 30
+       },
+       "role": {
+        "type": "enum",
+        "values": [
+         "primary",
+         "success",
+         "warning",
+         "danger",
+         "neutral"
+        ],
+        "optional": true
+       },
+       "nodes": {
+        "type": "list",
+        "min": 1,
+        "max": 6,
+        "item": {
+         "type": "obj",
+         "fields": {
+          "id": {
+           "type": "id"
+          },
+          "label": {
+           "type": "str",
+           "max": 30
+          },
+          "sub": {
+           "type": "str",
+           "max": 40,
+           "optional": true
+          },
+          "glyph": {
+           "type": "str",
+           "max": 4,
+           "optional": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "links": {
+     "type": "list",
+     "min": 0,
+     "max": 20,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "from": {
+        "type": "id"
+       },
+       "to": {
+        "type": "id"
+       },
+       "label": {
+        "type": "str",
+        "max": 24,
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "cycle": {
+   "shape": "{steps:[{label (<=30), sub? (<=60), glyph? (<=4)}] 3-8, center? (<=30)}",
+   "fields": {
+    "steps": {
+     "type": "list",
+     "min": 3,
+     "max": 8,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "label": {
+        "type": "str",
+        "max": 30
+       },
+       "sub": {
+        "type": "str",
+        "max": 60,
+        "optional": true
+       },
+       "glyph": {
+        "type": "str",
+        "max": 4,
+        "optional": true
+       }
+      }
+     }
+    },
+    "center": {
+     "type": "str",
+     "max": 30,
+     "optional": true
+    }
+   }
+  },
+  "matrix": {
+   "shape": "{x_label (<=30), y_label (<=30), x_low?/x_high?/y_low?/y_high? (<=16), quadrants?:[4 names <=24: top-left, top-right, bottom-left, bottom-right], items:[{label (<=24), x (0-100), y (0-100), role?}] 1-20}",
+   "fields": {
+    "x_label": {
+     "type": "str",
+     "max": 30
+    },
+    "y_label": {
+     "type": "str",
+     "max": 30
+    },
+    "x_low": {
+     "type": "str",
+     "max": 16,
+     "optional": true
+    },
+    "x_high": {
+     "type": "str",
+     "max": 16,
+     "optional": true
+    },
+    "y_low": {
+     "type": "str",
+     "max": 16,
+     "optional": true
+    },
+    "y_high": {
+     "type": "str",
+     "max": 16,
+     "optional": true
+    },
+    "quadrants": {
+     "type": "list",
+     "min": 4,
+     "max": 4,
+     "item": {
+      "type": "str",
+      "max": 24
+     },
+     "optional": true
+    },
+    "items": {
+     "type": "list",
+     "min": 1,
+     "max": 20,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "label": {
+        "type": "str",
+        "max": 24
+       },
+       "x": {
+        "type": "num",
+        "min": 0,
+        "max": 100
+       },
+       "y": {
+        "type": "num",
+        "min": 0,
+        "max": 100
+       },
+       "role": {
+        "type": "enum",
+        "values": [
+         "primary",
+         "success",
+         "warning",
+         "danger",
+         "neutral"
+        ],
+        "optional": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "venn": {
+   "shape": "{sets:[{label (<=24), items?:[<=24 chars] up to 4}] 2-3, overlap?:{label? (<=24), items?:[up to 4]}}",
+   "fields": {
+    "sets": {
+     "type": "list",
+     "min": 2,
+     "max": 3,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "label": {
+        "type": "str",
+        "max": 24
+       },
+       "items": {
+        "type": "list",
+        "min": 0,
+        "max": 4,
+        "item": {
+         "type": "str",
+         "max": 24
+        },
+        "optional": true
+       }
+      }
+     }
+    },
+    "overlap": {
+     "type": "obj",
+     "fields": {
+      "label": {
+       "type": "str",
+       "max": 24,
+       "optional": true
+      },
+      "items": {
+       "type": "list",
+       "min": 0,
+       "max": 4,
+       "item": {
+        "type": "str",
+        "max": 24
+       },
+       "optional": true
+      }
+     },
+     "optional": true
+    }
+   }
+  },
+  "gantt": {
+   "shape": "{tasks:[{name (<=40), start? (YYYY-MM-DD), end? (YYYY-MM-DD), days? (whole number), id?, after? (task id), role?}] 1-20, today? (YYYY-MM-DD)}; each task needs start or after, and end or days",
+   "custom": "gantt",
+   "max_chars": 4000,
+   "fields": {
+    "tasks": {
+     "type": "list",
+     "min": 1,
+     "max": 20,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "id": {
+        "type": "id",
+        "optional": true
+       },
+       "name": {
+        "type": "str",
+        "max": 40
+       },
+       "start": {
+        "type": "date",
+        "optional": true
+       },
+       "end": {
+        "type": "date",
+        "optional": true
+       },
+       "days": {
+        "type": "int",
+        "min": 1,
+        "max": 3650,
+        "optional": true
+       },
+       "after": {
+        "type": "id",
+        "optional": true
+       },
+       "role": {
+        "type": "enum",
+        "values": [
+         "primary",
+         "success",
+         "warning",
+         "danger",
+         "neutral"
+        ],
+        "optional": true
+       }
+      }
+     }
+    },
+    "today": {
+     "type": "date",
+     "optional": true
+    }
+   }
+  },
+  "chart": {
+   "shape": "{type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap, labels?:[<=24 chars] up to 40, series:[{name (<=30), values?:[numbers] or points?:[[x,y]]}] 1-8, x_label?, y_label? (<=40), unit? (<=12), bins? (2-30), max?}; up to 200 points in all",
+   "custom": "chart",
+   "fields": {
+    "type": {
+     "type": "enum",
+     "values": [
+      "bar",
+      "stacked",
+      "hbar",
+      "line",
+      "area",
+      "pie",
+      "donut",
+      "scatter",
+      "histogram",
+      "radar",
+      "gauge",
+      "heatmap"
+     ]
+    },
+    "labels": {
+     "type": "list",
+     "min": 1,
+     "max": 40,
+     "item": {
+      "type": "str",
+      "max": 24
+     },
+     "optional": true
+    },
+    "series": {
+     "type": "list",
+     "min": 1,
+     "max": 8,
+     "item": {
+      "type": "obj",
+      "fields": {
+       "name": {
+        "type": "str",
+        "max": 30
+       },
+       "values": {
+        "type": "list",
+        "min": 1,
+        "max": 200,
+        "item": {
+         "type": "num"
+        },
+        "optional": true
+       },
+       "points": {
+        "type": "list",
+        "min": 1,
+        "max": 200,
+        "item": {
+         "type": "list",
+         "min": 2,
+         "max": 2,
+         "item": {
+          "type": "num"
+         }
+        },
+        "optional": true
+       }
+      }
+     }
+    },
+    "x_label": {
+     "type": "str",
+     "max": 40,
+     "optional": true
+    },
+    "y_label": {
+     "type": "str",
+     "max": 40,
+     "optional": true
+    },
+    "unit": {
+     "type": "str",
+     "max": 12,
+     "optional": true
+    },
+    "bins": {
+     "type": "int",
+     "min": 2,
+     "max": 30,
+     "optional": true
+    },
+    "max": {
+     "type": "num",
+     "optional": true
+    }
+   }
+  }
+ }
+}

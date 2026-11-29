@@ -24,6 +24,8 @@ page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 {root}
 {dark}
 *{{box-sizing:border-box}}
+button{{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}}
+[hidden]{{display:none!important}}
 body{{margin:0;background:var(--bg);color:var(--fg);font:400 16px/24px var(--sans);-webkit-font-smoothing:antialiased}}
 main{{max-width:760px;margin:0 auto;padding:24px 16px 64px}}
 h1{{font:600 24px/30px var(--head);margin:0 0 4px}}
