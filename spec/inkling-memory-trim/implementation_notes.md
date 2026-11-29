@@ -139,3 +139,6 @@ Installed over the release engine binary (backup: engine/splash.stock-before-mem
 - First request after 45 s idle: +0..65 ms vs the immediate one on the candidate (101/94/40 ms) vs stock (76/30/33 ms): about +40 ms average.
 - Studio scenarios (ui_scen, 6 scenarios): every follow-up 0.3-1.6 s (evidence/scen-run5-memtrim.log).
 Rollback: cp engine/splash.stock-before-memtrim engine/splash and restart.
+
+## Whole-weights idle release (2026-11-29), installed engine, --idle-release 30 test
+Active 12 GB; after ~50 s idle footprint 461 MB-1.2 GB (weights, experts, scratch all returned; chat state kept). First tiny request after release TTFT 1.93 s (then 0.10 s); a PDF-chat request after release 4.8 s (vs 2.1 s warm: no 20 s re-read, cached state survives); decode right after the restore 53.6 tok/s. Launcher default set to --idle-release 90 (engine default is 600).
