@@ -17,15 +17,16 @@ When a user attaches a new image to the newest turn in Studio, reuse the longest
 1. A request that appends an image to the newest user turn preserves exact token, image-digest/grid, and cache-salt identity for every unchanged earlier block.
 2. The native engine reuses a nonzero prefix of the prior chat state for an image-bearing follow-up when that state is available. Tokens after the last published checkpoint, the image, and the changed suffix may require new prefill.
 3. If the engine cannot preserve the prefix because of memory pressure, report the actual capture/reclaim cause and do not disguise it as successful reuse.
-4. Existing Studio chat streaming, stop, and follow-up behavior continues to work with image attachments and full conversation history.
+4. The Unsloth-style Studio page keeps its per-turn Search/Tools policy from changing the prompt prefix for earlier turns. Image attachments and full conversation history continue to use the same streaming chat endpoint.
 5. No answer-quality or KV-value changes are introduced.
 
 ## Acceptance criteria
 
-- A regression test fails if appending a new image invalidates an otherwise identical earlier text prefix, and passes with exact image identity handling.
+- A UI prompt-construction regression test fails if the Search/Tools control note moves ahead of earlier messages on a follow-up, and passes when the note is confined to the newest turn.
 - A cache/engine test confirms that the image-bearing follow-up reuses the earlier compatible state and rejects reuse when image identity or cache salt differs.
 - Existing relevant server, protocol, and engine tests pass.
-- An isolated Studio chat API request sequence demonstrates nonzero native `reused_tokens` on the image follow-up (not merely tokenizer reuse). The existing Studio page is verified to submit the full history and image through this endpoint.
+- A paired request built with the Studio's actual system prompt, tool list, control policy, cache salt, and image message demonstrates native prefix reuse beyond the static system prompt on an image follow-up.
+- Existing image streaming, stop, and follow-up request construction remain intact.
 - If an end-to-end run is blocked by live memory pressure, the result is documented with cache counters and the specific blocking cause; no success claim is made.
 
 ## Open questions

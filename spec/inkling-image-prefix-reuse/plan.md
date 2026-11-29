@@ -6,7 +6,8 @@ Studio keeps the full message history in the browser, serializes it to the chat 
 
 ## Touchpoints
 
-- `server/chat.html`: existing image attachment and `requestMessages()` history serialization; change only if a regression demonstrates it drops or rewrites earlier messages.
+- `server/studio.html`: Unsloth-style Studio's `requestMessages()` builds the stable system prefix, moves the Search/Tools control policy, serializes images, and chooses the rolling history window. Keep the policy change local to the newest user turn.
+- `server/studio_gateway.py`: live Studio gateway serves `studio.html` from its source directory and proxies `/v1/chat/completions` to the running model server.
 - `server/frontend.py`, `server/chat_messages.py`: image request parsing, rendering/token expansion and `ImageSpan` construction.
 - `runtime/engine/Cache.cpp`, `runtime/engine/Engine.cpp`, `runtime/engine/EngineMemory.cpp`, and related cache tests: exact prefix matching, state capture, lookup, or pressure behavior.
 - `dev/tests/server/` and `dev/tests/engine/`: regression fixtures for serialized image follow-ups and native cache state reuse.
@@ -18,8 +19,8 @@ No public API, protocol, or disk format changes are planned. Keep the existing t
 ## Sequence
 
 1. T1: Reproduce the image follow-up through Studio request construction and engine fixtures; identify whether history/token identity or native state retention causes the miss.
-2. T2: Add an engine regression test for a text-only completed turn followed by an image-bearing turn. Change runtime behavior only if T1 reproduces a runtime defect.
-3. T3: Run relevant tests and an isolated Studio chat API image-follow-up check; record cache counters and limitations.
+2. T2: Keep the dynamic control policy on only the newest user turn in `server/studio.html`, so a new message or image does not move an earlier prompt token. Add a prompt-construction regression test.
+3. T3: Run the UI and server tests and an isolated gateway image-follow-up check using the exact Studio request shape; confirm nonzero native `reused_tokens` beyond the static system prefix.
 
 ## Risks and fallbacks
 
