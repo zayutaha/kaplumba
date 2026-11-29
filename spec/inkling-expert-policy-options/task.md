@@ -1,0 +1,3 @@
+# Research assignment: bounded exact expert policy
+
+Complete `spec/inkling-expert-policy-options/spec.md`, following `plan.md` and `tasks.md`. Read the parent spec's captured trace and feasibility inputs. Compare only exact policies that could stay within 3.3 decimal GB of expert residency, staging and attributable source pages. For each policy, use past-only training/test windows, state if any result is an oracle, report stage misses and packed-byte proxies, and bound possible decode I/O using already measured timings. Recommend one prototype or a no-go. No model/GPU access, no live-service action, no product edits, no commits. Write the result to `spec/inkling-expert-policy-options/research.md` and leave handover notes; the coordinator owns task updates and commit.
