@@ -47,6 +47,16 @@ Audit the actual bundled executable and launch path before changing arguments. T
 | 5 Reject bad candidates, report tradeoffs | T3, T4 |
 | 6 Separate future code changes | T4 |
 
+## T6 production-kernel mapped-weight gate
+
+Use an isolated Splash source worktree and the existing production MoE fixture/Metal libraries. Create a large-enough routed-expert fixture in exact repacked plane format, populate an anonymous Metal buffer and a `MAP_SHARED` file mapping from identical bytes, wrap the mapping with `MetalBackend::wrapSharedMemory`, and execute the same `MoE::plan` and `addMoeStep` path against each backing. Check the active production expert pipeline, nonzero outputs, and bitwise output equality before timing. Interleave warm runs and cold file-cache runs; record `/usr/bin/footprint`, host memory pressure/swap and mapped-page residency. Do not run a second model process or touch Studio. Keep mapped-buffer ownership alive through command completion and release it only after Metal is done. A pass authorizes a separate full-service integration spec; a small-fixture pass alone is not a memory win.
+
+| T6 requirement | Task |
+|---|---|
+| Production compute binding, exact output, nonzero work | T6 |
+| Warm/cold timing and process/host memory evidence | T6 |
+| No service/config mutation | T6 |
+
 ## T5 ready-residency experiment
 
 Current automatic expert floor is 85% of cap (100% with KV spill). The explicit 8 GiB setting pins floor to cap; normal automatic growth can also occur while idle. Neither existing setting separates a low ready footprint from the current steady-state capacity. Screen an isolated, opt-in build that retains the same explicit expert capacity, uses an independently budgeted floor, and gates elastic growth while no real request is admitted. Verify that bootstrap can exercise required paths at the candidate floor. Use the same shader libraries, external service settings and one native process. Compare ready footprint and first-request delay before any full suite; if the floor plus runtime exceeds 8 GB, report the gap and assess retaining fewer warmup-only allocations. An isolated candidate must not replace the running service until the whole-service and exactness gates pass.

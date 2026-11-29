@@ -37,3 +37,7 @@ None. User previously authorized both CPU-memory and SSD-backed offload experime
 ## Whole-service follow-up
 
 Target at most 8,000,000,000 bytes summed OS footprint at fresh ready state with loaded weights and zero active chat KV, including native engine, API and Studio gateway. Preserve vision, model weights, exact KV and sampler behavior. Require paired baseline parity on first visible reply latency, prompt processing, and sampled throughput before accepting; report active and peak footprint as well. A delayed allocation that makes the first real request slower fails acceptance.
+
+## T6 production-kernel mapped-weight gate
+
+Test mapped-file-backed, exact repacked expert planes as inputs to the production MoE compute path. Compare against anonymous Metal buffers using identical bytes, routes, kernels, and outputs. Measure warm and cold performance plus process and host physical memory. This fixture is a go/no-go gate only; it does not qualify as whole-service acceptance. Do not change service launch settings or ship a runtime path based only on a synthetic blit.
