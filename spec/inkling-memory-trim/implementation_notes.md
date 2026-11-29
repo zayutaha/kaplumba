@@ -46,3 +46,30 @@ Candidate = worktree /tmp/inkling-memory-trim-wt @ baf7f28, built with `make BUI
 - Speed: cold 24-page PDF answer 20.4 s stock vs 20.3 s candidate (no measurable restore cost); `denied_reservations` 21 on the candidate (stock not recorded: needs a matched run).
 - Output identity NOT proven: even stock gives different hashes run to run (cold 55100807.., cached 959066cc..); candidate cold 959066cc... The reasoning text prefix is identical. A byte-exact check needs a deterministic harness.
 Next: release the vision weights after an idle period (not only under pressure) so the saving holds between image requests; record `denied_reservations` for a matched stock run.
+
+## T7 (Round 2): vision weights go back on an idle timer (splash commits 78c4b3b T7a, c9d8c0b T7b)
+
+What changed
+- runtime/model/VisionIdle.hpp (new): kVisionIdleMilliseconds = 5000; visionReleaseDue(lastUse) = lastUse + 5 s; visionReleaseIsDue(due, now, releasable).
+- Runtime.cpp: Impl::visionUsedMilliseconds (awake clock, AwakeClock.hpp) stamped at (a) restoreVisionWeights (activation) and (b) each encode's completion (rows.encoded flip, prefillAsync). visionReleaseMilliseconds() (const, noexcept) returns the due time only when resident, no encode pending (visionIdle), and no request holds the encoder (use_count>1); else nullopt. releaseVisionWeightsIfIdle(now) releases when due and releasable: vision.reset() (idle encoder) then releaseVisionWeights().
+- Model.hpp: two virtuals with no-op defaults (so test fakes still compile): visionReleaseMilliseconds(), releaseVisionWeightsIfIdle(double). Non-noexcept on purpose (release can throw; an override cannot be noexcept if the base is not).
+- Engine.cpp (OUT OF THE ROUND-2 FILE SCOPE, flagged): (1) releaseIdleWeights(now) first calls model_.releaseVisionWeightsIfIdle(now); releaseIdleWeights is called by MemoryControl::run at every command-free control pass (MemoryControl.cpp:33 -> NativeRuntime::releaseIdleWeights -> Engine). (2) nextWakeupMilliseconds adds the vision deadline: without it the transport blocks in poll with no wakeup while idle (FdTransport.cpp:33 millisecondsUntilNextWakeup) and the control pass would not run at the deadline. No other engine path changed.
+
+Why an engine hook was unavoidable: the only periodic command-free hook is the control pass; releaseIdleBuffer is claim-driven (EngineMemory.cpp:1164), and the ledger's pools are released only under pressure. The existing engine idle release (WeightResidency, idle-release config, default infinity) covers ReleasableMemory = images + expert store only, not vision, and its restore would bring vision back; so it was not reused.
+
+Safety (by construction, see code)
+- Release only from the control pass (command-free) and only if visionIdle(): no row is pending encode (an encode in flight is encoding=true, encoded=false, set at command completion, Runtime.cpp prefillAsync). So a command in flight never loses its weights.
+- A request admitted but not yet encoded holds live ImageRows (encoded=false) -> not idle. A request holding the arena (use_count>1) -> not releasable.
+- Request after release: activate admits visionWeightBytes with the encoder and restores (unchanged T3 path). A request during release is serialized on the engine thread.
+- Restore cost is the T3 path: one WeightImages write of 0.64 GB from the mmproj (measured 0.10 s by the coordinator's A/B in T2-T4: "no measurable restore cost"). With T7 each image after a >5 s gap pays it again, plus an encoder (arena) rebuild because the arena is also dropped at idle.
+
+Tests (dev/tests/engine/vision_weights_test.cpp, now 8 checks, all pass)
+- testIdleTimerCountsFromTheLastUse, testIdleTimerWaitsForItsTime (not due at last+5000-1 ms; due at +5000), testIdleTimerNeverReleasesWhatIsInUse (not releasable -> never due; never-used weights never due).
+- Sabotage (AGENTS sec. 3): removing the releasable guard from visionReleaseIsDue (VisionIdle.hpp) -> "vision-weights: weights an encode or request holds went back on the idle timer", exit 1. Header restored after (checked).
+- Not testable without a model: Runtime stamps, Engine wiring, the wakeup deadline, arena drop at idle. Build and review only.
+
+The reserved-byte-count segfault (T2 sabotage B): NOT a product bug. The sabotage edit was malformed: it turned `reserved ? bytes : metal::allocationDelta(...)` into `(static_cast<void>(bytes), reserved ? 0 : metal::allocationDelta)(allocationBaseline, ...)`, i.e. a call through the null function pointer 0 when reserved (lldb: EXC_BAD_ACCESS at address 0 inside loadVisionTowerWeights; the markers confirmed it died before the load returned). Correct sabotage: `reserved ? uint64_t{0} : metal::allocationDelta(...)` -> "vision-weights: a released vision image reports other than its planned bytes", exit 1. Verified. No change to product code was needed.
+
+Full binary: `make BUILD=/tmp/inkling-memory-trim-build PRODUCTION_AIRS= ENGINE_CXXFLAGS='-std=c++20 -O3 -Wall -Wextra -Werror -Iruntime -mmacosx-version-min=26.4' -o /tmp/inkling-memory-trim-build/splash.metallib -o /tmp/inkling-memory-trim-build/host-step.metallib all` -> /tmp/inkling-memory-trim-build/splash (Mach-O arm64, built from c9d8c0b). The -o flags are GNU make's --assume-old: they stop the shader library being rebuilt (no Metal compiler here). Metallibs in the build dir are the copies from splash-profile-src/build/ (the same files the source repo ships); the installed splash-1.7.3 path was NOT read in this round (hard rule: do not touch splash-1.7.3/).
+
+Not run (hard rules): no model, no splash process, no ports, nothing under ~/.kaplumba/bin.
