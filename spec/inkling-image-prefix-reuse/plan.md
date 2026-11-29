@@ -14,12 +14,12 @@ Studio keeps the full message history in the browser, serializes it to the chat 
 
 ## Interfaces and storage
 
-No public API, protocol, or disk format changes are planned. Keep the existing token IDs, `ImageSpan` digest/grid fields, and cache salt semantics. No persistent writes or new cache budget are allowed.
+No public API, protocol, or model/cache disk format changes are planned. The browser's existing local chat object gets an optional `_studioPolicy` field on each new user turn; it records the tool state used for that request and stays invisible in message rendering. Old chats remain readable; the latest prior turn gets a one-time fallback policy when continued. Keep the existing token IDs, `ImageSpan` digest/grid fields, and cache salt semantics. No persistent KV writes or new cache budget are allowed.
 
 ## Sequence
 
 1. T1: Reproduce the image follow-up through Studio request construction and engine fixtures; identify whether history/token identity or native state retention causes the miss.
-2. T2: Keep the dynamic control policy on only the newest user turn in `server/studio.html`, so a new message or image does not move an earlier prompt token. Add a prompt-construction regression test.
+2. T2: Store the compact per-turn Search/Tools policy in hidden local chat metadata and serialize it within that turn's user content. Add backward-compatible migration for the latest old turn and prompt-construction regression tests.
 3. T3: Run the UI and server tests and an isolated gateway image-follow-up check using the exact Studio request shape; confirm nonzero native `reused_tokens` beyond the static system prefix.
 
 ## Risks and fallbacks
