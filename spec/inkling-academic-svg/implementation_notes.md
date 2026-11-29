@@ -12,3 +12,5 @@
 - 2026-11-29 ambiguity acceptance: in the existing Studio UI, with Tools on and Thinking off, an intentionally underspecified pair-of-charges request produced a concise question about signs, relative positions, orientation, and spacing rather than an invented diagram. Screenshot: `evidence/ambiguous-charge-clarification-20261129.png`. This is one check of clarification behavior, not a broad accuracy guarantee.
 
 - T4 follows the recorded no-tool exhaustion probe. Worker uses mocked streams only.
+
+- T4 review rejected buffering the whole first response and retrying with forced tool choice alone. Both streaming and effective retry controls must be checked before installation.

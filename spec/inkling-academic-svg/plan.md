@@ -41,3 +41,5 @@ user's diagram request -> generic SVG skill -> model draws SVG -> existing sanit
 ## T4
 
 Inspect the gateway stream finalization and route explicit drawing intent through the existing draw tool. Gate recovery on finish, empty visible output, and enabled tools. Reuse existing request settings and keep hidden control data out of displayed history. T4 satisfies the SVG reliability requirement.
+
+T4 revision must stream normal responses incrementally and preserve cancellation. A forced tool choice alone already failed the recorded probe. Verify the retry uses the existing effective Thinking-off control, scoped only to that retry. Mock delayed chunks to prove that normal drawing output arrives before backend completion.
