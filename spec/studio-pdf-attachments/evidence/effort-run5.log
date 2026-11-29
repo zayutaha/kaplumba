@@ -1,0 +1,7 @@
+initial pill: High {"conn":"local/inkling-2-mini | context 65536 tokens · profile: Inkling 2 | thinking: yes · tools: Draw SVG, Draw chart, Render widget, List skills, Read skill, Web search, Read page, Python, Terminal","disp":"flex","hidden":false,"w":1280}
+turn 1 (default): {"ttft":"0.8","bodies":[{"effort":"high","mt":32768,"n":3,"t":1795961704508,"think":true}]}
+set Low -> popup says: Low | pill: Low | saved: "low"
+requests fired by the slider change (background re-read): [{"effort":"medium","mt":8,"n":6,"t":1795961708630,"think":true},{"effort":"low","mt":8,"n":6,"t":1795961708631,"think":true}]
+turn 2 after Low: {"ttft":"0.2","bodies":[{"effort":"low","mt":32768,"n":6,"t":1795961713532,"think":true}]}
+set Max -> popup says: Max | pill: Max | saved: "max"
+turn 3 after Max: {"ttft":"0.3","bodies":[{"effort":"max","mt":32768,"n":9,"t":1795961720347,"think":true}]}

@@ -49,3 +49,9 @@ Scenario script `ui/ui_scen.cjs` (real Inkling, one chat: text turns, PDF mid-ch
 - Effort level is the first prompt line (template) so changing it re-reads once (22.5 s on an 11k-token chat): Studio now re-reads in the background right after the change (`warmChat`), the next question takes 0.3-0.5 s.
 - Studio sends a constant `enable_thinking:true` + effort so toggling cannot change the prompt start; thinking toggle removed, effort box after the model button.
 Open: SSD write volume (2.9 GB/session) not yet reduced (`--max-cache-disk-writes`); a 2.9 s/5.3 s follow-up appears when the previous long reasoning is re-read.
+
+## 2026-11-29 late: context ring, no dictate button, effort slider verified
+- Context ring (`#ctxRing`) in the composer: exact tokens from the engine's `usage` (reply) and from the attach-time prefill response, plus a ~chars/3.5 estimate for the draft; amber at 75%, red at 90%; saved per chat (`ctx.<id>`). Evidence: evidence/ctx/*.png, evidence/ctx-run1.log.
+- Dictate (mic) button and its Web Speech code removed.
+- Effort slider verified in Firefox against the real engine (ui/ui_effort.cjs, evidence/effort-run6.log): popup + pill + saved value follow the slider; the request carries the chosen level (high -> low -> max); a debounced background re-read follows a change so the next message has TTFT 0.2-0.4 s. Bugs found and fixed: (1) a failed models.json / tools load left the page on profile "Any model" with no effort control and no tools, never retried: poll() now retries (setupFailed) and Send waits; (2) requests now always carry a reasoning_effort when the model has levels; (3) stepping through levels fired one wasted re-read per step: debounced 600 ms.
+- Effect of the level on the model (temperature 0, reasoning chunks for a word problem): minimal 142, low 144, medium 143, high 210, max 243 (time 2.1 / 2.7 / 3.0 / 4.2 / 4.6 s): high and max think longer; minimal/low/medium are nearly the same on this prompt.

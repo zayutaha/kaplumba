@@ -1,0 +1,10 @@
+initial pill: Thinking effort
+turn 1 (default): {"ttft":null,"bodies":[{"effort":null,"mt":null,"n":1,"t":1795961438901,"think":true}]}
+ERROR ElementNotInteractableError: Element <button id="effortPill" class="pill"> could not be scrolled into view
+    at Object.throwDecodedError (/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/9a81c665-2f1d-4cfc-84c3-9b886076860c/scratchpad/sel/node_modules/selenium-webdriver/lib/error.js:521:15)
+    at parseHttpResponse (/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/9a81c665-2f1d-4cfc-84c3-9b886076860c/scratchpad/sel/node_modules/selenium-webdriver/lib/http.js:514:13)
+    at Executor.execute (/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/9a81c665-2f1d-4cfc-84c3-9b886076860c/scratchpad/sel/node_modules/selenium-webdriver/lib/http.js:446:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async Driver.execute (/private/tmp/claude-501/-Users-zayaantaha-coding-kaplumba/9a81c665-2f1d-4cfc-84c3-9b886076860c/scratchpad/sel/node_modules/selenium-webdriver/lib/webdriver.js:744:17)
+    at async setVia (/Users/zayaantaha/coding/kaplumba/spec/studio-pdf-attachments/ui/ui_effort.cjs:18:37)
+    at async /Users/zayaantaha/coding/kaplumba/spec/studio-pdf-attachments/ui/ui_effort.cjs:23:3

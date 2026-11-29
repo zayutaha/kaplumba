@@ -216,6 +216,10 @@ body.side-closed .top .open-side{display:inline-flex}
 .pill{height:32px;border-radius:99px;padding:6px 10px 6px 8px;gap:6px;font:500 13.125px/19.69px var(--sans);color:var(--muted);white-space:nowrap}
 .pill svg.i{width:14px;height:14px}
 .pill.on{color:var(--primary)}
+.ctxring{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;cursor:default;margin:0 8px 0 4px}
+.ctxring circle{fill:none;stroke-width:3}.ctxring .bg{stroke:var(--border,rgba(128,128,128,.35))}
+.ctxring .fg{stroke:var(--primary,#4c8dff);stroke-linecap:round;transition:stroke-dashoffset .35s ease,stroke .2s}
+.ctxring.warn .fg{stroke:#e0a030}.ctxring.full .fg{stroke:#e5534b}
 .pill.perm{color:var(--pill-muted);padding:6px 6px 6px 8px;margin-left:2px}
 .pill.model{color:var(--fg);padding:6px 10px 6px 12px;max-width:220px;min-width:0;flex-shrink:1!important}
 .pill.model span{overflow:hidden;text-overflow:ellipsis}
@@ -441,7 +445,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
           <span class="sp"></span>
           <span id="warmStat" hidden></span><button class="pill model" id="modelBtn"><i class="dot" id="dot"></i><span id="modelName">Connecting…</span><svg class="i"><use href="#i-chev-m"/></svg></button>
           <button class="pill" id="effortPill" data-tip="Thinking effort" hidden><span id="effortPillName">Thinking effort</span><svg class="i"><use href="#i-chev"/></svg></button>
-          <button class="mic" id="mic" data-tip="Dictate" aria-label="Dictate"><svg class="i"><use href="#i-mic"/></svg></button>
+          <span class="ctxring" id="ctxRing" data-tip="Context" role="img" aria-label="Context used"><svg viewBox="0 0 24 24" width="20" height="20"><circle class="bg" cx="12" cy="12" r="9"/><circle class="fg" cx="12" cy="12" r="9" transform="rotate(-90 12 12)"/></svg></span>
           <button id="send" disabled aria-label="Send message"><svg class="i"><use href="#i-send"/></svg></button>
         </div>
       </div>
@@ -537,12 +541,12 @@ function persist(owner=chat){ if(!owner||owner.temp||!owner.msgs.length) return;
 function openChat(id){ if(busy) stop(); resetLane();
   const row=index.find(c=>c.id===id); if(!row) return;
   chat={...row,msgs:store.get("c."+id,[]).map(upgrade)}; temp=false; syncTemp(); renderThread(); renderRecents();
-  prunePdfData(); hydratePdfs(chat.msgs).catch(e=>toast(e.message)); prepareImages();
+  prunePdfData(); hydratePdfs(chat.msgs).catch(e=>toast(e.message)); prepareImages(); renderCtx();
   if(innerWidth<760) document.body.classList.add("side-closed"); }
-function newChat(){ if(busy) stop(); resetLane(); chat=null; renderThread(); renderRecents(); input.focus(); prunePdfData(); prepareImages(); }
+function newChat(){ if(busy) stop(); resetLane(); chat=null; renderThread(); renderRecents(); input.focus(); prunePdfData(); prepareImages(); renderCtx(); }
 function prunePdfData(){ const keep=new Set([...pdfIdsOf(chat?.msgs),...files.filter(f=>f.kind==="pdf").map(f=>f.id)]); for(const id of [...pdfData.keys()]) if(!keep.has(id)) pdfData.delete(id); }
 function delChat(id){ const gone=pdfIdsOf(store.get("c."+id,[])).concat(chat&&chat.id===id?pdfIdsOf(chat.msgs):[]);
-  index=index.filter(c=>c.id!==id); store.set("index",index); store.del("c."+id); if(chat&&chat.id===id) newChat(); else renderRecents(); gcPdfs(gone); }
+  index=index.filter(c=>c.id!==id); store.set("index",index); store.del("c."+id); try{ store.del("ctx."+id); }catch{} if(chat&&chat.id===id) newChat(); else renderRecents(); gcPdfs(gone); }
 
 /* ================= sidebar ================= */
 const recents=$("#recents");
@@ -838,21 +842,23 @@ const short=id=>id.split("/").pop().split(":")[0].replace(/-(GGUF|GSQ|RCO|AWQ|GP
 async function poll(){
   let delay=3000;
   try{ const st=await (await fetch("/status",{headers:auth(),cache:"no-store"})).json(); ready=!!st.ready;
-    if(!model){ const r=await fetch("/v1/models",{headers:auth()}); if(r.ok){ const d=(await r.json()).data||[]; if(d[0]) await setModel(d[0]); } }
+    if(!model||setupFailed){ const r=await fetch("/v1/models",{headers:auth()}); if(r.ok){ const d=(await r.json()).data||[]; if(d[0]) await setModel(d[0]); } }
+    if(setupFailed) ready=false;   // no sending without the profile and tools (retried in 2 s)
     $("#modelName").textContent=model?short(model.id):"No model"; $("#dot").className="dot"+(ready?" ok":"");
     $("#meSub").textContent=ready?"Engine ready":"Engine loading…"; delay=ready?15000:2000;
   }catch{ ready=false; $("#modelName").textContent="Engine offline"; $("#dot").className="dot bad"; $("#meSub").textContent="Engine offline"; delay=3000; }
-  updateSend(); clearTimeout(poll.t); poll.t=setTimeout(poll,document.hidden?60000:delay);
+  syncPills(); updateSend(); clearTimeout(poll.t); poll.t=setTimeout(poll,document.hidden?60000:delay);
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden) poll()});
+let setupFailed=false;   // the profile or tool list did not load: poll() runs setModel again instead of staying on "Any model" forever
 async function setModel(m){
-  model=m; ctxLen=m.max_model_len||m.context_length||ctxLen;
-  if(!PROFILES){ try{ PROFILES=await (await fetch("/studio-assets/models.json")).json(); }catch{ PROFILES={fields:[],profiles:[]}; } }
-  FIELDS=PROFILES.fields||[];
+  model=m; setupFailed=false; ctxLen=m.max_model_len||m.context_length||ctxLen;
+  let P=PROFILES; if(!P){ try{ P=await (await fetch("/studio-assets/models.json")).json(); PROFILES=P; }catch{ P={fields:[],profiles:[]}; setupFailed=true; } }   // a failed load is not cached: poll() retries
+  FIELDS=P.fields||[];
   const key=`${m.id} ${m.family||""}`;
-  profile=(PROFILES.profiles||[]).find(p=>{try{return new RegExp(p.match,"i").test(key)}catch{return false}})||{name:"Any model",presets:[]};
+  profile=(P.profiles||[]).find(p=>{try{return new RegExp(p.match,"i").test(key)}catch{return false}})||{name:"Any model",presets:[]};
   caps=Object.assign({thinking:false,tools:false},profile.capabilities||{},m.capabilities||{});
-  try{ const r=await fetch("/studio/tools",{headers:auth()}); if(r.ok){ const d=await r.json(); TOOLS=d.tools||[]; TOOL_SYS=d.system||""; } else TOOLS=[]; }catch{ TOOLS=[]; }
+  try{ const r=await fetch("/studio/tools",{headers:auth()}); if(r.ok){ const d=await r.json(); TOOLS=d.tools||[]; TOOL_SYS=d.system||""; } else { TOOLS=[]; setupFailed=true; } }catch{ TOOLS=[]; setupFailed=true; }
   if(!caps.tools) TOOLS=[];
   // A different model than last time starts from its own first preset.
   const known=(profile.presets||[]).some(p=>p.id===S.preset);
@@ -945,7 +951,8 @@ function requestBody(tools,c=chat,draft){
     // The effort line sits in the FIRST system message, so changing it (e.g. "none" when thinking is off) changes the start of
     // the prompt and the engine re-reads everything (a PDF: 40-90 s). Inkling reasons regardless of "none", so keep the
     // same line with thinking on or off; the toggle then only decides whether the reasoning is shown.
-    if(caps.reasoning_effort&&profile?.reasoning) body.reasoning_effort=effortNow();
+    // Always send a level when the model has them, even if the page's profile is not applied yet (first moments after load).
+    if(caps.reasoning_effort) body.reasoning_effort=(profile?.reasoning?effortNow():null)||S.effort||"high";
     else if(!S.think) body.reasoning_effort="none"; }
   if(tools&&tools.length) body.tools=tools;
   return body;
@@ -978,7 +985,7 @@ async function streamRound(ai,node,ctl,tools,round,last,owner,showReasoning){
       for(const line of ev.split("\n")){ if(!line.startsWith("data:")) continue; const d=line.slice(5).trim(); if(d==="[DONE]") continue;
         let j; try{j=JSON.parse(d)}catch{continue}
         if(j.error) throw new Error(j.error.message||"engine error");
-        if(j.usage) usage=j.usage;
+        if(j.usage){ usage=j.usage; setCtx(usage); }
         if(j.prompt_progress){ progress(j.prompt_progress); continue; }
         const dl=j.choices&&j.choices[0]&&j.choices[0].delta; if(!dl) continue;
         if(pfRow&&(dl.content||dl.reasoning_content||dl.tool_calls)){ pfRow.done(); pfRow=null; waiting(); }
@@ -1169,7 +1176,7 @@ async function send(){
   persist(); await generate();
 }
 function updateSend(){ sendBtn.disabled=!busy&&(!ready||(!input.value.trim()&&!files.length)||mediaPending());
-  sendBtn.innerHTML=busy?'<i class="stop"></i>':icon("send"); sendBtn.setAttribute("aria-label",busy?"Stop":"Send message"); }
+  sendBtn.innerHTML=busy?'<i class="stop"></i>':icon("send"); sendBtn.setAttribute("aria-label",busy?"Stop":"Send message"); renderCtx(); }
 function autosize(){ input.style.height=""; if(input.value) input.style.height=Math.min(input.scrollHeight,270)+"px"; updateSend(); }
 input.addEventListener("input",autosize);
 input.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()} });
@@ -1249,23 +1256,39 @@ function prefillMedia(){
   prepCtl.image?.abort(); const gen=++prepGen.image, pdfs=files.filter(f=>f.kind==="pdf"), imgs=files.filter(f=>f.kind==="image"), all=[...pdfs,...imgs];
   if(!all.length){ prepCtl.image=null; return; }
   if(pdfs.some(f=>!f.pre)){ prepCtl.image=null; setState(imgs,"preparing"); return; }
-  const ctl=prepCtl.image=new AbortController(); setState(all,"preparing"); TA.laneTokens=null;
+  const ctl=prepCtl.image=new AbortController(); setState(all,"preparing"); TA.laneTokens=null; TA.mediaTok=0;
   (async()=>{ try{
     const body=requestBody(toolSchemas(),chat,{content:".",images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true});
     body.max_tokens=8; body.stream=false; delete body.stream_options;   // 8, not 1: with 1 token the engine publishes no resume point (measured: 0 tokens reused)
     const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok) throw new Error(await httpError(r));
-    await r.arrayBuffer();
+    try{ const j=await r.json(); const n=j?.usage?.prompt_tokens; if(n&&gen===prepGen.image){ TA.mediaTok=n; renderCtx(); } }catch{}
     if(gen===prepGen.image) setState(all,"ready");
   }catch(e){ if(e.name!=="AbortError"&&gen===prepGen.image) setState(all,"error",e.message||"Couldn't read the attachment"); } })();
 }
 function prepareImages(){ prefillMedia(); }
+/* Context ring: tokens in use out of the model's window. Exact numbers come from the engine: the usage of the last reply
+   (prompt + completion) and, while attachments wait, the prompt size the engine reported when it read them. The draft in the box is
+   estimated (about 3.5 characters a token) and marked "~" in the tooltip. */
+function setCtx(u){ if(!chat||!u) return; const n=(u.prompt_tokens||0)+(u.completion_tokens||0); if(n){ try{ store.set("ctx."+chat.id,n); }catch{} renderCtx(); } }
+function renderCtx(){
+  const r=$("#ctxRing"); if(!r) return; const fg=r.querySelector(".fg"); if(!fg) return;
+  let base=0; try{ base=(chat&&store.get("ctx."+chat.id,0))||0; }catch{}
+  const media=files.some(f=>f.kind)?(TA.mediaTok||0):0; if(media>base) base=media;
+  const draft=Math.round((input?.value||"").length/3.5), used=base+draft, cap=ctxLen||1, frac=Math.max(0,Math.min(1,used/cap)), C=2*Math.PI*9;
+  fg.style.strokeDasharray=C.toFixed(2); fg.style.strokeDashoffset=(C*(1-frac)).toFixed(2);
+  r.classList.toggle("warn",frac>=.75&&frac<.9); r.classList.toggle("full",frac>=.9);
+  const nf=n=>n.toLocaleString("en-US");
+  r.dataset.tip=`Context ${nf(used)}${draft?" (~":" ("}${(frac*100).toFixed(frac<.1?1:0)}%) of ${nf(cap)} tokens${draft?" · includes ~"+nf(draft)+" for your draft":""}`;
+  r.setAttribute("aria-label",r.dataset.tip);
+}
 /* After the effort level changes the whole prompt differs from its first line on, so the engine must re-read the chat once
    (measured 22 s on a 11k-token PDF chat). Do it now in the background, while the user types, with a throwaway 8-token request
    that ends where the next question will go; the real question then reuses it (TTFT ~0.7 s instead of ~22 s). */
 let warmCtl=null;
-function warmChat(){
-  warmCtl?.abort(); if(busy||!chat||!chat.msgs||!chat.msgs.length) return;
+function warmChat(){ clearTimeout(warmChat.t); warmCtl?.abort(); warmChat.t=setTimeout(warmChatNow,600); }   // debounced: stepping through several levels re-reads once, for the last one
+function warmChatNow(){
+  if(busy||!chat||!chat.msgs||!chat.msgs.length) return;
   const ctl=warmCtl=new AbortController();
   (async()=>{ try{
     const body=requestBody(toolSchemas(),chat,{content:"."}); body.max_tokens=8; body.stream=false; delete body.stream_options;
@@ -1357,15 +1380,9 @@ window.addEventListener("drop",e=>{
   addFiles(dropped).catch(()=>toast("Couldn't read the dropped attachment"));
 },true);
 
-/* ================= dictation (Web Speech, when the browser has it) ================= */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
-$("#mic").onclick=()=>{ if(!SR) return toast("Dictation isn't supported in this browser");
-  if(rec){rec.stop();return} rec=new SR(); rec.interimResults=true; rec.continuous=true; const base=input.value?input.value+" ":"";
-  rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;input.value=base+t;autosize()};
-  rec.onend=()=>{rec=null;$("#mic").classList.remove("rec")}; rec.start(); $("#mic").classList.add("rec"); };
-
 /* ================= composer pills ================= */
 function syncPills(){
+  renderCtx();
   const think=$("#thinkPill"); think.hidden=true; if(caps.thinking&&!S.think) S.think=true;   /* no on/off toggle: the effort box is the control */
   think.dataset.tip=S.think?"Thinking on · click to turn off":"Thinking off · click to turn on";
   const ER=caps.thinking&&caps.reasoning_effort&&profile?.reasoning, ep=$("#effortPill"); ep.hidden=!ER;
