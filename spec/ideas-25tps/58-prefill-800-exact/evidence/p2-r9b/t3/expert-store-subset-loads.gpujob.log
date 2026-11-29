@@ -1,0 +1,10 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+streamed experts in subsets of a block's experts through a pool of 16 slots: bitwise the resident experts', each read once ok
+streamed experts in subsets of the union of three steps through a pool of 16 slots: bitwise the resident experts' ok
+streamed experts in subsets of a block's experts through a pool of 64 slots: bitwise the resident experts', each read once ok
+streamed experts in subsets of the union of three steps through a pool of 64 slots: bitwise the resident experts' ok
+streamed experts in subsets of a block's experts through a pool of 128 slots: bitwise the resident experts', each read once ok
+streamed experts in subsets of the union of three steps through a pool of 128 slots: bitwise the resident experts' ok
+streamed experts in subsets of a block's experts through a pool of 64 slots: bitwise the resident experts', each read once ok
+streamed experts in subsets of the union of three steps through a pool of 64 slots: bitwise the resident experts' ok
+expert_store_test: subset loads PASS

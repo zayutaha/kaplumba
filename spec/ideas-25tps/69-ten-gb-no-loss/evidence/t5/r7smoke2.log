@@ -1,0 +1,2 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+RUN R7 1 {"tgs_median": 8.38, "tgs": [8.26, 8.5, 9.96, 8.23], "ttft_ms": [3331, 2789, 2914, 3396], "fp_peak_gb": 7.87, "fp_steady_gb": 5.72, "fp_idle_gb": 5.58, "filecache_gb": 1.87, "swap_mb": [3465.62, 3457.62]}

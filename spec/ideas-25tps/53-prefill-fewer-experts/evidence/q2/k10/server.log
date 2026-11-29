@@ -1,0 +1,50 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+16:20:25 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+16:20:26 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+16:20:29 Weights loaded in 3.20 s.
+16:20:29 SSD cache off: the memory budget has no room for its 113 MiB of state staging beside the model; no state staging is set aside.
+16:20:29 Shared SSD read pool: 8 readers.
+16:20:29 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+16:20:29 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+16:20:29 Routed experts stream from their files: 4187 slots for 24576 experts (17%) in 8359 MiB.
+16:20:29 Decode cycles verify every row of the draft's block (--verify-rows all).
+16:20:29 Kernel policy for GPU family 9 with 20 cores.
+16:20:29 Long requests keep their KV in memory, the SSD cache is off: 204793 tokens of context.
+16:20:40 Memory: growth paused; waiting=0; suspended=0
+16:20:41 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19052
+16:20:42 Started · input 5,100 · cached 0 · effort none · enable_thinking false · thinking off
+16:20:57 Done · input 5,100 · cached 0 · output 8 · TTFT 13.4s · 3.2 tok/s · 2.3 tok/cycle
+16:20:57 Kept lane: released (mismatch)
+16:20:57 Started · input 3,502 · cached 0 · effort none · enable_thinking false · thinking off
+16:21:12 Done · input 3,502 · cached 0 · output 64 · TTFT 10.1s · 14.2 tok/s · 2.9 tok/cycle
+16:21:12 Kept lane: released (mismatch)
+16:21:12 Started · input 3,278 · cached 0 · effort none · enable_thinking false · thinking off
+16:21:23 Done · input 3,278 · cached 0 · output 2 · TTFT 9.8s · 0.8 tok/s · 1.0 tok/cycle
+16:21:23 Kept lane: released (mismatch)
+16:21:23 Started · input 1,774 · cached 0 · effort none · enable_thinking false · thinking off
+16:21:33 Done · input 1,774 · cached 0 · output 2 · TTFT 8.5s · 0.9 tok/s · 1.0 tok/cycle
+16:21:33 Kept lane: released (mismatch)
+16:21:33 Started · input 4,770 · cached 0 · effort none · enable_thinking false · thinking off
+16:21:53 Done · input 4,770 · cached 0 · output 64 · TTFT 12.9s · 8.5 tok/s · 2.2 tok/cycle
+16:21:53 Kept lane: released (mismatch)
+16:21:53 Started · input 3,147 · cached 0 · effort none · enable_thinking false · thinking off
+16:22:04 Memory: growth available; resource wait cleared
+16:22:04 Done · input 3,147 · cached 0 · output 2 · TTFT 10.0s · 0.8 tok/s · 1.0 tok/cycle
+16:22:04 Kept lane: released (mismatch)
+16:22:04 Started · input 1,431 · cached 0 · effort none · enable_thinking false · thinking off
+16:22:06 Memory: growth paused; waiting=0; suspended=0
+16:22:14 Memory: growth available; resource wait cleared
+16:22:17 Memory: growth paused; waiting=0; suspended=0
+16:22:18 Memory: growth available; resource wait cleared
+16:22:19 Done · input 1,431 · cached 0 · output 60 · TTFT 8.2s · 8.7 tok/s · 2.8 tok/cycle
+16:22:19 Kept lane: released (mismatch)
+16:22:19 Started · input 2,765 · cached 0 · effort none · enable_thinking false · thinking off
+16:22:20 Memory: growth paused; waiting=0; suspended=0
+16:22:30 Done · input 2,765 · cached 0 · output 2 · TTFT 9.6s · 0.9 tok/s · 1.0 tok/cycle
+16:22:30 Memory: growth available; resource wait cleared
+16:22:30 Stopping · releasing engine resources
+[lookahead] used=3850 late=0 wait=374.1 us/use depth=1 rows=8 MB/token=1210.3 unused=8074.2 MB
+[lookahead] depth 1 used=3850 late=0

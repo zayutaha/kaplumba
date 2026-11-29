@@ -1,0 +1,69 @@
+{
+ "per_turn": [
+  {
+   "tok": 384,
+   "wall_ms": 23483.9,
+   "tgs": 16.35,
+   "drafted": 329,
+   "accepted": 220,
+   "mb_tok": 233.9,
+   "hit": 0.774,
+   "prefill_tokens": 37,
+   "turn": 1,
+   "ttft_s": 5.62,
+   "total_s": 29.3,
+   "chars": 1606
+  },
+  {
+   "tok": 384,
+   "wall_ms": 24755.2,
+   "tgs": 15.51,
+   "drafted": 270,
+   "accepted": 214,
+   "mb_tok": 240.9,
+   "hit": 0.76,
+   "prefill_tokens": 40,
+   "turn": 2,
+   "ttft_s": 5.75,
+   "total_s": 30.7,
+   "chars": 1463
+  },
+  {
+   "tok": 384,
+   "wall_ms": 24195.2,
+   "tgs": 15.87,
+   "drafted": 283,
+   "accepted": 228,
+   "mb_tok": 249.0,
+   "hit": 0.729,
+   "prefill_tokens": 45,
+   "turn": 3,
+   "ttft_s": 6.13,
+   "total_s": 30.5,
+   "chars": 1412
+  },
+  {
+   "tok": 384,
+   "wall_ms": 25630.2,
+   "tgs": 14.98,
+   "drafted": 258,
+   "accepted": 200,
+   "mb_tok": 253.8,
+   "hit": 0.752,
+   "prefill_tokens": 47,
+   "turn": 4,
+   "ttft_s": 7.2,
+   "total_s": 33.0,
+   "chars": 1591
+  }
+ ],
+ "tgs": 15.66,
+ "tok": 1536,
+ "drafted": 1140,
+ "accepted": 862,
+ "tau": 2.279,
+ "mb_tok": 244.4,
+ "hit": 0.754,
+ "fp_steady": 14523699304.0,
+ "fp_peak": 15402225672
+}

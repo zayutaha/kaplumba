@@ -1,2 +1,0 @@
-w1c OK
-WAVE COMPLETE

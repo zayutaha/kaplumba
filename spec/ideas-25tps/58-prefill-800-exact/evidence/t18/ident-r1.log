@@ -1,0 +1,14 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 70, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 48, in main
+    srv = start(d, binp, extra); res = {}
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 42, in start
+    if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
+RuntimeError: server died: SSD cache off: 5.5 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+11:09:00 Kernel policy for GPU family 9 with 20 cores.
+11:09:00 Long requests keep their KV in memory, the SSD cache is off: 262144 tokens of context.
+11:18:56 Error · native ReadyEvent timed out
+11:18:56 Stopping · releasing engine resources
+

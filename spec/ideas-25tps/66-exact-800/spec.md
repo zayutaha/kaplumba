@@ -1,0 +1,2 @@
+# Exact fresh-prompt 800 tok/s
+Measure request-to-first-token on the existing 4,788-token paste5k. Acceptance requires median ≤5.985 seconds, six-prompt bitwise identity, peak physical footprint within baseline +500 MB, and no decode regression. Use identical model, prompt, verify rows and hardware. No prompt reuse or ANE approximation. Record cache state and physical reads. Evaluate longer prompts as in spec 65. Keep unaccepted features default off.

@@ -1,0 +1,31 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+11:33:24 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/7dd3f727b98732df71d83aebd92c7c94ad08cf519de3911c033076f33fe5a71e/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+11:33:24 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+packed experts: 73728 projections from /Users/zayaantaha/.kaplumba/models/splash-iq3-packed/experts.bin
+packed experts: lookup missed, reading the GGUF
+11:33:27 Weights loaded in 2.78 s.
+11:33:27 Shared SSD read pool: 8 readers.
+11:33:27 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+11:33:27 Token embedding streams from its file (SPLASH_STREAM_TOKEN_EMBD): 322 MiB stay on the SSD; resident 35 MiB (row cache 8192 rows, staging 10 MiB); banked 287 MiB, not reinvested in expert slots.
+11:33:27 Routed experts stream from their files: 2834 slots for 24576 experts (11%) in 5788 MiB.
+11:33:27 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /Users/zayaantaha/.kaplumba/models/splash-iq3-abliterated/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+11:33:27 SSD cache off: 7.1 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+11:33:27 Kernel policy for GPU family 9 with 20 cores.
+11:33:27 Long requests keep their KV in memory, the SSD cache is off: 262144 tokens of context.
+11:33:38 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 16K · language only · http://127.0.0.1:19069
+11:33:39 Started · input 37 · cached 0 · effort none · enable_thinking false · thinking off
+11:34:20 Done · input 37 · cached 0 · output 384 · TTFT 2.8s · 10.1 tok/s · 2.2 tok/cycle
+11:34:20 Kept lane: resuming request 2 at 417 of 459 tokens (420 committed)
+11:34:20 Started · input 459 · cached 417 · effort none · enable_thinking false · thinking off
+11:35:05 Done · input 459 · cached 417 · output 384 · TTFT 2.7s · 9.1 tok/s · 2.3 tok/cycle
+11:35:05 Kept lane: resuming request 3 at 840 of 885 tokens (843 committed)
+11:35:05 Started · input 885 · cached 840 · effort none · enable_thinking false · thinking off
+11:35:45 Done · input 885 · cached 840 · output 384 · TTFT 3.1s · 10.3 tok/s · 2.6 tok/cycle
+11:35:45 Kept lane: resuming request 4 at 1267 of 1314 tokens (1269 committed)
+11:35:45 Started · input 1,314 · cached 1,267 · effort none · enable_thinking false · thinking off
+11:36:32 Done · input 1,314 · cached 1,267 · output 384 · TTFT 3.6s · 8.8 tok/s · 2.5 tok/cycle
+11:36:33 Stopping · releasing engine resources
+[lookahead] used=32538 late=78 wait=107.5 us/use depth=1 rows=8 MB/token=937.1 unused=49436.0 MB
+[lookahead] depth 1 used=32538 late=78

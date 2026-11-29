@@ -1,6 +1,0 @@
-{"t": 1795212048, "event": "start", "jobs": 2, "todo": 2, "swap0_mib": 1402.25}
-{"t": 1795212048, "event": "launch", "id": "t01-r", "mode": "read", "unused_gib": 9.16, "swap_mib": 1402.25}
-{"t": 1795212049, "event": "launch", "id": "t01-m", "mode": "math", "unused_gib": 9.11, "swap_mib": 1402.25}
-{"t": 1795212071, "event": "done", "id": "t01-r", "rc": 0, "secs": 23}
-{"t": 1795212081, "event": "done", "id": "t01-m", "rc": 0, "secs": 32}
-{"t": 1795212087, "event": "end", "done": 2, "total": 2}

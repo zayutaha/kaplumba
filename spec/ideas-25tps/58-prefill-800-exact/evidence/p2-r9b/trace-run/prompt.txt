@@ -1,0 +1,372 @@
+Review the following code excerpts (case 101) and say in one word whether they compile.
+
+        // Keys at or past `limit` lie beyond the image and are masked.
+        const int limit = int(context) - int(tile * N);
+        float logits[Runs * 4];
+        float tile_max = -INFINITY;
+        for (ushort r = 0; r < Runs; ++r) {
+            const ushort run = r * LanesPerRow + part;
+            const float4 score = row_scores[run] * params.scale;
+            for (ushort j = 0; j < 4; ++j) {
+                logits[r * 4 + j] = int(run * 4 + j) < limit ? score[j] : -INFINITY;
+                tile_max = max(tile_max, logits[r * 4 + j]);
+            }
+        }
+        tile_max = max(tile_max, simd_shuffle_xor(tile_max, 1));
+        tile_max = max(tile_max, simd_shuffle_xor(tile_max, 2));
+        const float next_max = max(running_max, tile_max);
+        const float scale = fast::exp(running_max - next_max);
+        float tile_sum = 0.0f;
+        for (ushort r = 0; r < Runs; ++r) {
+            float4 exponents;
+            for (ushort j = 0; j < 4; ++j) {
+                exponents[j] = fast::exp(logits[r * 4 + j] - next_max);
+                tile_sum += exponents[j];
+            }
+            row_probabilities[r * LanesPerRow + part] = bfloat4(exponents);
+        }
+        tile_sum += simd_shuffle_xor(tile_sum, 1);
+        tile_sum += simd_shuffle_xor(tile_sum, 2);
+        running_sum = running_sum * scale + tile_sum;
+        running_max = next_max;
+        if (part == 0) {
+            previous_scale[row] = scale;
+            row_sum[row] = running_sum;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+
+        for (ushort i = 0; i < running.get_capacity(); ++i) {
+            if (!full && !running.is_valid_element(i))
+                continue;
+            auto index = running.get_multidimensional_index(i);
+            running[i] *= previous_scale[index[1]];
+        }
+        device bfloat *tile_v = v + ulong(tile) * N * D;
+        auto vt = tensor(tile_v, dextents<int, 2>{D, N},
+                         array<int, 2>{1, D});
+        auto v0 = vt.slice<D, N>(0, 0);
+        pv.run(p0, v0, running);
+    }
+
+    auto ot = tensor(out, dextents<int, 2>{D, M}, array<int, 2>{1, D});
+    auto converted = pv.template get_destination_cooperative_tensor<
+        decltype(p0), decltype(first_v0), bfloat>();
+    for (ushort i = 0; i < running.get_capacity(); ++i) {
+        if (!full && !running.is_valid_element(i))
+            continue;
+        auto index = running.get_multidimensional_index(i);
+        converted[i] = bfloat(running[i] / row_sum[index[1]]);
+    }
+    converted.store(ot.slice<D, M>(0, 0));
+}
+
+
+  // page table. Diagnostic-only; rejects incomplete/spilled KV state.
+  [[nodiscard]] static std::string prefillStateFingerprint(
+      const Runtime &runtime, uint64_t requestId,
+      std::span<const uint32_t> pageTable);
+  // The target rows the last prefill command captured for the draft in its
+  // chunk `chunk`'s buffer, until the next prefill: bf16 rows of the output
+  // of each target layer the draft reads (its target_layer_ids, hiddenSize
+  // values each, in their order), the captured rows in the order the draft's
+  // context plan captured them (a cold prompt's first command: its rows).
+  [[nodiscard]] static std::span<const uint16_t> lastCapturedRows(const Runtime &runtime, uint32_t chunk);
+  // The rows of its block batch lane `lane` of the last decode step verified
+  // (ops::DraftSelector::addVerifyRows), until the next decode step.
+  [[nodiscard]] static uint32_t lastVerifyRows(const Runtime &runtime, uint32_t lane);
+  struct VerifyCapture final {
+    uint32_t rows = 0;
+    uint32_t accepted = 0;
+    uint32_t retained = 0;
+    std::vector<uint32_t> inputs;
+    std::vector<uint32_t> proposals;
+  };
+  [[nodiscard]] static VerifyCapture lastVerifyCapture(const Runtime &runtime, uint32_t lane);
+  struct VerifyHiddenCapture final {
+    uint32_t rows = 0;
+    uint32_t hiddenSize = 0;
+    std::vector<uint32_t> layers;
+    std::vector<uint16_t> values;
+  };
+  [[nodiscard]] static VerifyHiddenCapture lastVerifyHiddenCapture(const Runtime &runtime, uint32_t lane);
+  static void setVerifyRows(Runtime &runtime, VerifyRows rows);
+  // Number of times the DFlash proposal graph was encoded since Runtime
+  // construction; target-only regression checks require it not to change.
+  [[nodiscard]] static uint64_t draftDecodeGraphInvocations(const Runtime &runtime);
+  [[nodiscard]] static std::vector<std::string> lastDecodePipelineNames(const Runtime &runtime);
+  static void setTargetOnlyGreedy(Runtime &runtime, bool enabled);
+  // While capturing, each command that selects first tokens or verifies
+  // copies the rows lastLogits returns, as the target's forward wrote them
+  // before the policy rewrites them in place: for each of its batch lanes,
+  // row 0 for a selection or the lane's verified rows (lastVerifyRows) for a
+  // verify. Only a capturing command adds the host step that copies them.
+  // takeTargetLogits() reads and clears the copies, one per batch lane of the
+  // last such command since the last take; none if none ran.
+  static void captureTargetLogits(Runtime &runtime, bool enabled);
+  [[nodiscard]] static std::vector<std::vector<float>> takeTargetLogits(Runtime &runtime);
+  // The anchor request `requestId`'s last selection left pending, which its
+  // next decode step emits first; none until its first token is selected.
+  [[nodiscard]] static std::optional<uint32_t> pendingToken(const Runtime &runtime, uint64_t requestId);
+  // The GPU tables of resident request `requestId`'s lane as its last
+  // command left them, every entry the lane holds: its page table and, for
+  // a layout with a block index, its index table (none without).
+  struct LaneTables final {
+    std::span<const SplashKvPage> pages;
+    std::span<const SplashKvPage> index;
+  };
+  [[nodiscard]] static LaneTables laneTables(const Runtime &runtime, uint64_t requestId);
+  // The rows resident request `requestId`'s latest decode step retained,
+  // which its GDN cell holds only once its next step folds them in
+  // (QwenLaneMetadata::pendingRows): every GDN layer's tape rows
+  // (metal/abi/GDN.h) up to that count, field by field, layer by layer.
+  [[nodiscard]] static std::vector<uint8_t> pendingGdnRows(const Runtime &runtime, uint64_t requestId);
+  [[nodiscard]] static std::vector<uint8_t> pendingGdnRow(const Runtime &runtime, uint64_t requestId, uint32_t row);
+
+#pragma once
+
+#include <string>
+#include <string_view>
+
+namespace splash::json {
+
+[[nodiscard]] inline std::string quote(std::string_view value) {
+  std::string result;
+  result.reserve(value.size() + 2);
+  result.push_back('"');
+  for (unsigned char character : value) {
+    switch (character) {
+    case '"':
+      result += "\\\"";
+      break;
+    case '\\':
+      result += "\\\\";
+      break;
+    case '\b':
+      result += "\\b";
+      break;
+    case '\f':
+      result += "\\f";
+      break;
+    case '\n':
+      result += "\\n";
+      break;
+    case '\r':
+      result += "\\r";
+      break;
+    case '\t':
+      result += "\\t";
+      break;
+    default:
+      if (character < 0x20) {
+        constexpr char hex[] = "0123456789abcdef";
+        result += "\\u00";
+        result.push_back(hex[character >> 4]);
+        result.push_back(hex[character & 0x0f]);
+      } else {
+        result.push_back(static_cast<char>(character));
+      }
+    }
+  }
+  result.push_back('"');
+  return result;
+}
+
+} // namespace splash::json
+
+#include <stdexcept>
+
+namespace splash::model {
+
+ExpertCandidateSelection ExpertCandidateSelector::select(
+    std::span<const std::vector<uint32_t>> rowCandidates,
+    std::span<const uint8_t> resident,
+    std::span<const uint8_t> inFlight,
+    std::span<const uint64_t> expertBytes,
+    ExpertAdmissionBudget budget) {
+  if (resident.size() != inFlight.size() || resident.size() != expertBytes.size())
+    throw std::invalid_argument("candidate cache masks and byte sizes differ from expert count");
+  if (resident.size() > std::numeric_limits<uint32_t>::max())
+    throw std::invalid_argument("candidate expert count exceeds the supported range");
+  if (rowCandidates.size() > std::numeric_limits<uint32_t>::max())
+    throw std::invalid_argument("candidate row count exceeds the supported range");
+
+  const uint32_t experts = static_cast<uint32_t>(resident.size());
+  std::vector<uint32_t> bestRank(experts, UINT32_MAX);
+  std::vector<uint32_t> rowCount(experts, 0);
+  std::vector<uint32_t> seenAt(experts, UINT32_MAX);
+  for (uint32_t row = 0; row < rowCandidates.size(); ++row) {
+    const std::vector<uint32_t> &candidates = rowCandidates[row];
+    if (candidates.size() > std::numeric_limits<uint32_t>::max())
+      throw std::invalid_argument("candidate fanout exceeds the supported range");
+    for (uint32_t rank = 0; rank < candidates.size(); ++rank) {
+      const uint32_t expert = candidates[rank];
+      if (expert >= experts) throw std::invalid_argument("candidate expert ID is out of range");
+      if (seenAt[expert] == row) continue;
+      seenAt[expert] = row;
+      bestRank[expert] = std::min(bestRank[expert], rank);
+      if (rowCount[expert] == UINT32_MAX) throw std::overflow_error("candidate row count overflow");
+      ++rowCount[expert];
+    }
+  }
+
+  ExpertCandidateSelection result;
+  for (uint32_t expert = 0; expert < experts; ++expert)
+    if (bestRank[expert] != UINT32_MAX) {
+      if (expertBytes[expert] == 0) throw std::invalid_argument("candidate expert byte size is zero");
+      result.rankedUnion.push_back({expert, bestRank[expert], rowCount[expert], expertBytes[expert]});
+    }
+  std::ranges::sort(result.rankedUnion, [](const ExpertCandidate &left, const ExpertCandidate &right) {
+    if (left.bestRank != right.bestRank) return left.bestRank < right.bestRank;
+    if (left.rowCount != right.rowCount) return left.rowCount > right.rowCount;
+    return left.expert < right.expert;
+  });
+
+  for (const ExpertCandidate &candidate : result.rankedUnion) {
+    if (resident[candidate.expert]) {
+      ++result.skippedResident;
+      continue;
+    }
+    if (inFlight[candidate.expert]) {
+      ++result.skippedInFlight;
+      continue;
+    }
+    const uint32_t maxAdmissions = std::min(budget.experts, budget.availableSlots);
+    if (result.admitted.size() >= maxAdmissions || candidate.bytes > budget.bytes - result.admittedBytes) {
+      ++result.rejectedByBudget;
+
+  // gate and up in one format), instead of a gate pass and an up pass.
+  bool oneGateUpPass = false;
+  // GgufStaged one-lane decode: the 16-row tile over two lanes of storage
+  // (LinearPlan::storageRows), whose padding lane's rows it computes and
+  // discards, instead of the 8-row tile.
+  bool sixteenRows = false;
+  [[nodiscard]] constexpr bool validSplits() const noexcept {
+    return splits && splits <= kMaximumSplits && !(splits & (splits - 1));
+  }
+  bool operator==(const LinearConfig &) const = default;
+};
+
+// Reused serially within one decode command stream. Counters are zeroed at
+// allocation and restored by each completed split dispatch. Never share this
+// workspace between concurrent command streams.
+struct LinearScratch final {
+  // The register tile's Table16 table and its sums.
+  metal::MetalBuffer input;
+  metal::MetalBuffer sums;
+  metal::MetalBuffer partials;
+  metal::MetalBuffer counters;
+  // The bf16 input rows a rotated projection's quantized segments read
+  // (ProjectionShape::rotated), sized by decode/prefillScratchSize(shape).rotated.
+  metal::MetalBuffer rotated{};
+};
+// One layer's SwiGLU projections: down(silu(gate x) * up x).
+struct SwiGluProjections final {
+  const Projection *gate = nullptr;
+  const Projection *up = nullptr;
+  const Projection *down = nullptr;
+};
+// A prefill chunk's buffers of its dense FFN: the normalized rows, gate's
+// output, the intermediate rows and the linear scratch.
+struct PrefillFfnBuffers final {
+  metal::MetalBuffer normalized, gateScratch, intermediate;
+  LinearScratch scratch;
+};
+struct LinearScratchSize final {
+  uint64_t input = 0, sums = 0, partials = 0, counters = 0, rotated = 0;
+  [[nodiscard]] uint64_t bytes() const noexcept { return input + sums + partials + counters + rotated; }
+  // Grows each field to hold `other`'s too.
+  LinearScratchSize &include(const LinearScratchSize &other) noexcept {
+    input = std::max(input, other.input);
+    sums = std::max(sums, other.sums);
+    partials = std::max(partials, other.partials);
+    counters = std::max(counters, other.counters);
+    rotated = std::max(rotated, other.rotated);
+    return *this;
+  }
+};
+
+// The activation layout a decode plan reads: the producer's bf16 rows, or an
+// X^T table with fp32 row sums in LinearScratch that a producer can emit
+// alongside its ordinary output.
+enum class LinearInput : uint8_t {
+  Plain,    // bf16 [rows][K]
+  Table16,  // the register tile's table, sums per 16 and 32 inputs (kernels/common/gguf_sgmatrix.h)
+};
+// Scratch bytes a producer writes for `rows` rows of `width` inputs.
+[[nodiscard]] constexpr uint64_t tableBytes(uint32_t width, uint64_t rows) noexcept {
+
+
+  [[nodiscard]] constexpr bool
+  isFullAttentionLayer(uint32_t layer) const noexcept {
+    return fullAttentionPeriod && (layer + 1) % fullAttentionPeriod == 0;
+  }
+  [[nodiscard]] constexpr uint32_t attentionLayerCount() const noexcept {
+    return fullAttentionPeriod ? layers / fullAttentionPeriod : 0;
+  }
+  [[nodiscard]] constexpr uint32_t gdnLayerCount() const noexcept { return layers - attentionLayerCount(); }
+  // Whether its drafts choose their mask token (firstDraftMaskToken).
+  [[nodiscard]] constexpr bool draftChoosesMaskToken() const noexcept { return lastDraftMaskToken != 0; }
+  // Whether layer `layer`'s FFN is a MoE block, and the block's index among
+  // the target's (its ExpertStore block).
+  [[nodiscard]] constexpr bool isMoeLayer(uint32_t layer) const noexcept {
+    return ffnKind == QwenFfnKind::SparseMoe && layer >= leadingDenseLayers;
+  }
+  [[nodiscard]] constexpr uint32_t moeBlock(uint32_t layer) const noexcept { return layer - leadingDenseLayers; }
+  // The shape of the MoE blocks but for the formats of their expert weights,
+  // which the loaded weights give (QwenTargetGeometry::moeShape).
+  [[nodiscard]] constexpr ops::MoeShape moeBlockShape() const noexcept {
+    return {.hiddenSize = hiddenSize,
+            .experts = experts,
+            .expertsPerToken = expertsPerToken,
+            .expertIntermediateSize = expertIntermediateSize,
+            .router = moeRouter,
+            .sharedSlices = sharedExpertSlices,
+            .sharedGate = sharedExpertGate};
+  }
+  [[nodiscard]] constexpr uint32_t actualGdnWidth() const noexcept {
+    return convolutionDimension + attentionWidth + 2 * gdnValueHeads;
+  }
+  // The window the target serves with `scaling`: the native one, or YaRN's,
+  // the native one times its factor, rounded to the nearest token so that a
+  // factor taken as a context over the native window (servedFor) serves that
+  // context.
+  [[nodiscard]] uint32_t servedContextTokens(const RopeScaling &scaling) const noexcept {
+    if (!scaling.yarn())
+      return nativeContextTokens;
+    return static_cast<uint32_t>(std::lround(nativeContextTokens * scaling.factor));
+  }
+  // Whether the residual is hyperConnections streams, which a mix joins
+  // before each mixer, each FFN and the logits in place of a norm.
+  [[nodiscard]] constexpr bool hyperConnected() const noexcept { return hyperConnections != 0; }
+  // Whether each full-attention layer has a QSA indexer.
+  [[nodiscard]] constexpr bool hasIndexer() const noexcept { return indexerHeads != 0; }
+  // Whether a PLE n-gram embedding feeds layer pleLayer from a table of its
+  // own.
+  [[nodiscard]] constexpr bool hasPle() const noexcept { return pleNgram != 0; }
+  [[nodiscard]] constexpr uint32_t streamWidth() const noexcept { return hyperConnections * hiddenSize; }
+  [[nodiscard]] constexpr uint32_t pleHeads() const noexcept {
+    return pleNgram ? (pleNgram - 1) * pleHeadsPerNgram : 0;
+  }
+  [[nodiscard]] constexpr uint32_t pleWidth() const noexcept { return pleHeads() * pleHeadDimension; }
+  // The PLE convolution's history: (taps - 1) * dilation rows, the dilation
+  // being the n-gram size.
+  [[nodiscard]] constexpr uint32_t pleHistory() const noexcept {
+    return pleConvolutionTaps ? (pleConvolutionTaps - 1) * pleNgram : 0;
+  }
+  // Its bytes in a state cell: bf16 rows of the streams.
+  [[nodiscard]] constexpr uint64_t pleHistoryBytes() const noexcept {
+
+        metal::AllocationFailure::HostPressure);
+  }
+}
+
+MemoryGovernor::MemoryGovernor(metal::MetalBackend &backend, const EngineMemoryBreakdown &budget,
+                               HostMemoryProvider hostMemory)
+    : MemoryGovernor(backend, budget.hardBudgetBytes,
+                     [](uint64_t phys) {
+                       uint64_t res = EngineMemoryPolicy::hostAvailableReserveBytes(phys);
+                       if (const char *force = std::getenv("SPLASH_FORCE_LOAD"); force && std::string_view(force) == "1") {
+                         res = std::min<uint64_t>(res, 256 * kMiB);
+        
+
+Summarize in three sentences what these excerpts are about.

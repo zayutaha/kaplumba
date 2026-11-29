@@ -1,0 +1,108 @@
+{
+ "q0": "The code excerpts do not compile.\n\nThese excerpts define C++ classes and functions for a high-performance AI inference engine, covering memory management, KV cache reading, and Metal GPU backend operations. They include detailed implementations for quantization formats, vision encoding, and state management within the `splash` namespace.",
+ "q0_usage": {
+  "prompt_tokens": 5100,
+  "completion_tokens": 61,
+  "total_tokens": 5161,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q1": "releaseExtent\ncopyPages\nclearPages\ngguf_decode_gate_up\ngguf_decode_fused_m8\ngguf_decode_fused_m16\ngguf_decode_fused_m32\ncheckHealth\nstatesToActivate\nprefillGroupRows\nprefillPasses\nbeginColdRequest\nbegin\n",
+ "q1_usage": {
+  "prompt_tokens": 3502,
+  "completion_tokens": 64,
+  "total_tokens": 3566,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q2": "No",
+ "q2_usage": {
+  "prompt_tokens": 3278,
+  "completion_tokens": 2,
+  "total_tokens": 3280,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q3": "No",
+ "q3_usage": {
+  "prompt_tokens": 1774,
+  "completion_tokens": 2,
+  "total_tokens": 1776,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q4": "No\n\nThese excerpts define a high-performance inference engine for large language models, featuring Metal GPU kernels for synchronization and C++ structures for managing model weights, KV cache pages, and execution contexts. The code implements complex memory management strategies, including streamed expert loading, embedding caching, and speculative decoding logic with specific hardware constraints. It",
+ "q4_usage": {
+  "prompt_tokens": 4770,
+  "completion_tokens": 64,
+  "total_tokens": 4834,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q5": "MoeLoadPart\nMoeExpertStream\nexecutionMode\naddLoad\naddPrefetch\naddCycleStart\nmoeMaximumTiles\nMoeWorkspace\noperator==\nMoeScratch\nSpilledKvReads\nSpilledKvReads\n~SpilledKvReads\nSp",
+ "q5_usage": {
+  "prompt_tokens": 3147,
+  "completion_tokens": 64,
+  "total_tokens": 3211,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q6": "The code does not compile.\nThe first excerpt fails because it references undefined types like `Projection` and `LinearScratch` before their definitions, and the second excerpt is syntactically invalid as it ends mid-comment without closing braces or completing the function body.",
+ "q6_usage": {
+  "prompt_tokens": 1431,
+  "completion_tokens": 54,
+  "total_tokens": 1485,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q7": "No",
+ "q7_usage": {
+  "prompt_tokens": 2765,
+  "completion_tokens": 2,
+  "total_tokens": 2767,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "md5": {
+  "q0": "06a30327c89d2a49f17cedffc59ff47d",
+  "q1": "d6e9c1dd80f946f331ce07160ee38a36",
+  "q2": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q3": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q4": "93323533f4169b7c8b110a8f79289495",
+  "q5": "441d1dfead81535d2c5da205bc297c09",
+  "q6": "77a9e60f8252bdac5c7526e5b8f210d1",
+  "q7": "8b3c0854a2df352fc430ac78fe9479fb"
+ }
+}

@@ -1,6 +1,0 @@
-w1b-GB2 OK
-w1b-GD OK
-w1b-GF1 OK
-w1b-GF2 OK
-w1b-GF3 OK
-WAVE COMPLETE

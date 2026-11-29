@@ -1,0 +1,12 @@
+M2048 N2560 K6144 block 1024 panel 512: 31.6 ms  2.04 TFLOPS incl dequant
+M2048 N2560 K6144 block 1024 panel 1024: 38.9 ms  1.66 TFLOPS incl dequant
+M2048 N2560 K6144 block 1024 panel 2560: 31.9 ms  2.02 TFLOPS incl dequant
+M2048 N2560 K6144 block 2048 panel 512: 27.2 ms  2.37 TFLOPS incl dequant
+M2048 N2560 K6144 block 2048 panel 1024: 26.3 ms  2.45 TFLOPS incl dequant
+M2048 N2560 K6144 block 2048 panel 2560: 27.3 ms  2.36 TFLOPS incl dequant
+M2048 N320 K10240 block 1024 panel 512: 7.8 ms  1.71 TFLOPS incl dequant
+M2048 N320 K10240 block 1024 panel 1024: 7.8 ms  1.72 TFLOPS incl dequant
+M2048 N320 K10240 block 1024 panel 2560: 7.8 ms  1.73 TFLOPS incl dequant
+M2048 N320 K10240 block 2048 panel 512: 6.8 ms  1.96 TFLOPS incl dequant
+M2048 N320 K10240 block 2048 panel 1024: 6.9 ms  1.94 TFLOPS incl dequant
+M2048 N320 K10240 block 2048 panel 2560: 6.8 ms  1.97 TFLOPS incl dequant

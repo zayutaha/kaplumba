@@ -7,7 +7,11 @@
 - [ ] T6 R2 investigation: prefill scratch, draft, reserves, embedding table, output head: verdict each.
 
 ## Round 2 (2026-11-29, after the T2-T4 A/B in implementation_notes.md)
+- [ ] T7c (Round 3: why baf7f28/c9d8c0b cold output differs from 47ddab6): NOT resolved; hypotheses H1-H5 in implementation_notes.md T7c; diagnostic binary splash-diag-resident-at-load for the coordinator's A/B; commit e81741c (test only).
 - [x] T7 (commits 78c4b3b T7a policy+tests, c9d8c0b T7b wiring; full binary built; Engine.cpp touched outside the file scope, see implementation_notes.md T7; owner: vision agent; files: splash worktree /tmp/inkling-memory-trim-wt, Runtime.cpp + vision files only) release the vision weights a few seconds after the last encode finished (idle timer, not only under pressure) so the saving survives between image requests; keep restore cost unmeasurable. Test: unit tests + build; do NOT load the model (the coordinator runs the A/B).
 - [ ] T8 (owner: prefill agent; research only, writes `research_prefill_scratch.md` in this folder) what the 1.15 GB shared prefill scratch holds, which of it is live only during prefill, whether it can be released between prefills / aliased with decode scratch / shrunk with no speed loss, with file:line evidence and a concrete patch design. No model loading, no edits to the engine source tree.
 - [ ] T9 (owner: fixed-items agent; research only, writes `research_fixed_items.md`) the other fixed memory: embedding table 0.93 GB, output head 0.32 GB, draft model 0.43 GB, pipeline reserve 0.27 GB, runtime reserve 0.54 GB, decode scratch 0.18 GB, state pool 48 MB: for each, is it touched in steady state, can it be paged lazily or released, and what would it cost in speed; rank by GB saved per risk. No model loading, no edits.
 - [ ] T10 coordinator: A/B of every candidate (interleaved, matched stock run incl. denied_reservations, greedy identity with a deterministic harness).
+
+## Round 3
+- [x] T11 (owner: prefill agent; splash worktree /tmp/imt-prefill-wt, branch imt-prefill, commit `3becb28`) idle release (30 s) of the whole prefill arena + Inkling loop prefill scratch, RoPE tables moved to their own buffer, zero invariants cleared on restore, 7 unit tests with sabotage; binary /tmp/imt-prefill-build/splash. Not yet A/B measured (coordinator, T10).

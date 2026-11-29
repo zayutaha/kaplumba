@@ -1,0 +1,47 @@
+Spec 63 E2 partial summary; M=2048. All source times in ms.
+Copy condition is GPU blit at 1.4-1.45 GB/s bidirectional, measured in validation/qkv-on logs.
+ABAB: 5 A and 5 B per split candidate. A = GPU full N, B = concurrent CPU/GPU wall. Spread shown [min,max].
+TFLOPS DERIVED = 2*M*K*N / (median_ms/1000) / 1e12. Best split chosen by minimum B median among sweep candidates.
+
+GDN qkv | copy=OFF: MEASURED A median 15.3204 [15.3091,15.4261] ms; MEASURED best B median 14.1647 [14.1288,14.3888] ms at c=9216 GPU columns (9216/10240); DERIVED A 7.009 TFLOPS; DERIVED B 7.580 TFLOPS.
+  MEASURED all candidates: c=5120: A 15.3121[15.2995,15.4506] B 33.7373[31.9817,37.6935]; c=7168: A 15.3903[15.3116,15.4261] B 21.1294[20.6587,22.8950]; c=8192: A 15.3260[15.2969,15.6029] B 14.1884[13.5651,16.8611]; c=9216: A 15.3204[15.3091,15.4261] B 14.1647[14.1288,14.3888].
+GDN qkv | copy=ON: MEASURED A median 15.3778 [15.3111,15.6632] ms; MEASURED best B median 14.1667 [14.1378,14.4857] ms at c=9216 GPU columns (9216/10240); DERIVED A 6.982 TFLOPS; DERIVED B 7.579 TFLOPS.
+  MEASURED all candidates: c=5120: A 15.3221[15.2959,15.7532] B 31.8017[29.4729,38.9778]; c=7168: A 15.4507[15.3008,15.6740] B 20.6130[19.4080,21.9862]; c=8192: A 15.4842[15.3130,15.6684] B 14.2433[13.8245,14.8997]; c=9216: A 15.3778[15.3111,15.6632] B 14.1667[14.1378,14.4857].
+
+GDN gate | copy=OFF: MEASURED A median 9.0399 [9.0361,9.1300] ms; MEASURED best B median 7.4852 [7.4497,7.8228] ms at c=4864 GPU columns (4864/6144); DERIVED A 7.127 TFLOPS; DERIVED B 8.607 TFLOPS.
+  MEASURED all candidates: c=3072: A 9.0444[9.0381,10.0740] B 18.6038[16.9472,20.5566]; c=4288: A 9.0431[9.0370,9.0840] B 10.7634[9.6774,10.9688]; c=4864: A 9.0399[9.0361,9.1300] B 7.4852[7.4497,7.8228]; c=5504: A 9.0437[9.0379,9.1625] B 8.3886[8.3557,8.4079].
+GDN gate | copy=ON: MEASURED A median 9.0386 [9.0345,9.3588] ms; MEASURED best B median 7.4635 [7.4587,7.8834] ms at c=4864 GPU columns (4864/6144); DERIVED A 7.128 TFLOPS; DERIVED B 8.632 TFLOPS.
+  MEASURED all candidates: c=3072: A 9.0492[9.0368,9.7239] B 20.9597[18.0024,21.5667]; c=4288: A 9.0461[9.0380,9.3637] B 11.8969[10.9837,12.1887]; c=4864: A 9.0386[9.0345,9.3588] B 7.4635[7.4587,7.8834]; c=5504: A 9.0410[9.0378,9.3608] B 8.3951[8.3798,8.4546].
+
+GDN out / ssm_out | copy=OFF: MEASURED A median 9.1259 [9.1248,9.1311] ms; MEASURED best B median 7.8098 [7.7107,8.8709] ms at c=2048 GPU columns (2048/2560); DERIVED A 7.060 TFLOPS; DERIVED B 8.249 TFLOPS.
+  MEASURED all candidates: c=1280: A 9.1299[9.1189,9.1425] B 20.1066[18.8322,21.6451]; c=1792: A 9.1337[9.1246,9.1798] B 11.7212[11.0940,12.5071]; c=2048: A 9.1259[9.1248,9.1311] B 7.8098[7.7107,8.8709]; c=2304: A 9.1303[9.1219,9.3101] B 8.5838[8.5752,8.6261].
+GDN out / ssm_out | copy=ON: MEASURED A median 9.2346 [9.1240,9.7468] ms; MEASURED best B median 7.9127 [7.7020,8.8832] ms at c=2048 GPU columns (2048/2560); DERIVED A 6.976 TFLOPS; DERIVED B 8.142 TFLOPS.
+  MEASURED all candidates: c=1280: A 9.2406[9.1952,9.6534] B 18.7282[17.2340,21.0540]; c=1792: A 9.2598[9.1439,9.3717] B 11.7595[10.6440,13.0934]; c=2048: A 9.2346[9.1240,9.7468] B 7.9127[7.7020,8.8832]; c=2304: A 9.2835[9.1304,9.6420] B 8.7534[8.5198,8.8333].
+
+attention q | copy=OFF: MEASURED A median 17.8884 [17.8859,18.0115] ms; MEASURED best B median 14.6100 [14.5594,14.7429] ms at c=9792 GPU columns (9792/12288); DERIVED A 7.203 TFLOPS; DERIVED B 8.819 TFLOPS.
+  MEASURED all candidates: c=6144: A 17.8914[17.8869,18.0984] B 32.7914[30.9545,46.1018]; c=8576: A 17.8900[17.8847,18.1094] B 20.8274[18.6536,21.5005]; c=9792: A 17.8884[17.8859,18.0115] B 14.6100[14.5594,14.7429]; c=11008: A 17.8903[17.8864,17.9034] B 16.3194[16.3045,16.5138].
+attention q | copy=ON: MEASURED A median 17.8941 [17.8909,18.4563] ms; MEASURED best B median 14.6585 [14.5634,15.9763] ms at c=9792 GPU columns (9792/12288); DERIVED A 7.201 TFLOPS; DERIVED B 8.790 TFLOPS.
+  MEASURED all candidates: c=6144: A 18.1918[17.8887,18.2355] B 36.2884[32.2309,42.4934]; c=8576: A 17.9929[17.8884,18.2253] B 21.2115[18.5610,24.7585]; c=9792: A 17.8941[17.8909,18.4563] B 14.6585[14.5634,15.9763]; c=11008: A 18.0000[17.8887,18.2291] B 16.3890[16.3293,16.6626].
+
+HC down | copy=OFF: MEASURED A median 2.2043 [2.0764,2.2184] ms; MEASURED best B median 3.3530 [3.3068,4.7583] ms at c=256 GPU columns (256/320); DERIVED A 6.089 TFLOPS; DERIVED B 4.003 TFLOPS.
+  MEASURED all candidates: c=128: A 2.0968[2.0730,2.1138] B 5.8093[5.6405,7.7376]; c=192: A 2.1247[2.1186,2.2800] B 4.8832[4.7765,6.4691]; c=256: A 2.2043[2.0764,2.2184] B 3.3530[3.3068,4.7583].
+HC down | copy=ON: MEASURED A median 3.5232 [3.2917,3.5763] ms; MEASURED best B median 3.8439 [3.3244,3.8607] ms at c=256 GPU columns (256/320); DERIVED A 3.810 TFLOPS; DERIVED B 3.492 TFLOPS.
+  MEASURED all candidates: c=128: A 3.3577[2.0703,3.7844] B 5.7917[5.5340,8.1294]; c=192: A 3.5308[3.1166,3.5512] B 4.4155[4.2184,6.3088]; c=256: A 3.5232[3.2917,3.5763] B 3.8439[3.3244,3.8607].
+
+PARTIAL aggregate (completed shapes only; qkv, gate, out, attn-q, HC-down), copy=OFF: DERIVED GPU-only 6.947 TFLOPS; DERIVED best-split 7.559 TFLOPS. Not comparable to 9.645 TFLOPS whole-set threshold because HC-up/shared expert are missing.
+PARTIAL aggregate (completed shapes only; qkv, gate, out, attn-q, HC-down), copy=ON: DERIVED GPU-only 6.825 TFLOPS; DERIVED best-split 7.550 TFLOPS. Not comparable to 9.645 TFLOPS whole-set threshold because HC-up/shared expert are missing.
+
+Verification:
+- MEASURED bitwise: all tested CPU/GPU split outputs match GPU-only bitwise for every completed shape and tested split (logs *_off.log, *_on.log; qkv copy validation).
+- MEASURED sabotage: CPU output shifted by one element produced mismatches for every tested split in completed no-copy runs. Example exact message: "SABOTAGE M=2048 c=5120: CPU shifted by one element, mismatches 10478576 of 20971520: detected (PASS)".
+- ABAB count: 5 repetitions A and 5 repetitions B per candidate; spread is reported with each row. Do not infer changes smaller than the ranges.
+- Copy load: measured sustained ~1.42-1.45 GB/s bidirectional in corrected runs.
+
+Incomplete / blocked:
+- HC-up K=320 is rejected by the reusable production-kernel harness: "blk.0.hc_attn_up.weight: shape N10240 K320 not a tile" (GGUF quant block alignment).
+- HC-down completed with N=320, using CPU/GPU tile sweep c=128,192,256; these are measured but harness only permits these tile-safe shares.
+- Shared-expert measurements were not completed: E2 jobs remained queued behind other GPU jobs in shared gpujob runner for >4 minutes; the queued job was cancelled without interrupting a running job. No shared-expert GPU/CPU numbers available.
+- The requested aggregate over all seven shapes and shared-expert sum cannot be reported. Whole-set comparison to 9.645 TFLOPS is blocked.
+- This worktree includes only the standalone benchmark harness edit in dev/benchmarks/cpu_gpu_split_test.mm. No engine changes. Build output is under build-wt-63b.
+
+Evidence logs: validation.log, qkv-off.log, qkv-on.log, gate-off.log, gate-on.log, out-off.log, out-on.log, attnq-off.log, attnq-on.log, hcdown-off.log, hcdown-on.log, hcup-off.log, probe.log. probe.log is an early invalid high-copy control run and must not be used for numbers.

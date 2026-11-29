@@ -1,0 +1,23 @@
+{
+  "completion_tokens": 128,
+  "assistant_sha256": "a84c4220d4192a153a25fb4aae351213aa9036c7c27ec2c9e0aba0ec5d2f406a",
+  "ttft_ms": 10226.489000000001,
+  "wall_ms": 35546.981,
+  "stream_tokens_per_second": 5.015700326834092,
+  "drafted_tokens": 141,
+  "accepted_draft_tokens": 56,
+  "acceptance_rate": 0.3971631205673759,
+  "prefill_input_tokens": 77,
+  "prefetch_read_bytes": 7229440000,
+  "prefetch_useful_bytes": 5004541952,
+  "prefetch_unused_bytes": 2224898048,
+  "staging_bytes": 883556352,
+  "arena_bytes": 5556338688,
+  "guard_budget_bytes": 19327352832,
+  "max_phys_footprint_bytes": 16893137312,
+  "footprint_samples": 67,
+  "completed": 1,
+  "failed": 0,
+  "memory_pressure": "normal",
+  "thermal_state": "nominal"
+}

@@ -1,0 +1,42 @@
+Read WORKER-RULES.md first.
+
+Task P3.2 IMPLEMENTATION (spec: /Users/zayaantaha/coding/kaplumba/spec/prefill-800-implementation/p3-agy-r60/implementation_notes.md, sections "P3.2 finding" and "P3.2 feasibility check"; read both first).
+Worktree: ~/.kaplumba/dev/wt-800-p3b, branch agent/prefill-800-p3b (HEAD ab80317 = base deaa890 + diagnostic timestamps). Build dir: build-p3b.
+
+GOAL: remove the ~260 ms expert-arena shrink copy (at prefill start) and the ~308 ms restore copy (before the first decode batch) from TTFT, with memory delta about 0 (cap +300 MB) and decode tok/s not lower.
+
+DESIGN (decided by the user, binding):
+ - Keep the ONE expert arena buffer. Do NOT allocate a new arena and do NOT copy the kept slots. Lending = the prefill scratch uses the byte ranges of the nine plane tail holes ([regions[z][p] + K*planeBytes, regions[z][p] + S*planeBytes) for each pool). The scratch is bound as several (buffer, offset) ranges, one per plane tail hole. PrefillArena (runtime/model/RuntimeArenas.hpp/.cpp) gets the minimum change to bind a scratch allocation inside one of those ranges.
+ - Do NOT change the slot layout (plane-major stays) and do NOT change the MoE kernel ABI or the kernel files.
+ - Experts resident in the tail slots (>= K) must leave those slots before the scratch uses them: relocate them into free head slots (copy only those slots' planes) or drop them (they reload from SSD). Implement the choice that keeps decode tok/s not lower; if cheap, measure both.
+ - Restore: when prefill ends the tail is given back with NO copy; those slots are empty and refill normally.
+ - Rule: the in-place path applies ONLY when a command has MORE than 1000 NEW prompt tokens (input minus cached). Otherwise the old path runs exactly as flag-off (same lend/restore calls, same copies, same log lines).
+ - Flag SPLASH_LEND_INPLACE=1, default OFF. Unset = old path byte-for-byte.
+ - Log once per command when SPLASH_EXPERT_GROW_LOG is set: "[lend-inplace] path=inplace new=N" or "path=old new=N reason=short|flag-off".
+ - Keep the diff MINIMAL: the P2 agent also touched RuntimeArenas.cpp on another branch and the two will be merged later. Do not refactor unrelated code. Do not touch CPU split files (CpuColumnSplit*, CpuMatmul*, projection hooks), MoE kernel/ops files, or other worktrees.
+ - Keep the step-0 diagnostic timestamps (behind SPLASH_EXPERT_GROW_LOG); use them to show the copies are gone from TTFT.
+
+IF BLOCKED: if you find a constraint that makes this design impossible (e.g. a kernel or PrefillArena consumer that needs one contiguous scratch range and cannot take per-tensor ranges), stop, write the blocker into implementation_notes.md, and report BLOCKED. Do not widen the design.
+
+STEPS:
+ 1. Read the code paths: ExpertStore::lendSlots/resizePools/restoreLentSlots (runtime/model/ExpertStore.cpp), Runtime::sizePrefill/restoreLentSlots/shrinkExpertArena/prefillAsync/decodeAsync (runtime/model/Runtime.cpp), PrefillArena (runtime/model/RuntimeArenas.hpp/.cpp), and every prefill scratch binding site. Write a short implementation plan (the exact change list) into implementation_notes.md before editing.
+ 2. Implement behind the flag, smallest diff.
+ 3. Build through gpujob: make -j8 BUILD=build-p3b build-p3b/splash build-p3b/splash.metallib
+    python3 /Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py p3b --timeout 3600 -- <cmd>
+    One GPU job at a time. Never start the binary outside gpujob.
+ 4. TESTS, all through gpujob:
+   a. Exactness: real-shape check that the in-place scratch output equals the old path output on a big prompt (>1000 new tokens). Bitwise on the intermediate or on the logits/token md5.
+   b. Sabotage: break the in-place path (e.g. point the scratch at a live expert slot, or skip the relocation) and show identity or the check FAILS with a diagnosable message. Record the message, then revert the sabotage.
+   c. Identity x3, flag ON, on short / chat4 / mid / paste5k / paste8k / followup. md5 of each output must equal the reference md5 from build ~/.kaplumba/dev/wt-800-impl/build-800 (commit deaa890). Find the reference md5s in spec 58 evidence, or regenerate them from that binary through gpujob. Use spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/run.py (a copy of spec 58's bench/run.py; do NOT edit bench/run.py) with --bin pointing to your build.
+   d. Short-prompt check: a ~500-token follow-up with flag ON must log "path=old reason=short" and behave like flag-off: same [lend] log lines and copy counts; paired TTFT and decode within noise of flag-off. Report both.
+   e. ABAB x5 paste5k, paste8k AND followup, flag ON vs flag OFF, same binary. Paired median of TTFT (ON minus OFF) per scenario and n/5 ON-faster wins.
+   f. Decode tok/s: measured right after a cold prefill AND on a follow-up turn. Must not be lower with the flag ON (paired median).
+   g. Footprint: OS phys_footprint, peak during prefill and idle, flag ON vs OFF. Delta must be <= +300 MB. Method: the footprint -p sampler used in spec 58 run.py (fp_peak_GB), plus /usr/bin/time -l if it produces a report. State which method you used.
+   h. Also confirm with the step-0 timestamps (SPLASH_EXPERT_GROW_LOG=1) that with flag ON the shrink and restore copies are gone from the prefill-start to first-token window.
+ 5. Sabotage and identity must be recorded with their observed failure, not just claimed.
+
+OUTPUT:
+ - Evidence under spec/ideas-25tps/58-prefill-800-exact/evidence/p3.2/ (append-only). gpujob logs at ~/.kaplumba/gpujobs/logs/ are fine.
+ - Append a P3.2 IMPLEMENTATION section to spec/prefill-800-implementation/p3-agy-r60/implementation_notes.md in the MAIN repo (/Users/zayaantaha/coding/kaplumba): the change list, every number, the sabotage message, the verdict, the diff stat. Do NOT edit tasks.md.
+ - Do NOT git commit or git add. The coordinator commits, with explicit paths.
+ - Final message: short report: verdict (ACCEPT / REJECT / BLOCKED), TTFT timeline with flag on, paired medians n/5 for paste5k, paste8k, followup, decode medians, footprint delta and method, files changed.

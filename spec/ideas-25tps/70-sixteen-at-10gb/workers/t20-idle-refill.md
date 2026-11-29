@@ -1,8 +1,10 @@
 # Assignment T20 (I3) — refill the expert cache while the user is typing
 
-ONLY START if T14's R0 verdict (wt-70-t14/out/R0-verdict.md) says KEEP, i.e. turn-2 first-64 kept-hit is
-more than 1 point BELOW steady state (there is a real gap to refill). If R0 says KILL, write a one-line
-kill note in ./out/I3-verdict.md citing the R0 number and stop — no engine change.
+START. The R0 gate (spec 45: KILL if turn≥2 first-64 kept-hit is within 1 pt of steady state) is NOT met:
+T14 measured a median −6.9 pt deficit (10/12 turns negative), i.e. a real cold-start gap to refill.
+See wt-70-t14/out/R0-verdict.md and its coordinator addendum. What R0 DID kill is protect-only
+(SPLASH_PREFILL_PROTECT_DECODE=16): ≤2 pt hit change, −0.15 tok/s inside spread. You are building the
+ACTIVE refill half (variant b), not the protection half.
 
 ## Read first
 - Spec 70 R14 / tasks.md T20 / plan.md "Additional ideas" I3.

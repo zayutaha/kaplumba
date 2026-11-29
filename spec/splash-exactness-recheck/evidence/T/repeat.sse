@@ -1,0 +1,16 @@
+: splash-keepalive
+
+data: {"id":"chatcmpl-9742479bfbee6ab879962a96fc588a99","object":"chat.completion.chunk","created":1793878332,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-9742479bfbee6ab879962a96fc588a99","object":"chat.completion.chunk","created":1793878332,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"content":"the"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-9742479bfbee6ab879962a96fc588a99","object":"chat.completion.chunk","created":1793878332,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"content":" the"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-9742479bfbee6ab879962a96fc588a99","object":"chat.completion.chunk","created":1793878332,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"content":"!"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-9742479bfbee6ab879962a96fc588a99","object":"chat.completion.chunk","created":1793878332,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"timings":{"prompt_n":39,"prompt_ms":1326.274,"prompt_per_second":5.277944074904583,"predicted_n":4,"predicted_ms":251.219,"predicted_per_second":11.941771920117507,"cache_n":32}}
+
+data: {"id":"chatcmpl-9742479bfbee6ab879962a96fc588a99","object":"chat.completion.chunk","created":1793878332,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[],"usage":{"prompt_tokens":39,"completion_tokens":4,"total_tokens":43,"prompt_tokens_details":{"cached_tokens":32},"completion_tokens_details":{"reasoning_tokens":0}},"metrics":{"prefill":{"tokens":7},"decode":{"tokens":3},"request_latency":{"start_to_first_token_ms":1326.274,"first_token_to_done_ms":251.219,"wall_ms":5087.635,"ttft_ms":4836.416,"queue_to_start_ms":3510.1420000000003,"stream_tokens_per_second":11.941771920117507},"cache":{"status":"hit","matched_tokens":32,"deduplicated_tokens":0,"lane":1}}}
+
+data: [DONE]
+

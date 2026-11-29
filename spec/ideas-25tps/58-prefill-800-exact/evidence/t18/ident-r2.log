@@ -1,0 +1,17 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 70, in <module>
+    main()
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 48, in main
+    srv = start(d, binp, extra); res = {}
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/58-prefill-800-exact/bench/ident.py", line 42, in start
+    if srv.poll() is not None: raise RuntimeError("server died: " + open(d_ + "/server.log", errors="replace").read()[-400:])
+RuntimeError: server died: 03.50 MiB)
+KV capacity of one request: 17664 pages / 565248 tokens
+context: 262144 tokens (model; window 262144, resident 262144, spilled 0, disk 0)
+minimum dynamic runtime: 385024000 bytes (367.19 MiB)
+minimum required: 15598546152 bytes (14875.93 MiB)
+deficit: 0 bytes (0.00 MiB)
+11:20:28 Error · decode_warmup threw: target prefill row is not finite
+11:20:28 Stopping · releasing engine resources
+

@@ -123,6 +123,7 @@ def start(d, binp, extra, expm):
 
 def _launch(d, args, env):
     srv = subprocess.Popen(["caffeinate", "-ims"] + args, cwd=sc.ROOT, env=env,
+                           stdin=subprocess.DEVNULL,
                            stdout=open(d + "/server.log", "w"), stderr=subprocess.STDOUT,
                            start_new_session=True)
     t0 = time.time()

@@ -1,0 +1,18 @@
+blk.0.ffn_down_shexp.weight q80     N2560   K640    dequant elements 1638400 mismatch 0 | matmul M300 elements 768000 mismatch 0  cpu 1.4 ms (0.71 TFLOPS)  ok
+blk.2.ssm_out.weight   q80     N2560   K6144   dequant elements 15728640 mismatch 0 | matmul M300 elements 768000 mismatch 0  cpu 10.1 ms (0.94 TFLOPS)  ok
+blk.13.attn_qkv.weight q4k     N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 14.8 ms (1.06 TFLOPS)  ok
+blk.0.ffn_gate_shexp.weight q4k     N640    K2560   dequant elements 1638400 mismatch 0 | matmul M300 elements 192000 mismatch 0  cpu 1.1 ms (0.86 TFLOPS)  ok
+blk.11.attn_q.weight   q4k     N12288  K2560   dequant elements 31457280 mismatch 0 | matmul M300 elements 3686400 mismatch 0  cpu 17.2 ms (1.10 TFLOPS)  ok
+blk.1.attn_qkv.weight  q5k     N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 14.1 ms (1.11 TFLOPS)  ok
+blk.18.ffn_gate_shexp.weight q5k     N640    K2560   dequant elements 1638400 mismatch 0 | matmul M300 elements 192000 mismatch 0  cpu 1.2 ms (0.85 TFLOPS)  ok
+blk.4.ffn_up_shexp.weight q5k     N640    K2560   dequant elements 1638400 mismatch 0 | matmul M300 elements 192000 mismatch 0  cpu 1.1 ms (0.89 TFLOPS)  ok
+blk.0.attn_qkv.weight  q6k     N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 16.1 ms (0.98 TFLOPS)  ok
+blk.31.attn_q.weight   q6k     N12288  K2560   dequant elements 31457280 mismatch 0 | matmul M300 elements 3686400 mismatch 0  cpu 19.7 ms (0.96 TFLOPS)  ok
+blk.3.attn_k.weight    q6k     N512    K2560   dequant elements 1310720 mismatch 0 | matmul M300 elements 153600 mismatch 0  cpu 0.9 ms (0.87 TFLOPS)  ok
+blk.33.attn_qkv.weight iq4xs   N10240  K2560   dequant elements 26214400 mismatch 0 | matmul M300 elements 3072000 mismatch 0  cpu 15.0 ms (1.05 TFLOPS)  ok
+blk.3.attn_q.weight    iq4xs   N12288  K2560   dequant elements 31457280 mismatch 0 | matmul M300 elements 3686400 mismatch 0  cpu 18.0 ms (1.05 TFLOPS)  ok
+blk.0.ffn_up_shexp.weight iq4xs   N640    K2560   dequant elements 1638400 mismatch 0 | matmul M300 elements 192000 mismatch 0  cpu 1.1 ms (0.89 TFLOPS)  ok
+blk.0.hc_attn_down.weight bf16    N320    K10240  dequant elements 3276800 mismatch 0 | matmul M300 elements 96000 mismatch 0  cpu 2.7 ms (0.72 TFLOPS)  ok
+blk.0.hc_ffn_down.weight bf16    N320    K10240  dequant elements 3276800 mismatch 0 | matmul M300 elements 96000 mismatch 0  cpu 2.1 ms (0.94 TFLOPS)  ok
+blk.3.indexer.q_proj.weight bf16    N512    K2560   dequant elements 1310720 mismatch 0 | matmul M300 elements 153600 mismatch 0  cpu 0.9 ms (0.83 TFLOPS)  ok
+RESULT tensors 17 failed 0

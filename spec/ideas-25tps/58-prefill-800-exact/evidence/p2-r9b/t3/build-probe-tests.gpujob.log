@@ -1,0 +1,8 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+python3 dev/tools/build_config.py record --output 'build-p2/engine-tests/moe-m32-probe' --config f370b4f46f759657 -- xcrun -sdk macosx clang++ -std=c++20 -O3 -Wall -Wextra -Werror -Iruntime -mmacosx-version-min=26.4 -fobjc-arc -Idev dev/benchmarks/moe_m32_probe.mm build-p2/engine/libsplash.a -framework Foundation -framework Metal -framework IOKit -framework IOSurface -o build-p2/engine-tests/moe-m32-probe
+python3 dev/tools/build_config.py record --output 'build-p2/engine-tests/execution-plans' --config 972f79a4a4a948a0 -- xcrun -sdk macosx clang++ -std=c++20 -O2 -Wall -Wextra -Werror -Iruntime -Idev -mmacosx-version-min=26.4 dev/tests/engine/execution_plans_test.cc build-p2/engine/libsplash.a \
+		-framework Foundation -framework Metal -framework IOKit -framework IOSurface -o build-p2/engine-tests/execution-plans
+python3 dev/tools/build_config.py record --output 'build-p2/engine/model/ExpertStoreTestInstrumented.o' --config 972f79a4a4a948a0 -- xcrun -sdk macosx clang++ -std=c++20 -O3 -Wall -Wextra -Werror -Iruntime -mmacosx-version-min=26.4 -MMD -MP \
+		-DSPLASH_EXPERT_STORE_TEST_HOOKS=1 -c runtime/model/ExpertStore.cpp -o build-p2/engine/model/ExpertStoreTestInstrumented.o
+python3 dev/tools/build_config.py record --output 'build-p2/engine-tests/expert-store' --config 972f79a4a4a948a0 -- xcrun -sdk macosx clang++ -std=c++20 -O2 -Wall -Wextra -Werror -Iruntime -Idev -mmacosx-version-min=26.4 -DSPLASH_EXPERT_STORE_TEST_HOOKS=1 -fobjc-arc dev/tests/engine/expert_store_test.mm build-p2/engine/model/ExpertStoreTestInstrumented.o build-p2/engine/libsplash.a \
+		-framework Foundation -framework Metal -framework IOKit -framework IOSurface -o build-p2/engine-tests/expert-store

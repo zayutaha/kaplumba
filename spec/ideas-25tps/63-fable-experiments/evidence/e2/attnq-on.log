@@ -1,0 +1,40 @@
+gpujob: queued (0 ahead); waiting for the GPU runner
+BITWISE  M=2048 c=6144 (GPU 6144 + CPU 6144 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=8576 (GPU 8576 + CPU 3712 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=9792 (GPU 9792 + CPU 2496 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=11008 (GPU 11008 + CPU 1280 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+GPU_ONLY M=2048 N=12288 copy=1 n=5 median_ms=17.9035 min_ms=17.8880 max_ms=18.2330
+ABAB M=2048 c=6144 copy=1 nA=5 nB=5 A_ms=18.1918 [17.8887,18.2355] B_ms=36.2884 [32.2309,42.4934]
+ABAB M=2048 c=8576 copy=1 nA=5 nB=5 A_ms=17.9929 [17.8884,18.2253] B_ms=21.2115 [18.5610,24.7585]
+ABAB M=2048 c=9792 copy=1 nA=5 nB=5 A_ms=17.8941 [17.8909,18.4563] B_ms=14.6585 [14.5634,15.9763]
+COPY_LOAD bytes_per_s=1442316730
+ABAB M=2048 c=11008 copy=1 nA=5 nB=5 A_ms=18.0000 [17.8887,18.2291] B_ms=16.3890 [16.3293,16.6626]
+CPU_PROFILE M=2048 c=6144 cols [6144,12288): call rowBlock=512 47.87 ms (4 dequant passes) | rowBlock=2048 36.40 ms (1 passes) | one dequant pass 0.68 ms (sgemm and conversions ~ rest)
+GPU_ALONE   M=2048 c=6144 GPU cols [0,6144): median 8.979 ms (p90 9.105, n=24)
+GPU_WITH_CPU M=2048 c=6144: median 8.990 ms (p90 9.216), ratio to alone 1.001 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=6144 CPU cols [6144,12288): alone median 33.546 ms = 1.92 TFLOPS; while GPU runs 1.73 TFLOPS
+COPY_LOAD bytes_per_s=1428797074
+WAIT     M=2048 c=6144 steps=5: wake (listener start after GPU signal) median -0.055 p90 0.449 ms | release (GPU wait after CPU signal) median 0.581 p90 0.747 ms | overhead median 0.662 p90 1.163 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=6144: combined step GPU wall median 32.146 ms (p90 35.020) vs GPU-only full N median 18.002 ms (p90 18.333) => speedup -44.0% [gate >= +15%: FAIL]
+CPU_PROFILE M=2048 c=8576 cols [8576,12288): call rowBlock=512 29.62 ms (4 dequant passes) | rowBlock=2048 21.69 ms (1 passes) | one dequant pass 0.42 ms (sgemm and conversions ~ rest)
+GPU_ALONE   M=2048 c=8576 GPU cols [0,8576): median 12.571 ms (p90 12.880, n=24)
+GPU_WITH_CPU M=2048 c=8576: median 12.580 ms (p90 12.917), ratio to alone 1.001 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=8576 CPU cols [8576,12288): alone median 18.268 ms = 2.13 TFLOPS; while GPU runs 1.51 TFLOPS
+COPY_LOAD bytes_per_s=1427262105
+WAIT     M=2048 c=8576 steps=5: wake (listener start after GPU signal) median -0.036 p90 -0.035 ms | release (GPU wait after CPU signal) median 0.490 p90 0.599 ms | overhead median 0.452 p90 0.564 ms [gate < 0.5 ms median: PASS]
+COMBINED M=2048 c=8576: combined step GPU wall median 20.850 ms (p90 22.192) vs GPU-only full N median 18.136 ms (p90 18.552) => speedup -13.0% [gate >= +15%: FAIL]
+CPU_PROFILE M=2048 c=9792 cols [9792,12288): call rowBlock=512 18.08 ms (4 dequant passes) | rowBlock=2048 12.64 ms (1 passes) | one dequant pass 0.29 ms (sgemm and conversions ~ rest)
+GPU_ALONE   M=2048 c=9792 GPU cols [0,9792): median 14.319 ms (p90 14.641, n=24)
+GPU_WITH_CPU M=2048 c=9792: median 14.315 ms (p90 14.673), ratio to alone 1.000 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=9792 CPU cols [9792,12288): alone median 12.394 ms = 2.11 TFLOPS; while GPU runs 1.79 TFLOPS
+WAIT     M=2048 c=9792 steps=5: wake (listener start after GPU signal) median -0.034 p90 -0.029 ms | release (GPU wait after CPU signal) median 0.871 p90 1.773 ms | overhead median 0.827 p90 1.741 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=9792: combined step GPU wall median 14.581 ms (p90 14.841) vs GPU-only full N median 17.907 ms (p90 18.384) => speedup +22.8% [gate >= +15%: PASS]
+CPU_PROFILE M=2048 c=11008 cols [11008,12288): call rowBlock=512 9.27 ms (4 dequant passes) | rowBlock=2048 6.90 ms (1 passes) | one dequant pass 0.17 ms (sgemm and conversions ~ rest)
+COPY_LOAD bytes_per_s=1438261249
+GPU_ALONE   M=2048 c=11008 GPU cols [0,11008): median 16.106 ms (p90 16.387, n=24)
+GPU_WITH_CPU M=2048 c=11008: median 16.055 ms (p90 16.358), ratio to alone 0.997 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=11008 CPU cols [11008,12288): alone median 6.213 ms = 2.16 TFLOPS; while GPU runs 1.64 TFLOPS
+WAIT     M=2048 c=11008 steps=5: wake (listener start after GPU signal) median -0.028 p90 0.578 ms | release (GPU wait after CPU signal) median 8.099 p90 9.252 ms | overhead median 8.287 p90 9.830 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=11008: combined step GPU wall median 16.325 ms (p90 16.732) vs GPU-only full N median 17.893 ms (p90 18.251) => speedup +9.6% [gate >= +15%: FAIL]
+COPY_LOAD bytes_per_s=1435861825
+CLOCK    GPU start minus host commit: median 0.099 ms (min 0.053, max 0.643), n=44 (must be small and positive for the wake and release timestamps to be valid)

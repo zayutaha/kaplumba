@@ -1,0 +1,108 @@
+{
+ "q0": "The code excerpts do not compile.\n\nThese excerpts define C++ classes and functions for a high-performance inference engine, including memory management for KV cache reads, expert read request tracking with cancellation logic, and Metal GPU backend structures for Qwen model execution. They also include low-level quantization format handling for GGUF model weights",
+ "q0_usage": {
+  "prompt_tokens": 5100,
+  "completion_tokens": 64,
+  "total_tokens": 5164,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q1": "allocateExtent\nreleaseExtent\ncopyPages\nclearPages\ngguf_decode_gate_up\ngguf_decode_fused_m8\ngguf_decode_fused_m16\ngguf_decode_fused_m32\nRuntime\ncheckHealth\nstatesToActivate\nprefillGroupRows\nprefillPasses\nbegin",
+ "q1_usage": {
+  "prompt_tokens": 3502,
+  "completion_tokens": 64,
+  "total_tokens": 3566,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q2": "The first excerpt is most likely to contain a bug because it uses `device` and `constant` address space qualifiers, which are specific to OpenCL, while the subsequent excerpts use standard C++ syntax (e.g., `std::vector`, `std::unique_ptr`) that would not compile in an OpenCL kernel",
+ "q2_usage": {
+  "prompt_tokens": 3278,
+  "completion_tokens": 64,
+  "total_tokens": 3342,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q3": "No",
+ "q3_usage": {
+  "prompt_tokens": 1774,
+  "completion_tokens": 2,
+  "total_tokens": 1776,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q4": "The code excerpts do not compile.\n\nThese excerpts describe a high-performance inference engine for large language models, featuring Metal GPU kernels for synchronization, C++ structures for managing model weights and runtime contexts, and specialized logic for speculative decoding and memory management. The code integrates low-level hardware interactions with complex software abstractions like variant-based",
+ "q4_usage": {
+  "prompt_tokens": 4770,
+  "completion_tokens": 64,
+  "total_tokens": 4834,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q5": "No",
+ "q5_usage": {
+  "prompt_tokens": 3147,
+  "completion_tokens": 2,
+  "total_tokens": 3149,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q6": "The code excerpts do not compile.\n\nThe first excerpt fails to compile because it references undefined types like `metal::MetalBuffer` and `SPLASH_MAXIMUM_BATCH_WIDTH` without including their definitions, and the second excerpt is syntactically incomplete as it ends mid-comment and lacks closing braces for the namespace and struct definitions",
+ "q6_usage": {
+  "prompt_tokens": 1431,
+  "completion_tokens": 64,
+  "total_tokens": 1495,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q7": "No\n\n**Explanation of the first excerpt:**\n\nThe first excerpt defines the data structures and interface for loading and writing a \"vision tower\" model (specifically an MDFV0001 architecture) into a custom binary format. Here is the step-by-step breakdown:\n\n1.  **Header Guard & Includes",
+ "q7_usage": {
+  "prompt_tokens": 2765,
+  "completion_tokens": 64,
+  "total_tokens": 2829,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "md5": {
+  "q0": "dd1afe813f5d027c796f571ce2ca68c1",
+  "q1": "704c8b967f5b1a83083ce5afa30cc74c",
+  "q2": "a6feda83faf1ae71c6586dc72e9fd7d6",
+  "q3": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q4": "190185a83c1be225ee97ad1450c58657",
+  "q5": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q6": "23269762ed378d494ff3ab6bd52841a7",
+  "q7": "836b9f5c9bf97d84fe19fd70bc6b25af"
+ }
+}

@@ -1,0 +1,66 @@
+```python
+"""
+Thread-safe LRU Cache with per-entry TTL.
+
+This module provides a generic LRU (Least Recently Used) cache that supports:
+- Per-entry time-to-live (TTL) expiration
+- Thread-safe operations using a reentrant lock
+- Automatic eviction of least recently used entries when capacity is exceeded
+- Type hints and comprehensive documentation
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections import OrderedDict
+from typing import Any, Generic, Hashable, Optional, TypeVar
+
+K = TypeVar("K", bound=Hashable)
+V = TypeVar("V")
+
+
+class LRUCache(Generic[K, V]):
+    """
+    A thread-safe LRU cache with per-entry TTL support.
+
+    Entries are evicted based on least-recently-used order when the cache
+    exceeds its maximum capacity. Each entry can have an optional TTL (time-to-live)
+    in seconds; expired entries are treated as missing and removed lazily.
+
+    Attributes:
+        maxsize: Maximum number of entries the cache can hold.
+        default_ttl: Default TTL in seconds for entries without explicit TTL.
+                     If None, entries never expire by default.
+    """
+
+    def __init__(self, maxsize: int = 128, default_ttl: Optional[float] = None) -> None:
+        """
+        Initialize the LRU cache.
+
+        Args:
+            maxsize: Maximum number of entries in the cache. Must be positive.
+            default_ttl: Default time-to-live in seconds for entries. If None,
+                         entries do not expire unless a TTL is specified per entry.
+
+        Raises:
+            ValueError: If maxsize is not positive.
+        """
+        if maxsize <= 0:
+            raise ValueError("maxsize must be a positive integer")
+        self._maxsize = maxsize
+        self._default_ttl = default_ttl
+        self._cache: OrderedDict[K, tuple[V, Optional[float]]] = OrderedDict()
+        self._lock = threading.RLock()
+
+    @property
+    def maxsize(self) -> int:
+        """Return the maximum size of the cache."""
+        return self._maxsize
+
+    @property
+    def default_ttl(self) -> Optional[float]:
+        """Return the default TTL in seconds."""
+        return self._default_ttl
+
+    def _is_expired(self, expiry_time:

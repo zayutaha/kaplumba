@@ -76,6 +76,52 @@ KILL TEST: NEEDS-LIVE mincore() census of arena∩page-cache overlap on a live r
 PAYOFF/COST: GUESS, ceiling ~+0.6 tok/s but contradicted by page-cache data; risk of system pressure (spec 69
 swap). tg/s via memory.
 
+### D07 LIVE RESULT (spec 72 T10, 2026-11-21) — **KILL**
+```
+TASK: T10 / D07
+GUARD: PASS on both server starts (rc=0): 2362 slots, 4738 MiB arena. --expert-memory 4950M
+       hard-coded; no 9200M anywhere. assert_config.sh output captured in guardian files.
+CENSUS METHOD: experts.bin ONLY (51,153,717,248 B = 47.6 GiB, 3,122,176 x 16 KiB pages) at
+       ~/.kaplumba/models/splash-iq3-packed/experts.bin. Fresh read-only mmap (PROT_READ|MAP_SHARED)
+       + mincore() of the whole file; NOTHING read through the mapping. The expert GGUF shards
+       were not separately mincored; only experts.bin (the file the arena actually reads from in
+       this packed-expert config) was. POSITIVE CONTROL: a 64 MB
+       ctrl.bin written+read via a plain fd reports 4096/4096 pages resident under the identical
+       mincore routine (both an F_NOCACHE census fd and a plain fd) -> mincore sees cached pages,
+       so 0 on experts.bin is real, not a method artifact. Arena set cross-referenced two ways:
+       SPLASH_EXPERT_SLOT_TRACE (run 1, 464 MB, 478k read_start) and /status streamed_experts
+       (resident 2346 run 1 / 2248 confirm, slots 2362, arena_bytes 4,968,955,904); packed byte
+       ranges from experts.idx li=(3*block+s)*512+expert (s=0..2), page-aligned.
+OVERLAP RESULT: resident file bytes of experts.bin P = 0 bytes (0.0 MB) at EVERY sample:
+       baseline before load, after a 4-turn chat (101/160/160/122 new tokens, greedy), and 7
+       mid-chat samples in a confirmation run (2 short turns, sampling every 2 s). Intersection
+       O = 0 MB: none of the 2346/2248 arena-resident experts' packed projections have a single
+       resident file page. Sanity: system-wide "File-backed pages" was 2.9-3.17 GB during the
+       live run (the cache is NOT globally empty - the GGUF shards/binary hold those pages);
+       experts.bin specifically contributes zero. O is independent of the exact arena set
+       because P=0 is an upper bound on O.
+GATE: 0 MB < 300 MB -> KILL. The unmeasured "1.9 GB overlap" claim is refuted by 0 bytes.
+MEMORY: swap 1401.5 -> 5222.75 MB in run 1 (+3.82 GB, almost all on the first cold load;
+       the 464 MB slot trace added disk/page-cache churn). Confirmation run (no trace, 2 turns):
+       swap 5102.75 -> 5192.62 MB, samples flat 5200-5225 MB (+0.09 GB). Compressor peak
+       4112 MB (< 8 GB halt). No "KILLED (memory pressure critical)" or pressure-failed event.
+       After: no orphan serve-native, queue empty, no config/binary changed.
+VERDICT: KILL. With F_NOCACHE the production default (WeightSource.cpp:84-127), the arena's
+       ~4.63 GiB of resident experts has NO duplicate in the OS file cache - overlap is
+       measured 0, not 1.9 GB. There is no exclusive-victim redundancy to reclaim and no
+       evidence F_RDADVISE-on-eviction would help; the prior 7.25% page-cache hit rate and
+       7-7.5% slowdown already argue against it. This does NOT revive page-cache expansion
+       (still declined); at most it would permit an F_RDADVISE-on-eviction experiment, which
+       now lacks a mechanism. No engine change, no new file-cache behavior.
+CHANGES: none in engine/installed config. Read-only census + harness in
+       ~/.kaplumba/dev/wt-72-d07/ (d07_census.py, d07_confirm.py, mincore_control.py, logs);
+       this report appended here and to spec 72 implementation_notes.md. Nothing committed.
+CAVEAT (honesty): run 1's slot trace ended without its footer (SIGTERM shutdown) and the
+       slot-by-slot reconstruction found 394 vs /status 2346 residents - the exact per-expert
+       set is incomplete. It does not affect the verdict: P=0 makes the intersection 0 for
+       ANY resident set, and /status independently confirms a full arena.
+```
+
 ## D08 — Admit only experts to the page cache — KILL
 TAG: EXACT. Already the status quo: the ONLY cacheable=true descriptor is ExpertStore's expert reads
 (`wt-59-t4i/.../ExpertStore.cpp:1874,1906-1911`; `WeightSource.cpp:153-166`). All four named non-expert fillers
@@ -108,6 +154,53 @@ on non-exact drafting; exact q′ acceptance makes D11 distinct.
 KILL TEST: τ disjunct settled offline in favor; 25 ms disjunct NEEDS-LIVE — implement resident-only 8-row probe,
 time ≥300 tokens; KILL if >25 ms. Settling: gpujob.py with `SPLASH_SELF_DRAFT_PROBE=1`.
 PAYOFF/COST: DERIVED τ / GUESS step-time. 1.94× is a token ratio, not tok/s; step cost never counted.
+
+### D11 LIVE RESULT (spec 72 T11, 2026-11-21) — **KILL**
+```
+TASK: T11 / D11
+GUARD: PASS on both server starts (rc=0): 2362 slots / 4738 MiB, --expert-memory 4950M hard-coded;
+       no 9200M. Guard output in wt-72-d11/out/{fwd,base}/BASE_1/guard.txt.
+PROBE: SPLASH_SELF_DRAFT_PROBE=1 (default off) added to runtime/model/Runtime.cpp finalizeDecode:
+       per-cycle [d11probe] gpu_ms/wall_ms/verify_rows/accepted/retained to server.log. READ-ONLY logging —
+       does NOT touch KV/logits/verify acceptance (per task "proposal probe only"). Exactness mechanism for a
+       real resident draft = the existing decode_accept_dflash kernel's min(1,p/q) over proposalProbabilities;
+       feeding the resident-only dist as q keeps output distribution-exact. THIS WIRING IS NOT PRESENT — the
+       engine accepts only DFlash's q; the q'-acceptance logic the task asked to verify is ABSENT.
+FORWARD TIME: pure GPU compute (gpu_command_span_ns - host_spin_gpu_ns; a resident-only pass issues NO SSD
+       reads so host_spin~0 and wall ~= pure compute):
+         - 8-row DFlash cycle (BASE, draft+8-row verify+accept), 625 cycles: p50 6.24 ms / p95 8.18 ms.
+         - 1-row target forward (FWD, target-only-greedy), 1534 cycles: p50 5.80 ms / p95 6.59 ms.
+       Resident-only 8-row forward <= full cycle's ~6-9 ms << 25 ms gate -> FORWARD GATE PASSES (not the killer).
+       (Raw gpu_span p50 228 ms is 221 ms of GPU-idle SSD-read spin, NOT compute.)
+τ MEASURED: baseline DFlash τ = 2.459 tokens/cycle (625 cycles, greedy), per-position acceptance
+       a_k = [0.662, 0.536, 0.590, 0.557, 0.575, 0.476, 0.500] (k=1..7), τ from alphas = 2.459 (matches).
+       Need >= 2.459*1.3 = 3.20 for the 1.3x gate. PROBE τ NOT MEASURED: the resident-only forward-to-logits
+       that produces q_res was NOT built — it needs a new 48-layer GDN/KV-isolated graph; the prior dedicated
+       agent (agent/selfdraft 2de97fa) explicitly declined it as poor value. Available τ evidence is all
+       modelled/adverse: SHORTLIST 2.84->5.53=1.94x was q_res MODELLED as (1-eps)p+eps*DFlash with
+       eps=0.79*(1-coverage); random resident set collapses 1.94x->1.31x (AT the gate); prior phase-2
+       KILL (README.md:9) had 0/180 tokens fully resident, 12-21% routes missing/block, ~13% MoE error/block;
+       break-even calibration error kappa~1.8x. Real q_res distortion is NOT a controlled DFlash blend, so
+       the >=1.3x gain is NOT DEMONSTRATED -> tau GATE FAILS.
+EXACTNESS: flag is log-only, so this run's output is structurally identical to dfcca31 (no numerics path touched).
+       But a SHIPPED resident draft would need the q'-acceptance wiring, which is absent; exactness of an
+       integrated version is therefore also NOT demonstrated (and task forbids changing the accept path here).
+MEMORY: swap 2619 -> 5249 MB (FWD 5149->5109, BASE 5265->5249; peak ~5265), +2.6 GB over baseline, below the
+       10 GB CRITICAL halt. Compressor peak ~5.0 GB (<8 GB). fp_peak 11.45 GB FWD / 11.6 GB BASE, steady
+       10.68/10.69 GB. No "KILLED (memory pressure critical)", no orphan serve-native, queue empty, no
+       config/binary installed-path change.
+VERDICT: KILL. Forward-time gate PASSES (~6-9 ms pure compute, well under 25 ms) — that is NOT the reason.
+       KILL because (1) the >=1.3x τ gain is not measured and the only real/prior evidence is adverse
+       (1.31x random-set collapse, 0/180 fully resident, prior non-exact KILL), and (2) the q'-acceptance
+       exactness wiring is absent. Modelled 1.94x is a token ratio with a big calibration uncertainty and
+       never counted the resident pass cost.
+VARIANT IF PROMISING: extend addVerifyLookahead's resident-only MoE to a full 48-layer forward-to-logits with
+       isolated GDN/KV, log per-position q_res, feed q_res as proposalProbabilities into decode_accept_dflash
+       (exact q'), and re-measure τ on >=300 held-out tokens with the chat sampler. Low priority given the
+       proxy evidence; do NOT wire default-on.
+CHANGES: wt-72-d11 (off dfcca31, own build dir): runtime/model/Runtime.cpp (probe logging ~14 lines),
+        bench/{run69.py,drive_d11.sh,analyze_d11.py}, out/{fwd,base} traces + guard. Uncommitted.
+```
 
 ## D12 — Layer-skip self-draft in GPU idle time — SURVIVES-NEEDS-LIVE
 TAG: EXACT. GPU kernels are only 33.2% of a 123.41 ms cycle (29-cycle-reconcile/evidence/reconcile.md:15-23),
@@ -197,6 +290,30 @@ TAG: WAIVER:memory (approved for measuring only; NOT default-on; 10.7→11.5 GB)
 limiter. No data collected — the one attempt died from memory-pressure incident (STOP.txt).
 KILL TEST: NEEDS-LIVE — ABAB ≥3 pairs (run69.py 4950M vs 4950M+`SPLASH_EXPERT_DECODE_BYTES=5750M`),
 report footprint/peak/wired/swap. PAYOFF/COST: GUESS/DERIVED; memory waiver; default-on needs new user decision.
+
+### D23 LIVE RESULT (spec 72 T04, 2026-11-20) — **KILL**
+MEASURED via `gpujob.py d23` + `wt-72-d23/bench/run69.py --expert-memory 4950M --scen tg4`, installed binary
+`~/.kaplumba/bin/stack/splash` (confirmed contains both flags; no build/engine change). Guard PASS on all 11 server
+starts (2362 slots / 4738 MiB). Arms A=no override, B=`SPLASH_EXPERT_DECODE_BYTES=5750M` +
+`SPLASH_EXPERT_GROW_LOG=1`; one fresh server per arm-rep.
+- **tok/s (per-run tg4 medians):** A `[11.37, 10.93, 11.29]` → median **11.29**, spread 0.44; B `[10.95, 11.84, 11.68]`
+  → median **11.68**, spread 0.89. Gain **+0.39 tok/s (+3.5%) is INSIDE spread**; paired deltas `-0.42 / +0.91 / +0.39`
+  include a negative pair → no result (spec 72 rule: gain inside spread is not a result).
+- **Memory:** steady `phys_footprint` A 10.70 GB → B **11.54 GB** (+0.84 GB, the approved resting waiver); **peak
+  11.45–11.61 → 13.15–13.40 GB (+~1.8 GB, larger than the approved +0.8 GB)**. Wired peak 15.66 GB (B) vs 14.19 GB
+  (A); Cached Files 2.5–5.0 GB both. Swap 1674→1650 MB (net **−24 MB**, zero growth; tiny +8/+16 MB within-run blips
+  only). No pressure/KILLED events; compressor peak 4.84 GB < 8 GB halt.
+- **Mechanism (grow log):** each B run shows 3–4 `resident grow kept … capacity=6029312000` (5750M) events followed
+  by `resident shrink kept … dropped=397 capacity=5190451200` (back to 4950M) — **the grown arena is reverted every
+  turn**, with 3–17 `admission refused … host memory reserve protected` retries. The cache does NOT stay grown, so the
+  predicted resident-slot benefit never sustains; the +0.84 GB steady / +1.8 GB peak is paid for little gain.
+- **Exactness:** fixed single prompt (tg1) greedy answer md5 `03c7bde08c2da4bfbcd599e54ab254c4` **identical** across
+  A, B, and both diagnostic controls. Multi-turn tg2–tg4 diverged in B, but the same divergence reproduced with the
+  grow-log flag alone on baseline, so it is general timing sensitivity of the speculative greedy path, not attributable
+  to the decode-budget override. No clean quality-regression claim; fixed-prompt identity holds.
+- **Verdict KILL:** speed gain inside spread + a negative pair; mechanism thrashes (grow→shrink each turn); peak
+  footprint +1.8 GB beyond the approved waiver. **Stays flag-gated; NOT wired into splash-chat; default-on needs a new
+  user decision.** Evidence: `~/.kaplumba/dev/wt-72-d23/out/{abab,ident,identAA,identLOG}/`.
 
 ## D24 — Bytes-aware drafter fine-tune — KILL
 TAG: WAIVER:drafter retrain. Forbidden by spec 70 (spec.md:21,27) and duplicate of killed drafter fine-tune

@@ -1,4 +1,0 @@
-/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-read-ahead-42-47tps/evidence/t3c-resident-probe/screen.rb:75:in `block in wait_ready': server exited before becoming ready (RuntimeError)
-	from /Users/zayaantaha/coding/kaplumba/spec/splash-iq3-read-ahead-42-47tps/evidence/t3c-resident-probe/screen.rb:74:in `loop'
-	from /Users/zayaantaha/coding/kaplumba/spec/splash-iq3-read-ahead-42-47tps/evidence/t3c-resident-probe/screen.rb:74:in `wait_ready'
-	from /Users/zayaantaha/coding/kaplumba/spec/splash-iq3-read-ahead-42-47tps/evidence/t3c-resident-probe/screen.rb:92:in `<main>'

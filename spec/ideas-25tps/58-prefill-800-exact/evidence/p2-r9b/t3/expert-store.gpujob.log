@@ -1,0 +1,95 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+streamed expert read-ahead off/baseline/bounded: resident output parity ok; per-batch cap and uncapped demand continuation ok
+16 experts, top 4, hidden 1024, 512 wide:
+iq2s/iq2s/iq1m/q40/q40/mxfp4 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 202 of 249 routed experts read in 27 rounds (ahead: prefill 66, decode 15 of 104), readiness decode resident/source/compute/late 20/15/20/0, 89.9 MiB, bitwise the resident experts' ok
+iq3s/iq3s/iq3xxs/iq2xxs/iq2xxs/iq2s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 209 of 253 routed experts read in 27 rounds (ahead: prefill 71, decode 12 of 107), readiness decode resident/source/compute/late 19/12/19/0, 133.3 MiB, bitwise the resident experts' ok
+iq3xxs/iq3xxs/iq2xs/iq2s/iq2s/iq1m streamed decode B1-4, prefill 9/27/64/263 over two blocks: 214 of 256 routed experts read in 27 rounds (ahead: prefill 70, decode 9 of 110), readiness decode resident/source/compute/late 18/9/18/0, 116.3 MiB, bitwise the resident experts' ok
+q4k/q4k/iq4nl/q5k/q5k/q3k streamed decode B1-4, prefill 9/27/64/263 over two blocks: 205 of 250 routed experts read in 27 rounds (ahead: prefill 69, decode 14 of 105), readiness decode resident/source/compute/late 21/14/21/0, 173.0 MiB, bitwise the resident experts' ok
+q80/q80/q2k/iq3xxs/iq3xxs/iq2xs streamed decode B1-4, prefill 9/27/64/263 over two blocks: 205 of 250 routed experts read in 27 rounds (ahead: prefill 70, decode 15 of 104), readiness decode resident/source/compute/late 22/15/22/0, 252.3 MiB, bitwise the resident experts' ok
+iq4nl/iq4nl/q6k/q3k/q3k/iq3s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 206 of 251 routed experts read in 27 rounds (ahead: prefill 70, decode 14 of 105), readiness decode resident/source/compute/late 21/14/21/0, 201.5 MiB, bitwise the resident experts' ok
+mxfp4/mxfp4/af2g32/af2g64/af2g64/af3g32 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 207 of 252 routed experts read in 27 rounds (ahead: prefill 71, decode 14 of 105), readiness decode resident/source/compute/late 21/14/21/0, 148.8 MiB, bitwise the resident experts' ok
+streamed experts (ARC): exact decode output after two long chunks, 34 actual slots, 0 rereads ok
+streamed experts (LRU): exact decode output after two long chunks, 32 actual slots, 13 rereads ok
+q4k                  streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+iq3xxs               streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+streamed experts beside a size of one block, which holds every expert and loads none, before and after a restore: bitwise the resident experts' ok
+streamed experts loading long chunks in 2 rounds through a staging of 14592 KiB, across a release: bitwise the resident experts' ok
+streamed experts: a failed read ahead of an expert no load routes fails nothing; a failed read of a routed expert fails its command, and the store keeps its failure ok
+streamed experts: a buffer that fails before a load's first round fails its command alone, the load's 2 rounds not run ok
+streamed experts: memory a byte short of a block's slots is refused, exactly enough taken ok
+mixed-quant streamed experts: memory a byte short of minimum is refused, exactly enough taken ok
+streamed experts in arenas of at most the largest buffer, two of two blocks: bitwise the resident experts' ok
+streamed experts: a released store grew from 16 to 32 slots at 43292496 bytes, shrank back to the load pools and grew again, keeping the resident experts' output ok
+streamed experts: a live store grew from 16 to 32 slots keeping the demand-loaded experts (16 resident before; unpublished read-ahead is dropped) (no re-read), refused a growth without change, and shrank back ok
+streamed experts: a load of a written source fails its command, and the store reports it ok
+256 experts, top 8, hidden 256, 512 wide:
+iq2s/iq2s/iq1m/q40/q40/mxfp4 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1603 of 2278 routed experts read in 23 rounds (ahead: prefill 283, decode 24 of 683), readiness decode resident/source/compute/late 239/24/239/0, 216.2 MiB, bitwise the resident experts' ok
+iq3s/iq3s/iq3xxs/iq2xxs/iq2xxs/iq2s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1636 of 2277 routed experts read in 23 rounds (ahead: prefill 289, decode 24 of 696), readiness decode resident/source/compute/late 216/24/216/0, 300.8 MiB, bitwise the resident experts' ok
+iq3xxs/iq3xxs/iq2xs/iq2s/iq2s/iq1m streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1601 of 2279 routed experts read in 23 rounds (ahead: prefill 276, decode 24 of 675), readiness decode resident/source/compute/late 229/24/229/0, 258.7 MiB, bitwise the resident experts' ok
+q4k/q4k/iq4nl/q5k/q5k/q3k streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1605 of 2282 routed experts read in 23 rounds (ahead: prefill 288, decode 24 of 672), readiness decode resident/source/compute/late 242/24/242/0, 364.5 MiB, bitwise the resident experts' ok
+q80/q80/q2k/iq3xxs/iq3xxs/iq2xs streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1599 of 2292 routed experts read in 23 rounds (ahead: prefill 290, decode 24 of 700), readiness decode resident/source/compute/late 236/24/236/0, 522.3 MiB, bitwise the resident experts' ok
+iq4nl/iq4nl/q6k/q3k/q3k/iq3s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1602 of 2285 routed experts read in 23 rounds (ahead: prefill 291, decode 24 of 682), readiness decode resident/source/compute/late 240/24/240/0, 422.0 MiB, bitwise the resident experts' ok
+mxfp4/mxfp4/af2g32/af2g64/af2g64/af3g32 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1622 of 2298 routed experts read in 23 rounds (ahead: prefill 287, decode 24 of 683), readiness decode resident/source/compute/late 241/24/241/0, 317.3 MiB, bitwise the resident experts' ok
+streamed experts (ARC): exact decode output after two long chunks, 316 actual slots, 0 rereads ok
+streamed experts (LRU): exact decode output after two long chunks, 317 actual slots, 58 rereads ok
+q4k                  streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+iq3xxs               streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+streamed experts beside a size of one block, which holds every expert and loads none, before and after a restore: bitwise the resident experts' ok
+streamed experts loading long chunks in 2 rounds through a staging of 73728 KiB, across a release: bitwise the resident experts' ok
+streamed experts: a failed read ahead of an expert no load routes fails nothing; a failed read of a routed expert fails its command, and the store keeps its failure ok
+streamed experts: a buffer that fails before a load's first round fails its command alone, the load's 2 rounds not run ok
+streamed experts: memory a byte short of a block's slots is refused, exactly enough taken ok
+mixed-quant streamed experts: memory a byte short of minimum is refused, exactly enough taken ok
+streamed experts in arenas of at most the largest buffer, two of two blocks: bitwise the resident experts' ok
+streamed experts: a released store grew from 256 to 512 slots at 188792080 bytes, shrank back to the load pools and grew again, keeping the resident experts' output ok
+streamed experts: a live store grew from 256 to 512 slots keeping the demand-loaded experts (256 resident before; unpublished read-ahead is dropped) (no re-read), refused a growth without change, and shrank back ok
+streamed experts: a load of a written source fails its command, and the store reports it ok
+512 experts, top 10, hidden 256, 640 wide:
+iq2s/iq2s/q40/q40/q40/mxfp4 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2578 of 3633 routed experts read in 31 rounds (ahead: prefill 399, decode 24 of 992), readiness decode resident/source/compute/late 328/24/328/0, 565.2 MiB, bitwise the resident experts' ok
+iq3s/iq3s/q40/iq2xxs/iq2xxs/q40 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2532 of 3644 routed experts read in 31 rounds (ahead: prefill 385, decode 24 of 979), readiness decode resident/source/compute/late 343/24/343/0, 646.2 MiB, bitwise the resident experts' ok
+iq3xxs/iq3xxs/q40/iq2s/iq2s/q40 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2525 of 3578 routed experts read in 31 rounds (ahead: prefill 397, decode 24 of 957), readiness decode resident/source/compute/late 315/24/315/0, 605.0 MiB, bitwise the resident experts' ok
+q4k/q4k/iq4nl/q5k/q5k/q80 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2549 of 3581 routed experts read in 31 rounds (ahead: prefill 426, decode 24 of 945), readiness decode resident/source/compute/late 305/24/305/0, 747.5 MiB, bitwise the resident experts' ok
+q80/q80/q40/iq3xxs/iq3xxs/q40 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2530 of 3562 routed experts read in 31 rounds (ahead: prefill 450, decode 24 of 936), readiness decode resident/source/compute/late 314/24/314/0, 1138.6 MiB, bitwise the resident experts' ok
+iq4nl/iq4nl/q80/q3k/q3k/q40 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2559 of 3613 routed experts read in 31 rounds (ahead: prefill 409, decode 24 of 966), readiness decode resident/source/compute/late 320/24/320/0, 951.9 MiB, bitwise the resident experts' ok
+mxfp4/mxfp4/af2g32/af2g64/af2g64/af3g32 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 2529 of 3611 routed experts read in 31 rounds (ahead: prefill 408, decode 24 of 947), readiness decode resident/source/compute/late 329/24/329/0, 641.6 MiB, bitwise the resident experts' ok
+streamed experts (ARC): exact decode output after two long chunks, 589 actual slots, 0 rereads ok
+streamed experts (LRU): exact decode output after two long chunks, 586 actual slots, 71 rereads ok
+q4k                  streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+iq3xxs               streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+streamed experts beside a size of one block, which holds every expert and loads none, before and after a restore: bitwise the resident experts' ok
+streamed experts loading long chunks in 4 rounds through a staging of 107520 KiB, across a release: bitwise the resident experts' ok
+streamed experts: a failed read ahead of an expert no load routes fails nothing; a failed read of a routed expert fails its command, and the store keeps its failure ok
+streamed experts: a buffer that fails before a load's first round fails its command alone, the load's 4 rounds not run ok
+streamed experts: memory a byte short of a block's slots is refused, exactly enough taken ok
+mixed-quant streamed experts: memory a byte short of minimum is refused, exactly enough taken ok
+streamed experts in arenas of at most the largest buffer, two of two blocks: bitwise the resident experts' ok
+streamed experts: a released store grew from 512 to 1024 slots at 393306896 bytes, shrank back to the load pools and grew again, keeping the resident experts' output ok
+streamed experts: a live store grew from 512 to 1024 slots keeping the demand-loaded experts (510 resident before; unpublished read-ahead is dropped) (no re-read), refused a growth without change, and shrank back ok
+streamed experts: a load of a written source fails its command, and the store reports it ok
+256 experts, top 6, hidden 256, 512 wide:
+iq2s/iq2s/iq1m/q40/q40/mxfp4 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1335 of 1938 routed experts read in 27 rounds (ahead: prefill 225, decode 24 of 524), readiness decode resident/source/compute/late 190/24/190/0, 181.5 MiB, bitwise the resident experts' ok
+iq3s/iq3s/iq3xxs/iq2xxs/iq2xxs/iq2s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1370 of 1969 routed experts read in 27 rounds (ahead: prefill 224, decode 24 of 549), readiness decode resident/source/compute/late 169/24/169/0, 255.7 MiB, bitwise the resident experts' ok
+iq3xxs/iq3xxs/iq2xs/iq2s/iq2s/iq1m streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1375 of 1988 routed experts read in 27 rounds (ahead: prefill 244, decode 24 of 551), readiness decode resident/source/compute/late 187/24/187/0, 225.3 MiB, bitwise the resident experts' ok
+q4k/q4k/iq4nl/q5k/q5k/q3k streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1390 of 2009 routed experts read in 27 rounds (ahead: prefill 251, decode 24 of 559), readiness decode resident/source/compute/late 195/24/195/0, 316.0 MiB, bitwise the resident experts' ok
+q80/q80/q2k/iq3xxs/iq3xxs/iq2xs streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1357 of 1969 routed experts read in 27 rounds (ahead: prefill 247, decode 24 of 539), readiness decode resident/source/compute/late 181/24/181/0, 444.4 MiB, bitwise the resident experts' ok
+iq4nl/iq4nl/q6k/q3k/q3k/iq3s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1333 of 1984 routed experts read in 27 rounds (ahead: prefill 258, decode 24 of 535), readiness decode resident/source/compute/late 211/24/211/0, 353.3 MiB, bitwise the resident experts' ok
+mxfp4/mxfp4/af2g32/af2g64/af2g64/af3g32 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 1329 of 1938 routed experts read in 27 rounds (ahead: prefill 253, decode 24 of 515), readiness decode resident/source/compute/late 195/24/195/0, 261.1 MiB, bitwise the resident experts' ok
+streamed experts (ARC): exact decode output after two long chunks, 305 actual slots, 0 rereads ok
+streamed experts (LRU): exact decode output after two long chunks, 304 actual slots, 45 rereads ok
+q4k                  streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+iq3xxs               streamed union loads of three steps (263/27/9 rows), two blocks in turn, one load each: bitwise the resident experts' ok
+streamed experts beside a size of one block, which holds every expert and loads none, before and after a restore: bitwise the resident experts' ok
+streamed experts loading long chunks in 3 rounds through a staging of 55296 KiB, across a release: bitwise the resident experts' ok
+streamed experts: a failed read ahead of an expert no load routes fails nothing; a failed read of a routed expert fails its command, and the store keeps its failure ok
+streamed experts: a buffer that fails before a load's first round fails its command alone, the load's 3 rounds not run ok
+streamed experts: memory a byte short of a block's slots is refused, exactly enough taken ok
+mixed-quant streamed experts: memory a byte short of minimum is refused, exactly enough taken ok
+streamed experts in arenas of at most the largest buffer, two of two blocks: bitwise the resident experts' ok
+streamed experts: a released store grew from 256 to 512 slots at 169917456 bytes, shrank back to the load pools and grew again, keeping the resident experts' output ok
+streamed experts: a live store grew from 256 to 512 slots keeping the demand-loaded experts (253 resident before; unpublished read-ahead is dropped) (no re-read), refused a growth without change, and shrank back ok
+streamed experts: a load of a written source fails its command, and the store reports it ok
+streamed expert route jobs: exact-full LRU arena, two-block all-miss, then all-hit; bitwise resident output and leases drained ok
+stream execution staged/full-after-load: cold 1.88742 ms wall / 1.614 ms GPU / 0.8995 ms host wait; mixed 3.18342 ms / 1.2965 ms host wait (2 resident tiles, 12 missing tiles, 12 reads); warm 1.65008 ms / 0.174417 ms host wait; no warm reads, host work p50 0.064 ms
+stream execution staged/resident-serial: cold 1.89079 ms wall / 1.39104 ms GPU / 0.544375 ms host wait; mixed 2.86142 ms / 1.10721 ms host wait (2 resident tiles, 12 missing tiles, 12 reads); warm 2.05337 ms / 0.203625 ms host wait; no warm reads, host work p50 0.064 ms
+stream execution staged/resident-overlap: cold 1.785 ms wall / 1.38004 ms GPU / 0.716167 ms host wait; mixed 2.21254 ms / 0.698083 ms host wait (2 resident tiles, 12 missing tiles, 12 reads); warm 1.25096 ms / 0.446875 ms host wait; no warm reads, host work p50 0.064 ms
+FAIL: missing Metal function: moe_expert_gguf_sg

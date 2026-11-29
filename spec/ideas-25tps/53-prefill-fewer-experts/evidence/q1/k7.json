@@ -1,0 +1,108 @@
+{
+ "q0": "The code excerpts do not compile.\n\nThese excerpts define C++ classes and functions for a high-performance AI inference engine, including memory management for key-value caches, expert read request tracking, and GPU-accelerated vision and language model operations. The code features complex template and constexpr logic, Metal backend integration, and detailed quant",
+ "q0_usage": {
+  "prompt_tokens": 5100,
+  "completion_tokens": 64,
+  "total_tokens": 5164,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q1": "releaseExtent\ncopyPages\nclearPages\ngguf_decode_gate_up\ngguf_decode_fused_m8\ngguf_decode_fused_m16\ngguf_decode_fused_m32\nRuntime\n~Runtime\ncheckHealth\nstatesToActivate\nprefillGroupRows\nprefillPasses\nbegin",
+ "q1_usage": {
+  "prompt_tokens": 3502,
+  "completion_tokens": 64,
+  "total_tokens": 3566,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q2": "The first excerpt is most likely to contain a bug because it uses `device` and `threadgroup` qualifiers, which are specific to Metal Shading Language (MSL) and incompatible with the C++ standard library types (like `std::vector` and `std::pair`) used in the subsequent excerpts, causing",
+ "q2_usage": {
+  "prompt_tokens": 3278,
+  "completion_tokens": 64,
+  "total_tokens": 3342,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q3": "No",
+ "q3_usage": {
+  "prompt_tokens": 1774,
+  "completion_tokens": 2,
+  "total_tokens": 1776,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q4": "The code excerpts do not compile.\n\nThese excerpts define a complex C++ and Metal shader infrastructure for a machine learning inference engine, featuring memory management structures, model execution contexts, and specialized data staging mechanisms. The code includes detailed comments explaining hardware-specific synchronization behaviors and architectural constraints for GPU operations.",
+ "q4_usage": {
+  "prompt_tokens": 4770,
+  "completion_tokens": 59,
+  "total_tokens": 4829,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q5": "MoeLoadPart\nMoeExpertStream\nexecutionMode\naddLoad\naddPrefetch\naddCycleStart\nmoeMaximumTiles\nMoeWorkspace\noperator==\nMoeScratch\nSpilledKvReads\nSpilledKvReads\nSpilledKvReads\nactive\n",
+ "q5_usage": {
+  "prompt_tokens": 3147,
+  "completion_tokens": 64,
+  "total_tokens": 3211,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q6": "The code excerpts do not compile because the first excerpt ends with a dangling closing brace `};` that prematurely closes the `splash::ops` namespace, leaving subsequent struct definitions like `SwiGluProjections` outside the namespace and causing syntax errors. Additionally, the second excerpt is truncated mid-comment, resulting in an",
+ "q6_usage": {
+  "prompt_tokens": 1431,
+  "completion_tokens": 64,
+  "total_tokens": 1495,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q7": "No",
+ "q7_usage": {
+  "prompt_tokens": 2765,
+  "completion_tokens": 2,
+  "total_tokens": 2767,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "md5": {
+  "q0": "f0a18b90704054d90f2415d50a1c88fb",
+  "q1": "72fd8dec236b538e7fd7a4249b41aeae",
+  "q2": "401f333e3693392101049cb912df40c4",
+  "q3": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q4": "93ac766ae33fe7d309fc95a48689d6d1",
+  "q5": "827e86a3205709ac0fb537a377fa9603",
+  "q6": "e607d60ae7b9224a69cba64d2b423fbf",
+  "q7": "8b3c0854a2df352fc430ac78fe9479fb"
+ }
+}

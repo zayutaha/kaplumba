@@ -1,0 +1,5 @@
+gpucopy {'short': '6da908628e8e94c681eeb7d13b395863', 'chat4': 'c351f25aec70024bfccf3b8a4b4fe762', 'mid': 'f9ffc9b414f9eae148f9dff3ea6fa8a1', 'paste5k': '47452f3071195907d4b76af5ab70ec7e'}
+RUN CPUCOPY 1 [('fu_turn1', 465, 6.75), ('fu_turn2', 549, 1.97), ('fu_turn3', 609, 1.82), ('paste5k', 4699, 12.65), ('paste8k', 7179, 22.96)] fp_peak_GB 15.0 idle 14.29
+RUN GPUCOPY 1 [('fu_turn1', 465, 6.66), ('fu_turn2', 549, 1.97), ('fu_turn3', 609, 1.78), ('paste5k', 4699, 12.71), ('paste8k', 7179, 20.55)] fp_peak_GB 15.1 idle 14.15
+RUN CPUCOPY 1 [('fu_turn1', 465, 6.75), ('fu_turn2', 549, 1.99), ('fu_turn3', 609, 1.85), ('paste5k', 4699, 12.67), ('paste8k', 7179, 20.67)] fp_peak_GB 15.1 idle 14.27
+RUN GPUCOPY 1 [('fu_turn1', 465, 6.57), ('fu_turn2', 549, 1.93), ('fu_turn3', 609, 1.76), ('paste5k', 4699, 12.5), ('paste8k', 7179, 21.65)] fp_peak_GB 15.28 idle 14.15

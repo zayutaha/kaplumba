@@ -1,0 +1,20 @@
+{
+ "mid": "_wfdocx_",
+ "paste5k": "{\"path\": \"/src/components/Navbar.tsx\", \"context\": \"import { useState } from 'react';\\nimport { Link } from 'react-router-dom';\\nimport { useAuth } from '../hooks/useAuth';",
+ "paste5k_usage": {
+  "prompt_tokens": 4788,
+  "completion_tokens": 48,
+  "total_tokens": 4836,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "paste5k_ttft": 11.483442457999999,
+ "md5": {
+  "mid": "2591cbe6d01dbacfe6b3de544b8dd289",
+  "paste5k": "5573b9d11cdc3e1a06dd21e1929486f3"
+ }
+}

@@ -20,3 +20,13 @@ packed experts: lookup missed, reading the GGUF
 11:23:57 Done · input 37 · cached 0 · output 384 · TTFT 2.6s · 12.9 tok/s · 2.4 tok/cycle
 11:23:57 Kept lane: resuming request 2 at 419 of 459 tokens (421 committed)
 11:23:57 Started · input 459 · cached 419 · effort none · enable_thinking false · thinking off
+11:24:30 Done · input 459 · cached 419 · output 384 · TTFT 2.5s · 12.3 tok/s · 2.4 tok/cycle
+11:24:30 Kept lane: resuming request 3 at 841 of 886 tokens (843 committed)
+11:24:30 Started · input 886 · cached 841 · effort none · enable_thinking false · thinking off
+11:25:02 Done · input 886 · cached 841 · output 384 · TTFT 2.4s · 13.2 tok/s · 2.7 tok/cycle
+11:25:02 Kept lane: resuming request 4 at 1266 of 1315 tokens (1270 committed)
+11:25:02 Started · input 1,315 · cached 1,266 · effort none · enable_thinking false · thinking off
+11:25:40 Done · input 1,315 · cached 1,266 · output 384 · TTFT 2.9s · 11.0 tok/s · 2.3 tok/cycle
+11:25:41 Stopping · releasing engine resources
+[lookahead] used=30072 late=41 wait=132.8 us/use depth=1 rows=8 MB/token=782.5 unused=52001.3 MB
+[lookahead] depth 1 used=30072 late=41

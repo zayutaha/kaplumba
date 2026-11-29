@@ -62,6 +62,13 @@ def main():
         if "paste5k" in scen:
             r = ask([{"role": "user", "content": R.paste(5000, 41) + "\n\nSummarize in three sentences what these excerpts are about."}], ntok); res["paste5k"] = r["text"]
             res["paste5k_usage"] = r["usage"]; res["paste5k_ttft"] = r["ttft"]
+        if "paste8k" in scen:
+            r = ask([{"role": "user", "content": R.paste(8000, 201)}], 2); res["paste8k"] = r["text"]
+        if "followup" in scen:
+            m = [{"role": "user", "content": R.paste(420, 7001) + "\n\nSummarize in three bullet points."}]
+            first = ask(m, 48, 1); m.append({"role": "assistant", "content": first["text"]}); m.append({"role": "user", "content": R.FOLLOW[0]})
+            second = ask(m, 24, 2); m.append({"role": "assistant", "content": second["text"]}); m.append({"role": "user", "content": R.FOLLOW[1]})
+            third = ask(m, 24, 3); res["followup"] = [first["text"], second["text"], third["text"]]
     finally:
         R.stop(srv)
     res["md5"] = {k: hashlib.md5(json.dumps(v).encode()).hexdigest() for k, v in res.items() if not k.startswith("paste5k_")}

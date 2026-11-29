@@ -11,12 +11,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run as R
 def main():
     a = sys.argv[1:]; out = os.path.abspath(a.pop(0)); label = a.pop(0); binp = R.BASEBIN; verify = "all"; ntok = 48; extra = {}
+    expert_mem = "9200M"
     scen = ["short", "chat4", "mid", "paste5k"]
     while a:
         x = a.pop(0)
         if x == "--bin": binp = a.pop(0)
         elif x == "--verify": verify = a.pop(0)
         elif x == "--ntok": ntok = int(a.pop(0))
+        elif x == "--expert-memory": expert_mem = a.pop(0)
         elif x == "--scen": scen = a.pop(0).split(",")
         else: k, v = x.split("=", 1); extra[k] = v
     os.makedirs(out, exist_ok=True); d = os.path.join(out, label); os.makedirs(d, exist_ok=True)
@@ -26,7 +28,7 @@ def main():
         import subprocess, signal, time as T
         env = dict(os.environ, PYTHONPATH=R.sc.ROOT, **R.sc.ENGINE_ENV); env.update(e_)
         args = [R.sc.PY, "-m", "server.server", R.sc.MODEL_DIR, "--model", R.sc.MODEL_ID, "--port", str(R.PORT), "--binary", b_,
-                "--expert-memory", "9200M", "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
+                "--expert-memory", expert_mem, "--ple-memory", "25165824", "--max-context", "16384", "--kv-format", "int8",
                 "--state-format", "fp32", "--verify-rows", verify]
         R.modellock.acquire(who=d_)
         try:

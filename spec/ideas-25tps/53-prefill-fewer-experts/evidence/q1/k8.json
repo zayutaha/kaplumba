@@ -1,0 +1,108 @@
+{
+ "q0": "The code excerpts do not compile.\n\nThese excerpts define various C++ classes and functions for a high-performance model runtime, including memory management for KV cache reads, expert read request tracking with cancellation logic, and GPU-accelerated vision and language model operations. The code features complex template-like structures, Metal backend integrations,",
+ "q0_usage": {
+  "prompt_tokens": 5100,
+  "completion_tokens": 64,
+  "total_tokens": 5164,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q1": "releaseExtent\ncopyPages\nclearPages\ngguf_decode_gate_up\ngguf_decode_fused_m8\ngguf_decode_fused_m16\ngguf_decode_fused_m32\nRuntime\n~Runtime\ncheckHealth\nstatesToActivate\nprefillGroupRows\nprefillPasses\nbegin",
+ "q1_usage": {
+  "prompt_tokens": 3502,
+  "completion_tokens": 64,
+  "total_tokens": 3566,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q2": "No",
+ "q2_usage": {
+  "prompt_tokens": 3278,
+  "completion_tokens": 2,
+  "total_tokens": 3280,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q3": "No",
+ "q3_usage": {
+  "prompt_tokens": 1774,
+  "completion_tokens": 2,
+  "total_tokens": 1776,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q4": "No\n\nThe excerpts describe a high-performance inference engine for large language models, featuring Metal GPU kernels for synchronization and C++ structures for managing model weights, KV cache pages, and speculative decoding logic. Key components include a `RuntimeContext` for resource management, a `TokenEmbeddingStager` for streaming embeddings, and",
+ "q4_usage": {
+  "prompt_tokens": 4770,
+  "completion_tokens": 64,
+  "total_tokens": 4834,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q5": "MoeLoadPart, MoeExpertStream, executionMode, addLoad, addPrefetch, addCycleStart, moeMaximumTiles, MoeWorkspace, operator==, MoeScratch, SpilledKvReads, SpilledKvReads, SpilledKvReads, ~Sp",
+ "q5_usage": {
+  "prompt_tokens": 3147,
+  "completion_tokens": 64,
+  "total_tokens": 3211,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q6": "The code does not compile.\n\nThe first excerpt fails because `SPLASH_MAXIMUM_BATCH_WIDTH` is used as a template argument for `std::array` and in comparisons without being defined in the visible scope, and the second excerpt fails because it ends abruptly with an incomplete comment and missing function body, resulting in a",
+ "q6_usage": {
+  "prompt_tokens": 1431,
+  "completion_tokens": 64,
+  "total_tokens": 1495,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q7": "No",
+ "q7_usage": {
+  "prompt_tokens": 2765,
+  "completion_tokens": 2,
+  "total_tokens": 2767,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "md5": {
+  "q0": "559a268d9c653734a64070d4097c1613",
+  "q1": "72fd8dec236b538e7fd7a4249b41aeae",
+  "q2": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q3": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q4": "d9866babf5b883b2076ff917278902ab",
+  "q5": "ef293ce61a9ecc63137e71f054cce876",
+  "q6": "924931167d28a2106df6e99a09504901",
+  "q7": "8b3c0854a2df352fc430ac78fe9479fb"
+ }
+}

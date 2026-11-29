@@ -1,0 +1,6 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+[A today base] chunks 2048 2048 603: routeRows/groupedRoutes mismatches 0
+[A2 today base (determinism)] chunks 2048 2048 603: routeRows/groupedRoutes mismatches 0
+A2 today base (determinism): BITWISE IDENTICAL (0 of 120294400 bf16 elements differ)
+[C merged] one 4699-row routing group; 1823 gather tiles; routeRows/groupedRoutes mismatches 0
+C merged: BITWISE IDENTICAL (0 of 120294400 bf16 elements differ)

@@ -1,0 +1,35 @@
+======================================================================
+lockf [2130]: 64-bit    Footprint: 1232 KB (16384 bytes per page)
+======================================================================
+
+  Dirty      Clean  Reclaimable    Regions    Category
+    ---        ---          ---        ---    ---
+ 496 KB        0 B          0 B          9    Malloc Metadata
+ 192 KB        0 B          0 B          1    page table
+ 114 KB        0 B          0 B         34    __DATA_DIRTY
+  81 KB        0 B          0 B         68    __DATA
+  80 KB        0 B          0 B          8    Untagged
+  60 KB        0 B          0 B        176    unused dyld shared cache area
+  48 KB        0 B          0 B          2    Malloc Small
+  32 KB        0 B          0 B          1    Malloc Tiny
+  32 KB        0 B          0 B          2    Stack
+  28 KB        0 B          0 B          1    __OBJC_RW
+  20 KB        0 B          0 B          4    __TPRO_CONST
+  16 KB        0 B          0 B          1    Deferred Reclaim
+  16 KB        0 B          0 B          1    OS Alloc Once
+  16 KB        0 B          0 B          1    Malloc Nano
+    0 B        0 B          0 B         40    __AUTH_CONST
+    0 B        0 B          0 B         82    __TEXT
+    0 B        0 B          0 B         39    __DATA_CONST
+    0 B        0 B          0 B         12    __AUTH
+    0 B        0 B          0 B          1    __OBJC_RO
+    0 B        0 B          0 B          1    Dyld Private Memory
+    0 B        0 B          0 B          2    __LINKEDIT
+    0 B        0 B          0 B          1    mapped file
+    ---        ---          ---        ---    ---
+1232 KB        0 B          0 B        489    TOTAL
+
+Auxiliary data:
+    phys_footprint: 1232 KB
+    phys_footprint_peak: 1232 KB
+

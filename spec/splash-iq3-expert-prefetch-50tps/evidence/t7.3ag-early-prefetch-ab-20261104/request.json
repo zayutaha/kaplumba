@@ -1,0 +1,19 @@
+{
+  "model": "local/qfn-mtp-prefill-check",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Describe how a neighborhood library could become a welcoming everyday refuge during a prolonged summer heat wave. Explain practical changes to the building, ways staff can help residents, how nearby groups might contribute, and how to make the space useful without making anyone feel they must buy something. Write connected, concrete prose and end with a thoughtful closing."
+    }
+  ],
+  "max_tokens": 128,
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "top_k": 20,
+  "min_p": 0.0,
+  "presence_penalty": 1.5,
+  "repetition_penalty": 1.0,
+  "seed": 42,
+  "reasoning_effort": "none",
+  "stream": false
+}

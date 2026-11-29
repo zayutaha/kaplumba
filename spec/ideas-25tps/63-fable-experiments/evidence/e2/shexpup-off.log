@@ -1,0 +1,5 @@
+gpujob: queued (1 ahead); waiting for the GPU runner
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/ideas-25tps/bench_common/gpujob.py", line 26, in <module>
+    time.sleep(3)
+KeyboardInterrupt

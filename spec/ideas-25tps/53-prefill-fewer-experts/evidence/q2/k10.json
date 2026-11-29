@@ -1,0 +1,108 @@
+{
+ "q0": "The code excerpts do not compile.",
+ "q0_usage": {
+  "prompt_tokens": 5100,
+  "completion_tokens": 8,
+  "total_tokens": 5108,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q1": "allocated\nreleaseExtent\ncopyPages\nclearPages\nis_valid_element\nget_multidimensional_index\nat\nsplit_arrive_last\nis_valid_element\nget_multidimensional_index\nsplit_sum\nsplit_release\ngguf_decode_gate_up\ngguf_decode_fused_m##R\nstaged_accumulator\n",
+ "q1_usage": {
+  "prompt_tokens": 3502,
+  "completion_tokens": 64,
+  "total_tokens": 3566,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q2": "No",
+ "q2_usage": {
+  "prompt_tokens": 3278,
+  "completion_tokens": 2,
+  "total_tokens": 3280,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q3": "No",
+ "q3_usage": {
+  "prompt_tokens": 1774,
+  "completion_tokens": 2,
+  "total_tokens": 1776,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q4": "No\n\nThese excerpts comprise a mix of Metal shader code and C++ source files from a high-performance inference engine, featuring custom memory scopes, atomic operations, and complex model execution logic. The code defines various data structures for managing GPU resources, KV cache pages, and speculative decoding workflows within a specific namespace. Although the snippets",
+ "q4_usage": {
+  "prompt_tokens": 4770,
+  "completion_tokens": 64,
+  "total_tokens": 4834,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q5": "No",
+ "q5_usage": {
+  "prompt_tokens": 3147,
+  "completion_tokens": 2,
+  "total_tokens": 3149,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q6": "The code does not compile.\nThe first excerpt fails because it references undefined types like `Projection` and `LinearScratch` before they are declared, and the second excerpt is syntactically invalid as it ends mid-sentence with an incomplete comment and lacks a closing brace for the namespace.",
+ "q6_usage": {
+  "prompt_tokens": 1431,
+  "completion_tokens": 60,
+  "total_tokens": 1491,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "q7": "No",
+ "q7_usage": {
+  "prompt_tokens": 2765,
+  "completion_tokens": 2,
+  "total_tokens": 2767,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  }
+ },
+ "md5": {
+  "q0": "314389adb03fbba6b34bf8f3630cd93a",
+  "q1": "b8ded5ea52438b5d69e216a2aa25a87c",
+  "q2": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q3": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q4": "fdc9ddd9c12d32e835b918f9e9474fc2",
+  "q5": "8b3c0854a2df352fc430ac78fe9479fb",
+  "q6": "4db0cc8fa49570d281b0ca5b96f2cdf3",
+  "q7": "8b3c0854a2df352fc430ac78fe9479fb"
+ }
+}

@@ -1,0 +1,279 @@
+{
+  "command": [
+    "/Users/zayaantaha/.kaplumba/splash-runtime/.venv/bin/python",
+    "-m",
+    "server.server",
+    "/Users/zayaantaha/Library/Application Support/Splash/models/.selections/67b829a2f5d4acfe96c1a0de207fee7f56b1906c5ddd3c9ea6105e585c9808d3",
+    "--model",
+    "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+    "--port",
+    "19060",
+    "--binary",
+    "/tmp/kaplumba-800-p0-build/splash",
+    "--expert-memory",
+    "9200M",
+    "--ple-memory",
+    "25165824",
+    "--max-context",
+    "16384",
+    "--kv-format",
+    "int8",
+    "--state-format",
+    "fp32",
+    "--verify-rows",
+    "auto"
+  ],
+  "server_pid": 20705,
+  "prompt_chars": 17150,
+  "prompt_sha256": "6e3d63b0de393f90ce4444f83d0f84e181331d139a9dfd5f683b50c3ff607466",
+  "source_files": 273,
+  "request_count": 1,
+  "usage": {
+    "prompt_tokens": 4713,
+    "completion_tokens": 2,
+    "total_tokens": 4715,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "ttft_seconds": 11.877182707998145,
+  "request_wall_seconds": 12.468031790998793,
+  "text": "No",
+  "output_sha256": "1ea442a134b2a184bd5d40104401f2a37fbc09ccf3f4bc9da161c6099be3691d",
+  "footprint_samples": [
+    {
+      "pid": 20726,
+      "current": 72549048,
+      "peak": 72549048
+    },
+    {
+      "pid": 20726,
+      "current": 9866364224,
+      "peak": 9866364224
+    },
+    {
+      "pid": 20726,
+      "current": 10745415600,
+      "peak": 10745415600
+    },
+    {
+      "pid": 20726,
+      "current": 11514055128,
+      "peak": 11518233000
+    },
+    {
+      "pid": 20726,
+      "current": 12385094728,
+      "peak": 12386356248
+    },
+    {
+      "pid": 20726,
+      "current": 13281480040,
+      "peak": 13292539240
+    },
+    {
+      "pid": 20726,
+      "current": 13343297208,
+      "peak": 14515982008
+    },
+    {
+      "pid": 20726,
+      "current": 14592594696,
+      "peak": 14592611080
+    },
+    {
+      "pid": 20726,
+      "current": 14599590664,
+      "peak": 14599590664
+    },
+    {
+      "pid": 20726,
+      "current": 14609044232,
+      "peak": 14609060616
+    },
+    {
+      "pid": 20726,
+      "current": 14604702472,
+      "peak": 14612321032
+    },
+    {
+      "pid": 20726,
+      "current": 14613222152,
+      "peak": 14613238536
+    },
+    {
+      "pid": 20726,
+      "current": 14602965768,
+      "peak": 14613435144
+    },
+    {
+      "pid": 20726,
+      "current": 14590661384,
+      "peak": 14613435144
+    },
+    {
+      "pid": 20726,
+      "current": 14598722312,
+      "peak": 14613435144
+    },
+    {
+      "pid": 20726,
+      "current": 14589629192,
+      "peak": 14613435144
+    },
+    {
+      "pid": 20726,
+      "current": 14597591816,
+      "peak": 14613435144
+    },
+    {
+      "pid": 20726,
+      "current": 14581027592,
+      "peak": 14613435144
+    },
+    {
+      "pid": 20726,
+      "current": 14636798128,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14701089088,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14743720280,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14874792448,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14335447336,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14335447336,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 12856332680,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14698369800,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14700893200,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14701810704,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14701810704,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702023696,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702023696,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702023696,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702023696,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702023696,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14701286416,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702089232,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702269456,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702269456,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702482448,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14703039504,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14703039504,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702515216,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702515216,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14702515216,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14701925392,
+      "peak": 14912721024
+    },
+    {
+      "pid": 20726,
+      "current": 14442664304,
+      "peak": 14954058720
+    }
+  ],
+  "swap_after": "total = 1024.00M  used = 265.19M  free = 758.81M  (encrypted)"
+}

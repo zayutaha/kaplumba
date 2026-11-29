@@ -1,0 +1,49 @@
+gpujob: queued (3 ahead); waiting for the GPU runner
+BITWISE  M=2048 c=6144 (GPU 6144 + CPU 6144 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=7360 (GPU 7360 + CPU 4928 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=8576 (GPU 8576 + CPU 3712 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=9792 (GPU 9792 + CPU 2496 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+BITWISE  M=2048 c=11008 (GPU 11008 + CPU 1280 cols): combined vs GPU-only mismatches 0 of 25165824 elements (sign of zero and all bits): PASS
+GPU_ONLY M=2048 N=12288 copy=1 n=5 median_ms=18.0399 min_ms=17.8875 max_ms=18.7328
+ABAB M=2048 c=6144 copy=1 nA=5 nB=5 A_ms=18.0668 [17.8856,18.4777] B_ms=35.5696 [32.7270,43.2060]
+ABAB M=2048 c=7360 copy=1 nA=5 nB=5 A_ms=18.6427 [18.1998,18.7016] B_ms=26.9261 [25.4950,28.6868]
+ABAB M=2048 c=8576 copy=1 nA=5 nB=5 A_ms=17.9999 [17.8901,18.1122] B_ms=21.5146 [20.2953,22.6437]
+COPY_LOAD bytes_per_s=9459003677
+ABAB M=2048 c=9792 copy=1 nA=5 nB=5 A_ms=18.7396 [18.2335,19.0083] B_ms=15.1747 [14.8676,16.4696]
+ABAB M=2048 c=11008 copy=1 nA=5 nB=5 A_ms=18.2224 [17.8899,18.4395] B_ms=16.4437 [16.3090,17.1356]
+CPU_PROFILE M=2048 c=6144 cols [6144,12288): call rowBlock=512 46.89 ms (4 dequant passes) | rowBlock=2048 34.13 ms (1 passes) | one dequant pass 0.65 ms (sgemm and conversions ~ rest)
+COPY_LOAD bytes_per_s=13109231291
+GPU_ALONE   M=2048 c=6144 GPU cols [0,6144): median 8.988 ms (p90 9.306, n=24)
+GPU_WITH_CPU M=2048 c=6144: median 9.309 ms (p90 9.545), ratio to alone 1.036 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=6144 CPU cols [6144,12288): alone median 55.372 ms = 1.16 TFLOPS; while GPU runs 1.67 TFLOPS
+WAIT     M=2048 c=6144 steps=5: wake (listener start after GPU signal) median -0.040 p90 0.660 ms | release (GPU wait after CPU signal) median 0.550 p90 0.740 ms | overhead median 0.508 p90 1.234 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=6144: combined step GPU wall median 34.045 ms (p90 36.286) vs GPU-only full N median 17.890 ms (p90 18.559) => speedup -47.5% [gate >= +15%: FAIL]
+CPU_PROFILE M=2048 c=7360 cols [7360,12288): call rowBlock=512 34.93 ms (4 dequant passes) | rowBlock=2048 37.19 ms (1 passes) | one dequant pass 0.61 ms (sgemm and conversions ~ rest)
+COPY_LOAD bytes_per_s=46516798674
+GPU_ALONE   M=2048 c=7360 GPU cols [0,7360): median 10.997 ms (p90 11.218, n=24)
+GPU_WITH_CPU M=2048 c=7360: median 11.152 ms (p90 11.393), ratio to alone 1.014 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=7360 CPU cols [7360,12288): alone median 37.456 ms = 1.38 TFLOPS; while GPU runs 1.68 TFLOPS
+WAIT     M=2048 c=7360 steps=5: wake (listener start after GPU signal) median -0.037 p90 0.716 ms | release (GPU wait after CPU signal) median 0.580 p90 0.672 ms | overhead median 0.560 p90 1.202 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=7360: combined step GPU wall median 26.286 ms (p90 28.338) vs GPU-only full N median 17.901 ms (p90 18.209) => speedup -31.9% [gate >= +15%: FAIL]
+CPU_PROFILE M=2048 c=8576 cols [8576,12288): call rowBlock=512 34.57 ms (4 dequant passes) | rowBlock=2048 36.12 ms (1 passes) | one dequant pass 0.46 ms (sgemm and conversions ~ rest)
+COPY_LOAD bytes_per_s=40247044466
+GPU_ALONE   M=2048 c=8576 GPU cols [0,8576): median 12.894 ms (p90 13.244, n=24)
+GPU_WITH_CPU M=2048 c=8576: median 12.784 ms (p90 13.209), ratio to alone 0.991 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=8576 CPU cols [8576,12288): alone median 18.357 ms = 2.12 TFLOPS; while GPU runs 1.48 TFLOPS
+WAIT     M=2048 c=8576 steps=5: wake (listener start after GPU signal) median -0.041 p90 0.356 ms | release (GPU wait after CPU signal) median 0.512 p90 0.548 ms | overhead median 0.472 p90 0.897 ms [gate < 0.5 ms median: PASS]
+COMBINED M=2048 c=8576: combined step GPU wall median 22.272 ms (p90 23.097) vs GPU-only full N median 17.893 ms (p90 18.170) => speedup -19.7% [gate >= +15%: FAIL]
+CPU_PROFILE M=2048 c=9792 cols [9792,12288): call rowBlock=512 25.21 ms (4 dequant passes) | rowBlock=2048 22.63 ms (1 passes) | one dequant pass 0.32 ms (sgemm and conversions ~ rest)
+COPY_LOAD bytes_per_s=17619202905
+GPU_ALONE   M=2048 c=9792 GPU cols [0,9792): median 14.642 ms (p90 14.870, n=24)
+GPU_WITH_CPU M=2048 c=9792: median 14.619 ms (p90 15.244), ratio to alone 0.998 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=9792 CPU cols [9792,12288): alone median 11.755 ms = 2.23 TFLOPS; while GPU runs 1.76 TFLOPS
+WAIT     M=2048 c=9792 steps=5: wake (listener start after GPU signal) median -0.039 p90 -0.034 ms | release (GPU wait after CPU signal) median 0.964 p90 1.514 ms | overhead median 0.915 p90 1.475 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=9792: combined step GPU wall median 15.013 ms (p90 15.480) vs GPU-only full N median 18.087 ms (p90 18.238) => speedup +20.5% [gate >= +15%: PASS]
+CPU_PROFILE M=2048 c=11008 cols [11008,12288): call rowBlock=512 12.84 ms (4 dequant passes) | rowBlock=2048 13.72 ms (1 passes) | one dequant pass 0.21 ms (sgemm and conversions ~ rest)
+COPY_LOAD bytes_per_s=12068927965
+GPU_ALONE   M=2048 c=11008 GPU cols [0,11008): median 16.385 ms (p90 16.639, n=24)
+GPU_WITH_CPU M=2048 c=11008: median 16.330 ms (p90 16.511), ratio to alone 0.997 (criterion <= 1.05): PASS
+CPU_RATE    M=2048 c=11008 CPU cols [11008,12288): alone median 6.605 ms = 2.03 TFLOPS; while GPU runs 1.62 TFLOPS
+WAIT     M=2048 c=11008 steps=5: wake (listener start after GPU signal) median -0.037 p90 0.693 ms | release (GPU wait after CPU signal) median 8.552 p90 9.483 ms | overhead median 8.972 p90 9.446 ms [gate < 0.5 ms median: FAIL]
+COMBINED M=2048 c=11008: combined step GPU wall median 16.438 ms (p90 17.119) vs GPU-only full N median 18.000 ms (p90 18.231) => speedup +9.5% [gate >= +15%: FAIL]
+CLOCK    GPU start minus host commit: median 0.100 ms (min 0.060, max 0.552), n=55 (must be small and positive for the wake and release timestamps to be valid)

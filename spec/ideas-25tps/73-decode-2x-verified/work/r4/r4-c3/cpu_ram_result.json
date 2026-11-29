@@ -1,9 +1,0 @@
-{
- "online_predictor_RAM_MB_est": 5.667,
- "offline_predcycle_table_MB": 2.11,
- "python_decision_us": 0.8845,
- "cpp_decision_us_GUESS": 0.01179,
- "budget_us": 5.0,
- "meets_budget_guess": true,
- "note": "C++ estimate uses ~75x python/cpp factor (GUESS, r3-a1.md:127-130); decision = one dict lookup + index, O(1).  ONLINE state excludes the offline predcycle table, which the engine would compute on the fly and not store for all (cycle,block,expert)."
-}

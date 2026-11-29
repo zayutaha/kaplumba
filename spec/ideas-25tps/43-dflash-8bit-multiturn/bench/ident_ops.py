@@ -35,12 +35,12 @@ def ops(name, extra):
     rows = {k: (t1[k][0] - t0.get(k, (0, 0))[0]) / dc for k in t1} if dc > 0 else {}
     return dc, rows
 res = {}
-for name, extra in arms:
+for name, extra in ([] if os.environ.get('SKIP_IDENT') else arms):
     toks, r = ident(name, extra); res[name] = dict(toks=toks, r=r)
     print("IDENT", name, json.dumps({k: v for k, v in r.items() if k not in ("weights", "mem")}), "ntok", [len(t) for t in toks], flush=True)
     json.dump(r, open(os.path.join(out, f"ident-{name}.json"), "w"), default=str)
 base = arms[0][0]
-for name, _ in arms[1:]:
+for name, _ in ([] if os.environ.get('SKIP_IDENT') else arms[1:]):
     for i, pn in enumerate(("prose", "long")):
         a, b = res[base]["toks"][i], res[name]["toks"][i]
         fd = next((j for j in range(min(len(a), len(b))) if a[j] != b[j]), None)
