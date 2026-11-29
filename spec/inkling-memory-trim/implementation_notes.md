@@ -73,3 +73,12 @@ The reserved-byte-count segfault (T2 sabotage B): NOT a product bug. The sabotag
 Full binary: `make BUILD=/tmp/inkling-memory-trim-build PRODUCTION_AIRS= ENGINE_CXXFLAGS='-std=c++20 -O3 -Wall -Wextra -Werror -Iruntime -mmacosx-version-min=26.4' -o /tmp/inkling-memory-trim-build/splash.metallib -o /tmp/inkling-memory-trim-build/host-step.metallib all` -> /tmp/inkling-memory-trim-build/splash (Mach-O arm64, built from c9d8c0b). The -o flags are GNU make's --assume-old: they stop the shader library being rebuilt (no Metal compiler here). Metallibs in the build dir are the copies from splash-profile-src/build/ (the same files the source repo ships); the installed splash-1.7.3 path was NOT read in this round (hard rule: do not touch splash-1.7.3/).
 
 Not run (hard rules): no model, no splash process, no ports, nothing under ~/.kaplumba/bin.
+
+## A/B round 2 (coordinator, 2026-11-29): vision idle-release candidate c9d8c0b vs base 47ddab6 (= stock, byte-identical size 5,289,992)
+Same fresh-engine sequence each (`/tmp/ab.sh`: restart, 24-page PDF request, +12 s, same request, +8 s). Memory_actual current (GB):
+| | idle | after req | +12 s | after 2nd |
+| base/stock | 12.984 | 14.354 | 14.015 | 13.901-14.015 |
+| candidate | 12.344 | 14.468 | 13.557 | 13.566 |
+First request 20.1-20.2 s base vs 20.4 s candidate; 2nd 2.1 s both; denied_reservations 21 after the first request on both (candidate not worse). vision_weights account: 0.64 GB while in use, 0 about 12 s after.
+EXACTNESS FAILURE: fresh-engine cold output hash (temperature 0, seed 1, 120 tokens): base 55100807d4958865 (2/2 runs, content null), candidate 959066cc1238c7cf (2/2 runs), which is what base gives on a cached re-run. Deterministic per build, so the candidate changes numerics or request ordering on the image path. Sent to the vision agent as T7c. Not to be shipped until resolved. The live engine was restored to the stock-equivalent binary.
+Peak right after the first request is ~0.11 GB HIGHER on the candidate (restore + arena rebuild): the saving is at idle and between requests, not at the peak.
