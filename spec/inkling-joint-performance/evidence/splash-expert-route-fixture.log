@@ -1,0 +1,11 @@
+focused expert_store fixture: streamedExperts and streamedUnionLoads for the first shape
+off expert_store_test: PASS
+zero expert_store_test: PASS
+on expert_store_test: PASS
+off and explicit 0: zero trace lines
+on: 278 validated events, 150 decode, 128 prefill, 17 stores
+corrupt_record_rejected: expert id out of range
+dropped_first_event_detected: store 1: found sequence 2, expected 1
+restored_event_sequences: 278
+inkling_expert_route {"store":1,"sequence":1,"phase":"decode","block":0,"rows":16,"experts":16,"routed":[0,1,2,4,5,6,7,8,9,10,11,12,13,14,15],"missing":[0,1,2,4,5,6,7,8,9,10,11,12,13,14,15]}
+inkling_expert_route {"store":1,"sequence":2,"phase":"decode","block":1,"rows":16,"experts":16,"routed":[0,1,2,4,5,6,7,8,9,10,11,12,13,14,15],"missing":[0,1,2,4,5,6,7,8,9,10,11,12,13,14,15]}

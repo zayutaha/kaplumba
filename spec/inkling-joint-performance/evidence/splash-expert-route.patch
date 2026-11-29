@@ -1,0 +1,61 @@
+diff --git a/runtime/model/ExpertStore.cpp b/runtime/model/ExpertStore.cpp
+index 7523098..4e0b073 100644
+--- a/runtime/model/ExpertStore.cpp
++++ b/runtime/model/ExpertStore.cpp
+@@ -18,0 +19 @@
++#include <cstdlib>
+@@ -24,0 +26 @@
++#include <sstream>
+@@ -59,0 +62,11 @@ enum class LoadUse : size_t { Prefill, Decode };
++// Zero denotes diagnostics disabled. IDs are opaque within this process.
++uint64_t expertRouteTraceId() noexcept {
++  static const bool enabled = [] {
++    const char *value = std::getenv("SPLASH_TRACE_EXPERT_ROUTE");
++    return value && std::strcmp(value, "1") == 0;
++  }();
++  static std::atomic<uint64_t> next{1};
++  return enabled ? next.fetch_add(1, std::memory_order_relaxed) : 0;
++}
++
++
+@@ -315 +328 @@ struct ExpertStore::Impl {
+-             ExpertStoreStats::Use &use);
++             LoadUse loadUse, ExpertStoreStats::Use &use);
+@@ -459,0 +473 @@ struct ExpertStore::Impl {
++  const uint64_t traceStore = expertRouteTraceId();
+@@ -507 +521 @@ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const Mo
+-                              uint32_t rows, ExpertStoreStats::Use &use) {
++                              uint32_t rows, LoadUse loadUse, ExpertStoreStats::Use &use) {
+@@ -512,0 +527,9 @@ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const Mo
++  bool trace = traceStore != 0;
++  std::vector<uint32_t> traceIds;
++  if (trace) {
++    try {
++      traceIds.reserve(shape.experts);
++    } catch (...) {
++      trace = false;
++    }
++  }
+@@ -520,0 +544 @@ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const Mo
++      if (trace) traceIds.push_back(expert);
+@@ -528,0 +553,17 @@ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const Mo
++  if (trace) {
++    try {
++      std::ostringstream line;
++      line << "inkling_expert_route {\"store\":" << traceStore
++           << ",\"sequence\":" << serial << ",\"phase\":\""
++           << (loadUse == LoadUse::Prefill ? "prefill" : "decode")
++           << "\",\"block\":" << index << ",\"rows\":" << rows << ",\"experts\":" << shape.experts
++           << ",\"routed\":[";
++      for (size_t i = 0; i < traceIds.size(); ++i) line << (i ? "," : "") << traceIds[i];
++      line << "],\"missing\":[";
++      for (size_t i = 0; i < pending.size(); ++i) line << (i ? "," : "") << pending[i].first;
++      line << "]}";
++      writeStderrLine(line.str());
++    } catch (...) {
++      // Optional diagnostics must never affect routing or inference.
++    }
++  }
+@@ -1077 +1118 @@ void ExpertStore::Impl::load(uint32_t index, LoadUse loadUse, uint32_t rows, boo
+-      route(index, partTiles, rows, use);
++      route(index, partTiles, rows, loadUse, use);
