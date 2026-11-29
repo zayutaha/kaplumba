@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] R1 — Verify the route trace, request ranges, byte ledger and existing tests. Read-only paths: `spec/inkling-joint-performance/evidence/live-route-trace-20261130/`, `replay_routes.rb`, its tests and `feasibility.md`. Test: rerun `ruby spec/inkling-joint-performance/test_replay_routes.rb` and full-trace replay; record sequence range and test result.
-- [ ] R2 — Compare deployable past-only LRU, per-layer quota and popularity-pin policies at ≤3.3 GB. Files: research report and, only if needed, a standalone Ruby analysis under this spec. Test every new calculation against a tiny hand-worked trace; if code is added, sabotage its hit/eviction branch and require a diagnostic test failure, restore and rerun.
-- [ ] R3 — Bound decode packed-miss traffic against existing measured disk and cycle timings. Files: `research.md`. Test: independently recompute unit conversions and record which terms are measured vs derived.
-- [ ] R4 — Write a go/no-go recommendation, missing measurements and exact prototype/fail-first gates. File: `research.md`. Test: verify every recommendation cites a reproducible trace range or source path and does not present replay as a measured speed result.
+- [x] R1 — Verified the route trace, request ranges, byte ledger and existing tests. Full replay validated store 1 sequence 1–10,258; existing route tests passed 6 tests / 26 assertions. Commit: pending.
+- [x] R2 — Compared deployable past-only LRU, equal per-layer quota and prime-trained popularity-pin policies at 3.3 GB. Added standalone Ruby analysis and five small-fixture tests; a hit-lookup sabotage failed diagnostically and the restored tests passed. Commit: pending.
+- [x] R3 — Bounded decode packed-miss traffic against measured disk and cycle timings; kept measured values separate from derived I/O screens. Commit: pending.
+- [x] R4 — Wrote the no-go recommendation for current policies, remaining measurements and exact prototype/fail-first gates. Commit: pending.
