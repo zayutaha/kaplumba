@@ -53,9 +53,10 @@ Use an isolated Splash source worktree and the existing production MoE fixture/M
 
 | T6 requirement | Task |
 |---|---|
-| Production compute binding, exact output, nonzero work | T6 |
-| Warm/cold timing and process/host memory evidence | T6 |
-| No service/config mutation | T6 |
+| Production compute binding, exact output, nonzero work | T6a |
+| Warm fixture timing | T6a |
+| Isolated backing memory and cold/host behavior | T6b |
+| No service/config mutation | T6a, T6b |
 
 ## T5 ready-residency experiment
 

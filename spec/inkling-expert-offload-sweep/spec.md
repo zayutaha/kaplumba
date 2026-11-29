@@ -40,4 +40,4 @@ Target at most 8,000,000,000 bytes summed OS footprint at fresh ready state with
 
 ## T6 production-kernel mapped-weight gate
 
-Test mapped-file-backed, exact repacked expert planes as inputs to the production MoE compute path. Compare against anonymous Metal buffers using identical bytes, routes, kernels, and outputs. Measure warm and cold performance plus process and host physical memory. This fixture is a go/no-go gate only; it does not qualify as whole-service acceptance. Do not change service launch settings or ship a runtime path based only on a synthetic blit.
+Test mapped-file-backed, exact repacked expert planes as inputs to the production MoE compute path. Compare against anonymous Metal buffers using identical bytes, routes, kernels, and outputs. First prove exact nonzero output and warm timing parity in an isolated fixture; then measure each backing separately, including cold reads and process plus host physical memory. This fixture is a go/no-go gate only; it does not qualify as whole-service acceptance. Do not change service launch settings or ship a runtime path based only on a synthetic blit.
