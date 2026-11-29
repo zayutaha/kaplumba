@@ -8,7 +8,7 @@ Run the current Inkling 2 Mini model through Studio on the existing 20-core M4 P
 
 - Preserve exact installed weights, BF16 KV and current user-facing reasoning and sampling settings. Speculative decoding must be distribution-exact for sampled output and greedy-identical.
 - One model instance, one user, existing hardware and local storage only. No quantization changes, cloud, request batching, longer-lived prefill graph or context-dependent prefill scratch.
-- Isolated research may revisit expert layout and fetch policy. Leave the live service and its 8 GiB expert setting untouched during research.
+- Isolated research may revisit expert layout and fetch policy. Leave the live service settings and its 8 GiB expert setting unchanged. A brief idle engine stop/restart is allowed only for an explicitly user-approved, one-model trace capture; do not change the Studio gateway configuration, and restore and verify the original engine immediately afterward.
 - Include memory consumed by native engine, API, Studio, any added helper, and attributable resident file cache. Exclude only KV, counted once. Idle release and lower process footprint alone do not meet the active cap.
 
 ## Requirements

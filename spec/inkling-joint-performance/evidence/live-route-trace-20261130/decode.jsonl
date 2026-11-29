@@ -1,0 +1,3 @@
+{"kind":"8k-prime","seed":101,"prompt_tokens":7892,"completion_tokens":256,"tok_s":52.9,"ttft_s":13.04,"cache_tokens":0,"prompt_progress":{"total":7892,"cache":0,"processed":7892,"time_ms":12928.507},"cache_salt":"inkling-decode-8k-1","temperature":1,"top_p":1,"top_k":50,"thinking":true,"reasoning_effort":"high"}
+{"kind":"8k-followup","seed":1,"prompt_tokens":8167,"completion_tokens":256,"tok_s":52.5,"ttft_s":0.83,"cache_tokens":7872,"prompt_progress":{"total":8167,"cache":7872,"processed":8167,"time_ms":728.444},"cache_salt":"inkling-decode-8k-1","temperature":1,"top_p":1,"top_k":50,"thinking":true,"reasoning_effort":"high"}
+{"kind":"8k-shape","seed":1,"target":8192,"prime_prompt_tokens":7892,"followup_prompt_tokens":8167}
