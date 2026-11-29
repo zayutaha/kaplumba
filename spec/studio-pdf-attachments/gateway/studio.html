@@ -1146,8 +1146,21 @@ const invalidatePrefill=()=>{ resetLane(); clearTimeout(invalidatePrefill.t);
   invalidatePrefill.t=setTimeout(()=>{ if(files.some(f=>f.kind==="pdf"||f.kind==="image")) prefillMedia(); },700); };
 const warm=()=>{ clearTimeout(TA.timer); TA.timer=setTimeout(prefill,350); };
 input.addEventListener("input",warm);
+/* The engine hands all its weights back after a quiet spell (--idle-release, 12 GB -> ~1.2 GB) and takes them back on the next
+   request (~2 s). Typing, focusing the box or coming back to the tab sends one throwaway 1-token request (at most every 15 s) so the
+   restore happens while the user types, not after Send. Measured with the idle release at 30 s: see spec/inkling-memory-trim. */
+let lastWake=0;
+function wakeEngine(){
+  if(!ready||busy||!model) return; const now=Date.now(); if(now-lastWake<15000) return; lastWake=now;
+  fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},
+    body:JSON.stringify({model:model.id,messages:[{role:"user",content:"."}],max_tokens:1,stream:false,temperature:0})}).then(r=>r.arrayBuffer()).catch(()=>{});
+}
+input.addEventListener("input",wakeEngine); input.addEventListener("focus",wakeEngine);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) wakeEngine(); });
+addEventListener("focus",wakeEngine);
 async function send(){
   if(busy){stop();return}
+  lastWake=Date.now();
   const text=composed(), images=files.filter(f=>f.kind==="image").map(({name,dataUrl})=>({name,dataUrl})), pdfFiles=files.filter(f=>f.kind==="pdf");
   if(!text&&!images.length&&!pdfFiles.length) return; if(!ready) return;
   if(mediaPending()) return toast(files.some(f=>needsPrep(f)&&f.state==="error")?"Remove or retry the attachment that failed":"Attachments are still being prepared");

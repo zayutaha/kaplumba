@@ -142,3 +142,6 @@ Rollback: cp engine/splash.stock-before-memtrim engine/splash and restart.
 
 ## Whole-weights idle release (2026-11-29), installed engine, --idle-release 30 test
 Active 12 GB; after ~50 s idle footprint 461 MB-1.2 GB (weights, experts, scratch all returned; chat state kept). First tiny request after release TTFT 1.93 s (then 0.10 s); a PDF-chat request after release 4.8 s (vs 2.1 s warm: no 20 s re-read, cached state survives); decode right after the restore 53.6 tok/s. Launcher default set to --idle-release 90 (engine default is 600).
+
+## Typing wake-up + idle release 30 s (2026-11-29, evidence/wake-run1.log in spec/studio-pdf-attachments)
+Studio sends a throwaway 1-token request on first typing / focus / tab return (max once per 15 s) so the engine restores its weights while the user types. Firefox, real Inkling, idle-release 30 s, after the weights were released: typed-then-Send TTFT 1.1 s and 1.2 s; no-typing controls 5.1 s and 1.1 s (the second control is not clean: a window focus event can also fire the wake-up). So it is shown to save up to ~4 s on the first message after a pause, but a stricter control (no focus events) is still open. Launcher default now --idle-release 30.
