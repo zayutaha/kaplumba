@@ -12,4 +12,4 @@ Work happens on COPIES: `spec/studio-rich-components/work/` (copy of studio.html
 - [ ] T4 coordinator: run the battery on the real Inkling model for the 3 arms, TTFT and prefix-stability check, then T5 swap-in.
 
 - [x] T5 swap-in done 2026-11-29 (backup ~/.kaplumba/bin/backup-pre-rich-components-20261129-205614; live smoke + 6 PDF scenarios pass, evidence/demo-live.log, ../studio-pdf-attachments/evidence/scen-run6-live-richprompt.log).
-- [ ] T4 full 72-case battery on the final build (3 arms, effort high, 3 samples) NOT yet run: only the 8-case routing smoke and the 9-prompt real-model demo.
+- [ ] T4 full 72-case battery on the final build (3 arms, effort high, 3 samples) remains open. The interrupted two-arm run logged 27 scored responses, all on prompts that called for components. See `evidence/battery-final.log`.

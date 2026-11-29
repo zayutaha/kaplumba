@@ -1,0 +1,29 @@
+arm current: system 2954 chars, 9 tools, tools json 6657 chars, injected render_component=False
+arm new: system 643 chars, 8 tools, tools json 6810 chars, injected render_component=False
+[current] S1   score=1 outcome=table+text     rounds=3 calls=['render_widget', 'render_widget'] 45.9s first call invalid: render_component: stats.items[0].note is too long (115 characters, at most 80). Shape for stats: {items:[{label (<=40),
+[new    ] S1   score=2 outcome=table+text     rounds=3 calls=['read_skill', 'render_component'] 34.6s
+[current] S2   score=0 outcome=text           rounds=2 calls=['web_search'] 63.09s
+[new    ] S2   score=2 outcome=table+text     rounds=4 calls=['read_skill', 'web_search', 'render_component'] 41.06s
+[current] S3   score=0 outcome=text           rounds=1 calls=[] 17.98s
+[new    ] S3   score=2 outcome=cards+text     rounds=3 calls=['read_skill', 'web_search', 'render_component'] 31.77s
+[current] S4   score=1 outcome=table+text     rounds=4 calls=['web_search', 'render_widget', 'render_widget'] 34.54s first call invalid: render_component: stats.items[0].note is too long (96 characters, at most 80). Shape for stats: {items:[{label (<=40), v
+[new    ] S4   score=0 outcome=text           rounds=4 calls=['web_search', 'web_search', 'read_skill'] 29.33s
+[current] S5   score=0 outcome=table+text     rounds=2 calls=['render_widget'] 13.37s wrong component
+[new    ] S5   score=2 outcome=stats+text     rounds=3 calls=['read_skill', 'render_component'] 10.3s
+[current] S6   score=0 outcome=table+text     rounds=2 calls=['render_widget'] 13.07s wrong component
+[new    ] S6   score=2 outcome=stats+text     rounds=3 calls=['read_skill', 'render_component'] 16.0s
+[current] S7   score=0 outcome=text           rounds=1 calls=[] 11.4s
+[new    ] S7   score=2 outcome=steps+text     rounds=3 calls=['read_skill', 'render_component'] 12.38s
+[current] S8   score=0 outcome=text           rounds=1 calls=[] 7.73s
+[new    ] S8   score=2 outcome=steps+text     rounds=3 calls=['read_skill', 'render_component'] 23.91s
+[current] S9   score=2 outcome=timeline+text  rounds=2 calls=['render_widget'] 99.94s
+[new    ] S9   score=2 outcome=timeline+text  rounds=3 calls=['read_skill', 'render_component'] 45.28s
+[current] S10  score=1 outcome=timeline+text  rounds=3 calls=['render_widget', 'render_widget'] 52.27s duplicated text
+[new    ] S10  score=2 outcome=timeline+text  rounds=3 calls=['read_skill', 'render_component'] 113.32s
+[current] S11  score=0 outcome=text           rounds=1 calls=[] 56.35s
+[new    ] S11  score=2 outcome=tabs+text      rounds=4 calls=['read_skill', 'web_search', 'render_component', 'render_component'] 93.62s
+[current] S12  score=0 outcome=text           rounds=1 calls=[] 14.98s
+[new    ] S12  score=2 outcome=accordion+text rounds=3 calls=['read_skill', 'render_component'] 144.64s
+[current] S13  score=0 outcome=text           rounds=2 calls=['web_search'] 85.05s
+[new    ] S13  score=0 outcome=text           rounds=6 calls=['list_skills', 'web_search', 'read_skill', 'web_search', 'web_search', 'read_page', 'web_search', 'web_search'] 198.46s
+[current] S14  score=0 outcome=text           rounds=1 calls=[] 34.1s
