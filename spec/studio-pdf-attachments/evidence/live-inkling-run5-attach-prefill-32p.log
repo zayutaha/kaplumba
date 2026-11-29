@@ -1,0 +1,11 @@
+model: inkling-2-mini
+PDF right after attach: ["2. From LLMs to Agents | Learning AI-Native Software Engineering.pdf Processing PDF…"] sendDisabled true
+PDF fully processed (Ready) after ms: 95027 sendDisabled false
+engine after attach: {"kv":413664,"reused":249920,"enc":287,"embReuse":22,"pfTok":420826}
+(PDF-only run)
+--- 5-first-answer: total ms 101474 | engine delta {"kv":46048,"reused":2944,"enc":27,"embReuse":1,"pfTok":43142}
+    page stats line: 406 tokens · 51.3 tok/s · TTFT 93.5s
+    answer: Worked for 7s Chapter 2 explains LLMs as next-token statistical engines whose behavior is shaped by tokens, context, nondeterminism, and verification, then shows how agents emerge from LLM + tools + c
+--- 6-followup: total ms 118317 | engine delta {"kv":46080,"reused":2944,"enc":28,"embReuse":0,"pfTok":43586}
+    page stats line: 1135 tokens · 49.1 tok/s · TTFT 95.1s
+    answer: Worked for 23s The first topic is “How LLMs Work: An Engineer’s-Eye View” — with “Tokens” as the first subsection. 1135 tokens · 49.1 tok/s · TTFT 95.1s

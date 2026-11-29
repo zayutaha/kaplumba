@@ -22,19 +22,19 @@ const diff=(a,b)=>Object.fromEntries(Object.keys(a).map(k=>[k,(b[k]??0)-(a[k]??0
     log("model:",await js("return document.querySelector('#modelName').textContent"));
     // PDF
     await attach(SMALL); await sleep(250); log("PDF right after attach:",JSON.stringify(await cards()),"sendDisabled",await sendDisabled()); await shot("1-pdf-preparing");
-    let ms=await waitFor(async()=>/Ready/.test((await cards())[0]||""),60000); log("PDF ready after ms:",ms,"sendDisabled",await sendDisabled()); await sleep(1200); await shot("2-pdf-ready");
+    const tA=Date.now(); let ms=await waitFor(async()=>/Ready/.test((await cards())[0]||""),600000); log("PDF fully processed (Ready) after ms:",ms,"sendDisabled",await sendDisabled()); const sAfter=await stat(); log("engine after attach:",JSON.stringify(sAfter)); await sleep(1200); await shot("2-pdf-ready");
     // too many pages
-    await attach(BIG); ms=await waitFor(async()=>(await cards()).some(c=>/1.64 pages/.test(c)),60000); log("604-page PDF error after ms:",ms,JSON.stringify(await cards()),"sendDisabled",await sendDisabled()); await shot("3-pdf-too-long");
-    await js("document.querySelectorAll('#files .pdf-card')[1].querySelector('button[data-act=remove]').click()"); await waitFor(async()=>(await cards()).length===1&&/Ready/.test((await cards())[0]),60000);
+    if(!process.env.SKIP_BIG){ await attach(BIG); ms=await waitFor(async()=>(await cards()).some(c=>/1.64 pages/.test(c)),60000); log("604-page PDF error after ms:",ms,JSON.stringify(await cards()),"sendDisabled",await sendDisabled()); await shot("3-pdf-too-long");
+    await js("document.querySelectorAll('#files .pdf-card')[1].querySelector('button[data-act=remove]').click()"); await waitFor(async()=>(await cards()).length===1&&/Ready/.test((await cards())[0]),600000);}
     // image
     if(process.env.NOIMG){log("(PDF-only run)");}else{const t0=Date.now(); await attach(IMG); await sleep(200); log("image sendDisabled right after attach:",await sendDisabled()); const s0=await stat();
-    ms=await waitFor(async()=>!(await sendDisabled())&&(await cards()).length===2&&!/Preparing/.test((await cards()).join()),240000); const s1=await stat(); log("image prefill done after ms:",ms,"engine delta",JSON.stringify(diff(s0,s1))); await shot("4-image-ready");}
+    ms=await waitFor(async()=>!(await sendDisabled())&&(await cards()).length===2&&!/Processing/.test((await cards()).join()),600000); const s1=await stat(); log("image prefill done after ms:",ms,"engine delta",JSON.stringify(diff(s0,s1))); await shot("4-image-ready");}
     // send #1
     const ask=async(text,name)=>{const a=await stat();const t=Date.now();await d.findElement(By.css("#input")).sendKeys(text);await js("document.querySelector('#send').click()");
       await sleep(1500);const done=await waitFor(()=>js("return !document.body.querySelector('.msg.asst.busy')&&!!document.querySelector('#send svg')"),300000);const b=await stat();
       const info=await js("const m=[...document.querySelectorAll('.msg.asst')].pop();return {text:m.innerText.slice(0,300),bar:m.querySelector('.bar')?.innerText||''}");
       log(`--- ${name}: total ms`,Date.now()-t,"| engine delta",JSON.stringify(diff(a,b)));log("    page stats line:",info.bar.replace(/\s+/g," "));log("    answer:",info.text.replace(/\s+/g," ").slice(0,200));await shot(name);};
-    if(process.env.NOIMG){await sleep(+process.env.WAIT_MS||15000);}
+    
     await ask(process.env.NOIMG?"Summarize the PDF in one sentence.":"Summarize the PDF in one sentence and say what the image shows.","5-first-answer");
     await ask("What is the first topic listed in the PDF?","6-followup");
   }catch(e){log("ERROR",e.stack||e);try{await shot("error")}catch{}}

@@ -1,0 +1,11 @@
+model: inkling-2-mini
+PDF right after attach: ["3. Context Engineering Fundamentals | Learning AI-Native Software Engineering.pdf Processing PDF…"] sendDisabled true
+PDF fully processed (Ready) after ms: 34678 sendDisabled false
+engine after attach: {"kv":999232,"reused":693760,"enc":500,"embReuse":28,"pfTok":813942}
+(PDF-only run)
+--- 5-first-answer: total ms 55572 | engine delta {"kv":6048,"reused":2944,"enc":62,"embReuse":0,"pfTok":25023}
+    page stats line: 258 tokens · 46.1 tok/s · TTFT 49.8s
+    answer: Worked for 4s Chapter 3 explains that context engineering is the disciplined practice of managing everything an AI coding agent sees—system prompts, rules, skills, tools, environment, and conversation
+--- 6-followup: total ms 87012 | engine delta {"kv":6080,"reused":0,"enc":58,"embReuse":0,"pfTok":28295}
+    page stats line: 636 tokens · 53.1 tok/s · TTFT 75.0s
+    answer: Worked for 12s The first topic is Chapter 3, “Context Engineering Fundamentals” — specifically, its opening section is “From Prompt Engineering to Context Engineering.” 636 tokens · 53.1 tok/s · TTFT 

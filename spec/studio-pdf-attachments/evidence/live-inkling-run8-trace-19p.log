@@ -1,0 +1,11 @@
+model: inkling-2-mini
+PDF right after attach: ["1. The AI-Native Engineer | Learning AI-Native Software Engineering.pdf Processing PDF…"] sendDisabled true
+PDF fully processed (Ready) after ms: 19119 sendDisabled false
+engine after attach: {"kv":1028288,"reused":713344,"enc":672,"embReuse":30,"pfTok":906239}
+(PDF-only run)
+--- 5-first-answer: total ms 4157 | engine delta {"kv":9440,"reused":9440,"enc":0,"embReuse":1,"pfTok":31}
+    page stats line: 178 tokens · 48.9 tok/s · TTFT 0.4s
+    answer: Worked for 2s Chapter 1 argues that AI makes code cheap, shifting engineers from primary implementers to orchestrators who own intent, constraints, verification, and human judgment—replacing vibe codi
+--- 6-followup: total ms 18940 | engine delta {"kv":9632,"reused":9632,"enc":0,"embReuse":0,"pfTok":55}
+    page stats line: 1135 tokens · 61.9 tok/s · TTFT 0.5s
+    answer: Worked for 18s The first topic listed is “The Vibe-Coding Trap.” 1135 tokens · 61.9 tok/s · TTFT 0.5s

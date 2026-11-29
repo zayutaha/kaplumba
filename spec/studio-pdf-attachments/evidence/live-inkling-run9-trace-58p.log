@@ -1,0 +1,11 @@
+model: inkling-2-mini
+PDF right after attach: ["6. The SDD Workflow | Learning AI-Native Software Engineering.pdf Processing PDF…"] sendDisabled true
+PDF fully processed (Ready) after ms: 44575 sendDisabled false
+engine after attach: {"kv":1050304,"reused":735360,"enc":713,"embReuse":32,"pfTok":926183}
+(PDF-only run)
+--- 5-first-answer: total ms 6785 | engine delta {"kv":22784,"reused":22784,"enc":0,"embReuse":1,"pfTok":25}
+    page stats line: 318 tokens · 51.0 tok/s · TTFT 0.5s
+    answer: Worked for 5s Chapter 6 turns Spec-Driven Development into an operational workflow: a Specify → Plan → Execute → Verify → Integrate → Learn loop with durable artifacts, human checkpoints, hard CI gate
+--- 6-followup: total ms 58214 | engine delta {"kv":22784,"reused":2944,"enc":41,"embReuse":1,"pfTok":20221}
+    page stats line: 860 tokens · 54.2 tok/s · TTFT 42.2s
+    answer: Worked for 15s The first major topic is “The Canonical Loop” — the six-phase workflow: Specify, Plan, Execute, Verify, Integrate, Learn. 860 tokens · 54.2 tok/s · TTFT 42.2s

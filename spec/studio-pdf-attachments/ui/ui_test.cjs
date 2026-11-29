@@ -27,7 +27,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     await waitFor(()=>js("return document.querySelector('#dot').classList.contains('ok')"));
     // --- A. PDF: spinner, cover only, send gated
     await attach("ok.pdf"); await sleep(400);
-    let c=await cards(); ok(c.length===1&&c[0].spin,"PDF shows a circular spinner while preparing"); ok(c[0].iframes===1,"only one cover iframe (first page)");
+    let c=await cards(); ok(c.length===1&&c[0].spin,"PDF shows a circular spinner while processing"); ok(await waitFor(()=>js("return !!document.querySelector('#files .pdf-cover img[src^=\"data:image/jpeg\"]')"),8000),"first-page cover is a small server-rendered image"); c=await cards(); ok(c[0].iframes===0,"no embedded PDF viewer in the page");
     ok(await sendDisabled()===true,"Send disabled while PDF is preparing"); await shot("1-preparing");
     ok(await waitFor(async()=>/Ready/.test((await cards())[0]?.txt||"")),"PDF becomes Ready"); ok(await sendDisabled()===false,"Send enabled after PDF ready"); await sleep(1500); await shot("2-ready");
     let cl=await calls(); ok(cl.filter(x=>x.path==="/apply-template").length===1&&cl[0].files[0].mime.startsWith("data:application/pdf;base64"),"one /apply-template preflight with an inline PDF file part");
@@ -41,13 +41,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     await js("document.querySelectorAll('#files .pdf-card')[1].querySelector('button[data-act=remove]').click()"); await waitFor(async()=>/Ready/.test((await cards())[0]?.txt||""));
     // --- D. image attach starts prefill with no text
     await fetch(BASE+"/__reset"); await attach("pic.png"); await sleep(300); ok(await sendDisabled()===true,"Send disabled while image prefill runs");
-    ok(await waitFor(async()=>(await calls()).some(x=>x.prefillOnly&&x.images===1)),"image prefill request starts on attach (no Enter needed)");
-    cl=await calls(); const pf=cl.find(x=>x.prefillOnly&&x.images===1); const last=pf.partTypes[pf.partTypes.length-1]; ok(JSON.stringify(last)===JSON.stringify(["file","image_url"]),"prefill message is PDF then image, no text (same order as the final turn): "+JSON.stringify(last));
+    ok(await waitFor(async()=>(await calls()).some(x=>x.prefillOnly&&x.images===1)),"media request starts on attach (no Enter needed)");
+    cl=await calls(); const pf=cl.find(x=>x.prefillOnly&&x.images===1); const last=pf.partTypes[pf.partTypes.length-1]; ok(JSON.stringify(last)===JSON.stringify(["file","image_url","text"])&&pf.maxTokens===8,"attach request is a real 8-token chat: PDF, image, placeholder text (same order as the final turn): "+JSON.stringify(last)+" max_tokens "+pf.maxTokens);
     ok(await waitFor(async()=>(await cards()).some(x=>x.cls.includes("image-chip")&&!x.spin)&&(await sendDisabled())===false),"image prepared; Send enabled"); await shot("4-image-ready");
     // --- E. send: attachments before text
     await fetch(BASE+"/__reset"); await d.findElement(By.css("#input,textarea")).sendKeys("What is in these?"); await js("document.querySelector('#send').click()");
     ok(await waitFor(async()=>(await calls()).some(x=>x.path==="/v1/chat/completions"&&!x.prefillOnly)),"chat request sent");
-    cl=await calls(); const chat=cl.find(x=>x.path==="/v1/chat/completions"&&!x.prefillOnly); const u=chat.partTypes[chat.partTypes.length-1];
+    cl=await calls(); const chat=cl.find(x=>x.path==="/v1/chat/completions"&&!x.prefillOnly); const u=chat.partTypes[chat.partTypes.length-1]; ok(chat.maxTokens===32768,"answers are not capped: max_tokens "+chat.maxTokens);
     ok(JSON.stringify(u)===JSON.stringify(["file","image_url","text"]),"final user turn order is file, image, text: "+JSON.stringify(u)); ok(chat.files[0].bytes>1000,"original PDF bytes sent");
     await sleep(1200); await shot("5-sent");
     const ls=await js("return Object.entries(localStorage).filter(([k])=>k.startsWith('studio.c.')).map(([k,v])=>v).join('')"); ok(!/application\/pdf;base64/.test(ls)&&ls.includes('"pdfs"'),"localStorage chat holds only PDF id/name, no base64 ("+ls.length+" bytes)");

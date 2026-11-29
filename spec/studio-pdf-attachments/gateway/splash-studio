@@ -1,0 +1,153 @@
+#!/Users/zayaantaha/.kaplumba/splash-runtime/.venv/bin/python
+"""Launch the native Splash Inkling model with the existing Studio web UI."""
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+
+HOME = os.path.expanduser("~")
+RELEASE = os.path.join(
+    HOME,
+    ".kaplumba/verify/inkling/diagnostic.PZTUD8/splash-1.7.3/"
+    "splash-1.7.3-arm64-macos26",
+)
+ROOT = RELEASE
+PYTHON = os.path.join(RELEASE, "python/bin/python3")
+GATEWAY_ROOT = os.path.join(HOME, ".kaplumba/bin/stack-s93/root")
+GATEWAY_PYTHON = os.path.join(HOME, ".kaplumba/splash-runtime/.venv/bin/python")
+MODEL_DIR = os.path.join(
+    HOME,
+    ".kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/"
+    "d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057",
+)
+ENGINE = os.path.join(
+    HOME,
+    ".kaplumba/verify/inkling/diagnostic.PZTUD8/splash-1.7.3/"
+    "splash-1.7.3-arm64-macos26/engine/splash",
+)
+LOCK = "/private/tmp/claude-501/kaplumba-disk.lock"
+MODEL_ID = "local/inkling-2-mini"
+LOG_DIR = os.path.join(HOME, ".kaplumba/bin")
+
+
+def request(port, path, timeout=2):
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as r:
+        return json.load(r)
+
+
+def ready(port):
+    try:
+        return bool(request(port, "/status").get("ready"))
+    except Exception:
+        return False
+
+
+def model_matches(port):
+    try:
+        data = request(port, "/v1/models")
+        return any(item.get("id") == MODEL_ID for item in data.get("data", []))
+    except Exception:
+        return False
+
+
+def wait_for(check, process, name, timeout=240):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if check():
+            return
+        if process.poll() is not None:
+            raise RuntimeError(f"{name} exited ({process.returncode}); see its log in {LOG_DIR}")
+        time.sleep(1)
+    raise RuntimeError(f"timed out waiting for {name}; see its log in {LOG_DIR}")
+
+
+def terminate(process):
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-open", action="store_true", help="do not open the Studio page")
+    parser.add_argument("--context", type=int, default=65536)
+    parser.add_argument("--backend-port", type=int, default=9321)
+    parser.add_argument("--port", type=int, default=18821)
+    args = parser.parse_args()
+
+    if not os.path.isfile(ENGINE) or not os.path.isdir(MODEL_DIR):
+        raise SystemExit("The saved native Splash Inkling engine or model files are missing.")
+    if ready(args.backend_port) and not model_matches(args.backend_port):
+        raise SystemExit(f"Port {args.backend_port} is occupied by a different model; stopping to avoid using it.")
+    if ready(args.port) and not model_matches(args.port):
+        raise SystemExit(f"Port {args.port} is occupied by a different model; stopping to avoid using it.")
+
+    backend = gateway = None
+    backend_log = open(os.path.join(LOG_DIR, "inkling-splash-server.log"), "ab", buffering=0)
+    gateway_log = open(os.path.join(LOG_DIR, "inkling-studio-gateway.log"), "ab", buffering=0)
+    env = os.environ.copy()
+    env["PYTHONPATH"] = ROOT + os.pathsep + env.get("PYTHONPATH", "")
+    try:
+        if not ready(args.backend_port):
+            command = [
+                "/usr/bin/lockf", "-k", "-t", "0", LOCK, PYTHON, "-m", "server.server",
+                MODEL_DIR, "--model", MODEL_ID, "--port", str(args.backend_port),
+                "--binary", ENGINE, "--max-memory", "17G", "--max-context", str(args.context),
+                "--kv-format", "bf16", "--verify-rows", "auto", "--max-cache-disk", "0",
+                "--expert-memory", "8G", "--max-concurrent-requests", "2",   # 1 keeps only ~2 saved conversation states: long-PDF follow-ups re-read everything (measured 2026-11-29)
+            ]
+            backend = subprocess.Popen(command, env=env, stdout=backend_log, stderr=subprocess.STDOUT)
+            wait_for(lambda: ready(args.backend_port), backend, "Inkling Splash backend")
+        if not model_matches(args.backend_port):
+            raise RuntimeError(f"backend port {args.backend_port} does not serve {MODEL_ID}")
+
+        if not ready(args.port):
+            command = [
+                PYTHON, "-m", "server.studio_gateway", "--backend",
+                f"http://127.0.0.1:{args.backend_port}", "--backend-kind", "splash",
+                "--port", str(args.port), "--model-name", MODEL_ID,
+            ]
+            gateway_env = env.copy()
+            gateway_env["PYTHONPATH"] = GATEWAY_ROOT + os.pathsep + gateway_env.get("PYTHONPATH", "")
+            command[0] = GATEWAY_PYTHON
+            gateway = subprocess.Popen(command, env=gateway_env, stdout=gateway_log, stderr=subprocess.STDOUT)
+            wait_for(lambda: ready(args.port), gateway, "Studio gateway")
+        if not model_matches(args.port):
+            raise RuntimeError(f"Studio port {args.port} does not serve {MODEL_ID}")
+
+        url = f"http://127.0.0.1:{args.port}/"
+        print(f"Inkling Studio: {url}  (native Splash, BF16 KV, 8 GiB expert cache)", flush=True)
+        if not args.no_open:
+            webbrowser.open(url)
+        while True:
+            if backend is not None and backend.poll() is not None:
+                raise RuntimeError(f"Inkling backend exited ({backend.returncode})")
+            if gateway is not None and gateway.poll() is not None:
+                raise RuntimeError(f"Studio gateway exited ({gateway.returncode})")
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        terminate(gateway)
+        terminate(backend)
+        backend_log.close()
+        gateway_log.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"splash-studio: {error}", file=sys.stderr)
+        sys.exit(1)

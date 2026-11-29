@@ -6,3 +6,7 @@
 
 - [x] **T4 — Live engine proof (done on Inkling).** Preflight, 64-page rejection, follow-up cache reuse and TTFT measured. Image-first prefill is a measured NEGATIVE on splash-1.7.3 (see notes).
 - [x] **T5 — Hidden-reasoning delay investigated** -> `spec/studio-thinking-off-delay`.
+
+- [x] **T6 — Page-image PDF input, fully processed on attach, 32k answers, follow-up cache fix** (this session; see notes 'late'). Gateway `studio_pdf.py` + `studio_gateway.py`, page `studio.html`, `models.json`, launcher `--max-concurrent-requests 2`. Live-verified in Firefox on 58- and 40-page PDFs; stub suite 29/29.
+- [ ] **T7 — 1000 tok/s prompt processing** — not met (engine ~470-590 tok/s). Needs engine work, tracked by `spec/inkling-performance-100tps` / `inkling-prefill-profile`.
+- [ ] **T8 — Unit tests for `studio_pdf.py`** and a repeat of the 2-lane follow-up result as a median over >=5 runs (A/B against 1 lane), per AGENTS 10.2 #5.
