@@ -1,0 +1,30 @@
+  M32 expert pipelines: moe_expert_gguf_m32_down_s0 moe_expert_gguf_m32_gate_up_s0_softcap4_25
+  M64 expert pipelines: moe_expert_gguf_m64_down_s0 moe_expert_gguf_m64_gate_up_s0_softcap4_25
+rows=1024 round=1 M32_ms=18.796458 M64_ms=19.392958
+rows=1024 round=2 M32_ms=18.552125 M64_ms=19.173750
+rows=1024 round=3 M32_ms=18.671750 M64_ms=19.387833
+rows=1024 round=4 M32_ms=18.848958 M64_ms=19.284375
+rows=1024 round=5 M32_ms=18.732667 M64_ms=19.388042
+rows=1024 round=6 M32_ms=18.835125 M64_ms=19.151667
+rows=1024 round=7 M32_ms=18.598708 M64_ms=19.240667
+rows=1024 round=8 M32_ms=18.625375 M64_ms=19.256625
+rows=1024 round=9 M32_ms=18.578000 M64_ms=19.361042
+rows=1024 round=10 M32_ms=18.632500 M64_ms=19.179167
+rows=1024 round=11 M32_ms=18.852708 M64_ms=19.523125
+rows=1024 round=12 M32_ms=18.712208 M64_ms=19.114542
+compare-m64 rows=1024: M32/M64 output bitwise equal
+  M32 expert pipelines: moe_expert_gguf_m32_down_s0 moe_expert_gguf_m32_gate_up_s0_softcap4_25
+  M64 expert pipelines: moe_expert_gguf_m64_down_s0 moe_expert_gguf_m64_gate_up_s0_softcap4_25
+rows=2048 round=1 M32_ms=37.431000 M64_ms=38.185000
+rows=2048 round=2 M32_ms=37.467125 M64_ms=37.974833
+rows=2048 round=3 M32_ms=37.265875 M64_ms=38.498750
+rows=2048 round=4 M32_ms=37.568125 M64_ms=38.177958
+rows=2048 round=5 M32_ms=37.527167 M64_ms=38.398583
+rows=2048 round=6 M32_ms=37.475333 M64_ms=38.085500
+rows=2048 round=7 M32_ms=37.250250 M64_ms=38.409167
+rows=2048 round=8 M32_ms=37.627000 M64_ms=38.192625
+rows=2048 round=9 M32_ms=37.630500 M64_ms=38.244250
+rows=2048 round=10 M32_ms=37.431625 M64_ms=38.193250
+rows=2048 round=11 M32_ms=37.315000 M64_ms=38.440125
+rows=2048 round=12 M32_ms=37.843750 M64_ms=38.096625
+compare-m64 rows=2048: M32/M64 output bitwise equal

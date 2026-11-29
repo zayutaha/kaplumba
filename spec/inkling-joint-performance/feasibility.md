@@ -141,6 +141,17 @@ T2's highest-information first experiment is a focused, isolated M64 dispatch tr
 ## Durable evidence consulted
 
 - `spec/inkling-performance-100tps/evidence/{baseline-summary.md,cold-prefill-baseline.jsonl,sampled-decode-baseline.jsonl,runtime-status-baseline.json}`
+
+## Coordinator follow-up: M64 timing screen
+
+The existing production M32/M64 comparator was rebuilt from Splash commit `5734f9a` against the existing engine archive and production metallib `eb4f453e…93494`. It ran on the 20-core M4 Pro without loading a model. The synthetic fixture used the same AF4G64 weight buffers, BF16 inputs and deterministic routes for both arms. After warmup, 12 pairs at each size alternated which arm ran first. The two outputs were byte-identical at both sizes.
+
+| Rows | M32 median GPU ms (range) | M64 median GPU ms (range) | M64 change |
+| ---: | ---: | ---: | ---: |
+| 1,024 | 18.692 (18.552–18.853) | 19.271 (19.115–19.523) | +3.10% time |
+| 2,048 | 37.471 (37.250–37.844) | 38.193 (37.975–38.499) | +1.93% time |
+
+All 24 pairs favored M32. The separate existing `tiles` screen with different synthetic routes likewise favored M32 at both qualifying sizes. This weakens the M64 path enough to prioritize per-request residency and load tracing before a model-backed M64 trial. Actual Inkling weights, routes, end-to-end prefill and active stack memory were outside the fixture. Raw pairs are in `evidence/m64-paired.log`.
 - `spec/inkling-prefill-profile/profile_report.md` and `evidence/profile-{8k,16k}.log`
 - `spec/inkling-m64-prefill-probe/{spec.md,plan.md,implementation_notes.md}`
 - `spec/inkling-expert-offload-sweep/{t1_runtime_audit.md,evidence/cap-screen-2026-11-28.md,evidence/t6a-mapped-moe.md,evidence/t6b-isolated-memory.md,evidence/t7b-mapped-service-rejected.md}`
