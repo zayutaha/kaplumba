@@ -1,3 +1,3 @@
 # Tasks
 
-- [ ] T1 — Generate exact 8,189/16,379 token streams using `/apply-template`, then use Splash `decode-profile` to attribute per-dispatch GPU time. Preserve exact model/settings and memory evidence, restore original backend, and summarize the dominant measured kernels. Files: `spec/inkling-prefill-profile/evidence/*`; validate request statuses, exact build identity, profile events, and restored Studio HTTP response.
+- [x] T1 — Generated exact 8,189/16,379 token streams through `/apply-template`; Splash `decode-profile` completed both one-cycle traces with per-dispatch attribution. M32 MoE gate/up + down accounted for 55.6%/53.4% of prefill GPU time. Preserved ordinary baseline request records, profiler logs, model/settings, and footprint; restored original backend and verified Studio HTTP 200. Report: `profile_report.md`. No engine/kernel/model change was made.

@@ -1,0 +1,20 @@
+device Apple M4 Pro, 8189 prompt tokens, 1 cycles per width, fp32 state
+decode-profile: completed request was decoded
+       15.98 real         2.27 user         2.03 sys
+          2499280896  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              204277  page reclaims
+                 248  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               52038  voluntary context switches
+               28646  involuntary context switches
+         45088988782  instructions retired
+         14143465314  cycles elapsed
+         15110147504  peak memory footprint
