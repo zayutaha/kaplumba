@@ -40,3 +40,9 @@
 - Four original/candidate pairs were run through the existing Studio gateway using saved requests, seed 42, exact model/settings, one model process at a time. Original request 4 missed state 4/4; T8 reused 2,912 of 3,022 prompt tokens with `lost_state=false` 4/4. Visible text was `READY` in both. Request 3 still missed in both builds; T8 retains a shared head for the subsequent turn.
 - After pair 4, exact footprint was 13,849,251,584 bytes original vs. 13,848,006,424 candidate; peak 14,198,230,784 vs. 14,184,206,224. T8 cache state bytes/allocation matched original at 9,142,272/57,573,376 bytes.
 - Request-4 sampled decode was original 56.8/56.1/62.5 tok/s, T8 61.1/58.7/55.5 tok/s; no reliable speed gain. 100 tok/s decode and 1,000 tok/s prefill goals remain open. Full evidence and limits are in `t9_report.md` and `evidence/t8/`. Original build `src-0fd8c23…` restored; gateway remains on :18821.
+# 2026-11-29 T10 deployment
+
+- Installed the T9-accepted T8 Splash executable into the active package. The serving build changed from `src-0fd8c23...` to `src-163c9bca...`; original binary preserved as `engine/splash.pre-t10-src-0fd8c23`.
+- Restarted the backend with unchanged settings; Studio gateway remained on port 18821. Build id, readiness and HTTP 200 verified.
+- Replayed the saved four-turn Studio request sequence. Request 4 reused 2,912 tokens, prefilled 110 new tokens, returned `READY`, and reported `lost_state=false`; request 3 still missed state, consistent with T9.
+- Report/evidence: `t10_deployment_report.md`, `evidence/t10/`. This makes the tested head-retention fix active while preserving immediate rollback.
