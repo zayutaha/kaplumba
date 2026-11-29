@@ -1,0 +1,93 @@
+diff --git a/runtime/engine/Bootstrap.mm b/runtime/engine/Bootstrap.mm
+index 218f421..0452c29 100644
+--- a/runtime/engine/Bootstrap.mm
++++ b/runtime/engine/Bootstrap.mm
+@@ -570,9 +570,7 @@ RuntimeBootstrapReport reportForPlan(const EngineMemoryPlan &plan) {
+   // host's rule for growth leaves (MemoryGovernor::growToTargets), which
+   // serving's control passes keep to, at macOS's pressure now: a warning that
+   // began during the start holds them at their floors.
+-  resources->memoryGovernor().growToTargets(nativeLoop->monotonicMilliseconds(),
+-                                            config.resources.memoryPressure ? config.resources.memoryPressure()
+-                                                                            : MemoryPressure::Normal);
++
+ 
+   return std::unique_ptr<ServingRuntime>(
+       new ServingRuntime(std::move(resources), std::move(modelRuntime), std::move(nativeLoop), ready,
+diff --git a/runtime/engine/MemoryControl.cpp b/runtime/engine/MemoryControl.cpp
+index bf12fd5..9578c92 100644
+--- a/runtime/engine/MemoryControl.cpp
++++ b/runtime/engine/MemoryControl.cpp
+@@ -35,7 +35,7 @@ bool MemoryControl::run(MemoryPressure pressure) {
+   const double now = loop_.monotonicMilliseconds();
+   loop_.collectLandings(now);
+   static_cast<void>(backend_.refreshMemoryStats());
+-  const bool again = governor_.controlPass(now);
++  const bool again = governor_.controlPass(now, loop_.hasRequestWork());
+   static_cast<void>(backend_.refreshMemoryStats());
+   // Read after the pass, at the last sample of the host it took.
+   const std::string diagnostic =
+diff --git a/runtime/engine/MemoryGovernor.cpp b/runtime/engine/MemoryGovernor.cpp
+index aa2842b..cf5be26 100644
+--- a/runtime/engine/MemoryGovernor.cpp
++++ b/runtime/engine/MemoryGovernor.cpp
+@@ -487,7 +487,7 @@ GrowthHost MemoryGovernor::growthHost(bool paced) {
+           }};
+ }
+ 
+-bool MemoryGovernor::controlPass(double nowMilliseconds) {
++bool MemoryGovernor::controlPass(double nowMilliseconds, bool allowGrowth) {
+   clockMilliseconds_ = nowMilliseconds;
+   ledger_.setNow(nowMilliseconds / 1000.0);
+   growthUnitBytes_ = ledger_.largestGrowthUnit();
+@@ -508,7 +508,7 @@ bool MemoryGovernor::controlPass(double nowMilliseconds) {
+   }
+   // After the host's claim: growth goes only where the host admits it, so
+   // it never competes with what the host takes.
+-  if (!critical)
++  if (!critical && allowGrowth)
+     ledger_.grow(roomBytes(), growthHost(true));
+   if (pass) {
+     // Only a pass while the host is short can waive the band: one that found
+diff --git a/runtime/engine/MemoryGovernor.hpp b/runtime/engine/MemoryGovernor.hpp
+index 87d63ef..1596941 100644
+--- a/runtime/engine/MemoryGovernor.hpp
++++ b/runtime/engine/MemoryGovernor.hpp
+@@ -284,7 +284,7 @@ public:
+   // for memory on its way back. The transport then runs the pass again at
+   // the next command-free point, which lands transfers and grows the pools;
+   // the host claim itself is judged again once the host has settled.
+-  [[nodiscard]] bool controlPass(double nowMilliseconds);
++  [[nodiscard]] bool controlPass(double nowMilliseconds, bool allowGrowth = true);
+   // At startup, before Ready: grows the pools into the free room, by the
+   // host's rule at macOS's `pressure` now.
+   void growToTargets(double nowMilliseconds, MemoryPressure pressure);
+diff --git a/runtime/engine/NativeRuntime.hpp b/runtime/engine/NativeRuntime.hpp
+index 2049862..1489c33 100644
+--- a/runtime/engine/NativeRuntime.hpp
++++ b/runtime/engine/NativeRuntime.hpp
+@@ -79,6 +79,7 @@ public:
+   // release since it became ready (Engine::releaseIdleWeights). Runs between
+   // commands, in the control pass.
+   void releaseIdleWeights();
++  [[nodiscard]] bool hasRequestWork() const noexcept { return !core_.idle(); }
+   void setCompletionNotifier(std::function<void()> notifier) {
+     core_.setCompletionNotifier(std::move(notifier));
+   }
+diff --git a/runtime/engine/RuntimeResources.mm b/runtime/engine/RuntimeResources.mm
+index a3f32cb..b7f1008 100644
+--- a/runtime/engine/RuntimeResources.mm
++++ b/runtime/engine/RuntimeResources.mm
+@@ -887,9 +887,12 @@ throw RuntimeResourcesError(
+   // The stores the plan gives the parts: the routed experts' store at its
+   // cap, which starts at its floor.
+   const auto storesOf = [&](const StreamedMemoryPlan &plan) {
++    // Experiment only: preserve the explicit cap and start with fewer live slots.
++    const uint64_t readyFloor = std::min(plan.expertFloorBytes,
++        std::max(streamable.expertMinimumBytes, uint64_t{3584} << 20));
+     return model::ModelLoadOptions{.streamedTableBytes = plan.tableBytes,
+                                    .expertMemoryBytes = plan.expertBytes,
+-                                   .expertFloorBytes = plan.expertFloorBytes,
++                                   .expertFloorBytes = readyFloor,
+                                    .expertFloorShare = plan.expertFloorShare,
+                                    .readers = readers};
+   };
