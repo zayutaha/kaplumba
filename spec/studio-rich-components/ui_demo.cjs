@@ -20,7 +20,7 @@ const PROMPTS=(process.env.PROMPTS?JSON.parse(process.env.PROMPTS):[
     await js("document.querySelector('#newChat2,#newChat')?.click()"); await sleep(600);
     await d.findElement(By.css("#input")).sendKeys(text); await sleep(300);
     const t=Date.now(); await js("document.querySelector('#send').click()"); await sleep(1500);
-    const ok=await waitFor(()=>js("return !document.body.querySelector('.msg.asst.busy')&&!!document.querySelector('#send svg')"),240000);
+    const ok=await waitFor(()=>js("return !document.body.querySelector('.msg.asst.busy')&&!!document.querySelector('#send svg')"),+(process.env.TIMEOUT||240000));
     await sleep(1200);
     const info=await js("const m=[...document.querySelectorAll('.msg.asst')].pop();return {tools:[...m.querySelectorAll('.tool,.toolrow,[data-tool]')].map(n=>n.innerText.replace(/\\s+/g,' ').slice(0,90)),widget:[...m.querySelectorAll('[class*=wg],[class*=widget],[class*=rc-]')].map(n=>n.className.toString().slice(0,60)).slice(0,6),text:m.innerText.replace(/\\s+/g,' ').slice(0,260)}");
     log(`[${name}] ${ok?"done":"TIMEOUT"} in ${((Date.now()-t)/1000).toFixed(0)}s`,JSON.stringify(info)); 
