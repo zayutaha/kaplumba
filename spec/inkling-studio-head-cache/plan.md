@@ -41,6 +41,7 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 7. T7: coordinator runs one fixed-seed saved Studio sequence against the trace build, records trace + SSE, restores the packaged original, and identifies the exact failed boundary.
 8. T8: retain the eligible shared head for state-unit walks regardless of `keepResumePoint`; add an in-service fixture proving a later state can be skipped/reclaimed without evicting the head. Sabotage the condition and observe the fixture fail. Run cache, Engine, property, persistence, and KV-page regressions.
 9. T9: run three interleaved original/candidate saved Studio sequences through the existing gateway. Compare prefix reuse, `lost_state`, visible output, cache size, and native `phys_footprint`; restore the packaged original if any run misses or exceeds the memory gate.
+10. T10: after T9 passes, install its exact T8 binary into the active package's `engine/splash`, preserving the original as a rollback file. Restart only the backend, confirm the embedded and served build ids, readiness, Studio HTTP response, and one saved shared-prefix follow-up. Restore the original and restart if any check fails.
 
 ## Risks and fallbacks
 
@@ -64,3 +65,4 @@ No public API, request wire format, prompt, persistence format, or cache quota c
 | 9 early rejection and source-level diagnosis after a live miss | T4, T5, T7 |
 | 10 diagnostic trace is compile-time gated and content-safe | T6, T7 |
 | 11–13 in-service head retention, failure-proof, and live acceptance | T8, T9 |
+| 14 active deployment, rollback, and post-restart health | T10 |

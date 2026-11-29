@@ -28,6 +28,7 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 11. On a state-unit reclaim, retain an eligible resident shared-head state even when an in-service memory claim sets `keepResumePoint=false`. This must use the already captured state and current cache limits; it must not allocate another state buffer or make an otherwise optional reply checkpoint mandatory.
 12. Prove that the in-service reclaim keeps the exact head while dropping a later reply state, including with `keepResumePoint=false`; prove the unmodified behavior fails that assertion. Preserve exact token/image/salt identity and prove requests without an eligible matching head retain their prior fallback behavior.
 13. Re-run the saved Studio toggle sequence after the correction. The thinking-on/off requests must resume from the retained 2,912-token head, report `lost_state=false`, and process only the unmatched suffix. Visible answer text must match the fixed-seed baseline. Keep memory/cache caps unchanged and demonstrate no increase in native process footprint.
+14. Deploy the exact T8 candidate that passed T9 into the active Inkling backend package, preserving the current binary for immediate rollback. Verify the served engine build id is `src-163c9bca4d17094794180281152d73fe59e70c03ab29dcd2319e54713db81ce4`, the backend is ready, and Studio remains reachable. Recheck shared-head reuse after restart.
 
 ## Acceptance criteria
 
@@ -36,6 +37,7 @@ Keep the exact shared system/tools prefix reusable across Search, Tools, and Thi
 - The correct candidate reuses the head on all four Studio turns, with no `lost_state`, no output mismatch, and no increase in cache bytes/entries or native `phys_footprint` across three serial repeats.
 - An in-service `keepResumePoint=false` state-unit reclaim does not evict the eligible shared head; optional later checkpoints may be skipped instead of replacing that head.
 - Original Studio chat streaming and follow-up remain healthy; the packaged backend is restored unless all gates pass.
+- The active backend runs the T8 build proven in T9; the original binary remains available for rollback, and Studio is healthy after restart.
 
 ## Open questions
 
