@@ -152,6 +152,23 @@ The existing production M32/M64 comparator was rebuilt from Splash commit `5734f
 | 2,048 | 37.471 (37.250–37.844) | 38.193 (37.975–38.499) | +1.93% time |
 
 All 24 pairs favored M32. The separate existing `tiles` screen with different synthetic routes likewise favored M32 at both qualifying sizes. This weakens the M64 path enough to prioritize per-request residency and load tracing before a model-backed M64 trial. Actual Inkling weights, routes, end-to-end prefill and active stack memory were outside the fixture. Raw pairs are in `evidence/m64-paired.log`.
+
+## Coordinator follow-up: lossless expert storage screen
+
+The pinned target GGUF contains 9,523,298,304 packed expert-weight bytes across 48 tensors and eight on-disk formats. I tested three approximately 256 KiB windows per tensor (37,743,888 sample bytes). Zstandard 1.5.7 level 1 or 15, with or without a reversible byte shuffle within each format's quantization block, yielded the following size estimates. The best-per-window estimate chooses the smallest of the four encodings independently for each window and extrapolates each format by its real byte share. Measurements exclude any index, decode workspace, and computation cost.
+
+| Packed format | Stored expert bytes | Sample bytes | Best encoded share |
+| --- | ---: | ---: | ---: |
+| IQ1_S | 398,131,200 | 2,358,900 | 98.84% |
+| IQ2_S | 652,935,168 | 2,358,648 | 100.01% |
+| IQ2_XS | 392,822,784 | 1,572,648 | 99.32% |
+| IQ2_XXS | 1,051,066,368 | 4,717,548 | 99.12% |
+| IQ3_S | 1,167,851,520 | 3,145,560 | 100.01% |
+| IQ3_XXS | 1,560,674,304 | 4,716,936 | 99.12% |
+| IQ4_NL | 4,013,162,496 | 16,514,442 | 96.60% |
+| Q2_0 | 286,654,464 | 2,359,206 | 90.49% |
+
+Best-per-window extrapolates to **9.33 GB packed experts**, about **2.04% saved**. Shuffled level 15 alone gives 9.332 GB. Even if the entire 8 GB cap were available to expert weights, these encodings would exceed it. The current approximately 3.3 GB expert headroom calls for an approximately 65% reduction if every expert stays resident. All sample decodes, including inverse shuffle, matched the original bytes. These results reject the tested general-purpose codecs as the route to all-resident experts and say nothing about the upper limit of a specialized codec. Prioritize a request trace to test bounded residency and quantify the resulting data transfers.
 - `spec/inkling-prefill-profile/profile_report.md` and `evidence/profile-{8k,16k}.log`
 - `spec/inkling-m64-prefill-probe/{spec.md,plan.md,implementation_notes.md}`
 - `spec/inkling-expert-offload-sweep/{t1_runtime_audit.md,evidence/cap-screen-2026-11-28.md,evidence/t6a-mapped-moe.md,evidence/t6b-isolated-memory.md,evidence/t7b-mapped-service-rejected.md}`
