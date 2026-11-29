@@ -16,10 +16,12 @@ Replayed the four captured request bodies in order through the existing Studio g
 |---:|---:|---:|---:|---|
 | 1 | 2,948 | 0 | 2,948 | false |
 | 2 | 2,988 | 2,912 | 76 | false |
-| 3 | 3,005 | 0 reported at composite resume boundary | 3,005 | true |
+| 3 | 3,005 | 2,912 | 93 | true (the deeper 2,944-token state was unavailable) |
 | 4 | 3,022 | 2,912 | 110 | false |
 
-Request 4 TTFT was 451 ms; reported decode was 54.70 tok/s. This confirms the retained shared head is available after the third-turn miss. It does not establish that every turn reuses it: request 3 still lost its state, as in T9. The aggregate status after the sequence reports one lost-state miss.
+Request 3's progress event reports `cache=2,912` and its final usage reports 93 newly prefilled tokens; `lost_state=true` flags a deeper matching state at 2,944 tokens. Request 4 TTFT was 451 ms; reported decode was 54.70 tok/s. Both requests reused the common 2,912-token head. The aggregate status reports one lost deeper-state miss, not a loss of the shared head.
+
+A second sequential replay with a new isolated cache salt confirmed the same boundaries: request 2 reused 2,944 tokens; request 3 reused 2,912 and prefetched 93 tokens despite the deeper-state flag; request 4 reused 2,912 with no lost-state flag. Only the salt differed from the saved bodies. Full captures and per-turn status are in `evidence/t10/probe/`. Host pressure briefly reported `warning` after request 2 and returned to `normal` after request 3; final status is normal.
 
 ## Memory evidence
 
@@ -27,11 +29,11 @@ At the final sample, the native engine process footprint was 13,655,461,680 byte
 
 ## Evidence and commands
 
-- Four request bodies, headers and SSE captures are in `evidence/t10/request{1,2,3,4}.*`; final status is `evidence/t10/status-after.json`.
+- Four request bodies, headers and SSE captures are in `evidence/t10/request{1,2,3,4}.*`; final status is `evidence/t10/status-after.json`. The repeated cache-isolation probe is in `evidence/t10/probe/`.
 - The request replay used `curl -N -D <headers> -o <sse> -H 'Content-Type: application/json' --data-binary @<request.json> http://127.0.0.1:18821/v1/chat/completions`, sequentially, with the saved T8 request bodies.
 - Verified build identity with `strings engine/splash | rg '^src-[0-9a-f]{64}$'`; verified hashes with `shasum -a 256`; measured the process using `/usr/bin/footprint -f bytes --noCategories <engine-pid>`.
 - Rollback: stop the current backend, restore `engine/splash.pre-t10-src-0fd8c23` to `engine/splash`, and relaunch with the same server command/settings. The rollback binary is preserved and unmodified.
 
 ## Limits
 
-T10 confirms deployment and final-turn prefix reuse. Request 3 still misses its resumable state. The 100 tok/s decode and 1,000 tok/s prefill targets remain unmet; the M64 performance candidate is still unverified for exactness and has not been installed.
+T10 confirms deployment and shared-head reuse across the saved setting changes. Request 3 missed only the deeper 2,944-token state and correctly resumed at the common 2,912-token boundary. The 100 tok/s decode and 1,000 tok/s prefill targets remain unmet; the M64 performance candidate is still unverified for exactness and has not been installed.

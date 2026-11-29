@@ -44,5 +44,5 @@
 
 - Installed the T9-accepted T8 Splash executable into the active package. The serving build changed from `src-0fd8c23...` to `src-163c9bca...`; original binary preserved as `engine/splash.pre-t10-src-0fd8c23`.
 - Restarted the backend with unchanged settings; Studio gateway remained on port 18821. Build id, readiness and HTTP 200 verified.
-- Replayed the saved four-turn Studio request sequence. Request 4 reused 2,912 tokens, prefilled 110 new tokens, returned `READY`, and reported `lost_state=false`; request 3 still missed state, consistent with T9.
+- Replayed the saved four-turn Studio request sequence. Request 3 reused the 2,912-token shared head and prefilled only 93 new tokens; its `lost_state=true` flags a missing deeper 2,944-token state. Request 4 reused 2,912 and prefilled 110. Both returned `READY`. A second isolated-salt replay reproduced the same boundaries; final memory pressure returned to normal.
 - Report/evidence: `t10_deployment_report.md`, `evidence/t10/`. This makes the tested head-retention fix active while preserving immediate rollback.
