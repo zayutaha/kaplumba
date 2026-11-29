@@ -33,3 +33,7 @@ Make the bundled drawing skill help Inkling produce clear, scientifically consis
 ## Open questions
 
 None. External academic probes are for acceptance only; do not store their grade or syllabus labels, prompt set, or textbook figures in the repository or app.
+
+## T4
+
+An explicit diagram request with tools enabled must surface an inline drawing or a visible failure when the first generation ends without visible content or a tool call. Recovery is bounded to one attempt.

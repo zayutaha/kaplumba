@@ -37,3 +37,7 @@ user's diagram request -> generic SVG skill -> model draws SVG -> existing sanit
 | 4 No syllabus-specific runtime content | T1, T2 |
 | 5 Model/browser correctness probes | T2 |
 | 6 Tool invocation, sanitized rendering, and bounded repair | T3a, T3b, T2 |
+
+## T4
+
+Inspect the gateway stream finalization and route explicit drawing intent through the existing draw tool. Gate recovery on finish, empty visible output, and enabled tools. Reuse existing request settings and keep hidden control data out of displayed history. T4 satisfies the SVG reliability requirement.
