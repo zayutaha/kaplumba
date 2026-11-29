@@ -1,0 +1,68 @@
+  moe_expert_load  1 jobs: 0.1564 ms 11.4 GB/s PLANES DIFFER
+sabotage_exit=1
+Apple M4 Pro, GPU family 9, 20 cores: expert repack, median GPU ms per dispatch of 9 rounds, native GB/s
+inkling-layer-1 iq1s/iq1s/q20, 1.78 MB an expert
+  moe_expert_load  1 jobs: 0.0543 ms 32.9 GB/s
+  moe_expert_load  2 jobs: 0.0580 ms 61.5 GB/s
+  moe_expert_load  4 jobs: 0.1020 ms 69.9 GB/s
+  moe_expert_load  8 jobs: 0.1882 ms 75.8 GB/s
+  moe_expert_load 32 jobs: 0.7488 ms 76.2 GB/s
+  gguf_repack 36864 x 2304: 0.2183 ms 76.0 GB/s
+  gguf_repack 18432 x 1152: 0.0786 ms 76.0 GB/s
+inkling-layer-2 iq1s/iq1s/iq4nl, 2.53 MB an expert
+  moe_expert_load  1 jobs: 0.0912 ms 27.7 GB/s
+  moe_expert_load  2 jobs: 0.0983 ms 51.5 GB/s
+  moe_expert_load  4 jobs: 0.1704 ms 59.4 GB/s
+  moe_expert_load  8 jobs: 0.3166 ms 63.9 GB/s
+  moe_expert_load 32 jobs: 1.1989 ms 67.5 GB/s
+  gguf_repack 36864 x 2304: 0.2185 ms 75.9 GB/s
+  gguf_repack 18432 x 1152: 0.1254 ms 95.3 GB/s
+inkling-layer-3 iq2xxs/iq2xxs/q20, 2.12 MB an expert
+  moe_expert_load  1 jobs: 0.0748 ms 28.3 GB/s
+  moe_expert_load  2 jobs: 0.0655 ms 64.6 GB/s
+  moe_expert_load  4 jobs: 0.1148 ms 73.7 GB/s
+  moe_expert_load  8 jobs: 0.2122 ms 79.7 GB/s
+  moe_expert_load 32 jobs: 0.8306 ms 81.5 GB/s
+  gguf_repack 36864 x 2304: 0.2436 ms 89.9 GB/s
+  gguf_repack 18432 x 1152: 0.0467 ms 127.7 GB/s
+inkling-layer-7 iq2xxs/iq2xxs/iq4nl, 2.86 MB an expert
+  moe_expert_load  1 jobs: 0.0771 ms 37.1 GB/s
+  moe_expert_load  2 jobs: 0.1070 ms 53.5 GB/s
+  moe_expert_load  4 jobs: 0.1852 ms 61.8 GB/s
+  moe_expert_load  8 jobs: 0.3448 ms 66.4 GB/s
+  moe_expert_load 32 jobs: 1.4083 ms 65.0 GB/s
+  gguf_repack 36864 x 2304: 0.2434 ms 90.0 GB/s
+  gguf_repack 18432 x 1152: 0.0900 ms 132.6 GB/s
+inkling-layer-16 iq2s/iq2s/iq4nl, 3.19 MB an expert
+  moe_expert_load  1 jobs: 0.0700 ms 45.6 GB/s
+  moe_expert_load  2 jobs: 0.1178 ms 54.2 GB/s
+  moe_expert_load  4 jobs: 0.2037 ms 62.7 GB/s
+  moe_expert_load  8 jobs: 0.3835 ms 66.6 GB/s
+  moe_expert_load 32 jobs: 1.4793 ms 69.1 GB/s
+  gguf_repack 36864 x 2304: 0.2464 ms 110.4 GB/s
+  gguf_repack 18432 x 1152: 0.1170 ms 102.1 GB/s
+inkling-layer-17 iq3xxs/iq3xxs/iq4nl, 3.53 MB an expert
+  moe_expert_load  1 jobs: 0.0774 ms 45.5 GB/s
+  moe_expert_load  2 jobs: 0.1227 ms 57.4 GB/s
+  moe_expert_load  4 jobs: 0.2139 ms 65.9 GB/s
+  moe_expert_load  8 jobs: 0.4026 ms 70.1 GB/s
+  moe_expert_load 32 jobs: 1.5426 ms 73.1 GB/s
+  gguf_repack 36864 x 2304: 0.4235 ms 76.8 GB/s
+  gguf_repack 18432 x 1152: 0.1228 ms 97.2 GB/s
+inkling-layer-15 iq3s/iq3s/iq4nl, 3.77 MB an expert
+  moe_expert_load  1 jobs: 0.0972 ms 38.8 GB/s
+  moe_expert_load  2 jobs: 0.1235 ms 61.1 GB/s
+  moe_expert_load  4 jobs: 0.2126 ms 71.0 GB/s
+  moe_expert_load  8 jobs: 0.3977 ms 75.9 GB/s
+  moe_expert_load 32 jobs: 1.8848 ms 64.1 GB/s
+  gguf_repack 36864 x 2304: 0.3895 ms 93.7 GB/s
+  gguf_repack 18432 x 1152: 0.1184 ms 100.9 GB/s
+inkling-layer-14 iq2xs/iq2xs/iq4nl, 3.03 MB an expert
+  moe_expert_load  1 jobs: 0.0897 ms 33.7 GB/s
+  moe_expert_load  2 jobs: 0.1129 ms 53.7 GB/s
+  moe_expert_load  4 jobs: 0.1933 ms 62.7 GB/s
+  moe_expert_load  8 jobs: 0.3643 ms 66.5 GB/s
+  moe_expert_load 32 jobs: 1.3730 ms 70.6 GB/s
+  gguf_repack 36864 x 2304: 0.2536 ms 96.8 GB/s
+  gguf_repack 18432 x 1152: 0.0880 ms 135.7 GB/s
+planes bytewise the reference repack's
