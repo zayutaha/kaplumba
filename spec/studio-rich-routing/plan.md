@@ -1,0 +1,5 @@
+# Plan
+
+Studio exposes guidance and tool schemas from studio_tools.py. The model sees guidance before deciding whether to read skills/rich-answers/SKILL.md. Update the guidance, discovery wording and component schema description together in the maintained copy under spec/studio-rich-components/work. Align the two prompt reference files with the shipped text.
+
+T1 covers requirements 1 and 2. Use Luna in a separate worktree. T2 covers requirement 3. Check the effective prompt and scope the model smoke to a few sequential requests against one model process. Record the exact distinction between configuration, fixture checks, and sampled behavior. Review the actual live gateway source and restart mechanism before applying the reviewed patch, with a backup for rollback.
