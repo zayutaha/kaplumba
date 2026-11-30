@@ -25,6 +25,9 @@ For academic questions in Studio, including a direct request to “solve this,�
 8. Choose the smallest per-page token cap that includes a complete question, answer, and requested steps on at least 90% of sampled pages overall and on a majority of sampled sites. Use a cap of 1,000 tokens only if the sample supports it; otherwise report and use the measured threshold.
 9. Enforce the chosen cap in `read_page` output for both single-page and multi-page reads. The cap is per page excerpt; additional chunks and sources remain available until the model has enough sourced material.
 10. The system guidance explicitly recognizes academic prompts phrased as “solve this” or equivalent; it instructs the model to search first, read only the capped excerpts, continue as needed, and explain the sourced steps. No special user phrasing is required.
+11. Academic requests use Inkling's lowest supported reasoning effort (`minimal`) while retaining the complete sourced explanation. Non-academic requests keep the user's selected effort.
+12. If Search is disabled, the model asks the user to enable it for an academic answer rather than solving from memory. The existing Search toggle remains the control.
+13. The page refreshes server-provided tool guidance before sending a user turn, so changes to the system guidance take effect in an already-open Studio tab without requiring a model switch.
 
 ## Acceptance criteria
 
@@ -34,6 +37,9 @@ For academic questions in Studio, including a direct request to “solve this,�
 - Source checks pass, and the live gateway serves the revised `/studio/tools` system guidance after restart.
 - Research evidence meets R7 and the selected cap meets R8; the live `read_page` tool never returns more than that many model tokens of page content per page.
 - A fresh academic problem phrased only as “solve this” calls web search and reads source material before answering; its answer explains the sourced steps and cites them.
+- The same academic request sends `reasoning_effort=minimal`, produces a complete but concise explanation, and hides long internal-thought text. A non-academic request still uses the user-selected effort.
+- With Search off, an academic solve request asks for Search to be enabled and does not attempt an unsourced solution.
+- After restarting the gateway with updated tool guidance, the still-open Studio page uses that guidance on its next message.
 
 ## Open questions
 

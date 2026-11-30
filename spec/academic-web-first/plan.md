@@ -8,12 +8,15 @@ Before setting the read size, a research worker will examine a stratified sample
 
 The `read_page` implementation will enforce the token cap on the page text returned to the model. Multi-URL reads apply the cap independently to each page. Existing `start` continuation and further search/page calls remain available, so the model can retrieve the next chunk when the answer lies beyond the first excerpt.
 
+The Studio page currently fetches `/studio/tools` only when the model profile is first set; an already-open tab can therefore retain old guidance across a same-model gateway restart. Refresh the fixed tool guidance immediately before each send. Add a lightweight academic-turn classifier for common school/college verbs and cues (including “solve this”) so the request uses `reasoning_effort=minimal` and does not display internal reasoning, while the model still writes a complete concise solution. Keep the user's effort setting for other turns. If Search is disabled, the policy must tell the model to ask for Search to be enabled instead of answering from memory.
+
 ## File touchpoints
 
 - `spec/studio-rich-components/work/studio_tools.py`: `GUIDANCE["search"]` supplies the fixed system-prompt text.
 - `spec/studio-rich-components/work/system_prompt_short.txt`: canonical readable copy of the assembled prompt.
 - `spec/studio-rich-components/work/skills/web-research/SKILL.md`: query/read/citation behavior and academic route.
 - `spec/studio-rich-components/work/studio_tools.py`: `PAGE_LIMIT`, `MULTI_PAGE_LIMIT`, and `fetch` currently cap characters; they must be changed to enforce the researched token cap for every page returned.
+- `spec/studio-rich-components/work/studio.html`: refresh `/studio/tools` before sending, classify academic requests for minimal effort, and hide internal reasoning for those requests.
 - `spec/academic-web-first/evidence/`: research report and compact page-sample metadata, with no copied answer bodies.
 - Live copies under `~/.kaplumba/bin/stack-s93/root/server/`: deployed after a timestamped backup; restart the Studio manager/gateway so the new prompt is served.
 
@@ -21,8 +24,8 @@ The `read_page` implementation will enforce the token cap on the page text retur
 
 1. T1–T2: first source-first prompt/skill and baseline deployment are already complete.
 2. T3: research a diverse Q&A page sample and report complete-answer token distributions; do not modify product code.
-3. T4: implement exact per-page token clipping and update prompt/skill to use the measured cap and recognize “solve this.”
-4. T5: back up live copies, deploy the final cap/prompt/skill, restart the managed Studio, and verify the tool/prompt behavior.
+3. T4: implement exact per-page token clipping, refreshable guidance, academic-turn minimal effort, and the prompt/skill wording using the measured cap.
+4. T5: back up live copies, deploy the final tool/prompt/skill/page, restart the managed Studio, and verify the tool/prompt behavior.
 
 ## Risks and fallbacks
 
@@ -33,7 +36,7 @@ The `read_page` implementation will enforce the token cap on the page text retur
 
 ## Requirement-to-task mapping
 
-- R1–R6 → T1 and T4.
+- R1–R6, R10–R13 → T1 and T4.
 - R7–R8 → T3.
-- R9–R10 → T4.
+- R9 → T4.
 - R6 and deployment acceptance → T2 and T5.
