@@ -1,7 +1,7 @@
 # Worker rules — Inkling joint speed and memory feasibility
 
 1. Read `spec/inkling-performance-100tps/spec.md`, `plan.md`, `tasks.md`, and `implementation_notes.md`; the spec is authoritative.
-2. Complete T3 only. Write only `spec/inkling-performance-100tps/research/memory-speed-feasibility.md`.
+2. Complete the explicitly named T3 or T5 task only; write only its named report under `spec/inkling-performance-100tps/research/`.
 3. Read-only work: do not edit product source, build, test, benchmark, load a model, start/contact any server, contact ports 9321/18821/18826, or use gpujob.
 4. Do not stage, commit, reset, checkout, or modify any other file.
 5. No weight/KV changes, quantization, sampler/distribution changes, extra hardware, cloud, or other model. Avoid treating parameter-file size as a proven minimum resident set unless you prove that pages cannot be evicted while preserving the target behavior/speed.
