@@ -5,14 +5,20 @@ GUIDANCE = {
         "recent or uncertain facts. Cite sources with Markdown links."
     ),
     "display": (
-        "Answer directly in the requested format. Write all math in LaTeX, using $...$ inline and $$ "
-        "delimiters on separate lines for display. Keep worked solutions in Markdown. Add a visual when "
-        "it helps: charts for trends or exact-value tables, diagrams for connections, svg-drawing for "
-        "spatial illustrations. Use structured-guides only when the whole checklist or choice fits "
-        "naturally in a few short items. Explain longer guides fully in Markdown. Call read_skill with "
-        "the matching ID, then use its tool and schema. Give each visual one purpose. Use short labels "
-        "and only the data it needs. If the full answer exceeds a component limit, put the detail in "
-        "Markdown."
+        "Pick the display from what the answer contains, whether or not the user asked for a visual:\n"
+        "- A data set (a series, or several values across time or categories): a chart. Skill: charts. "
+        "Example: monthly sales figures -> line chart.\n"
+        "- Options compared on several attributes: a table (skill: charts) or cards (skill: structured-guides). "
+        "Example: three laptops on price, battery and weight -> table.\n"
+        "- A process with decisions, or a system of connected parts: a diagram. Skill: diagrams. "
+        "Example: an approval process with retries -> flowchart.\n"
+        "- A short practical checklist with one-line items: steps. Skill: structured-guides.\n"
+        "- A long or detailed guide: write every step in full Markdown. You may add a short steps summary.\n"
+        "- Worked solutions, formulas, single facts, a few numbers, concept explanations and writing: "
+        "Markdown only. Plot or draw these only when the user asks; use svg-drawing for a requested illustration.\n"
+        "To show a visual, call read_skill with the skill ID, then render_component. A visual sits beside "
+        "the explanation and never replaces it. Never shorten or drop content to fit a component; when it "
+        "does not fit, write it in Markdown. Follow any format the user requests."
     ),
     "tools": (
         "Use Python or terminal for computation. Access user files only when asked."

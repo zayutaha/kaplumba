@@ -7,3 +7,4 @@
 - T2: checker self-test 16/16. Sabotage observed: `check()` forced to `return None` -> 11 failures + 1 failure-mode error in the self-test; min_text rule disabled -> `test_l_squeezed_fails` fails (TypeError on assertIn None). Both reverted.
 - battery.py keeps only the last round's text in `final_text`; run_ab.py wraps `battery.http` to collect every assistant message into `all_text` (the checker prefers it). battery.py itself is unchanged.
 - run_ab.py prepends the page's `formatting` line (regex from studio.html) to each arm's system; it omits the per-turn control-policy system message the page adds.
+- T3: guidance now a trigger list with skill IDs and examples (1512 chars total system from /studio/tools, was ~1190). Dropped the math sentence from GUIDANCE: the page's formatting line already carries it. Reference txt files regenerated from the module.
