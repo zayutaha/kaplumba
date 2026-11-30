@@ -43,4 +43,4 @@ For academic questions in Studio, including a direct request to “solve this,�
 
 ## Open questions
 
-- None. The user selected school and college pages across subjects, a per-page cap, and continued reading when needed. “Most” is operationalized as 90% of sampled pages overall and a majority of sampled sites; the Search toggle remains unchanged.
+- None. The user selected school and college pages across subjects, a per-page cap, and continued reading when needed. “Most” is operationalized as 90% of sampled pages overall and a majority of sampled sites. Academic search bypasses the Search toggle; other web searches continue to honor it.

@@ -2,7 +2,7 @@
 
 ## Architecture and data flow
 
-Studio receives its fixed tool guidance from `studio_tools.py` through `/studio/tools`; the browser adds that text to the conversation system prompt. The `search` guidance is included when the web-search tool group is offered. It will explicitly recognize direct academic requests such as “solve this,” search and read sources first, and explain supported steps. Search availability remains controlled by the existing Search toggle.
+Studio receives its fixed tool guidance from `studio_tools.py` through `/studio/tools`; the browser adds that text to the conversation system prompt. The `search` guidance is included when the web-search tool group is offered. It will explicitly recognize direct academic requests such as “solve this,” search and read sources first, and explain supported steps. The existing Search toggle still controls ordinary web lookups; academic requests are always allowed to search.
 
 Before setting the read size, a research worker will examine a stratified sample of public school and college Q&A pages across subjects and sites. It will count page-prefix tokens with the active Inkling tokenizer through the end of the complete answer/steps, without retaining copied solution text. The selected cap targets at least 90% full-answer coverage in the sample overall and a majority of sites. This is empirical coverage, not a universal guarantee.
 
@@ -24,12 +24,12 @@ The Studio page currently fetches `/studio/tools` only when the model profile is
 
 1. T1–T2: first source-first prompt/skill and baseline deployment are already complete.
 2. T3: research a diverse Q&A page sample and report complete-answer token distributions; do not modify product code.
-3. T4: implement exact per-page token clipping, refreshable guidance, academic-turn minimal effort, and the prompt/skill wording using the measured cap.
-4. T5: back up live copies, deploy the final tool/prompt/skill/page, restart the managed Studio, and verify the tool/prompt behavior.
+3. T4: implement and deploy the immediate academic “solve this” route, automatic search exception, prompt refresh, and minimal effort while T3 runs.
+4. T5: after reviewing T3, implement exact per-page token clipping and the final N-token prompt/skill line, then back up/deploy and recheck.
 
 ## Risks and fallbacks
 
-- Search may be disabled by the user's existing toggle. Preserve that policy; the model must not claim it searched in that case.
+- Search may be disabled by the user's existing toggle for ordinary requests. Academic search is an automatic exception; the model must not claim it searched unless it used the tools.
 - Search results may not contain a complete derivation. Continue searching/reading; if no source supports the requested steps, say that rather than inventing them.
 - Tokenization can vary with symbols, equations, and site formatting. Count using Inkling's actual tokenizer and preserve counts plus coverage by site/subject. If output clipping at the tokenizer boundary cannot preserve exact byte offsets, choose a safe boundary and validate continuation offsets.
 - Restarting the manager reloads the model as well as the gateway; do this only when no request is active. The browser stays open and the existing backend lock remains the serialization mechanism.
@@ -38,5 +38,5 @@ The Studio page currently fetches `/studio/tools` only when the model profile is
 
 - R1–R6, R10–R13 → T1 and T4.
 - R7–R8 → T3.
-- R9 → T4.
-- R6, R12, and deployment acceptance → T2 and T5.
+- R9 → T5.
+- R6, R12, and deployment acceptance → T2, T4, and T5.
