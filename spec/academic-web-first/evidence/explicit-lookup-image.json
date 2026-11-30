@@ -1,0 +1,33 @@
+{
+  "done": true,
+  "seconds": 15.773,
+  "rounds": [
+    {
+      "budget": 32,
+      "codeTools": 0,
+      "seconds": 3.183,
+      "status": 200,
+      "think": 32
+    },
+    {
+      "budget": 32,
+      "codeTools": 0,
+      "seconds": 2.731,
+      "status": 200,
+      "think": 4
+    },
+    {
+      "budget": 32,
+      "codeTools": 0,
+      "seconds": 8.583,
+      "status": 200,
+      "think": 32
+    }
+  ],
+  "searchOff": true,
+  "tools": [
+    "Searched the web 2×:\nx dy/dx = y - x sin^2(y/x) y(1)=pi/6 differential equation · x dy/dx = y - x sin^2(y/x) solution",
+    "Read page:\nshaalaa.com"
+  ],
+  "answer_check": "Returned a cited worked solution but rendered or reported the initial-condition constant as 3, where cot(pi/6) is sqrt(3). This run verifies tool routing and timing, not math correctness."
+}

@@ -11,3 +11,5 @@
 T4 evidence is recorded in this commit. The image smoke verifies the actual reasoning budget. Same-tab version changes to the browser code require a reload.
 
 - [x] T6 — Expose the Quick answer pill in `work/studio.html`, remove automatic reasoning limits, and verify both request modes, setting persistence and academic search independence before deploying.
+
+- [x] T7 — Keep explicit lookup turns on web sources in `work/studio.html`. Verify the screenshot's wording gets web search and page reads without Terminal or Python, and verify ordinary code turns retain those tools.

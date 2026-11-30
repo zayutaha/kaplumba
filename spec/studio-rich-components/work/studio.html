@@ -832,8 +832,19 @@ async function refreshToolGuidance(){
   }catch{}
 }
 const fieldMax=f=>f.max==="context"?ctxLen:f.max;
-/* Schemas and static guidance stay fixed so toggles only change the hidden latest-turn policy. */
-function toolSchemas(){ return TOOLS.map(t=>t.schema); }
+/* Keep schemas stable for normal turns. Explicit web lookups exclude code tools. */
+function toolSchemas(sourceOnly=false){
+  return TOOLS.filter(t=>!sourceOnly||t.group!=="tools").map(t=>t.schema);
+}
+function sourceLookup(text){
+  const local=/^\s*(?:(?:please|can you|could you)\s+)*search\s+(?:(?:my|the|this|our)\s+)?(?:files?|repo(?:sitory)?|workspace|codebase|folder|chat history)\b/i;
+  if(local.test(text||"")) return false;
+  return /^\s*(?:(?:please|can you|could you)\s+)*(?:(?:web\s+)?search\b|look\s+(?:it\s+up|up\b)|find\s+(?:the|an|a)\s+(?:answer|solution)\s+online\b)/i.test(text||"");
+}
+function sourceLookupTurn(c,draft){
+  const turn=draft??(c?.msgs||[]).findLast(m=>m.role==="user");
+  return sourceLookup(typeof turn==="string"?turn:turn?.content);
+}
 function academicQuestion(text){
   const s=String(text||"").toLowerCase();
   if(/\b(?:solve(?:\s+this)?|work\s+out|derive|derivative|integral|calculate|compute|prove|differentiate|integrate|factor|simplify|evaluate|show\s+that|answer\s+(?:this|question))\b/.test(s)) return true;
@@ -854,6 +865,7 @@ function supportsQuickAnswer(){
   return !!(caps.thinking&&caps.reasoning_effort&&model?.id==="local/inkling-2-mini");
 }
 function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "This tool does not exist.";
+  if(t.group==="tools"&&sourceLookupTurn(busy?.owner||chat)) return "This turn asks for web sources. Search and read a relevant page instead.";
   if(t.group==="tools"&&!S.tools) return "Tools are turned off by the user, so running code or commands is not allowed. Answer without running anything.";
   return null; }
 
@@ -882,7 +894,8 @@ function apiMessages(m,withReasoning){
   }
   flush(); return out.filter(x=>x.content||x.tool_calls||x.role==="tool");
 }
-function studioControlPolicy(academic=false){
+function studioControlPolicy(academic=false,sourceOnly=false){
+  if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result before answering. Explain only the steps supported by the pages you read, and cite them. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself.";
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
   // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
   const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
@@ -899,7 +912,7 @@ function requestMessages(c,draft){
   c=c||{msgs:[]};
 let sys=S.system;
   if(toolSchemas().length) sys=(sys?sys+"\n\n":"")+(TOOL_SYS?TOOL_SYS+"\n\n":"")+`Today's date is ${c.date||(c.date=new Date().toDateString())}.`;
-  const academic=academicTurn(c,draft), policy=studioControlPolicy(academic);
+  const academic=academicTurn(c,draft), policy=studioControlPolicy(academic,sourceLookupTurn(c,draft));
   const msgs=draft!=null?[...c.msgs,{role:"user",_studioAcademic:academic,_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
   const lastUser=msgs.map(m=>m.role).lastIndexOf("user");
   for(const m of msgs){
@@ -916,6 +929,7 @@ let sys=S.system;
     }
     break;
   }
+  if(lastUser>=0&&sourceLookupTurn(c,draft)) msgs[lastUser]._studioPolicy=policy;
   if(lastUser>=0&&(msgs[lastUser]._studioPolicy==null||msgs[lastUser]._studioPolicy.includes("Answer from what you already know"))){
     msgs[lastUser]._studioAcademic=academic;
     msgs[lastUser]._studioPolicy=policy;
@@ -1043,7 +1057,7 @@ async function generate(){
   const node=msgNode(ai,owner.msgs.length-1); node.classList.add("busy"); node.querySelector(".parts").innerHTML='<span class="dots" role="status">Preparing response…</span>';
   thread.append(node); markLast(); stick=true; viewport.scrollTop=viewport.scrollHeight;
   const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking); busy={ctl,ai,node,owner}; TA.laneTokens=null; updateSend();
-  const tools=toolSchemas(); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
+  const tools=toolSchemas(sourceLookupTurn(owner)); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
   // A warm-up still running is the same prefill this request needs; let it land in the kept lane first.
   if(TA.inflight){ const n=TA.newTok||0; const row=n>=PF_MIN?pfShow(node,node.querySelector(".parts"),n,`Reading ${n.toLocaleString()} new tokens`,TA.started):null;
     if(row) node.querySelector(".dots")?.remove();
@@ -1139,7 +1153,7 @@ function prefill(){
       // user text and the explicit speculative-prefill setting before reading tokens.
       if(!draft||!S.speculate||files.some(f=>f.kind)) return;
       {
-        const body=requestBody(toolSchemas(),owner,draft), toks=await promptTokens(body,controller.signal);
+        const body=requestBody(toolSchemas(sourceLookupTurn(owner,draft)),owner,draft), toks=await promptTokens(body,controller.signal);
         if(toks){ const want=toks.slice(0,-1);
           if(TA.laneTokens&&isPrefix(want,TA.laneTokens)) return;          // byte/token-identical prompt prefix already prefilled
           if(busy||chat!==owner||controller.signal.aborted) return;
@@ -1179,7 +1193,7 @@ async function send(){
   clearTimeout(TA.timer); TA.pending=false;
   const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
   chat._academicContext=academic;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioAcademic:academic,_studioPolicy:studioControlPolicy(academic)}); input.value=""; autosize();
+  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioAcademic:academic,_studioPolicy:studioControlPolicy(academic,sourceLookup(text))}); input.value=""; autosize();
   if(document.body.classList.contains("welcome-mode")) renderThread();
   else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
   persist(); await generate();
