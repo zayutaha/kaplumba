@@ -93,13 +93,10 @@ TOOLS = [
         "schema": {"type": "function", "function": {
             "name": "render_component",
             "description": (
-                "Show an answer as a visual component instead of text only when the user asks for a visual, or when "
-                "substantial structured data or a genuinely complex relationship will be clearer to scan or compare "
-                "this way. Explicit charts and diagrams, and substantial statistical data, remain eligible when they "
-                "improve readability. Ordinary question lists and worked solutions belong in Markdown; a long list, routine "
-                "steps, or equations alone are not reasons to use a component. Preserve explicit format requests, "
-                "including plain text and standard Markdown tables. When unsure, use Markdown. Never repeat its "
-                "content afterwards; add at most one sentence. Data is plain text, never HTML. Shapes for data:\n"
+                "Display charts, data comparisons, guides and diagrams. Read the matching skill first: charts, "
+                "structured-guides, or diagrams. Keep worked solutions and practice questions in Markdown unless "
+                "the user requests a visual. Show only the useful component and avoid duplicating it. "
+                "Data is plain text, never HTML. Shapes for data:\n"
                 "callout {tone:info|success|warning|danger,text,title?}\n"
                 "stats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\n"
                 "table {columns:[2-6],rows:[[cells]] up to 30,highlight?:column index}\n"
@@ -138,7 +135,7 @@ TOOLS = [
     {
         "group": "display", "label": "List skills",
         "schema": {"type": "function", "function": {"name": "list_skills",
-            "description": "List available built-in and user drawing skills. Use read_skill to load one when relevant.",
+            "description": "Discover user skills or unknown skill IDs. For built-in display skills named in the prompt, call read_skill directly.",
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}},
     },
     {
@@ -261,15 +258,15 @@ GUIDANCE = {
         "Use web_search (then at most one read_page) only for recent or uncertain facts; cite pages as Markdown links."
     ),
     "display": (
-        "Default to Markdown for question lists, ordinary bullets, routine steps, and worked solutions. "
-        "Follow the user's requested format. Read rich-answers only for requested charts, diagrams or components, "
-        "or when dense statistics or complex relationships are materially clearer in a component. "
-        "If unsure, use Markdown and skip the skill."
+        "Use Markdown for direct answers, worked solutions and practice questions. Honor requested formats. "
+        "For charts, trends or data comparisons, call read_skill with id charts. For actionable checklists, plans "
+        "or options to choose from, use structured-guides. For flows or hierarchies, use diagrams. Read the matching "
+        "skill directly, then render_component. Use svg-drawing for illustrations. Keep worked reasoning in Markdown "
+        "and add a visual if asked."
     ),
     "tools": (
         "Use other tools only when they beat text; never repeat a tool's output. python and terminal "
-        "compute (never browse the user's files unless asked); draw_svg draws "
-        "illustrations (read_skill svg-drawing first); list_skills shows the rest."
+        "compute (never browse the user's files unless asked)."
     ),
 }
 

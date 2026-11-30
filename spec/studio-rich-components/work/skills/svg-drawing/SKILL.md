@@ -4,7 +4,7 @@ Draw an illustration or diagram with draw_svg when the user asks to draw, illust
 
 ## Route
 - Use draw_svg for pictures, icons and diagrams. The svg argument is exactly one complete SVG document, no code fences, no prose. Call it once, then write at most one short sentence; never repeat the SVG in text.
-- Numbers to chart: use draw_chart instead. Structured facts: use render_component or text.
+- For data plots use charts. For flowcharts, system relationships and hierarchies use diagrams.
 - Example: "Draw a sunrise over mountains" -> draw_svg. "Plot sales by month" -> draw_chart.
 
 Create a complete, self-contained SVG for the user's request; the Studio displays it as image content.
