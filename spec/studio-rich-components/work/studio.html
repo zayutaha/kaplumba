@@ -901,7 +901,7 @@ function apiMessages(m,withReasoning,mediaPolicy=null){
 }
 function studioControlPolicy(academic=false,sourceOnly=false){
   if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. Use only web_search and read_page for research. Do not call Terminal or Python. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself." +
-    (quickAnswerEnabled() ? " Format math as LaTeX: use $...$ for inline math and $$...$$ on separate lines for displayed equations. Preserve fractions, roots, and subscripts." : "");
+    (quickAnswerEnabled() ? " Format math as LaTeX: use $...$ for inline math and $$...$$ on separate lines for displayed equations. Preserve fractions, roots, and subscripts. Explain the key idea in very simple, intuitive language. Briefly say why each necessary step works, and define unfamiliar terms in plain words." : "");
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
   // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
   const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
