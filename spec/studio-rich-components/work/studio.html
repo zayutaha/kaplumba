@@ -297,6 +297,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .pop .it:hover,.pop .it.on{background:var(--accent)}
 .pop .it svg.i{width:15px;height:15px}
 .pop .meta{padding:6px 10px;color:var(--muted);font-size:12px;line-height:18px;white-space:pre-line}
+.pop .model-option{display:block;width:100%;height:auto;min-height:42px;padding:7px 10px;text-align:left;white-space:normal;border-radius:10px}
+.pop .model-option:hover:not(:disabled),.pop .model-option.on{background:var(--accent)}
+.pop .model-option:disabled{opacity:.52;cursor:default}
+.pop .model-option b{display:block;font-weight:500;line-height:17px}
+.pop .model-option small{display:block;color:var(--muted);font-size:11px;line-height:15px;margin-top:2px;overflow-wrap:anywhere}
 #search{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.25);display:flex;justify-content:center;align-items:flex-start;padding-top:14vh}
 #search .box{width:min(560px,calc(100% - 32px));background:var(--popover);border-radius:20px;box-shadow:var(--popup-shadow);overflow:hidden}
 #search input{width:100%;height:52px;border:0;outline:0;background:transparent;color:var(--fg);font:450 15px/1 var(--sans);padding:0 20px;border-bottom:1px solid var(--border)}
@@ -1447,8 +1452,50 @@ function about(){ const ov=el("div","",`<div class="box"><h2>Unsloth Studio · S
 function applyTheme(){ const d=S.theme==="dark"||(S.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.className=d?"dark":"light"; }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(S.theme==="system")applyTheme()});
 try{localStorage.setItem("studio.theme",S.theme)}catch{}
-$("#modelBtn").onclick=e=>{ const r=e.currentTarget.getBoundingClientRect();
-  popup(`<div class="meta">${model?esc(model.id):"No model"}\n${ready?"Ready":"Not ready"} · context ${ctxLen} tokens\nProfile: ${esc(profile?.name||"—")}\nThinking: ${caps.thinking?"yes":"no"} · Tools: ${TOOLS.length?esc(TOOLS.map(t=>t.label).join(", ")):"none"}\nServed by Splash</div>`,r.left,r.bottom+6); };
+const MODEL_MANAGER="http://127.0.0.1:18822";
+async function openModelPicker(button){
+  const r=button.getBoundingClientRect();
+  const p=popup('<div class="meta">Loading local models…</div>',r.left,r.bottom+6);
+  try{
+    const response=await fetch(MODEL_MANAGER+"/models");
+    const catalog=await response.json();
+    if(!response.ok)throw Error(catalog.error||`Model list failed (${response.status})`);
+    if(pop!==p)return;
+    const rows=(catalog.models||[]).map(item=>{
+      const current=item.id===catalog.active_id;
+      const info=[item.family,current?"Currently loaded":null,item.reason].filter(Boolean).join(" · ");
+      return `<button class="model-option${current?" on":""}" data-model-id="${esc(item.id)}" ${item.enabled&&!catalog.switching&&!current&&!busy?"":"disabled"}><b>${esc(item.name)}${current?" ✓":""}</b><small>${esc(info||"Local model")}</small></button>`;
+    }).join("");
+    p.innerHTML=`<div class="meta">Choose a local model${catalog.switching?" · switching…":""}</div>${rows||'<div class="meta">No supported models found</div>'}`;
+    p.style.width="min(360px,calc(100vw - 16px))";
+    p.onclick=async event=>{
+      const choice=event.target.closest("[data-model-id]"); if(!choice||choice.disabled)return;
+      if(busy){toast("Finish the current reply before switching models");return;}
+      const id=choice.dataset.modelId;
+      p.innerHTML='<div class="meta">Stopping the current model…</div>';
+      try{
+        const switched=await fetch(MODEL_MANAGER+"/select",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+        const payload=await switched.json().catch(()=>({}));
+        if(!switched.ok)throw Error(payload.error||`Switch failed (${switched.status})`);
+        p.innerHTML='<div class="meta">Loading selected model… Studio will stay open.</div>';
+        for(let i=0;i<900;i++){
+          await new Promise(resolve=>setTimeout(resolve,1000));
+          const stateResponse=await fetch(MODEL_MANAGER+"/status");
+          const state=await stateResponse.json();
+          if(!state.switching){
+            if(state.ready&&state.active_id===id){
+              model=null; setupFailed=false; closePop(); await poll(); toast("Model ready: "+(catalog.models.find(x=>x.id===id)?.name||"selected model")); return;
+            }
+            model=null; await poll(); throw Error(state.error||"The model could not start");
+          }
+          p.innerHTML=`<div class="meta">Loading ${esc(state.target_name||"model")}…<br>The Studio page will stay open.</div>`;
+        }
+        throw Error("Model startup is taking too long; check the Studio model log");
+      }catch(error){closePop();toast(error.message||"Model switch failed");}
+    };
+  }catch(error){ if(pop===p)p.innerHTML=`<div class="meta">Model picker unavailable<br>${esc(error.message||error)}</div>`; }
+}
+$("#modelBtn").onclick=e=>openModelPicker(e.currentTarget);
 function openSearch(){ const ov=el("div","",`<div class="box"><input placeholder="Search chats" aria-label="Search chats"><div class="res"></div></div>`); ov.id="search"; document.body.append(ov);
   const inp=ov.querySelector("input"), res=ov.querySelector(".res");
   const draw=()=>{ const q=inp.value.toLowerCase().trim(); const hits=index.filter(c=>!q||(c.title||"").toLowerCase().includes(q)).slice(0,50);
