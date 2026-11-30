@@ -1,0 +1,2 @@
+# Goal
+Reduce avoidable first-token delay on the active Inkling Studio installation. Preserve visible answers, hidden-reasoning privacy, memory limits and tool behavior. Identify the real install first. Compare new prompts with exact continuations, distinguishing model first token from visible output. Implement an evidenced improvement and verify its normal entry point. No external hardware. Open questions: none.
