@@ -9,3 +9,5 @@
 - [x] T4 follow-up — Apply the backend reasoning budget to Inkling, cover image-only turns, remove conflicting Search-off policy wording, and verify the served UI's image route with actual reasoning-token counts.
 
 T4 evidence is recorded in this commit. The image smoke verifies the actual reasoning budget. Same-tab version changes to the browser code require a reload.
+
+- [x] T6 — Expose the Quick answer pill in `work/studio.html`, remove automatic reasoning limits, and verify both request modes, setting persistence and academic search independence before deploying.

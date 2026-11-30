@@ -42,3 +42,5 @@ The Studio page currently fetches `/studio/tools` only when the model profile is
 - R6, R12, and deployment acceptance → T2, T4, and T5.
 
 For Inkling on Splash, academic turns and image-only questions request a 32-token reasoning limit per round. Its stock template lets the model start reasoning itself, which prevents Splash from applying the limit. Append the opt-in Jinja fragment to the installed Inkling template so these requests open a reasoning block before generation. Keep the stock rendering for other requests. Test with an image-only exam question and record reasoning tokens separately from tool and answer time.
+
+Quick answer supersedes automatic budget selection. Keep academic detection for search guidance only. A saved composer toggle controls the existing fast request fields and invalidates pending prefill when changed. Show the pill only on the current Inkling model, where the budget-aware template is installed. Ignore clicks during a reply so its tool rounds use one setting.
