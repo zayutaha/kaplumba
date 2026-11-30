@@ -1,3 +1,5 @@
 - [x] T1 — 2adcf620. Implemented the host codec and tested model-generated KV. On the public-input sample, 24 MiB shrank by 16.2% with exact restoration.
 - [x] T2 — Implemented the native Metal microbenchmark in tile_probe.mm and ran both paths. Nine interleaved pairs per variant; every compact read was slower. Raw evidence in evidence/metal-*.txt.
 - [x] T3 — No-go at the read-path gate. End-to-end candidate measurements are inapplicable because no runtime change was promoted. Baseline active allocation and Studio restoration are documented.
+- [x] T4 — Joined public KV and state records by block and traversed each 32-page tail. All 128 persisted full pages are explained. RAM-only byte-exact packing of the 480 MiB older local planes was also measured.
+- [ ] T5 — Measure the approved existing-disk-copy option, including verified restoration, footprint and failure atomicity.
