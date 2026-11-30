@@ -17,7 +17,7 @@ Raise sampled decode to at least 100 tokens/s and cold prompt processing to at l
 
 ## Requirements
 
-1. Record the current installed model identity, engine/build, settings, per-process memory limit, measured stack memory, KV allocation, and reproducible baseline before changing performance code. Establish a non-double-counting method for resident model pages and the gateway/backend stack.
+1. Record the current installed model identity, engine/build, settings, per-process memory limit, measured stack memory, KV allocation, and reproducible baseline before changing performance code. Establish a non-double-counting method for resident model pages and the gateway/backend stack. Refresh the old baseline whenever serving context/configuration differs from the current process.
 2. For decode, benchmark sampled 256-token generations on prose, code, and an 8K follow-up prompt, using three seeds for each case. Every measured sample must be at least 100 tok/s.
 3. For prefill, measure 1K, 2K, 8K, and 16K prompt lengths three times each. Every sample must be at least 1,000 prompt tok/s; include the context length, cache hit/miss, and TTFT.
 4. Measure active stack physical memory and KV allocation at matching prompt lengths. For every candidate, `active stack memory - KV allocation` must be at most 8,000,000,000 bytes, with resident model-file pages included exactly once.
