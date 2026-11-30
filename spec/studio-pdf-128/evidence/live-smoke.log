@@ -1,0 +1,8 @@
+Preflight (2,): HTTP 200 in 0.26s {}
+Preflight (65,): HTTP 200 in 2.00s {}
+Preflight (128,): HTTP 200 in 3.64s {}
+Preflight (129,): HTTP 400 in 0.06s {'message': 'PDF documents must contain 1–128 pages'}
+Preflight (64, 64): HTTP 200 in 1.80s {}
+Preflight (64, 65): HTTP 400 in 0.01s {'message': 'documents exceed the request page limit'}
+Page 128 recall: HTTP 200 in 38.69s {'prompt_tokens': 44581, 'completion_tokens': 61, 'total_tokens': 44642, 'prompt_tokens_details': {'cached_tokens': 44576, 'prefix_tokens': 44576, 'state_source': 'disk', 'lost_state': False}, 'completion_tokens_details': {'reasoning_tokens': 52}}
+Page 128 code: 72437
