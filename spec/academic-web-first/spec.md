@@ -6,7 +6,7 @@ For academic questions in Studio, including a direct request to “solve this,�
 
 ## Non-goals / restrictions
 
-- Do not change model weights, inference settings, or cache behavior.
+- Keep model weights and the normal inference path. Apply a per-round thinking budget only on the fast route.
 - Do not change when non-academic questions use web search.
 - Preserve the Search toggle for ordinary web searches; academic questions are an automatic exception so they can be sourced without a manual toggle.
 - Do not claim that a sampled limit is guaranteed for every site or every page; keep continuation reads available.
@@ -20,13 +20,13 @@ For academic questions in Studio, including a direct request to “solve this,�
 3. The response explains the sourced steps in clear Markdown, answers directly, and cites the pages it read.
 4. The model does not solve academic exercises independently from memory or present unsupported steps as sourced.
 5. Existing direct-answer behavior for non-academic questions and existing component guidance remain intact.
-6. If Search is disabled, ordinary web searches remain unavailable. Academic search remains available automatically, and the model must not claim it searched unless it called the tool.
+6. If Search is disabled, the prompt prohibits ordinary web searches. Academic search remains available automatically, and the model must not claim it searched unless it called the tool.
 7. Research at least 60 publicly accessible question-and-answer pages across at least 10 sites, including school and college levels and at least five subject families; record URLs, level, subject, answer/steps coverage, and exact Inkling tokenizer count through the complete solution without storing copied answer text.
 8. Choose the smallest per-page token cap that includes a complete question, answer, and requested steps on at least 90% of sampled pages overall and on a majority of sampled sites. Use a cap of 1,000 tokens only if the sample supports it; otherwise report and use the measured threshold.
 9. Enforce the chosen cap in `read_page` output for both single-page and multi-page reads. The cap is per page excerpt; additional chunks and sources remain available until the model has enough sourced material.
 10. The system guidance explicitly recognizes academic prompts phrased as “solve this” or equivalent; it instructs the model to search first, read only the capped excerpts, continue as needed, and explain the sourced steps. No special user phrasing is required.
-11. Academic requests use Inkling's lowest supported reasoning effort (`minimal`) while retaining the complete sourced explanation. Non-academic requests keep the user's selected effort.
-12. The academic exception is reflected in the per-turn policy and tool-call guard: academic `web_search`/`read_page` calls are allowed when the Search toggle is off, while other search calls stay blocked.
+11. Academic requests use Inkling's lowest supported reasoning effort (`minimal`) while retaining the complete sourced explanation. Studio applies the fast route to recognized academic prompts and bare image uploads. Requests outside that route and explicit requests to think deeply keep the user's selected effort. On the tested Inkling installation, Splash enforces a 32-token reasoning budget per round and leaves the answer budget separate.
+12. With Search off, the model-visible per-turn policy permits and requires `web_search`/`read_page` for academic questions and forbids them for ordinary requests. The call gate must not rely on a brittle keyword list to decide whether a question is academic.
 13. The page refreshes server-provided tool guidance before sending a user turn, so changes to the system guidance take effect in an already-open Studio tab without requiring a model switch.
 
 ## Acceptance criteria
@@ -38,7 +38,7 @@ For academic questions in Studio, including a direct request to “solve this,�
 - Research evidence meets R7 and the selected cap meets R8; the live `read_page` tool never returns more than that many model tokens of page content per page.
 - A fresh academic problem phrased only as “solve this” calls web search and reads source material before answering; its answer explains the sourced steps and cites them.
 - The same academic request sends `reasoning_effort=minimal`, produces a complete but concise explanation, and hides long internal-thought text. A non-academic request still uses the user-selected effort.
-- With Search off, an academic solve request still searches and reads sources; a non-academic web lookup remains blocked.
+- With Search off, an academic solve request still searches and reads sources; a non-academic request answers without searching.
 - After restarting the gateway with updated tool guidance, the still-open Studio page uses that guidance on its next message.
 
 ## Open questions

@@ -1,0 +1,4 @@
+
+{%- if add_generation_prompt and studio_bounded_reasoning | default(false) -%}
+    {{- "<|message_model|><|content_thinking|>" -}}
+{%- endif -%}

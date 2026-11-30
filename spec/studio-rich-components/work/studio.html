@@ -823,11 +823,39 @@ async function setModel(m){
   $("#connInfo").textContent=`${m.id}\ncontext ${ctxLen} tokens · profile: ${profile.name}\nthinking: ${caps.thinking?"yes":"no"} · tools: ${TOOLS.map(t=>t.label).join(", ")||"none"}`;
   buildPanel(); syncPills();
 }
+async function refreshToolGuidance(){
+  try{
+    const r=await fetch("/studio/tools",{headers:auth(),cache:"no-store"});
+    if(!r.ok)return;
+    const d=await r.json(); TOOLS=caps.tools?(d.tools||[]):[]; TOOL_SYS=d.system||"";
+  }catch{}
+}
 const fieldMax=f=>f.max==="context"?ctxLen:f.max;
 /* Schemas and static guidance stay fixed so toggles only change the hidden latest-turn policy. */
 function toolSchemas(){ return TOOLS.map(t=>t.schema); }
+function academicQuestion(text){
+  const s=String(text||"").toLowerCase();
+  if(/\b(?:solve(?:\s+this)?|work\s+out|derive|derivative|integral|calculate|compute|prove|differentiate|integrate|factor|simplify|evaluate|show\s+that|answer\s+(?:this|question))\b/.test(s)) return true;
+  if(/\b(?:homework|assignment|exercise|textbook|worksheet|exam|quiz|class\s*\d+|grade\s*\d+|chapter\s*\d+|mathematics|math|algebra|geometry|calculus|physics|chemistry|biology|science|history|geography|economics|literature|grammar|computer\s+science|algorithm|theorem|equation|formula|academic)\b/.test(s)) return true;
+  return /(?:\d\s*[=+×÷^]|[∫√∑π])/.test(s);
+}
+function academicFollowUp(text){ return /^(?:why|how|what about|explain that|show the steps|and then|continue)\b/i.test(String(text||"").trim()); }
+function academicTurn(c=chat,draft){
+  const turn=draft!=null?(typeof draft==="string"?{content:draft}:draft):(c?.msgs||[]).findLast(m=>m.role==="user");
+  const latest=turn?.content||"";
+  if(academicQuestion(latest)) return true;
+  if(!academicFollowUp(latest)) return false;
+  if(c?._academicContext) return true;
+  const users=(c?.msgs||[]).filter(m=>m.role==="user");
+  return users.length>1&&academicQuestion(users.at(-2)?.content||"");
+}
+function fastResearchTurn(c,draft){
+  const turn=draft??(c?.msgs||[]).findLast(m=>m.role==="user");
+  const text=typeof turn==="string"?turn:turn?.content||"";
+  if(/\b(?:think deeply|think harder|take your time|use (?:more|high) reasoning)\b/i.test(text)) return false;
+  return academicTurn(c,draft)||(!text.trim()&&!!turn?.images?.length);
+}
 function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "This tool does not exist.";
-  if(t.group==="search"&&!S.search) return "Web search is turned off by the user, so searching is not allowed. Answer from what you already know, and say so if it may be out of date.";
   if(t.group==="tools"&&!S.tools) return "Tools are turned off by the user, so running code or commands is not allowed. Answer without running anything.";
   return null; }
 
@@ -856,14 +884,15 @@ function apiMessages(m,withReasoning){
   }
   flush(); return out.filter(x=>x.content||x.tool_calls||x.role==="tool");
 }
-function studioControlPolicy(){
+function studioControlPolicy(academic=false){
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
   // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
   const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
-  if(TOOLS.some(t=>t.group==="search")&&!S.search) off.push(`web search (${names("search")})`);
   if(TOOLS.some(t=>t.group==="tools")&&!S.tools) off.push(`code tools (${names("tools")})`);
   const show=TOOLS.some(t=>t.group==="display")?` The display tools (${names("display")}) are always available.`:"";
-  return off.length?`Studio control policy: ${off.join(" and ")} ${off.length===1?"is":"are"} turned off by the user; do not call ${off.length===1?"it":"them"}.${show}`:"";
+  const academicSearch=!S.search?" Use web_search and read_page for academic questions, including questions pictured in an attachment. Search is off for all other requests.":"";
+  const academicRoute=academic?" Academic request: use one focused web_search for the whole question, then read the best matching source. Search/read again only if that source lacks a necessary answer step; avoid redundant research. Answer from sources with the complete solution, every necessary step, and a brief reason for each. Keep it concise; do not solve from memory or expose internal deliberation.":"";
+  return (off.length?`Studio control policy: ${off.join(" and ")} ${off.length===1?"is":"are"} turned off by the user; do not call ${off.length===1?"it":"them"}.${show}`:show)+academicSearch+academicRoute;
 }
 /* Everything here keeps the prompt's beginning identical from turn to turn, so Splash reuses its cached
    prefix and only prefills what is new: the date line is fixed per chat, and when a long chat outgrows the
@@ -872,16 +901,27 @@ function requestMessages(c,draft){
   c=c||{msgs:[]};
 let sys=S.system;
   if(toolSchemas().length) sys=(sys?sys+"\n\n":"")+(TOOL_SYS?TOOL_SYS+"\n\n":"")+`Today's date is ${c.date||(c.date=new Date().toDateString())}.`;
-  const policy=studioControlPolicy();
-  const msgs=draft!=null?[...c.msgs,{role:"user",_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
+  const academic=academicTurn(c,draft), policy=studioControlPolicy(academic);
+  const msgs=draft!=null?[...c.msgs,{role:"user",_studioAcademic:academic,_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
   const lastUser=msgs.map(m=>m.role).lastIndexOf("user");
+  for(const m of msgs){
+    if(m.role==="user"&&academicQuestion(m.content||"")&&/web search \(|ordinary web search/i.test(m._studioPolicy||"")){
+      m._studioAcademic=true; m._studioPolicy=studioControlPolicy(true);
+    }
+  }
   // Older chats stored the control policy once, before the latest user turn. Attach that same text to
   // the turn now so it stays at a stable position in every later prompt (including image follow-ups).
   for(let i=lastUser-1;i>=0;i--) if(msgs[i].role==="user"){
-    if(msgs[i]._studioPolicy==null) msgs[i]._studioPolicy=policy;
+    if(msgs[i]._studioPolicy==null||msgs[i]._studioPolicy.includes("Answer from what you already know")){
+      msgs[i]._studioAcademic=academicQuestion(msgs[i].content||"");
+      msgs[i]._studioPolicy=studioControlPolicy(!!msgs[i]._studioAcademic);
+    }
     break;
   }
-  if(lastUser>=0&&msgs[lastUser]._studioPolicy==null) msgs[lastUser]._studioPolicy=policy;
+  if(lastUser>=0&&(msgs[lastUser]._studioPolicy==null||msgs[lastUser]._studioPolicy.includes("Answer from what you already know"))){
+    msgs[lastUser]._studioAcademic=academic;
+    msgs[lastUser]._studioPolicy=policy;
+  }
   // Every turn's reasoning goes back exactly as generated, so the history matches what Splash has cached
   // (Qwen3.8's template keeps it by default). A template that drops old reasoning simply ignores it.
   const per=msgs.map(m=>{
@@ -904,6 +944,7 @@ let sys=S.system;
 function effortNow(){ const r=profile?.reasoning; if(!r) return undefined; return (r.efforts||[]).some(e=>e.id===S.effort)?S.effort:r.default; }
 function requestBody(tools,c=chat,draft){
   const body={model:model?.id,messages:requestMessages(c,draft),stream:true,stream_options:{include_usage:true},cache_salt:"inkling-studio-system-prefix-v1"};
+  const fast=fastResearchTurn(c,draft);
   for(const f of FIELDS){ let v=S.vals[f.key]??f.default; if(v==null) continue; if(f.int) v=Math.round(v);
     if(f.key==="max_tokens") v=Math.min(v,ctxLen); body[f.key]=v; }
   if(caps.thinking){ body.chat_template_kwargs={enable_thinking:true};   /* constant: see below */
@@ -911,8 +952,15 @@ function requestBody(tools,c=chat,draft){
     // the prompt and the engine re-reads everything (a PDF: 40-90 s). Inkling reasons regardless of "none", so keep the
     // same line with thinking on or off; the toggle then only decides whether the reasoning is shown.
     // Always send a level when the model has them, even if the page's profile is not applied yet (first moments after load).
-    if(caps.reasoning_effort) body.reasoning_effort=(profile?.reasoning?effortNow():null)||S.effort||"high";
+    if(caps.reasoning_effort) body.reasoning_effort=fast?"minimal":((profile?.reasoning?effortNow():null)||S.effort||"high");
     else if(!S.think) body.reasoning_effort="none"; }
+  if(fast&&body.chat_template_kwargs&&/inkling/i.test(`${model?.family||""} ${model?.id||""}`)){
+    body.chat_template_kwargs.studio_bounded_reasoning=true;
+    body.thinking_token_budget=32;
+    // Splash applies a grammar that permits one reasoning block, then text or one tool call.
+    // Search and read_page can still batch multiple queries or URLs in that call.
+    if(tools?.length) body.parallel_tool_calls=false;
+  }
   if(tools&&tools.length) body.tools=tools;
   return body;
 }
@@ -996,7 +1044,7 @@ async function generate(){
   const ai={role:"assistant",parts:[]}; owner.msgs.push(ai);
   const node=msgNode(ai,owner.msgs.length-1); node.classList.add("busy"); node.querySelector(".parts").innerHTML='<span class="dots" role="status">Preparing response…</span>';
   thread.append(node); markLast(); stick=true; viewport.scrollTop=viewport.scrollHeight;
-  const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking); busy={ctl,ai,node,owner}; TA.laneTokens=null; updateSend();
+  const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking&&!fastResearchTurn(owner)); busy={ctl,ai,node,owner}; TA.laneTokens=null; updateSend();
   const tools=toolSchemas(); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
   // A warm-up still running is the same prefill this request needs; let it land in the kept lane first.
   if(TA.inflight){ const n=TA.newTok||0; const row=n>=PF_MIN?pfShow(node,node.querySelector(".parts"),n,`Reading ${n.toLocaleString()} new tokens`,TA.started):null;
@@ -1119,6 +1167,8 @@ async function send(){
   if(!text&&!images.length&&!pdfFiles.length) return; if(!ready) return;
   if(mediaPending()) return toast(files.some(f=>needsPrep(f)&&f.state==="error")?"Remove or retry the attachment that failed":"Attachments are still being prepared");
   if(images.length&&!caps.vision) return toast("This model is not loaded with image support");
+  await refreshToolGuidance();
+  if(busy) return;
   const sent=[...files], keepsPdfs=!(chat?chat.temp:temp);
   if(pdfFiles.length&&keepsPdfs){   // saved chats keep PDFs in IndexedDB (never localStorage); a failure must not send a chat without its PDF
     try{ for(const f of pdfFiles) await pdfDb.put(f.id,f.blob); }
@@ -1129,7 +1179,9 @@ async function send(){
   if(!chat) chat={id:uid(),title:"",t:Date.now(),msgs:[],temp};
   if(!chat.title) chat.title=text.replace(/```[\s\S]*?```/g,"").replace(/\s+/g," ").trim().slice(0,60)||(images.length?"Image question":pdfFiles.length?"PDF question":"Attached file");
   clearTimeout(TA.timer); TA.pending=false;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicy:studioControlPolicy()}); input.value=""; autosize();
+  const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
+  chat._academicContext=academic;
+  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioAcademic:academic,_studioPolicy:studioControlPolicy(academic)}); input.value=""; autosize();
   if(document.body.classList.contains("welcome-mode")) renderThread();
   else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
   persist(); await generate();

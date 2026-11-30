@@ -255,8 +255,11 @@ def available():
 # chat's start date), so it never changes the prompt's prefix between turns.
 GUIDANCE = {
     "search": (
-        "For academic questions, search first and read pages that support the answer and steps; keep searching until "
-        "the steps are sourced, then explain them clearly in Markdown and cite the pages. Do not solve from memory. "
+        "For any academic question (including “solve this”), search and read sources first—even when Search is off. "
+        "Present a complete, concise solution in Markdown: show every necessary step and briefly explain why it "
+        "follows, then state the answer. Continue until the steps are sourced. Do not solve from memory or expose "
+        "internal deliberation. "
+        "If academic search is unavailable, ask the user to enable it. Cite pages. "
         "Otherwise search only for recent or uncertain facts; cite pages as Markdown links."
     ),
     "display": (

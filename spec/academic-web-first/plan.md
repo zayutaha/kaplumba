@@ -8,7 +8,7 @@ Before setting the read size, a research worker will examine a stratified sample
 
 The `read_page` implementation will enforce the token cap on the page text returned to the model. Multi-URL reads apply the cap independently to each page. Existing `start` continuation and further search/page calls remain available, so the model can retrieve the next chunk when the answer lies beyond the first excerpt.
 
-The Studio page currently fetches `/studio/tools` only when the model profile is first set; an already-open tab can therefore retain old guidance across a same-model gateway restart. Refresh the fixed tool guidance immediately before each send. Add a lightweight academic-turn classifier for common school/college verbs and cues (including “solve this”) so the request uses `reasoning_effort=minimal` and does not display internal reasoning, while the model still writes a complete concise solution. Keep the user's effort setting for other turns. Academic turns automatically bypass the Search pill's off guard for web search/read-page calls; non-academic web lookup remains blocked when the pill is off.
+The Studio page currently fetches `/studio/tools` only when the model profile is first set; an already-open tab can therefore retain old guidance across a same-model gateway restart. Refresh the fixed tool guidance immediately before each send. Add a lightweight academic-turn classifier for common school/college verbs and cues (including “solve this”) so the request uses `reasoning_effort=minimal` and does not display internal reasoning, while the model still writes a complete concise solution. Keep the user's effort setting for other turns. With Search off, the per-turn instruction says academic source reads are allowed and required and ordinary searches are prohibited. The web-tool call gate must allow this semantic exception without trying to infer academic intent from a brittle keyword list.
 
 ## File touchpoints
 
@@ -40,3 +40,5 @@ The Studio page currently fetches `/studio/tools` only when the model profile is
 - R7–R8 → T3.
 - R9 → T5.
 - R6, R12, and deployment acceptance → T2, T4, and T5.
+
+For Inkling on Splash, academic turns and image-only questions request a 32-token reasoning limit per round. Its stock template lets the model start reasoning itself, which prevents Splash from applying the limit. Append the opt-in Jinja fragment to the installed Inkling template so these requests open a reasoning block before generation. Keep the stock rendering for other requests. Test with an image-only exam question and record reasoning tokens separately from tool and answer time.
