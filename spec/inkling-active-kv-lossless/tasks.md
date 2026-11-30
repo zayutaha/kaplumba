@@ -1,0 +1,3 @@
+- [ ] T1 Implement and test the codec, measure representative model pages.
+- [ ] T2 Integrate or demonstrate bounded tile reads and establish an exactness/performance decision.
+- [ ] T3 Validate the normal path and record measured limits and deployment decision.
