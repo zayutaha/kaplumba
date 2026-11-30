@@ -21,7 +21,7 @@ same Splash model + settings -> sampled decode / prefill measurements -> profile
 
 1. T1: Read-only Luna survey of current model/runtime and prior performance evidence; return viable decode/prefill candidates with exactness and memory risks. No model load, code edit, or live inference. Complete.
 2. T2: Coordinator records a one-process baseline on the live service, including memory and cache state. Complete for earlier speed targets; recheck process configuration before using it as the 8 GB memory baseline.
-3. T3: Luna performs read-only feasibility research on the combined speed and 8,000,000,000-byte non-KV targets. Audit memory accounting, resident-weight lower bounds, and measured candidate results. No model load, live request, or product-code edits.
+3. T3: Luna performs read-only feasibility research on the combined speed and 8,000,000,000-byte non-KV targets. Audit memory accounting, resident-weight lower bounds, and measured candidate results. No model load, live request, or product-code edits. Complete; report also flags live max-context drift from the saved T2 baseline.
 4. T4+: Amend this spec with an evidence-backed candidate. For each selected optimization, create a focused task/spec, implement one reversible change, run unit/exactness tests, then interleave live A/B tests. Do not combine independent kernel changes.
 5. Final: run full decode/prefill/memory acceptance, measure memory, then verify the installed Studio remains healthy.
 
