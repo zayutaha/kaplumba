@@ -1,0 +1,153 @@
+--- a/runtime/metal/MetalBackend.mm
++++ b/runtime/metal/MetalBackend.mm
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #import "MetalBackend.hpp"
+ #include "AwakeClock.hpp"
+ #include "CommandWatchdog.hpp"
+@@ -1314,6 +1315,7 @@
+     // Allocations hold it weakly: they may outlive the backend.
+     std::shared_ptr<Residency> residency;
+     __strong id<MTLLibrary> library = nil;
++    __strong id<MTLLibrary> expertOverride = nil;
+     // Looked up for every dispatch when its command is prepared, which the
+     // GPU may be waiting for; a hit allocates nothing. Used only by the
+     // submitting thread.
+@@ -1431,7 +1433,15 @@
+                 @autoreleasepool {
+                     const auto started = AwakeClock::now();
+                     try {
+-                        created[index].pipeline = createPipeline(device, library, requested[index].name,
++                        constexpr std::string_view prefix = "experimental/";
++                        auto name = requested[index].name;
++                        id<MTLLibrary> selected = library;
++                        if (name.starts_with(prefix)) {
++                            if (!expertOverride) throw MetalBackendError("experimental expert library unavailable");
++                            selected = expertOverride;
++                            name.remove_prefix(prefix.size());
++                        }
++                        created[index].pipeline = createPipeline(device, selected, name,
+                                                                  requested[index].constants, staged);
+                     } catch (...) {
+                         created[index].failure = std::current_exception();
+@@ -2402,6 +2412,16 @@
+                     DISPATCH_AUTORELEASE_FREQUENCY_WORK_ITEM))];
+ 
+         impl_->library = loadLibrary(impl_->device, metallibPath);
++        if (const char *sourcePath = std::getenv("KAPLUMBA_EXPERT_SOURCE")) {
++            NSError *error = nil;
++            NSString *source = [NSString stringWithContentsOfFile:checkedNSString(sourcePath, "expert source")
++                                                         encoding:NSUTF8StringEncoding error:&error];
++            if (!source) throw MetalBackendError("expert source: " + errorDescription(error));
++            MTLCompileOptions *options = [MTLCompileOptions new];
++            options.languageVersion = MTLLanguageVersion4_0;
++            impl_->expertOverride = [impl_->device newLibraryWithSource:source options:options error:&error];
++            if (!impl_->expertOverride) throw MetalBackendError("expert compile: " + errorDescription(error));
++        }
+         impl_->hostStepLibraryPath =
+             std::filesystem::path(metallibPath).replace_filename(kHostStepLibrary).string();
+         // Ending residency dispatches a kernel built here, so no pipeline or
+--- a/dev/benchmarks/gguf_moe_benchmark.mm
++++ b/dev/benchmarks/gguf_moe_benchmark.mm
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ // GPU time of one sparse MoE layer in GGUF formats through ops::MoE, the numbers behind the MoE plans of ops/MoE.cpp,
+ // at the 35B's shape (hidden 2048, 256 experts, top 8, intermediate 512), Qwen3.8-Flash-Next's (hidden 2560, 512
+ // experts, top 10, intermediate 640), Flint's (hidden 2048, 256 experts, top 6 by a sigmoid router, intermediate
+@@ -58,6 +59,7 @@
+ #include <vector>
+ 
+ namespace {
++std::string fixtureLibrary;
+ 
+ using splash::metal::BufferStorage;
+ using splash::metal::CommandGraph;
+@@ -99,6 +101,7 @@
+   // every format as the tests draw them (scaleRange; an MLX affine format
+   // takes bf16 scales and a bias).
+   const auto planes = [&](Fmt f, uint32_t rows, uint32_t k) {
++    if (!rows) return QuantizedSegment{};
+     const std::vector<uint8_t> native = makeNative(f, rows, k, local);
+     return planeSegment(backend, f, repack(f, native, rows, k, nullptr), rows, k);
+   };
+@@ -115,6 +118,7 @@
+                        {planes(downFormat, E * H, I), planes(sharedFormat, shape.sharedSlices * H, I)},
+                        upload(backend, scales.data(), scales.size() * sizeof(float), "moe-expert-scales"),
+                        splash::model::residentExpertSlots(backend, E), E};
++  if (shape.selectionBias) gguf.selectionBias = zeros(backend, E * sizeof(float), "selection-bias");
+   gguf.chunks = splash::ops::residentExpertChunks(gguf);
+   const std::array<const BlockMoeWeights *, 1> blocks{&gguf};
+   const uint32_t routerFormat = splash::ops::moeRouterFormat(blocks);
+@@ -179,6 +183,54 @@
+          backend.capabilities().gpuCoreCount, H, I, E, topK,
+          shape.router == splash::ops::MoeRouter::Softmax ? "softmax" : "sigmoid", shape.sharedSlices,
+          shape.sharedGate ? " gated" : "", fmtName(gateUpFormat), fmtName(downFormat), fmtName(sharedFormat), rounds);
++  if (const char *overrideSource = std::getenv("KAPLUMBA_TEST_EXPERT_SOURCE")) {
++    (void)overrideSource;
++    for (uint32_t rows : {4u, 8u, 16u, 256u, 1024u}) {
++      const auto kind = rows < 64 ? splash::ops::StepKind::Decode : splash::ops::StepKind::Prefill;
++      const auto plan = plans.moe(shape, routerFormat, rows, kind);
++      const Layers l = layers(plan, rows < 64 ? Routing::Pooled : Routing::Random);
++      bool gateUp = false, down = false;
++      for (const auto &d : l.graph.dispatches()) {
++        if (!d.pipelineName.starts_with("moe_expert_gguf_")) continue;
++        gateUp |= d.pipelineName.find("gate_up") != std::string::npos;
++        down |= d.pipelineName.find("down") != std::string::npos;
++      }
++      if (!gateUp || !down) throw std::runtime_error("fixture missed GGUF expert projection");
++      const auto dispatches = l.graph.dispatches();
++      std::vector<splash::metal::ComputeDispatch> experiment(dispatches.begin(), dispatches.end());
++      for (auto &d : experiment)
++        if (d.pipelineName.starts_with("moe_expert_gguf_")) d.pipelineName = "experimental/" + d.pipelineName;
++      auto run = [&](auto batch) { return backend.submitCommandAsync(batch).wait().gpuSeconds; };
++      run(dispatches);
++      std::vector<std::vector<uint8_t>> expected;
++      const size_t bytes = size_t(rows) * H * sizeof(uint16_t);
++      for (const auto &buffer : l.buffers) {
++        const auto *data = static_cast<const uint8_t *>(buffer.output.contents());
++        expected.emplace_back(data, data + bytes);
++      }
++      for (const auto &buffer : l.buffers) {
++        for (const MoeScratchField &field : kMoeScratchFields)
++          std::memset((buffer.scratch.*field.buffer).contents(), 0, plan.workspace().*field.bytes);
++        std::memset(buffer.output.contents(), 0xA5, bytes);
++      }
++      run(experiment);
++      for (size_t i = 0; i < l.buffers.size(); i++)
++        if (std::memcmp(l.buffers[i].output.contents(), expected[i].data(), bytes))
++          throw std::runtime_error("expert scheduling BF16 mismatch at " + std::to_string(rows) + " rows");
++      std::vector<double> original, candidate;
++      for (uint32_t i = 0; i < rounds; i++) {
++        if (i % 2) { candidate.push_back(run(experiment)); original.push_back(run(dispatches)); }
++        else { original.push_back(run(dispatches)); candidate.push_back(run(experiment)); }
++      }
++      std::sort(original.begin(), original.end());
++      std::sort(candidate.begin(), candidate.end());
++      auto a = original[rounds / 2], b = candidate[rounds / 2];
++      printf("rows=%u tile=M%u reference_ms=%.4f candidate_ms=%.4f delta_pct=%+.2f bitwise=equal\n",
++             rows, unsigned(plan.configuration().expertTile), a*1000/l.buffers.size(),
++             b*1000/l.buffers.size(), 100*(b/a-1));
++    }
++    return 0;
++  }
+   if (tiles) {
+     // The rows each expert a step's layers routed takes on average: its routes over its distinct experts.
+     const auto rowsPerExpert = [&](const Layers &l, uint32_t rows) {
+@@ -525,6 +577,17 @@
+       shape.sharedGate = false;
+     }
+     try {
++      fixtureLibrary=args[1];
++      if (std::getenv("KAPLUMBA_TEST_EXPERT_SOURCE")) {
++        shape.router=splash::ops::MoeRouter::SigmoidNormalized;
++        shape.sharedSlices=0;
++        shape.sharedGate=false;
++        shape.selectionBias=true;
++        shape.routedScale=8.0f;
++        setenv("KAPLUMBA_EXPERT_SOURCE", std::getenv("KAPLUMBA_TEST_EXPERT_SOURCE"), 1);
++        shape.gateSoftcap=4;
++        shape.upSoftcap=25;
++      }
+       MetalBackend backend(args[1]);
+       return timing(backend, shape, count > 3 ? std::stoul(args[3]) : 20, int8, gateUp, down, shared, tiles);
+     } catch (const std::exception &error) {

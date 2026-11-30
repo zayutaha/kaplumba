@@ -51,3 +51,5 @@ Coordinator verifies or restores normal Studio service
 | 5 Matched A/B performance | T4 |
 | 6 Reject invalid candidates | T3, T4 |
 | 7 Studio acceptance or restore | T5 |
+
+T3 offline compiler workaround: use Metal's runtime compiler with Metal 4.0 from a scratch-only native fixture. Inline the local headers and override just the GGUF expert functions in a separate Metal backend instance. Compare the same dispatch graph and BF16 result buffers against the shipped library, including a deliberate bad coordinate mapping, before timing. This is a synthetic screen and does not qualify the candidate for deployment.

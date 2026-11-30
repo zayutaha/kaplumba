@@ -1,0 +1,44 @@
+--- a/expert-inline.metal
++++ b/expert-inline.metal
+@@ -12578,8 +12578,11 @@
+                                  device const float *expert_scales [[buffer(8)]],
+                                  constant MoeGgufExpertParams &p [[buffer(9)]], constant ulong *chunks [[buffer(10)]],
+                                  uint2 group [[threadgroup_position_in_grid]],
++                                    uint2 grid [[threadgroups_per_grid]],
+                                  uint simd_lane [[thread_index_in_simdgroup]],
+                                  uint simd_group [[simdgroup_index_in_threadgroup]]) {
++  const uint offset = group.y % grid.x;
++  group.x = group.x >= grid.x - offset ? group.x - (grid.x - offset) : group.x + offset;
+   threadgroup half stage[kStagedStages]; threadgroup half2 tl[kQuantPairTableEntries];
+   moe_gguf_expert_tile<Rows, Shared, 2>(input, tiles, tile_count, sw0, sw1, smeta, slots, expert_scales, p, chunks,
+                                         group, simd_lane, simd_group, stage, tl,
+@@ -12588,7 +12591,7 @@
+ }
+ using MoeExpertGgufKernel = void(device bfloat *, device const MoeTileDescriptor *, device const uint *, device uchar *,
+                                  device uchar *, device uchar *, device bfloat *, device const uint *,
+-                                 device const float *, constant MoeGgufExpertParams &, constant ulong *, uint2, uint,
++                                 device const float *, constant MoeGgufExpertParams &, constant ulong *, uint2, uint2, uint,
+                                  uint);
+ template [[host_name("moe_expert_gguf_m8_down")]] kernel MoeExpertGgufKernel moe_expert_gguf_down<8, 1>;
+ template [[host_name("moe_expert_gguf_m32_down")]] kernel MoeExpertGgufKernel moe_expert_gguf_down<32, 1>;
+@@ -12686,8 +12689,11 @@
+                                     constant MoeGgufGateUpParams &p [[buffer(12)]],
+                                     constant ulong *chunks [[buffer(13)]],
+                                     uint2 group [[threadgroup_position_in_grid]],
++                                    uint2 grid [[threadgroups_per_grid]],
+                                     uint simd_lane [[thread_index_in_simdgroup]],
+                                     uint simd_group [[simdgroup_index_in_threadgroup]]) {
++  const uint offset = group.y % grid.x;
++  group.x = group.x >= grid.x - offset ? group.x - (grid.x - offset) : group.x + offset;
+   threadgroup half stage[kStagedStages]; threadgroup half2 tl[Tables * kQuantPairTableEntries];
+   const uint t = moe_first_tile(tile_count, p.tiles) + group.y;
+   if (t >= moe_end_tile(tile_count, p.tiles)) return;
+@@ -12746,7 +12752,7 @@
+ using MoeExpertGgufGateUpKernel = void(device bfloat *, device const MoeTileDescriptor *, device const uint *,
+                                        device uchar *, device uchar *, device uchar *, device uchar *, device uchar *,
+                                        device uchar *, device bfloat *, device const uint *, device const float *,
+-                                       constant MoeGgufGateUpParams &, constant ulong *, uint2, uint, uint);
++                                       constant MoeGgufGateUpParams &, constant ulong *, uint2, uint2, uint, uint);
+ template [[host_name("moe_expert_gguf_m8_gate_up")]] kernel MoeExpertGgufGateUpKernel
+     moe_expert_gguf_gate_up<8, 1, 1, MoeSiluGate>;
+ template [[host_name("moe_expert_gguf_m32_gate_up")]] kernel MoeExpertGgufGateUpKernel

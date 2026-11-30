@@ -1,0 +1,6 @@
+Apple M4 Pro, GPU family 9, 20 cores: MoE 2304x1152, 128 experts, top 8, sigmoid router, 0 shared slice(s), iq3s/iq4nl/q80, median GPU ms per layer of 9 rounds
+rows=4 tile=M8 reference_ms=0.4475 candidate_ms=0.4445 delta_pct=-0.66 bitwise=equal
+rows=8 tile=M8 reference_ms=0.6230 candidate_ms=0.6210 delta_pct=-0.33 bitwise=equal
+rows=16 tile=M8 reference_ms=1.0874 candidate_ms=1.0829 delta_pct=-0.41 bitwise=equal
+rows=256 tile=M32 reference_ms=7.2184 candidate_ms=7.2094 delta_pct=-0.12 bitwise=equal
+rows=1024 tile=M32 reference_ms=20.6933 candidate_ms=20.7506 delta_pct=+0.28 bitwise=equal

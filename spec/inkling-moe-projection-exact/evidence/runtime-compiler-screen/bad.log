@@ -1,0 +1,2 @@
+Apple M4 Pro, GPU family 9, 20 cores: MoE 2304x1152, 128 experts, top 8, sigmoid router, 0 shared slice(s), iq3s/iq4nl/q80, median GPU ms per layer of 9 rounds
+gguf-moe-benchmark: expert scheduling BF16 mismatch at 4 rows
