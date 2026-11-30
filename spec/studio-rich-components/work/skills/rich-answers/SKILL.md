@@ -1,14 +1,14 @@
 # Rich answers
 
-Routing guide: which component, chart or diagram to use when an answer must display something, and when to use plain text instead.
+Routing guide: use a visual component when it makes an answer easier to understand, and use ordinary Markdown for the rest.
 
 ## Rules
-1. Plain text is the default. If nothing needs displaying (explanations, chat, code, math working, translation, stories, rewriting, advice, opinions, one fact, a list of fewer than 3 items), answer in text.
-2. Display only structured content a reader will scan, compare or follow: labeled numbers, options x attributes, ordered steps, dated events, variants to pick from, a warning, a chart, a diagram.
+1. Markdown is the default. Use ordinary Markdown for question lists and worked solutions. A long list, routine steps, or equations alone do not justify a component. Preserve explicit format requests, including plain text and standard Markdown tables. When unsure, use Markdown.
+2. Read and use this guide only when the user asks for a visual or rich component, or when substantial structured data or a genuinely complex relationship will be clearer with one. Explicit charts and diagrams, substantial statistical data, and complex structured material remain eligible when they improve readability.
 3. Call exactly one component (two at most). Never nest them. After it write at most one sentence; do not repeat its content in text.
 4. Do the research or math first, then display. Never invent numbers, quotes, dates or URLs. Missing data: say so in text.
 5. If the call fails, fix it once from the error message; if it fails again, answer in text.
-6. If the user asks for plain text or says "no tables", use text.
+6. If the user asks for plain text, a Markdown table, or another explicit format, follow that request.
 
 ## Pick one: situation -> tool (tiny example)
 Data and layout, with render_component:

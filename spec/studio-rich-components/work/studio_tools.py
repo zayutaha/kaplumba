@@ -93,9 +93,13 @@ TOOLS = [
         "schema": {"type": "function", "function": {
             "name": "render_component",
             "description": (
-                "Show an answer as a visual component instead of text. Use only when the answer is structured data a "
-                "reader will scan or compare; otherwise answer in text. Never repeat its content afterwards; add at "
-                "most one sentence. Data is plain text, never HTML. Shapes for data:\n"
+                "Show an answer as a visual component instead of text only when the user asks for a visual, or when "
+                "substantial structured data or a genuinely complex relationship will be clearer to scan or compare "
+                "this way. Explicit charts and diagrams, and substantial statistical data, remain eligible when they "
+                "improve readability. Ordinary question lists and worked solutions belong in Markdown; a long list, routine "
+                "steps, or equations alone are not reasons to use a component. Preserve explicit format requests, "
+                "including plain text and standard Markdown tables. When unsure, use Markdown. Never repeat its "
+                "content afterwards; add at most one sentence. Data is plain text, never HTML. Shapes for data:\n"
                 "callout {tone:info|success|warning|danger,text,title?}\n"
                 "stats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\n"
                 "table {columns:[2-6],rows:[[cells]] up to 30,highlight?:column index}\n"
@@ -116,8 +120,7 @@ TOOLS = [
                 "cycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\n"
                 "gantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\n"
                 "chart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?} up to 200 points\n"
-                "Processes and flows -> flowchart/sequence/state; numbers over categories or time -> chart; free-form art -> draw_svg.\n"
-                "When unsure which one, read_skill rich-answers."),
+                "Processes and flows -> flowchart/sequence/state; numbers over categories or time -> chart; free-form art -> draw_svg."),
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -258,9 +261,10 @@ GUIDANCE = {
         "Use web_search (then at most one read_page) only for recent or uncertain facts; cite pages as Markdown links."
     ),
     "display": (
-        "Answer in plain Markdown. Whenever the answer needs to DISPLAY something (data, numbers, comparisons, "
-        "steps, timelines, diagrams, flowcharts, charts, tables of options, stat cards), first call "
-        "read_skill(\"rich-answers\") and use the component it names; if nothing needs displaying, answer in text."
+        "Default to Markdown for question lists, ordinary bullets, routine steps, and worked solutions. "
+        "Follow the user's requested format. Read rich-answers only for requested charts, diagrams or components, "
+        "or when dense statistics or complex relationships are materially clearer in a component. "
+        "If unsure, use Markdown and skip the skill."
     ),
     "tools": (
         "Use other tools only when they beat text; never repeat a tool's output. python and terminal "

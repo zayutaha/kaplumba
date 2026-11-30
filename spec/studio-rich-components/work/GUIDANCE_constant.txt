@@ -1,17 +1,16 @@
-# Replace the whole `GUIDANCE = {...}` dict in studio_tools.py (between the comment above it and `def guidance():`) with exactly this. guidance() is unchanged.
-
 GUIDANCE = {
     "search": (
         "Use web_search (then at most one read_page) only for recent or uncertain facts; cite pages as Markdown links."
     ),
+    "display": (
+        "Default to Markdown for question lists, ordinary bullets, routine steps, and worked solutions. "
+        "Follow the user's requested format. Read rich-answers only for requested charts, diagrams or components, "
+        "or when dense statistics or complex relationships are materially clearer in a component. "
+        "If unsure, use Markdown and skip the skill."
+    ),
     "tools": (
-        "Answer in plain Markdown. Whenever the answer needs to DISPLAY something (data, numbers, comparisons, "
-        "steps, timelines, diagrams, flowcharts, charts, tables of options, stat cards), first call "
-        "read_skill(\"rich-answers\") and use the component it names; if nothing needs displaying, answer in text. "
         "Use other tools only when they beat text; never repeat a tool's output. python and terminal "
         "compute (never browse the user's files unless asked); draw_svg draws "
         "illustrations (read_skill svg-drawing first); list_skills shows the rest."
     ),
 }
-
-

@@ -857,7 +857,7 @@ function studioControlPolicy(){
   const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
   if(TOOLS.some(t=>t.group==="search")&&!S.search) off.push(`web search (${names("search")})`);
   if(TOOLS.some(t=>t.group==="tools")&&!S.tools) off.push(`code tools (${names("tools")})`);
-  const show=TOOLS.some(t=>t.group==="display")?` The display tools (${names("display")}) are always available: use them whenever the answer needs to show data, steps, comparisons, charts or diagrams.`:"";
+  const show=TOOLS.some(t=>t.group==="display")?` The display tools (${names("display")}) are always available.`:"";
   return off.length?`Studio control policy: ${off.join(" and ")} ${off.length===1?"is":"are"} turned off by the user; do not call ${off.length===1?"it":"them"}.${show}`:"";
 }
 /* Everything here keeps the prompt's beginning identical from turn to turn, so Splash reuses its cached
@@ -882,7 +882,7 @@ let sys=S.system;
   const per=msgs.map(m=>{
     if(m.role==="assistant"&&!m.parts.length) return [];
     const turn=apiMessages(m,true);
-    return m.role==="user"&&m._studioPolicy?[{role:"system",content:m._studioPolicy},...turn]:turn;
+    return m.role==="user"&&m._studioPolicy?[{role:"system",content:m._studioPolicy.replace(/: use them whenever the answer needs to show data, steps, comparisons, charts or diagrams\.$/, ".")},...turn]:turn;
   });
   const size=x=>(typeof x.content==="string"?x.content.length:Array.isArray(x.content)?x.content.reduce((n,p)=>n+((p.type==="image_url"||p.type==="file")?11000:(p.text||"").length),0):0)+(x.reasoning_content||"").length+JSON.stringify(x.tool_calls||"").length+16;
   const sizes=per.map(a=>a.reduce((t,x)=>t+size(x),0));
