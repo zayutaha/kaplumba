@@ -35,7 +35,7 @@ Neither speed target is met by this baseline.
 `bench/stack_memory_monitor.mjs` sampled `/usr/bin/footprint` for the API, native engine, lock wrapper, and every Studio gateway using that API, plus Splash `/status` once per second. It subtracts only `kv.active_bytes`; allocated/reserved KV is recorded but not subtracted. The JSONL contains 224 samples, and every sample includes native engine PID 44278.
 
 - During active requests, the native engine's own non-KV process footprint reached **15,302,874,128 bytes** (engine `phys_footprint` minus synchronized active KV). This is over the 8,000,000,000-byte limit by 7,302,874,128 bytes, before adding the API or Studio gateway.
-- The summed whole-stack `phys_footprint` minus active KV peaked at **16,766,052,384 bytes**. Treat the process sum as a conservative bound because shared pages may be charged more than once; the engine-only measurement already demonstrates the scale of the gap.
+- The summed whole-stack `phys_footprint` minus active KV peaked at **16,766,052,384 bytes**. This is a process-ledger observation. Shared charges can inflate the sum, and uncharged resident model-file pages can be missing. It cannot certify the whole-stack cap.
 - Weights remained loaded during the measured run. Idle weight release was not active during any of the 224 samples.
 
 Raw outputs: `current-live-decode.jsonl`, `current-live-prefill.jsonl`, and `current-live-stack-memory.jsonl`.

@@ -16,7 +16,7 @@ Run the current Inkling 2 Mini model through Studio on the existing 20-core M4 P
 1. Continue the benchmark contract in `spec/inkling-performance-100tps/spec.md` for cold prefill and sampled decode. Use 1K, 2K, 8K and 16K cold prompts with three repeats, and prose, code and an 8K follow-up with three seeds and 256 generated tokens each.
 2. Record peak active non-KV memory for the stack on each workload, including attributable file-backed pages without double counting. Report uncertainty and require a defensible upper bound below or equal to the cap.
 3. Establish exactness at relevant execution entry points. Deliberately break claimed gates, observe diagnostic failure, then restore and rerun.
-4. Use Luna to derive and test a candidate path in isolation. Validate end to end with one model process and retain the existing Studio experience.
+4. The coordinator derives and tests candidate paths in isolation. Validate end to end with one model process and retain the existing Studio experience.
 
 ## Acceptance
 
