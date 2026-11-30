@@ -1,0 +1,128 @@
+[
+  {
+    "request": {
+      "id": 2,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 32768,
+      "prompt_processed": 32768,
+      "generated_tokens": 24,
+      "max_new_tokens": 96,
+      "age_ms": 47053.75233
+    },
+    "active_bytes": 1660944384,
+    "allocated_bytes": 1793064960,
+    "active_pages": 1026,
+    "full_pages": 99,
+    "slim_pages": 927,
+    "engine_footprint_bytes": 14412255648
+  },
+  {
+    "request": {
+      "id": 2,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 32768,
+      "prompt_processed": 32768,
+      "generated_tokens": 48,
+      "max_new_tokens": 96,
+      "age_ms": 47311.1315
+    },
+    "active_bytes": 1660944384,
+    "allocated_bytes": 1793064960,
+    "active_pages": 1026,
+    "full_pages": 99,
+    "slim_pages": 927,
+    "engine_footprint_bytes": 14412255648
+  },
+  {
+    "request": {
+      "id": 2,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 32768,
+      "prompt_processed": 32768,
+      "generated_tokens": 80,
+      "max_new_tokens": 96,
+      "age_ms": 47566.60708
+    },
+    "active_bytes": 1660944384,
+    "allocated_bytes": 1793064960,
+    "active_pages": 1027,
+    "full_pages": 100,
+    "slim_pages": 927,
+    "engine_footprint_bytes": 14412255648
+  },
+  {
+    "request": {
+      "id": 3,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 65408,
+      "prompt_processed": 65408,
+      "generated_tokens": 1,
+      "max_new_tokens": 96,
+      "age_ms": 77195.38708
+    },
+    "active_bytes": 2925527040,
+    "allocated_bytes": 3057647616,
+    "active_pages": 2045,
+    "full_pages": 130,
+    "slim_pages": 1915,
+    "engine_footprint_bytes": 15676921112
+  },
+  {
+    "request": {
+      "id": 3,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 65408,
+      "prompt_processed": 65408,
+      "generated_tokens": 32,
+      "max_new_tokens": 96,
+      "age_ms": 77453.04333
+    },
+    "active_bytes": 2925527040,
+    "allocated_bytes": 3057647616,
+    "active_pages": 2046,
+    "full_pages": 131,
+    "slim_pages": 1915,
+    "engine_footprint_bytes": 15681787184
+  },
+  {
+    "request": {
+      "id": 3,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 65408,
+      "prompt_processed": 65408,
+      "generated_tokens": 56,
+      "max_new_tokens": 96,
+      "age_ms": 77710.37975
+    },
+    "active_bytes": 2925527040,
+    "allocated_bytes": 3057647616,
+    "active_pages": 2047,
+    "full_pages": 132,
+    "slim_pages": 1915,
+    "engine_footprint_bytes": 15683015984
+  },
+  {
+    "request": {
+      "id": 3,
+      "phase": "decode",
+      "priority": "normal",
+      "prompt_tokens": 65408,
+      "prompt_processed": 65408,
+      "generated_tokens": 88,
+      "max_new_tokens": 96,
+      "age_ms": 77966.32933
+    },
+    "active_bytes": 2925527040,
+    "allocated_bytes": 3057647616,
+    "active_pages": 2048,
+    "full_pages": 133,
+    "slim_pages": 1915,
+    "engine_footprint_bytes": 15685014832
+  }
+]

@@ -1,3 +1,3 @@
-- [ ] T1 Implement and test the codec, measure representative model pages.
-- [ ] T2 Integrate or demonstrate bounded tile reads and establish an exactness/performance decision.
-- [ ] T3 Validate the normal path and record measured limits and deployment decision.
+- [x] T1. CPU codec, diagnostic page sampling and bitwise checks. Worker sabotage is documented in luna-report.md. Model-produced slim-page payload was 16.2% smaller at 1,024 words per block. See implementation_notes.md for reproduction and evidence.
+- [ ] T2. Evaluate bounded Metal reads against the plain BF16 read path.
+- [ ] T3. Decide whether the runtime candidate merits normal-path integration.

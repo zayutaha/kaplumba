@@ -1,0 +1,53 @@
+{
+  "device": "host CPU; no GPU",
+  "fixture": "seeded synthetic BF16 values; public generic test text seeds the generator; not model-captured KV",
+  "layout": {
+    "layers": 48,
+    "kv_heads": 8,
+    "head_dimension": 128,
+    "page_tokens": 32,
+    "block_words": 1024
+  },
+  "per_tensor": [
+    {
+      "tensor": "K",
+      "raw_bytes": 3145728,
+      "encoded_bytes_including_directory_headers_alignment": 3010592,
+      "saving_bytes": 135136,
+      "saving_percent": 4.2958577473958375,
+      "blocks": 1536,
+      "raw_blocks": 0,
+      "coded_blocks": 1536,
+      "encode_seconds": 1.213340416,
+      "whole_decode_seconds": 1.6976297089999997,
+      "whole_decode_gib_s": 0.001725751784660833,
+      "single_block_bytes": 2048,
+      "single_block_decode_seconds": 0.009350624999999724,
+      "single_block_python_peak_alloc_bytes": 57465,
+      "decoder_scratch_estimate_bytes": 16268
+    },
+    {
+      "tensor": "V",
+      "raw_bytes": 3145728,
+      "encoded_bytes_including_directory_headers_alignment": 3010592,
+      "saving_bytes": 135136,
+      "saving_percent": 4.2958577473958375,
+      "blocks": 1536,
+      "raw_blocks": 0,
+      "coded_blocks": 1536,
+      "encode_seconds": 1.206392708,
+      "whole_decode_seconds": 1.6981407500000003,
+      "whole_decode_gib_s": 0.0017252324343550436,
+      "single_block_bytes": 2048,
+      "single_block_decode_seconds": 0.009009624999999133,
+      "single_block_python_peak_alloc_bytes": 56441,
+      "decoder_scratch_estimate_bytes": 16268
+    }
+  ],
+  "page_totals": {
+    "raw_bytes": 6291456,
+    "encoded_bytes": 6021184,
+    "decoder_scratch_estimate_bytes": 32536,
+    "saving_percent": 4.2958577473958375
+  }
+}
