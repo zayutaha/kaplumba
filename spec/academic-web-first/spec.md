@@ -2,13 +2,14 @@
 
 ## Goal
 
-For academic questions in Studio, have the model search the web before answering, read pages that contain the answer and its method, then explain the sourced answer clearly with the needed steps. This should keep academic answers grounded in references and avoid independently deriving a solution from memory.
+For academic questions in Studio, including a direct request to “solve this,” have the model search the web before answering, read pages that contain the answer and its method, then explain the sourced answer clearly with the needed steps. Measure complete question-and-solution lengths across school and college answer pages, and set an empirically chosen per-page token cap that keeps reads small while covering most sampled pages.
 
 ## Non-goals / restrictions
 
 - Do not change model weights, inference settings, or cache behavior.
 - Do not change when non-academic questions use web search.
 - Preserve the existing Search toggle as the user's control over web access.
+- Do not claim that a sampled limit is guaranteed for every site or every page; keep continuation reads available.
 - Keep the system prompt fixed between turns; do not add per-turn dates or state.
 - Do not invent steps that the read sources do not support.
 
@@ -20,6 +21,10 @@ For academic questions in Studio, have the model search the web before answering
 4. The model does not solve academic exercises independently from memory or present unsupported steps as sourced.
 5. Existing direct-answer behavior for non-academic questions and existing component guidance remain intact.
 6. If Search is disabled, existing Studio policy remains authoritative and the model must not pretend it searched.
+7. Research at least 60 publicly accessible question-and-answer pages across at least 10 sites, including school and college levels and at least five subject families; record URLs, level, subject, answer/steps coverage, and exact Inkling tokenizer count through the complete solution without storing copied answer text.
+8. Choose the smallest per-page token cap that includes a complete question, answer, and requested steps on at least 90% of sampled pages overall and on a majority of sampled sites. Use a cap of 1,000 tokens only if the sample supports it; otherwise report and use the measured threshold.
+9. Enforce the chosen cap in `read_page` output for both single-page and multi-page reads. The cap is per page excerpt; additional chunks and sources remain available until the model has enough sourced material.
+10. The system guidance explicitly recognizes academic prompts phrased as “solve this” or equivalent; it instructs the model to search first, read only the capped excerpts, continue as needed, and explain the sourced steps. No special user phrasing is required.
 
 ## Acceptance criteria
 
@@ -27,7 +32,9 @@ For academic questions in Studio, have the model search the web before answering
 - The web-research skill has no rule that blocks continuing to read/search for academic steps.
 - The prompt and skill changes are deployed to the live Studio with a backup of the replaced files.
 - Source checks pass, and the live gateway serves the revised `/studio/tools` system guidance after restart.
+- Research evidence meets R7 and the selected cap meets R8; the live `read_page` tool never returns more than that many model tokens of page content per page.
+- A fresh academic problem phrased only as “solve this” calls web search and reads source material before answering; its answer explains the sourced steps and cites them.
 
 ## Open questions
 
-- None. The user selected all academic questions and requested continued searching until steps are sourced. The existing Search toggle remains unchanged.
+- None. The user selected school and college pages across subjects, a per-page cap, and continued reading when needed. “Most” is operationalized as 90% of sampled pages overall and a majority of sampled sites; the Search toggle remains unchanged.
