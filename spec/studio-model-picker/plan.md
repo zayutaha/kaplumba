@@ -38,7 +38,7 @@ At startup, catalog construction examines each immediate child of `~/.kaplumba/m
 
 ## Requirement → task mapping
 
-- R1–R3, R7 → T1.
+- R1 → T1a; R2–R3, R7 → T1b.
 - R4–R5 → T2.
 - R6 → T3.
 - R8 and all acceptance evidence → T4.

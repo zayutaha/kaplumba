@@ -5,6 +5,7 @@ pub mod api;
 pub mod assets;
 pub mod splash_executor;
 pub mod store;
+pub mod studio_models;
 pub mod worker;
 
 pub async fn serve(listener: tokio::net::TcpListener, state: api::ApiState) -> std::io::Result<()> {
