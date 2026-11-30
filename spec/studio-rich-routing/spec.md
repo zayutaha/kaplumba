@@ -17,3 +17,9 @@ Keep the component catalog, renderer, and other skills available. Preserve any e
 ## Open questions
 
 None. Judge rich presentation by its effect on readability, without a fixed list length threshold.
+
+## Follow-up: split display skills
+
+Replace the single rich-answers guide with small guides for data displays, structured reading and action lists, and diagrams. Keep the existing SVG illustration guide for free-form drawings. Encourage automatic use for comparisons, milestones, progress, checklists or playbooks when structure helps. Keep worked answers, question sets, and ordinary prose in Markdown unless the user requests a visual as part of the answer. Honor explicit Markdown formats.
+
+Score ordinary answers on zero display calls. Score positive cases on use of the appropriate guide and valid component without requiring users to ask for a specific UI tool. Sample at low and high effort and use failures to tune the candidate before rollout.
