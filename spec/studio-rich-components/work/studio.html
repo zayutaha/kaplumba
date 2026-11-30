@@ -15,11 +15,9 @@ var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matc
 document.documentElement.className=d?'dark':'light'})();
 </script>
 <style>
-@font-face{font-family:Hellix;src:url(/studio-assets/hellix-medium.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:Hellix;src:url(/studio-assets/hellix-semibold.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{
-  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Inter Variable",Inter,ui-sans-serif,system-ui,sans-serif;
-  --head:Hellix,"Space Grotesk Variable",var(--sans);
+  --sans:"Lucida Grande",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Inter Variable",Inter,ui-sans-serif,system-ui,sans-serif;
+  --head:var(--sans);
   --mono:"Fira Code","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --bg:#fefefd;--fg:#0f1114;--side:#fff;--side-edge:#f0f0f0;--nav:#383835;--nav-muted:#858279;--section:#8b8881;
   --nav-hover:#f0f0f0;--icon-idle:#8f8f8f;--muted:#737373;--trace:#7b7b7b;--accent:#ececec;--popover:#fff;
