@@ -21,7 +21,7 @@ Let the user choose among local models from Studio without editing launch script
 2. For each candidate, use Splash's local model preparation and model checks to identify its family and compatibility. Do not infer compatibility from a folder name.
 3. Use the family-matched DFlash2 drafter. For Inkling Prime, reuse the exact existing Inkling DFlash2 draft and the existing BF16 `mmproj` file.
 4. List enabled candidates and disabled candidates with a concise reason in a Studio model picker. Include the currently configured Inkling model as a selectable entry even though its source is outside the model folder.
-5. On selection, stop accepting new inference work, stop the old backend, launch only the chosen model with the existing engine settings, and keep the gateway/UI process alive. The picker must show loading/failure state and recover to the previous model if startup fails.
+5. On selection, stop accepting new inference work, stop the old backend, launch only the chosen model with the existing engine settings, and keep the Studio page and saved chats available. The gateway may restart with the backend so it reports the new model ID and capabilities. The picker must show loading/failure state and recover to the previous model if startup fails.
 6. Preserve existing chats/settings and update the active model label/profile when the backend is ready.
 7. Restrict model discovery and selection endpoints to Studio's same-origin local interface; reject path traversal, arbitrary filesystem paths, and unknown model IDs.
 8. Verify discovery, draft-only exclusion, unsupported reasons, selection failure recovery, and a real-model switch smoke test. Confirm that only one backend process remains and the old model can be selected again.
