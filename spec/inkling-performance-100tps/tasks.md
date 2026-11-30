@@ -7,3 +7,5 @@
 - [x] T5 — Recovered the exact native source identity from Splash 3becb28 and the PDF protocol patch. Verified the archived and installed binary hashes match and identified the existing Metal libraries for host-only builds. Evidence: `research/current-build-source.md`.
 - [ ] T6+ — For each candidate supported by T3–T5, amend/create a focused spec before implementation; implement and exactness-test one reversible change, update notes/tasks, and commit immediately. The same candidate must meet speed, exactness, and memory gates.
 - [ ] T-final — Run full decode/prefill/memory acceptance, capture logs, and verify the existing Studio path.
+
+- [x] T6a — Screen shipped all-rows verify against adaptive auto using a serialized A/B/A/B run, same weights and sampled settings. Record per-arm results and restore Studio.

@@ -47,3 +47,5 @@ same Splash model + settings -> sampled decode / prefill measurements -> profile
 | 5 Exactness | every candidate |
 | 6 Profile and prior-art review | T1, each candidate spec |
 | 7 Studio verification | final benchmark |
+
+T6a: interleave startup modes auto/all/auto/all on the recovered production binary. Use the same fixed 256-token prose and code requests for each arm and capture actual engine decode time, draft acceptance and cycle output. Check each arm reports its intended mode and exact installed model hash. Relaunch ordinary Studio after the screen. Escalate only a candidate that shows sufficient benefit to justify full acceptance.

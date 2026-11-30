@@ -36,3 +36,5 @@ Raise sampled decode to at least 100 tokens/s and cold prompt processing to at l
 ## Open questions
 
 None. Target the currently installed `local/inkling-2-mini` model and its verified weight identity. Keep the existing BF16 KV precision, exact weights, sampler distribution, and answer behavior. The 8,000,000,000-byte limit applies to active whole-stack memory with only KV bytes subtracted.
+
+The first decode candidate screens Splash's shipped `--verify-rows all` against `auto`. Keep the same engine, model, BF16 KV, sampler, expert cap and remaining limits. Run one backend at a time in an idle test window. This short screen can reject a candidate. Deployment still requires the full existing acceptance criteria.
