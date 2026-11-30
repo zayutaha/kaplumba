@@ -255,7 +255,9 @@ def available():
 # chat's start date), so it never changes the prompt's prefix between turns.
 GUIDANCE = {
     "search": (
-        "Use web_search (then at most one read_page) only for recent or uncertain facts; cite pages as Markdown links."
+        "For academic questions, search first and read pages that support the answer and steps; keep searching until "
+        "the steps are sourced, then explain them clearly in Markdown and cite the pages. Do not solve from memory. "
+        "Otherwise search only for recent or uncertain facts; cite pages as Markdown links."
     ),
     "display": (
         "Use Markdown for direct answers, worked solutions and practice questions. Honor requested formats. "
