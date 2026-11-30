@@ -1,3 +1,3 @@
-- [x] T1. CPU codec, diagnostic page sampling and bitwise checks. Worker sabotage is documented in luna-report.md. Model-produced slim-page payload was 16.2% smaller at 1,024 words per block. See implementation_notes.md for reproduction and evidence.
-- [ ] T2. Evaluate bounded Metal reads against the plain BF16 read path.
-- [ ] T3. Decide whether the runtime candidate merits normal-path integration.
+- [x] T1 — 2adcf620. Implemented the host codec and tested model-generated KV. On the public-input sample, 24 MiB shrank by 16.2% with exact restoration.
+- [x] T2 — Implemented the native Metal microbenchmark in tile_probe.mm and ran both paths. Nine interleaved pairs per variant; every compact read was slower. Raw evidence in evidence/metal-*.txt.
+- [x] T3 — No-go at the read-path gate. End-to-end candidate measurements are inapplicable because no runtime change was promoted. Baseline active allocation and Studio restoration are documented.
