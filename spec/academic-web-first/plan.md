@@ -8,7 +8,7 @@ Before setting the read size, a research worker will examine a stratified sample
 
 The `read_page` implementation will enforce the token cap on the page text returned to the model. Multi-URL reads apply the cap independently to each page. Existing `start` continuation and further search/page calls remain available, so the model can retrieve the next chunk when the answer lies beyond the first excerpt.
 
-The Studio page currently fetches `/studio/tools` only when the model profile is first set; an already-open tab can therefore retain old guidance across a same-model gateway restart. Refresh the fixed tool guidance immediately before each send. Add a lightweight academic-turn classifier for common school/college verbs and cues (including “solve this”) so the request uses `reasoning_effort=minimal` and does not display internal reasoning, while the model still writes a complete concise solution. Keep the user's effort setting for other turns. If Search is disabled, the policy must tell the model to ask for Search to be enabled instead of answering from memory.
+The Studio page currently fetches `/studio/tools` only when the model profile is first set; an already-open tab can therefore retain old guidance across a same-model gateway restart. Refresh the fixed tool guidance immediately before each send. Add a lightweight academic-turn classifier for common school/college verbs and cues (including “solve this”) so the request uses `reasoning_effort=minimal` and does not display internal reasoning, while the model still writes a complete concise solution. Keep the user's effort setting for other turns. Academic turns automatically bypass the Search pill's off guard for web search/read-page calls; non-academic web lookup remains blocked when the pill is off.
 
 ## File touchpoints
 
@@ -39,4 +39,4 @@ The Studio page currently fetches `/studio/tools` only when the model profile is
 - R1–R6, R10–R13 → T1 and T4.
 - R7–R8 → T3.
 - R9 → T4.
-- R6 and deployment acceptance → T2 and T5.
+- R6, R12, and deployment acceptance → T2 and T5.
