@@ -1,9 +1,5 @@
 # Diagrams
 
-Use a native diagram when connections, branches, or order are the main thing the reader needs to see.
+Use a diagram when seeing the links helps explain the answer. Choose flowchart for branches, sequence for messages, state for transitions, tree for hierarchy, architecture for system links, or cycle for repetition. Use matrix for two dimensions, venn for overlap, and gantt for dated dependencies.
 
-- **flowchart** for actions and decision branches, **state** for named states and transitions, **sequence** for messages between participants.
-- **tree** for a hierarchy, **architecture** for systems and links, **cycle** for a repeating process.
-- **matrix** for placement along two axes, **venn** for shared set membership, **gantt** for dated tasks and dependencies.
-- Call render_component using its matching shape. Use unique IDs of 1–16 letters, digits, underscores or hyphens, such as scan_card. Check that every link points to a declared item. Keep branch labels explicit and use dates with years where required.
-- Use charts for quantitative trends and svg-drawing for illustrative scenes or a technical figure that needs spatial geometry. For a worked answer, explain the reasoning in Markdown and include a diagram when the relationships would be easier to see.
+Call render_component with the matching shape. Give each node a unique ID of 1–16 letters, digits, underscores or hyphens. Connect declared IDs, label branches and include years in dates. Keep labels short and explain the reasoning in Markdown.
