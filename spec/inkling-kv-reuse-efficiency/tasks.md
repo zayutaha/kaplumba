@@ -1,3 +1,3 @@
-- [ ] T1 Measure peak and retained KV RAM; capture a physical-byte breakdown and a recoverable lower bound before choosing a change.
+- [ ] T1 Measure peak and retained KV RAM; capture a physical-byte breakdown and a trace-based 50% feasibility bound for active and idle memory separately before choosing a change.
 - [ ] T2 Amend the plan with the winning mechanism, implement one memory reduction and verify exact ownership and output.
 - [ ] T3 Measure matched savings, peak footprint, disk I/O and speed; accept or reject using the spec gates.
