@@ -1,0 +1,49 @@
+diff --git a/dev/tests/engine/protocol_test.cpp b/dev/tests/engine/protocol_test.cpp
+index f17ab73..4b52b8b 100644
+--- a/dev/tests/engine/protocol_test.cpp
++++ b/dev/tests/engine/protocol_test.cpp
+@@ -849,6 +849,18 @@ void testPromptAndImageSpanRejections() {
+   ProtocolLimits oneImage;
+   oneImage.maxImageSpans = 1;
+   expectRequestIssue(test, twoImages, IssueCode::LimitExceeded, oneImage);
++  const auto withImages = [&](uint32_t count) {
++    RequestFrame request = image;
++    request.promptTokens.resize(count + 2, 7);
++    request.imageSpans.resize(count, image.imageSpans.front());
++    for (uint32_t i = 0; i < count; ++i)
++      request.imageSpans[i].offset = i + 1;
++    request.imagePixels.resize(count * image.imagePixels.size(), 3);
++    return request;
++  };
++  const RequestFrame studioMax = withImages(128);
++  CHECK(test, roundTrip(studioMax) == studioMax);
++  expectRequestIssue(test, withImages(129), IssueCode::LimitExceeded);
+   // A tower of 20-pixel patches (Inkling's) takes its grids' pixels in
+   // them: 16-pixel ones are a short payload, and its own decode whole.
+   ProtocolLimits inkling;
+diff --git a/runtime/engine/Protocol.hpp b/runtime/engine/Protocol.hpp
+index 2a2afbd..f0e7ae8 100644
+--- a/runtime/engine/Protocol.hpp
++++ b/runtime/engine/Protocol.hpp
+@@ -114,7 +114,7 @@ struct ProtocolLimits {
+   uint32_t maxTokenBatch = 4096;
+   uint32_t maxSimulationTokens = 32;
+   uint32_t maxMaskWords = 1U << 20;
+-  uint32_t maxImageSpans = 64;
++  uint32_t maxImageSpans = 128;
+   uint32_t imagePatchPixels = ops::kImagePatchPixels; // the side of a grid's patch (ImageSpan)
+ };
+ 
+diff --git a/server/protocol.py b/server/protocol.py
+index 9143e94..f1411c4 100644
+--- a/server/protocol.py
++++ b/server/protocol.py
+@@ -45,7 +45,7 @@ NO_PARENT = 0xFFFFFFFF
+ # The most words of a mask response's forced tokens: a row and a token for as
+ # many tokens as a request simulates, after each of its rows.
+ MAX_FORCED_WORDS = 2 * (MAX_SIMULATION_TOKENS + 1) * MAX_SIMULATION_TOKENS
+-MAX_IMAGE_SPANS = 64
++MAX_IMAGE_SPANS = 128
+ MAX_MASK_WORDS = 1 << 20
+ 
+ _MAGIC = b"SPLH"

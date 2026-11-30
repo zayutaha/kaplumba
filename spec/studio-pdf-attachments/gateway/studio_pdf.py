@@ -3,7 +3,7 @@
 Splash's own PDF input sends every page twice: the extracted text AND a ~700-token screenshot of the page.
 On a text page the screenshot repeats what the text already says and costs 50-66% of the prompt, and the engine
 reads about 470-590 tokens a second, so every page costs seconds. This module expands a `file` part itself,
-with the same bounded renderer (server/documents.py, one PDFium worker, shared 64-page / 64 MiB budget), and:
+with the same bounded renderer (server/documents.py, one PDFium worker, shared 128-page / 64 MiB budget), and:
 
   * keeps the page screenshot only where it can add something: the page has an image, a lot of drawing
     (tables, diagrams, formulas drawn as paths) or almost no extractable text (scans);
