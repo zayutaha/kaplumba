@@ -1,0 +1,8 @@
+18:00:59 TTFT of request 1: 13444 ms: own prefill 13438, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 6.02975
+KV_COPY_AUDIT pages=256 old=33 durable=0
+18:01:47 TTFT of request 2: 46926.9 ms: own prefill 46903.7, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 23.1569
+KV_COPY_AUDIT pages=1025 old=66 durable=64
+KV_COPY_AUDIT pages=1026 old=67 durable=64
+18:03:04 TTFT of request 3: 76790.1 ms: own prefill 76754, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 36.1122
+KV_COPY_AUDIT pages=2044 old=97 durable=96
+KV_COPY_AUDIT pages=2046 old=99 durable=96

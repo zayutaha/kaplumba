@@ -3,3 +3,5 @@
 - [x] T3 — No-go at the read-path gate. End-to-end candidate measurements are inapplicable because no runtime change was promoted. Baseline active allocation and Studio restoration are documented.
 - [x] T4 — Joined public KV and state records by block and traversed each 32-page tail. All 128 persisted full pages are explained. RAM-only byte-exact packing of the 480 MiB older local planes was also measured.
 - [ ] T5 — Measure the approved existing-disk-copy option, including verified restoration, footprint and failure atomicity.
+- [x] T5 standalone restore and ordinary-server eligibility. Validated bit-exact restoration from existing disk copies, physical RAM difference, and whole-window rollback on failed reads.
+- [ ] T6 Run an opt-in single-lane engine candidate against matched greedy baselines. Include a branch into an older checkpoint. Reject on differing tokens, failed restore or regression. Keep the two-lane production server separate from the experiment.

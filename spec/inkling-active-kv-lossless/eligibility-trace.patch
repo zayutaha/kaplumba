@@ -1,0 +1,36 @@
+diff --git a/runtime/engine/Cache.cpp b/runtime/engine/Cache.cpp
+index dcf40ed..5b1f658 100644
+--- a/runtime/engine/Cache.cpp
++++ b/runtime/engine/Cache.cpp
+@@ -6,6 +6,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <chrono>
++#include <cstdio>
+ #include <compare>
+ #include <functional>
+ #include <limits>
+@@ -3185,6 +3186,23 @@ bool Cache::holdsOrdinaryState(uint64_t block) const {
+ }
+ 
+ CacheSnapshot Cache::snapshot() const {
++  // One request on the measurement server. Count only its distinct published pages.
++  if (window_ && requests_.size() == 1) {
++    const Request &lane = requests_.begin()->second;
++    uint32_t oldFull = 0, backed = 0;
++    for (uint32_t i = 0; i < lane.cachedBlocks.size(); ++i) {
++      const uint64_t block = lane.cachedBlocks[i];
++      const uint32_t page = lane.pages[i];
++      if (pool_.form(page) != kv::PageForm::Full || !windowsPassed(page, i) ||
++          kv_.page(block) != page || kv_.transfer(block) != KvCache::Transfer::None)
++        continue;
++      ++oldFull;
++      if (kv_.kvCopied(block) && kv_.copyForm(block) == kv::PageForm::Full)
++        ++backed;
++    }
++    std::fprintf(stderr,"KV_COPY_AUDIT pages=%zu old=%u durable=%u\n",
++                 lane.cachedBlocks.size(),oldFull,backed);
++  }
+   KvTierSnapshot tier = kvTier_;
+   tier.pendingPages = pendingPages(kv::PageForm::Full);
+   tier.diskBlocks = kv_.diskBlocks();

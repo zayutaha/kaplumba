@@ -1,0 +1,256 @@
+[
+  {
+    "run": 0,
+    "mode": "raw",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 805306368"
+    ],
+    "footprint_bytes": 809977104
+  },
+  {
+    "run": 0,
+    "mode": "compact",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 301989888"
+    ],
+    "footprint_bytes": 304661200
+  },
+  {
+    "run": 0,
+    "mode": "restore",
+    "point": 4096,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 31.114"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 0,
+    "mode": "restore",
+    "point": 8160,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 31.061"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 0,
+    "mode": "restore",
+    "point": 32736,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 31.939"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 1,
+    "mode": "raw",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 805306368"
+    ],
+    "footprint_bytes": 809944336
+  },
+  {
+    "run": 1,
+    "mode": "compact",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 301989888"
+    ],
+    "footprint_bytes": 304661200
+  },
+  {
+    "run": 1,
+    "mode": "restore",
+    "point": 4096,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 30.992"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 1,
+    "mode": "restore",
+    "point": 8160,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 32.097"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 1,
+    "mode": "restore",
+    "point": 32736,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 32.106"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 2,
+    "mode": "raw",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 805306368"
+    ],
+    "footprint_bytes": 809944336
+  },
+  {
+    "run": 2,
+    "mode": "compact",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 301989888"
+    ],
+    "footprint_bytes": 304661200
+  },
+  {
+    "run": 2,
+    "mode": "restore",
+    "point": 4096,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 30.820"
+    ],
+    "footprint_bytes": 473105296
+  },
+  {
+    "run": 2,
+    "mode": "restore",
+    "point": 8160,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 30.993"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 2,
+    "mode": "restore",
+    "point": 32736,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 33.573"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 3,
+    "mode": "raw",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 805306368"
+    ],
+    "footprint_bytes": 809944336
+  },
+  {
+    "run": 3,
+    "mode": "compact",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 301989888"
+    ],
+    "footprint_bytes": 304661200
+  },
+  {
+    "run": 3,
+    "mode": "restore",
+    "point": 4096,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 31.301"
+    ],
+    "footprint_bytes": 473105296
+  },
+  {
+    "run": 3,
+    "mode": "restore",
+    "point": 8160,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 31.393"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 3,
+    "mode": "restore",
+    "point": 32736,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 32.129"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 4,
+    "mode": "raw",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 805306368"
+    ],
+    "footprint_bytes": 809944336
+  },
+  {
+    "run": 4,
+    "mode": "compact",
+    "point": null,
+    "result": [
+      "resident_payload_bytes 301989888"
+    ],
+    "footprint_bytes": 304661200
+  },
+  {
+    "run": 4,
+    "mode": "restore",
+    "point": 4096,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 31.031"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "run": 4,
+    "mode": "restore",
+    "point": 8160,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 30.876"
+    ],
+    "footprint_bytes": 473105296
+  },
+  {
+    "run": 4,
+    "mode": "restore",
+    "point": 32736,
+    "result": [
+      "resident_payload_bytes 301989888",
+      "restored_bytes 167772160 verified_pages 32 elapsed_ms 32.564"
+    ],
+    "footprint_bytes": 473088912
+  },
+  {
+    "mode": "short",
+    "result": [
+      "resident_payload_bytes 301989888",
+      "rejected incomplete slot read; published 0 pages"
+    ]
+  },
+  {
+    "mode": "corrupt",
+    "result": [
+      "resident_payload_bytes 301989888",
+      "rejected full-slot checksum mismatch; published 0 pages"
+    ]
+  }
+]
