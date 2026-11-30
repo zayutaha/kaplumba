@@ -5,6 +5,9 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde::Serialize;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ModelSource {
@@ -32,6 +35,181 @@ pub struct DiscoveryIssue {
 pub struct Discovery {
     pub candidates: Vec<ModelCandidate>,
     pub issues: Vec<DiscoveryIssue>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ModelChoice {
+    pub id: String,
+    pub name: String,
+    pub family: Option<String>,
+    pub enabled: bool,
+    pub reason: Option<String>,
+    pub current: bool,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PreparedChoice {
+    pub choice: ModelChoice,
+    pub model_dir: PathBuf,
+}
+
+/// Ask the installed Splash package to prepare and validate a candidate.
+/// The invoked code is the release's official local-preparation API; no
+/// model process is loaded and no Hub request is made.
+pub fn prepare_candidate(
+    python: &Path,
+    release: &Path,
+    splash_models_dir: &Path,
+    candidate: &ModelCandidate,
+    draft_dirs: &[PathBuf],
+) -> Result<PreparedChoice, String> {
+    let target = match &candidate.source {
+        ModelSource::Gguf(path) | ModelSource::ModelDirectory(path) => path,
+    };
+    let choices: Vec<Option<&PathBuf>> = if draft_dirs.is_empty() {
+        vec![None]
+    } else {
+        draft_dirs.iter().map(Some).collect()
+    };
+    let mut errors = Vec::new();
+    for draft in choices {
+        let script = r#"
+import sys
+from install.local import prepare_local_model
+target, models_dir, draft, mmproj = sys.argv[1:]
+kwargs = {"models_dir": models_dir}
+if draft:
+    kwargs["draft"] = draft
+if mmproj:
+    kwargs["mmproj"] = mmproj
+print(prepare_local_model(target, **kwargs))
+"#;
+        let output = Command::new(python)
+            .arg("-")
+            .arg(target)
+            .arg(splash_models_dir)
+            .arg(draft.map_or_else(|| "".into(), |path| path.to_string_lossy().into_owned()))
+            .arg(
+                candidate
+                    .mmproj
+                    .as_deref()
+                    .map_or_else(|| "".into(), |path| path.to_string_lossy().into_owned()),
+            )
+            .env("PYTHONPATH", release)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn();
+        let mut child = match output {
+            Ok(child) => child,
+            Err(error) => return Err(format!("could not start Splash model preparation: {error}")),
+        };
+        use std::io::Write;
+        if let Some(mut stdin) = child.stdin.take() {
+            if let Err(error) = stdin.write_all(script.as_bytes()) {
+                let _ = child.kill();
+                return Err(format!("could not send preparation request: {error}"));
+            }
+        }
+        let output = match child.wait_with_output() {
+            Ok(output) => output,
+            Err(error) => return Err(format!("Splash model preparation failed: {error}")),
+        };
+        if !output.status.success() {
+            let reason = String::from_utf8_lossy(&output.stderr)
+                .trim()
+                .lines()
+                .last()
+                .unwrap_or("model check failed")
+                .to_string();
+            errors.push(reason);
+            continue;
+        }
+        let model_dir = PathBuf::from(
+            String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .last()
+                .unwrap_or_default(),
+        );
+        let record = fs::read(model_dir.join("model.json"))
+            .map_err(|error| format!("prepared model record is missing: {error}"))?;
+        let record: serde_json::Value = serde_json::from_slice(&record)
+            .map_err(|error| format!("prepared model record is invalid: {error}"))?;
+        let family = record
+            .get("family")
+            .and_then(|value| value.as_str())
+            .map(str::to_string);
+        if family.is_none() {
+            return Err("Splash did not identify the model family".into());
+        }
+        return Ok(PreparedChoice {
+            choice: ModelChoice {
+                id: candidate.id.clone(),
+                name: candidate.name.clone(),
+                family,
+                enabled: true,
+                reason: None,
+                current: false,
+            },
+            model_dir,
+        });
+    }
+    let mut reason = errors
+        .pop()
+        .unwrap_or_else(|| "no local model drafter is available".into());
+    if reason.len() > 320 {
+        reason.truncate(320);
+    }
+    Err(reason)
+}
+
+/// Find local DFlash2 folders in the model library and in installed Splash
+/// selections. Draft-only folders can be used here without being listed as
+/// selectable target models.
+pub fn draft_directories(models_root: &Path, splash_models_dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![(models_root.to_path_buf(), 0usize)];
+    while let Some((dir, depth)) = stack.pop() {
+        if depth > 4 {
+            continue;
+        }
+        let Ok(entries) = sorted_entries(&dir) else {
+            continue;
+        };
+        if is_dflash_config(&dir.join("config.json"))
+            && entries
+                .iter()
+                .any(|p| p.extension().is_some_and(|x| x == "safetensors"))
+        {
+            out.push(dir.clone());
+            continue;
+        }
+        for child in sorted_dirs(&dir).unwrap_or_default() {
+            if child
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+            {
+                continue;
+            }
+            stack.push((child, depth + 1));
+        }
+    }
+    let installed = splash_models_dir.join(".resolved");
+    if let Ok(selections) = sorted_dirs(&installed) {
+        for selection in selections {
+            let draft = selection.join("draft");
+            if is_dflash_config(&draft.join("config.json"))
+                && draft.join("model.safetensors").is_file()
+            {
+                out.push(draft);
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// Scan one directory level. Within each child folder, inspect the root and
@@ -394,5 +572,41 @@ mod tests {
         let second = discover(tmp.path()).unwrap();
         assert_eq!(first, second);
         assert_eq!(first.candidates.len(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn preparation_uses_argument_paths_and_returns_checked_family() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempdir().unwrap();
+        let root = tmp.path().join("models");
+        touch(&root.join("prime/Prime.gguf"), b"gguf");
+        let prepared = tmp.path().join("prepared");
+        fs::create_dir_all(&prepared).unwrap();
+        touch(
+            &prepared.join("model.json"),
+            br#"{"family":"Inkling-2-Mini"}"#,
+        );
+        let fake_python = tmp.path().join("python-fake");
+        let script = format!(
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{}'\n",
+            prepared.display()
+        );
+        touch(&fake_python, script.as_bytes());
+        let mut perms = fs::metadata(&fake_python).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&fake_python, perms).unwrap();
+        let candidates = discover(&root).unwrap().candidates;
+        let choice = prepare_candidate(
+            &fake_python,
+            tmp.path(),
+            &tmp.path().join("installed"),
+            &candidates[0],
+            &[tmp.path().join("draft")],
+        );
+        let choice = choice.unwrap();
+        assert_eq!(choice.model_dir, prepared);
+        assert_eq!(choice.choice.family.as_deref(), Some("Inkling-2-Mini"));
+        assert!(choice.choice.enabled);
     }
 }
