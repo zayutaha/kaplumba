@@ -390,7 +390,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
     <span class="wordmark">unsloth</span><span class="beta">BETA</span>
     <div class="tools">
       <button class="ib" id="searchBtn" data-tip="Search chats (⌘K)" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
-      <button class="ib idle" id="closeSide" data-tip="Close sidebar (⌘I)" aria-label="Close sidebar" aria-keyshortcuts="Meta+I"><svg class="i"><use href="#i-sidebar"/></svg></button>
+      <button class="ib idle" id="closeSide" data-tip="Close sidebar (⌘D)" aria-label="Close sidebar" aria-keyshortcuts="Meta+D"><svg class="i"><use href="#i-sidebar"/></svg></button>
     </div>
   </div>
   <nav class="main">
@@ -416,7 +416,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 
 <main>
   <div class="top">
-    <button class="ib idle open-side" id="openSide" data-tip="Open sidebar (⌘I)" aria-label="Open sidebar" aria-keyshortcuts="Meta+I"><svg class="i"><use href="#i-sidebar"/></svg></button>
+    <button class="ib idle open-side" id="openSide" data-tip="Open sidebar (⌘D)" aria-label="Open sidebar" aria-keyshortcuts="Meta+D"><svg class="i"><use href="#i-sidebar"/></svg></button>
     <span class="grow"></span>
     <button class="ib" id="tempBtn" data-tip="Temporary chat (⇧⌘I)" aria-pressed="false" aria-label="Temporary chat"><svg class="i"><use href="#i-temp"/></svg></button>
     <button class="ib" id="tabBtn" data-tip="New tab" aria-label="New tab"><svg class="i" style="width:14px;height:14px"><use href="#i-globe"/></svg></button>
@@ -1594,7 +1594,7 @@ $("#searchBtn").onclick=openSearch;
 addEventListener("keydown",e=>{ const mod=e.metaKey||e.ctrlKey, k=e.key.toLowerCase();
   if(mod&&!e.shiftKey&&k==="k"){e.preventDefault();openSearch()}
   if(mod&&e.shiftKey&&k==="o"){e.preventDefault();newChat()}
-  if(e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&k==="i"){
+  if(e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&k==="d"){
     e.preventDefault();
     if(!e.repeat) $(document.body.classList.contains("side-closed")?"#openSide":"#closeSide").click();
     return;
