@@ -46,3 +46,5 @@ For Inkling on Splash, academic turns and image-only questions request a 32-toke
 Quick answer supersedes automatic budget selection. Keep academic detection for search guidance only. A saved composer toggle controls the existing fast request fields and invalidates pending prefill when changed. Show the pill only on the current Inkling model, where the budget-aware template is installed. Ignore clicks during a reply so its tool rounds use one setting.
 
 Detect direct requests to search or look up an answer in Studio's latest user message. Add a turn policy for source reads and remove the code tool group from the offered tools. Keep a matching execution check for a hallucinated code call. This rule is independent of Quick answer and leaves other turns' code tool setting in effect.
+
+Share the explicit lookup policy and execution guard with Quick answer. Store the applied policy with each turn. Refresh a previously Quick answer turn's policy if it is retried with the pill off. Reflect the web lookup behavior in the pill tooltip.

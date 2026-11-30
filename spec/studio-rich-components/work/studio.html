@@ -832,7 +832,7 @@ async function refreshToolGuidance(){
   }catch{}
 }
 const fieldMax=f=>f.max==="context"?ctxLen:f.max;
-/* Keep schemas stable for normal turns. Explicit web lookups exclude code tools. */
+/* Keep schemas stable for normal turns. Source-only turns exclude code tools. */
 function toolSchemas(sourceOnly=false){
   return TOOLS.filter(t=>!sourceOnly||t.group!=="tools").map(t=>t.schema);
 }
@@ -842,6 +842,7 @@ function sourceLookup(text){
   return /^\s*(?:(?:please|can you|could you)\s+)*(?:(?:web\s+)?search\b|look\s+(?:it\s+up|up\b)|find\s+(?:the|an|a)\s+(?:answer|solution)\s+online\b)/i.test(text||"");
 }
 function sourceLookupTurn(c,draft){
+  if(quickAnswerEnabled()) return true;
   const turn=draft??(c?.msgs||[]).findLast(m=>m.role==="user");
   return sourceLookup(typeof turn==="string"?turn:turn?.content);
 }
@@ -864,6 +865,7 @@ function academicTurn(c=chat,draft){
 function supportsQuickAnswer(){
   return !!(caps.thinking&&caps.reasoning_effort&&model?.id==="local/inkling-2-mini");
 }
+function quickAnswerEnabled(){ return !!(S.quickAnswer&&supportsQuickAnswer()); }
 function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "This tool does not exist.";
   if(t.group==="tools"&&sourceLookupTurn(busy?.owner||chat)) return "This turn asks for web sources. Search and read a relevant page instead.";
   if(t.group==="tools"&&!S.tools) return "Tools are turned off by the user, so running code or commands is not allowed. Answer without running anything.";
@@ -895,7 +897,7 @@ function apiMessages(m,withReasoning){
   flush(); return out.filter(x=>x.content||x.tool_calls||x.role==="tool");
 }
 function studioControlPolicy(academic=false,sourceOnly=false){
-  if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result before answering. Explain only the steps supported by the pages you read, and cite them. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself.";
+  if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself.";
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
   // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
   const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
@@ -912,7 +914,8 @@ function requestMessages(c,draft){
   c=c||{msgs:[]};
 let sys=S.system;
   if(toolSchemas().length) sys=(sys?sys+"\n\n":"")+(TOOL_SYS?TOOL_SYS+"\n\n":"")+`Today's date is ${c.date||(c.date=new Date().toDateString())}.`;
-  const academic=academicTurn(c,draft), policy=studioControlPolicy(academic,sourceLookupTurn(c,draft));
+  const academic=academicTurn(c,draft), sourceOnly=sourceLookupTurn(c,draft);
+  const policy=studioControlPolicy(academic,sourceOnly);
   const msgs=draft!=null?[...c.msgs,{role:"user",_studioAcademic:academic,_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
   const lastUser=msgs.map(m=>m.role).lastIndexOf("user");
   for(const m of msgs){
@@ -929,7 +932,10 @@ let sys=S.system;
     }
     break;
   }
-  if(lastUser>=0&&sourceLookupTurn(c,draft)) msgs[lastUser]._studioPolicy=policy;
+  if(lastUser>=0&&(sourceOnly||msgs[lastUser]._studioQuickAnswer)){
+    msgs[lastUser]._studioPolicy=policy;
+    msgs[lastUser]._studioQuickAnswer=quickAnswerEnabled();
+  }
   if(lastUser>=0&&(msgs[lastUser]._studioPolicy==null||msgs[lastUser]._studioPolicy.includes("Answer from what you already know"))){
     msgs[lastUser]._studioAcademic=academic;
     msgs[lastUser]._studioPolicy=policy;
@@ -956,7 +962,7 @@ let sys=S.system;
 function effortNow(){ const r=profile?.reasoning; if(!r) return undefined; return (r.efforts||[]).some(e=>e.id===S.effort)?S.effort:r.default; }
 function requestBody(tools,c=chat,draft){
   const body={model:model?.id,messages:requestMessages(c,draft),stream:true,stream_options:{include_usage:true},cache_salt:"inkling-studio-system-prefix-v1"};
-  const quick=S.quickAnswer&&supportsQuickAnswer();
+  const quick=quickAnswerEnabled();
   for(const f of FIELDS){ let v=S.vals[f.key]??f.default; if(v==null) continue; if(f.int) v=Math.round(v);
     if(f.key==="max_tokens") v=Math.min(v,ctxLen); body[f.key]=v; }
   if(caps.thinking){ body.chat_template_kwargs={enable_thinking:true};   /* constant: see below */
@@ -1193,7 +1199,7 @@ async function send(){
   clearTimeout(TA.timer); TA.pending=false;
   const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
   chat._academicContext=academic;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioAcademic:academic,_studioPolicy:studioControlPolicy(academic,sourceLookup(text))}); input.value=""; autosize();
+  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text))}); input.value=""; autosize();
   if(document.body.classList.contains("welcome-mode")) renderThread();
   else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
   persist(); await generate();
@@ -1281,7 +1287,7 @@ function prefillMedia(){
   if(pdfs.some(f=>!f.pre)){ prepCtl.image=null; setState(imgs,"preparing"); return; }
   const ctl=prepCtl.image=new AbortController(); setState(all,"preparing"); TA.laneTokens=null; TA.mediaTok=0;
   (async()=>{ try{
-    const body=requestBody(toolSchemas(),chat,{content:".",images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true});
+    const body=requestBody(toolSchemas(quickAnswerEnabled()),chat,{content:".",images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true});
     body.max_tokens=8; body.stream=false; delete body.stream_options;   // 8, not 1: with 1 token the engine publishes no resume point (measured: 0 tokens reused)
     const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok) throw new Error(await httpError(r));
@@ -1314,7 +1320,7 @@ function warmChatNow(){
   if(busy||!chat||!chat.msgs||!chat.msgs.length) return;
   const ctl=warmCtl=new AbortController();
   (async()=>{ try{
-    const body=requestBody(toolSchemas(),chat,{content:"."}); body.max_tokens=8; body.stream=false; delete body.stream_options;
+    const body=requestBody(toolSchemas(quickAnswerEnabled()),chat,{content:"."}); body.max_tokens=8; body.stream=false; delete body.stream_options;
     const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
     await r.arrayBuffer();
   }catch(e){} })();
@@ -1415,7 +1421,7 @@ function syncPills(){
   qp.hidden=!supportsQuickAnswer();
   qp.classList.toggle("on",!!S.quickAnswer);
   qp.setAttribute("aria-pressed",String(!!S.quickAnswer));
-  qp.dataset.tip=S.quickAnswer?"Use your selected thinking effort":"Limit thinking for quicker replies";
+  qp.dataset.tip=S.quickAnswer?"Turn off Quick answer":"Search the web for a quick, sourced answer";
   const sp=$("#searchPill"), tp=$("#toolsPill"), pp=$("#permPill");
   sp.hidden=!hasSearch; sp.classList.toggle("on",S.search); sp.dataset.tip=S.search?"Disable web search":"Enable web search";
   tp.hidden=!hasTools; tp.classList.toggle("on",S.tools); tp.dataset.tip=S.tools?"Disable tools (Python, Terminal, Draw SVG)":"Enable tools (Python, Terminal, Draw SVG)";

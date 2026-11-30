@@ -13,3 +13,5 @@ T4 evidence is recorded in this commit. The image smoke verifies the actual reas
 - [x] T6 — Expose the Quick answer pill in `work/studio.html`, remove automatic reasoning limits, and verify both request modes, setting persistence and academic search independence before deploying.
 
 - [x] T7 — Keep explicit lookup turns on web sources in `work/studio.html`. Verify the screenshot's wording gets web search and page reads without Terminal or Python, and verify ordinary code turns retain those tools.
+
+- [x] T8 — Connect Quick answer to the source-only turn prompt and tool guard in `work/studio.html`. Check both pill settings and explicit lookups independently.

@@ -46,3 +46,5 @@ For academic questions in Studio, including a direct request to “solve this,�
 - None. The user selected school and college pages across subjects, a per-page cap, and continued reading when needed. “Most” is operationalized as 90% of sampled pages overall and a majority of sampled sites. Academic search bypasses the Search toggle; other web searches continue to honor it.
 
 Explicit lookup requests such as “search it and show ans” must read and cite relevant web sources, including when the question is attached as an image. Studio excludes code tools for those turns and rejects attempts to call them. If sources do not support a complete answer, the model should say what it could verify.
+
+Quick answer also opts into source-first replies. Prepend turn guidance to search, read a matching result, and quickly explain the sourced answer. If no result supports the answer, report that. Apply the existing exclusion of code tools to Quick answer turns.
