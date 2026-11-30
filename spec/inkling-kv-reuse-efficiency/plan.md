@@ -1,0 +1,8 @@
+# Plan
+Studio renders messages and media into model inputs. Splash selects a compatible prefix and needs both its KV pages and any required resume state. Instrument selection and eviction in a diagnostic build only. Start from spec/inkling-studio-head-cache T6–T10 and its existing saved fixtures. Verify the running executable and configuration before interpreting old traces.
+
+T1 maps requirements 1–3. Use runtime/engine/Cache.cpp selection/reclaim and existing diagnostic events. Correlate request-local boundaries and replay timings without recording message contents. Keep separate counters for cache charged bytes, unique physical backing, and bytes actually read on restore. Compute the ceiling from a same-prompt replay with intact state, not a universal tokens/second estimate.
+
+T2 maps requirements 3 and 5. If shared backing is counted twice, correct ownership accounting only after proving duplicate charging. If reclaim strands KV without its required state, compare one coordinated eviction decision against baseline at the same byte cap. Choose only the mechanism seen in T1. Defer disk layout changes unless a measured restore bottleneck warrants a separate design. Amend this plan with paths and invariants before implementation.
+
+T3 maps requirements 4–5. Run engine-cache, cache-property, persistent-cache and kv-page-cache plus end-to-end paired trials. Deliberately break the chosen predicate and observe the targeted failure before claiming coverage. Compare against uncached execution, retain rollback executable, restore baseline if any gate fails. Use OS physical footprint, not RSS.
