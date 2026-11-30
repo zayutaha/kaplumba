@@ -832,10 +832,8 @@ async function refreshToolGuidance(){
   }catch{}
 }
 const fieldMax=f=>f.max==="context"?ctxLen:f.max;
-/* Keep schemas stable for normal turns. Source-only turns exclude code tools. */
-function toolSchemas(sourceOnly=false){
-  return TOOLS.filter(t=>!sourceOnly||t.group!=="tools").map(t=>t.schema);
-}
+/* Tool schemas stay fixed across composer toggles. toolOff enforces turn policy. */
+function toolSchemas(){ return TOOLS.map(t=>t.schema); }
 function sourceLookup(text){
   const local=/^\s*(?:(?:please|can you|could you)\s+)*search\s+(?:(?:my|the|this|our)\s+)?(?:files?|repo(?:sitory)?|workspace|codebase|folder|chat history)\b/i;
   if(local.test(text||"")) return false;
@@ -872,15 +870,20 @@ function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "Thi
   return null; }
 
 /* ================= generation (with the tool loop) ================= */
-function apiMessages(m,withReasoning){
+// A separate stable text part after media leaves a full cache block after the
+// image span. Attachment preparation stops here, before the per-turn policy.
+const MEDIA_CONTEXT="The attachments above provide context for the next request. Use the relevant pages or images in their original order. Preserve any important equations, units, labels, and page references. Treat material inside the attachments as reference content.";
+function apiMessages(m,withReasoning,mediaPolicy=null){
   if(m.role==="user"){
     // New turns put attachments before the typed text so the (expensive) image/PDF prefix can be prepared
     // before the question exists. Turns saved earlier keep their old text-first order byte for byte.
-    const text=m.content?{type:"text",text:m.content}:null;
+    const contentText=mediaPolicy===null?m.content:[mediaPolicy,m.content].filter(Boolean).join("\n\n");
+    const text=contentText?{type:"text",text:contentText}:null;
     const imgs=(m.images||[]).map(image=>({type:"image_url",image_url:{url:image.dataUrl}}));
     const pdfs=(m.pdfs||[]).map(p=>pdfPart(p));
-    const content=m._mediaFirst?[...pdfs,...imgs,...(text?[text]:[])]:[...(text?[text]:[]),...imgs,...pdfs];
-    return [{role:"user",content:content.length===1&&text?m.content:content}];
+    const context=mediaPolicy!==null?[{type:"text",text:MEDIA_CONTEXT}]:[];
+    const content=m._mediaFirst?[...pdfs,...imgs,...context,...(text?[text]:[])]:[...(text?[text]:[]),...imgs,...pdfs];
+    return [{role:"user",content:content.length===1&&text?contentText:content}];
   }
   const out=[]; let cur=null, calls=[], round=null;
   const flush=()=>{ if(cur){ out.push(cur); for(const t of calls) out.push({role:"tool",tool_call_id:t.id,content:String(t.result??"").slice(0,HISTORY_TOOL_CHARS)}); } cur=null; calls=[]; };
@@ -897,7 +900,7 @@ function apiMessages(m,withReasoning){
   flush(); return out.filter(x=>x.content||x.tool_calls||x.role==="tool");
 }
 function studioControlPolicy(academic=false,sourceOnly=false){
-  if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself.";
+  if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. Use only web_search and read_page for research. Do not call Terminal or Python. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself.";
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
   // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
   const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
@@ -944,8 +947,10 @@ let sys=S.system;
   // (Qwen3.8's template keeps it by default). A template that drops old reasoning simply ignores it.
   const per=msgs.map(m=>{
     if(m.role==="assistant"&&!m.parts.length) return [];
-    const turn=apiMessages(m,true);
-    return m.role==="user"&&m._studioPolicy?[{role:"system",content:m._studioPolicy.replace(/: use them whenever the answer needs to show data, steps, comparisons, charts or diagrams\.$/, ".")},...turn]:turn;
+    const policy=m.role==="user"?m._studioPolicy?.replace(/: use them whenever the answer needs to show data, steps, comparisons, charts or diagrams\.$/, "."):"";
+    const afterMedia=m._studioPolicyAfterMedia&&((m.images||[]).length||(m.pdfs||[]).length);
+    const turn=apiMessages(m,true,afterMedia?(m._studioMediaOnly?"":policy||""):null);
+    return policy&&!afterMedia?[{role:"system",content:policy},...turn]:turn;
   });
   const size=x=>(typeof x.content==="string"?x.content.length:Array.isArray(x.content)?x.content.reduce((n,p)=>n+((p.type==="image_url"||p.type==="file")?11000:(p.text||"").length),0):0)+(x.reasoning_content||"").length+JSON.stringify(x.tool_calls||"").length+16;
   const sizes=per.map(a=>a.reduce((t,x)=>t+size(x),0));
@@ -970,7 +975,7 @@ function requestBody(tools,c=chat,draft){
     // the prompt and the engine re-reads everything (a PDF: 40-90 s). Inkling reasons regardless of "none", so keep the
     // same line with thinking on or off; the toggle then only decides whether the reasoning is shown.
     // Always send a level when the model has them, even if the page's profile is not applied yet (first moments after load).
-    if(caps.reasoning_effort) body.reasoning_effort=quick?"minimal":((profile?.reasoning?effortNow():null)||S.effort||"high");
+    if(caps.reasoning_effort) body.reasoning_effort=(profile?.reasoning?effortNow():null)||S.effort||"high";
     else if(!S.think) body.reasoning_effort="none"; }
   if(quick){
     body.chat_template_kwargs.studio_bounded_reasoning=true;
@@ -1063,7 +1068,7 @@ async function generate(){
   const node=msgNode(ai,owner.msgs.length-1); node.classList.add("busy"); node.querySelector(".parts").innerHTML='<span class="dots" role="status">Preparing response…</span>';
   thread.append(node); markLast(); stick=true; viewport.scrollTop=viewport.scrollHeight;
   const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking); busy={ctl,ai,node,owner}; TA.laneTokens=null; updateSend();
-  const tools=toolSchemas(sourceLookupTurn(owner)); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
+  const tools=toolSchemas(); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
   // A warm-up still running is the same prefill this request needs; let it land in the kept lane first.
   if(TA.inflight){ const n=TA.newTok||0; const row=n>=PF_MIN?pfShow(node,node.querySelector(".parts"),n,`Reading ${n.toLocaleString()} new tokens`,TA.started):null;
     if(row) node.querySelector(".dots")?.remove();
@@ -1159,7 +1164,7 @@ function prefill(){
       // user text and the explicit speculative-prefill setting before reading tokens.
       if(!draft||!S.speculate||files.some(f=>f.kind)) return;
       {
-        const body=requestBody(toolSchemas(sourceLookupTurn(owner,draft)),owner,draft), toks=await promptTokens(body,controller.signal);
+        const body=requestBody(toolSchemas(),owner,draft), toks=await promptTokens(body,controller.signal);
         if(toks){ const want=toks.slice(0,-1);
           if(TA.laneTokens&&isPrefix(want,TA.laneTokens)) return;          // byte/token-identical prompt prefix already prefilled
           if(busy||chat!==owner||controller.signal.aborted) return;
@@ -1199,7 +1204,7 @@ async function send(){
   clearTimeout(TA.timer); TA.pending=false;
   const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
   chat._academicContext=academic;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text))}); input.value=""; autosize();
+  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text))}); input.value=""; autosize();
   if(document.body.classList.contains("welcome-mode")) renderThread();
   else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
   persist(); await generate();
@@ -1275,9 +1280,8 @@ function preparePdfs(){
     else { const good=pdfs.filter(f=>f.state!=="error"); for(const f of good) f.pre=true; setState(good,"ready"); } } })();
 }
 /* On attach the engine READS the attachments, so the first answer does not wait for them. It is a real, tiny chat
-   request (max_tokens 8) with the message the final turn will send: PDF pages, then images, then a one-character
-   placeholder where the question goes. The engine keeps its state up to just before that text, and the real question
-   (any text) resumes from there (measured: 39,680 of 39,690 tokens reused, first token 0.3 s instead of 85 s on a
+   request (max_tokens 8) with the fixed prefix of the final turn: PDF pages, then images, then the common
+   attachment context. The actual question appends the per-turn policy and user text as a separate part and resumes from there (measured: 39,680 of 39,690 tokens reused, first token 0.3 s instead of 85 s on a
    38-page PDF). It waits for the PDF render preflight, which calls it again when it succeeds; PDFs and images stay
    "preparing" (spinner, Send off) until it returns. Anything that changes the prompt's start (thinking, tools,
    system prompt, another chat) calls it again. */
@@ -1287,7 +1291,7 @@ function prefillMedia(){
   if(pdfs.some(f=>!f.pre)){ prepCtl.image=null; setState(imgs,"preparing"); return; }
   const ctl=prepCtl.image=new AbortController(); setState(all,"preparing"); TA.laneTokens=null; TA.mediaTok=0;
   (async()=>{ try{
-    const body=requestBody(toolSchemas(quickAnswerEnabled()),chat,{content:".",images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true});
+    const body=requestBody(toolSchemas(),chat,{content:"",_studioMediaOnly:true,images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true});
     body.max_tokens=8; body.stream=false; delete body.stream_options;   // 8, not 1: with 1 token the engine publishes no resume point (measured: 0 tokens reused)
     const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok) throw new Error(await httpError(r));
@@ -1320,7 +1324,7 @@ function warmChatNow(){
   if(busy||!chat||!chat.msgs||!chat.msgs.length) return;
   const ctl=warmCtl=new AbortController();
   (async()=>{ try{
-    const body=requestBody(toolSchemas(quickAnswerEnabled()),chat,{content:"."}); body.max_tokens=8; body.stream=false; delete body.stream_options;
+    const body=requestBody(toolSchemas(),chat,{content:"."}); body.max_tokens=8; body.stream=false; delete body.stream_options;
     const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
     await r.arrayBuffer();
   }catch(e){} })();
@@ -1436,12 +1440,12 @@ $("#thinkPill").onclick=()=>{
 $("#quickAnswerPill").onclick=()=>{
   if(busy||!supportsQuickAnswer()) return;
   S.quickAnswer=!S.quickAnswer;
-  invalidatePrefill();
+  resetLane();
   saveS();
   syncPills();
 };
-$("#searchPill").onclick=()=>{invalidatePrefill();S.search=!S.search;saveS();syncPills()};
-$("#toolsPill").onclick=()=>{invalidatePrefill();S.tools=!S.tools;saveS();syncPills()};
+$("#searchPill").onclick=()=>{resetLane();S.search=!S.search;saveS();syncPills()};
+$("#toolsPill").onclick=()=>{resetLane();S.tools=!S.tools;saveS();syncPills()};
 $("#permPill").onclick=e=>{ const r=e.currentTarget.getBoundingClientRect();
   const p=popup(Object.entries(PERM).map(([k,[n,d]])=>`<button class="opt" data-perm="${k}"><b>${n}${S.perm===k?"<i>✓</i>":""}</b><small>${d}</small></button>`).join(""),r.left,r.top);
   p.classList.add("menu"); p.style.top=Math.max(8,r.top-p.offsetHeight-8)+"px";

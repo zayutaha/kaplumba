@@ -15,3 +15,5 @@ T4 evidence is recorded in this commit. The image smoke verifies the actual reas
 - [x] T7 — Keep explicit lookup turns on web sources in `work/studio.html`. Verify the screenshot's wording gets web search and page reads without Terminal or Python, and verify ordinary code turns retain those tools.
 
 - [x] T8 — Connect Quick answer to the source-only turn prompt and tool guard in `work/studio.html`. Check both pill settings and explicit lookups independently.
+
+- [x] T9 — Keep the cached prompt prefix stable across composer tool toggles and add a live cache regression that fails against the previous page.

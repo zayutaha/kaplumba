@@ -48,3 +48,5 @@ Quick answer supersedes automatic budget selection. Keep academic detection for 
 Detect direct requests to search or look up an answer in Studio's latest user message. Add a turn policy for source reads and remove the code tool group from the offered tools. Keep a matching execution check for a hallucinated code call. This rule is independent of Quick answer and leaves other turns' code tool setting in effect.
 
 Share the explicit lookup policy and execution guard with Quick answer. Store the applied policy with each turn. Refresh a previously Quick answer turn's policy if it is retried with the pill off. Reflect the web lookup behavior in the pill tooltip.
+
+Keep effort and schema framing stable across tool toggles; enforce source-only code restrictions in the existing dispatcher. Put the policy after media on new media-first turns so a prepared attachment can be reused. Toggle handlers cancel stale speculation without starting another attachment read. Add a live Firefox regression for idle toggles, attachment prefill reuse, and cached follow-ups across mode changes.
