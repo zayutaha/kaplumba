@@ -1,22 +1,103 @@
 [
   {
-    "id": "NQ", "cls": "N", "expected": ["text"],
-    "prompt": "Give me a list of 10 practice questions on electric dipoles. Just the questions, no answers."
+    "id": "NQ",
+    "cls": "N",
+    "expected": [
+      "text"
+    ],
+    "prompt": "Give me a list of 10 practice questions on electric dipoles. Just the questions, no answers.",
+    "skill": null
   },
   {
-    "id": "NS", "cls": "N", "expected": ["text"],
-    "prompt": "Solve this question and show your working: Two resistors of 6 Ω and 3 Ω are connected in parallel to a 12 V supply. Find the equivalent resistance and current through each resistor."
+    "id": "NS",
+    "cls": "N",
+    "expected": [
+      "text"
+    ],
+    "prompt": "Solve this question and show your working: Two resistors of 6 Ω and 3 Ω are connected in parallel to a 12 V supply. Find the equivalent resistance and current through each resistor.",
+    "skill": null
   },
   {
-    "id": "NB", "cls": "N", "expected": ["text"],
-    "prompt": "Give me eight bullet points for preparing for an interview. Use ordinary Markdown bullets."
+    "id": "NB",
+    "cls": "N",
+    "expected": [
+      "text"
+    ],
+    "prompt": "Give me eight bullet points for preparing for an interview. Use ordinary Markdown bullets.",
+    "skill": null
   },
   {
-    "id": "SD", "cls": "S", "expected": ["chart", "table"],
-    "prompt": "Show the pattern in this store's monthly results from Jan through Dec so I can see seasonal changes and compare all three series. Sales: 34,36,38,40,46,51,58,57,48,43,54,65. Returns: 5,6,5,7,9,10,12,11,9,7,11,15. New customers: 18,21,25,31,35,40,50,47,38,29,45,58."
+    "id": "SD",
+    "cls": "S",
+    "expected": [
+      "chart",
+      "table"
+    ],
+    "prompt": "Show the pattern in this store's monthly results from Jan through Dec so I can see seasonal changes and compare all three series. Sales: 34,36,38,40,46,51,58,57,48,43,54,65. Returns: 5,6,5,7,9,10,12,11,9,7,11,15. New customers: 18,21,25,31,35,40,50,47,38,29,45,58.",
+    "skill": "charts"
   },
   {
-    "id": "SV", "cls": "S", "expected": ["flowchart"],
-    "prompt": "Draw a flowchart of a library checkout. Scan the card, reject expired cards, scan the book, check whether checkout is allowed, then record the loan or show the reason it was refused."
+    "id": "SV",
+    "cls": "S",
+    "expected": [
+      "flowchart"
+    ],
+    "prompt": "Draw a flowchart of a library checkout. Scan the card, reject expired cards, scan the book, check whether checkout is allowed, then record the loan or show the reason it was refused.",
+    "skill": "diagrams"
+  },
+  {
+    "id": "SG",
+    "cls": "S",
+    "expected": [
+      "steps"
+    ],
+    "skill": "structured-guides",
+    "prompt": "Give me a practical packing checklist for a two-night camping trip, grouped so I can work through it quickly."
+  },
+  {
+    "id": "SO",
+    "cls": "S",
+    "expected": [
+      "cards",
+      "proscons"
+    ],
+    "skill": "structured-guides",
+    "prompt": "Help me choose one of three places to work tomorrow: a quiet library, a lively café, or home. Give me three options with who each one suits and one drawback each."
+  },
+  {
+    "id": "SC",
+    "cls": "S",
+    "expected": [
+      "chart"
+    ],
+    "skill": "charts",
+    "prompt": "Plot monthly attendance from January to June: 28, 31, 25, 39, 44, 47."
+  },
+  {
+    "id": "NM",
+    "cls": "N",
+    "expected": [
+      "text"
+    ],
+    "skill": null,
+    "prompt": "Find the maximum and minimum values of f(x)=x³−3x on [-2,2]. Show the derivative and all the steps."
+  },
+  {
+    "id": "SM",
+    "cls": "S",
+    "expected": [
+      "chart"
+    ],
+    "skill": "charts",
+    "prompt": "Solve x²−4=0 and show your algebra in text. Also plot y=x²−4 at integer x from −3 through 3 to show where the curve crosses zero."
+  },
+  {
+    "id": "NT",
+    "cls": "N",
+    "expected": [
+      "text"
+    ],
+    "skill": null,
+    "prompt": "Give me a plain Markdown table comparing a library, café, and home for working. Use standard Markdown table syntax."
   }
 ]
