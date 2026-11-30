@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+manager="${KAPLUMBA_STUDIO_MODEL_MANAGER:-$HOME/.kaplumba/bin/studio-model-manager}"
+if [ ! -x "$manager" ]; then
+  echo "Studio model manager is not installed at $manager" >&2
+  exit 1
+fi
+exec "$manager" "$@"
