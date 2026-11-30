@@ -1,6 +1,6 @@
 # SVG drawing
 
-Draw an illustration or diagram with draw_svg when the user asks to draw, illustrate or visualize something.
+Draw an illustration or diagram with draw_svg when spatial layout explains the answer or the user requests an illustration.
 
 ## Route
 - Use draw_svg for pictures, icons and diagrams. The svg argument is exactly one complete SVG document, no code fences, no prose. Call it once, then write at most one short sentence; never repeat the SVG in text.

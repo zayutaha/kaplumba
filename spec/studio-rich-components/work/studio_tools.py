@@ -93,9 +93,7 @@ TOOLS = [
         "schema": {"type": "function", "function": {
             "name": "render_component",
             "description": (
-                "Display charts, data comparisons, guides and diagrams. Read the matching skill first: charts, "
-                "structured-guides, or diagrams. Keep worked solutions and practice questions in Markdown unless "
-                "the user requests a visual. Show only the useful component and avoid duplicating it. "
+                "Read the matching display skill first. Use the following shapes. "
                 "Data is plain text, never HTML. Shapes for data:\n"
                 "callout {tone:info|success|warning|danger,text,title?}\n"
                 "stats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\n"
@@ -255,23 +253,22 @@ def available():
 # chat's start date), so it never changes the prompt's prefix between turns.
 GUIDANCE = {
     "search": (
-        "For any academic question (including “solve this”), search and read sources first—even when Search is off. "
-        "Present a complete, concise solution in Markdown: show every necessary step and briefly explain why it "
-        "follows, then state the answer. Continue until the steps are sourced. Do not solve from memory or expose "
-        "internal deliberation. "
-        "If academic search is unavailable, ask the user to enable it. Cite pages. "
-        "Otherwise search only for recent or uncertain facts; cite pages as Markdown links."
+        "For academic questions, search and read sources first, even with Search off. Show each necessary"
+        " step and why it follows. If search is unavailable, ask to enable it. Otherwise search for "
+        "recent or uncertain facts. Cite sources with Markdown links."
     ),
     "display": (
-        "Use Markdown for direct answers, worked solutions and practice questions. Honor requested formats. "
-        "For charts, trends or data comparisons, call read_skill with id charts. For actionable checklists, plans "
-        "or options to choose from, use structured-guides. For flows or hierarchies, use diagrams. Read the matching "
-        "skill directly, then render_component. Use svg-drawing for illustrations. Keep worked reasoning in Markdown "
-        "and add a visual if asked."
+        "Answer directly in the requested format. Write all math in LaTeX, using $...$ inline and $$ "
+        "delimiters on separate lines for display. Keep worked solutions in Markdown. Add a visual when "
+        "it helps: charts for trends or exact-value tables, diagrams for connections, svg-drawing for "
+        "spatial illustrations. Use structured-guides only when the whole checklist or choice fits "
+        "naturally in a few short items. Explain longer guides fully in Markdown. Call read_skill with "
+        "the matching ID, then use its tool and schema. Give each visual one purpose. Use short labels "
+        "and only the data it needs. If the full answer exceeds a component limit, put the detail in "
+        "Markdown."
     ),
     "tools": (
-        "Use other tools only when they beat text; never repeat a tool's output. python and terminal "
-        "compute (never browse the user's files unless asked)."
+        "Use Python or terminal for computation. Access user files only when asked."
     ),
 }
 
