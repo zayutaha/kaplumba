@@ -1,2 +1,1 @@
-# Draft notes
-No KV implementation or benchmark is claimed. Observations are from existing server logs and previously committed experiments. The thresholds are proposed investment criteria.
+Live read-only source: GET http://127.0.0.1:9321/status, build src-d9d5be5f4da524730ec718e4996cea6481852c51960a7c97e78e9e4e867dc514. Context 65536, BF16, two configured lanes. Idle kv snapshot: allocated 2302672896, active 0, pages allocated/cache/free 666/627/39, reclaimable 132120576, full/slim 288/339, extent compactions 199, pages moved 1022. Memory plan: 32 tokens per page, full 6291456 B, slim 1048576 B, full extent 18 pages. These are baseline observations, not achieved savings. Draft only.
