@@ -1,0 +1,36 @@
+05:43:44 Expert store took back a chunk of 1 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:44 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:44 Expert store took back a chunk of 1 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:44 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:45 Expert store took back a chunk of 3 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:45 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:45 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:45 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:46 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:46 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:46 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:46 Expert store took back a chunk of 1 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:47 Expert store took back a chunk of 4 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:47 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:47 Expert store took back a chunk of 3 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:47 Expert store took back a chunk of 2 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+05:43:48 Expert store took back a chunk of 1 MiB, its slots empty; 2 of 2 chunks hold 19 slots.
+focused expert trace fixture: streamedExperts and streamedUnionLoads
+iq2s/iq2s/iq1m/q40/q40/mxfp4 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 235 of 285 routed experts read in 34 rounds (ahead: prefill 52, decode 76 of 132), 109.3 MiB read, bitwise the resident experts' ok
+iq3s/iq3s/iq3xxs/iq2xxs/iq2xxs/iq2s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 228 of 280 routed experts read in 34 rounds (ahead: prefill 52, decode 72 of 124), 158.0 MiB read, bitwise the resident experts' ok
+iq3xxs/iq3xxs/iq2xs/iq2s/iq2s/iq1m streamed decode B1-4, prefill 9/27/64/263 over two blocks: 234 of 285 routed experts read in 34 rounds (ahead: prefill 53, decode 78 of 135), 134.8 MiB read, bitwise the resident experts' ok
+q4k/q4k/iq4nl/q5k/q5k/q3k  streamed decode B1-4, prefill 9/27/64/263 over two blocks: 238 of 287 routed experts read in 34 rounds (ahead: prefill 51, decode 78 of 135), 210.1 MiB read, bitwise the resident experts' ok
+q80/q80/q2k/iq3xxs/iq3xxs/iq2xs streamed decode B1-4, prefill 9/27/64/263 over two blocks: 230 of 283 routed experts read in 34 rounds (ahead: prefill 54, decode 76 of 131), 299.3 MiB read, bitwise the resident experts' ok
+iq4nl/iq4nl/q6k/q3k/q3k/iq3s streamed decode B1-4, prefill 9/27/64/263 over two blocks: 236 of 285 routed experts read in 34 rounds (ahead: prefill 54, decode 78 of 136), 240.2 MiB read, bitwise the resident experts' ok
+mxfp4/mxfp4/af2g32/af2g64/af2g64/af3g32 streamed decode B1-4, prefill 9/27/64/263 over two blocks: 240 of 288 routed experts read in 34 rounds (ahead: prefill 52, decode 78 of 136), 179.0 MiB read, bitwise the resident experts' ok
+q20/q20/mxfp8/q4k/q4k/iq4nl streamed decode B1-4, prefill 9/27/64/263 over two blocks: 232 of 283 routed experts read in 34 rounds (ahead: prefill 53, decode 76 of 131), 195.2 MiB read, bitwise the resident experts' ok
+af4g32/af4g32/af4g128/af5g32/af5g32/af5g128 (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 238 of 287 routed experts read in 34 rounds (ahead: prefill 53, decode 78 of 136), 222.4 MiB read, bitwise the resident experts' ok
+af4g64/af4g64/af5g32/af5g64/af5g64/af6g32 (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 230 of 283 routed experts read in 34 rounds (ahead: prefill 52, decode 74 of 127), 230.6 MiB read, bitwise the resident experts' ok
+af3g64/af3g64/af4g32/af4g64/af4g64/af5g32 (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 230 of 283 routed experts read in 34 rounds (ahead: prefill 53, decode 76 of 130), 183.0 MiB read, bitwise the resident experts' ok
+af2g64/af2g64/af3g32/af3g64/af3g64/af4g32 (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 227 of 280 routed experts read in 34 rounds (ahead: prefill 53, decode 73 of 125), 137.8 MiB read, bitwise the resident experts' ok
+af8g32/af8g32/af8g128/nvfp4/nvfp4/q50 (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 230 of 283 routed experts read in 34 rounds (ahead: prefill 53, decode 74 of 128), 404.5 MiB read, bitwise the resident experts' ok
+mxfp4/mxfp4/af2g32/af2g64/af2g64/af3g32 (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 223 of 278 routed experts read in 34 rounds (ahead: prefill 52, decode 71 of 122), 174.7 MiB read, bitwise the resident experts' ok
+mxfp8/mxfp8/iq4xs/iq4nl/iq4nl/q6k (MLX) streamed decode B1-4, prefill 9/27/64/263 over two blocks: 236 of 286 routed experts read in 34 rounds (ahead: prefill 52, decode 76 of 132), 321.6 MiB read, bitwise the resident experts' ok
+q4k                  streamed union loads of three steps (263/27/9 rows) over shared expert scratch, two blocks in turn, one load each: bitwise the resident experts' ok
+iq3xxs               streamed union loads of three steps (263/27/9 rows) over shared expert scratch, two blocks in turn, one load each: bitwise the resident experts' ok
+focused expert trace fixture: PASS

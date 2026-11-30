@@ -1,0 +1,183 @@
+diff --git a/dev/tests/engine/expert_store_test.mm b/dev/tests/engine/expert_store_test.mm
+index b748b39..074e027 100644
+--- a/dev/tests/engine/expert_store_test.mm
++++ b/dev/tests/engine/expert_store_test.mm
+@@ -53,6 +53,8 @@
+ #import <Metal/Metal.h>
+ 
+ #include <algorithm>
++#include <cstdlib>
++#include <cstring>
+ #include <array>
+ #include <atomic>
+ #include <cstdint>
+@@ -1919,6 +1921,18 @@ int main(int argc, const char *argv[]) {
+     try {
+       MetalBackend backend(argv[1]);
+       const splash::test::TemporaryDirectory directory("expert-store");
++      if (const char *focus = std::getenv("SPLASH_EXPERT_STORE_TRACE_FOCUS"); focus && std::strcmp(focus, "1") == 0) {
++        const MoeShape &shape = kShapes[0];
++        printf("focused expert trace fixture: streamedExperts and streamedUnionLoads\n");
++        const int failures = streamedExperts(backend, shape, directory.path()) +
++                             streamedUnionLoads(backend, shape, directory.path());
++        if (failures) {
++          std::cerr << "focused expert trace fixture: " << failures << " failures\n";
++          return 1;
++        }
++        std::cout << "focused expert trace fixture: PASS\n";
++        return 0;
++      }
+       int failures = 0;
+       for (const MoeShape &shape : kShapes) {
+         printf("%u experts, top %u, hidden %u, %u wide:\n", shape.experts, shape.expertsPerToken, shape.hiddenSize,
+diff --git a/runtime/model/ExpertStore.cpp b/runtime/model/ExpertStore.cpp
+index 7523098..4a7b998 100644
+--- a/runtime/model/ExpertStore.cpp
++++ b/runtime/model/ExpertStore.cpp
+@@ -16,12 +16,15 @@
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
++#include <chrono>
++#include <cstdlib>
+ #include <cstring>
+ #include <exception>
+ #include <iomanip>
+ #include <limits>
+ #include <mutex>
+ #include <span>
++#include <sstream>
+ #include <stdexcept>
+ #include <string>
+ #include <thread>
+@@ -57,6 +60,23 @@ constexpr uint64_t kLongChunkRoutes = 3;
+ // route their lanes' verify rows (ops::MoeBuffers::lanes).
+ enum class LoadUse : size_t { Prefill, Decode };
+ 
++// Zero denotes diagnostics disabled. IDs are opaque within this process.
++uint64_t expertRouteTraceId() noexcept {
++  static const bool enabled = [] {
++    const char *value = std::getenv("SPLASH_TRACE_EXPERT_ROUTE");
++    return value && std::strcmp(value, "1") == 0;
++  }();
++  static std::atomic<uint64_t> next{1};
++  return enabled ? next.fetch_add(1, std::memory_order_relaxed) : 0;
++}
++
++uint64_t expertTraceNanos() noexcept {
++  return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                                   std::chrono::steady_clock::now().time_since_epoch())
++                                   .count());
++}
++
++
+ // One projection of an expert of some size: rows x columns in format, its
+ // native rows rowBytes each, and the bytes of its planes. Its staged rows
+ // are those native rows, or, where the file stores the planes the GPU builds
+@@ -312,7 +332,7 @@ struct ExpertStore::Impl {
+   void load(uint32_t block, LoadUse use, uint32_t rows, bool predicted, std::span<const PartTiles> parts,
+             uint32_t round, uint32_t rounds, const RoutedRows &routed);
+   void route(uint32_t block, std::span<const std::span<const MoeTileDescriptor>> parts, uint32_t rows,
+-             ExpertStoreStats::Use &use);
++             LoadUse loadUse, ExpertStoreStats::Use &use);
+   // Whether a load of `rows` rows is at most kCycleRows: the staging
+   // holds the experts they may route (stagingOf), the prediction's buffers
+   // their rows, and the reads of so few experts end within about a
+@@ -457,6 +477,7 @@ struct ExpertStore::Impl {
+   // the engine thread's own flag: neither waits for a load's reads.
+   mutable std::mutex mutex;
+   uint64_t serial = 0;
++  const uint64_t traceStore = expertRouteTraceId();
+   // The routed experts of block pendingBlock's load that were not resident
+   // and are not staged yet (`waiting`), in expert order, with the slots they
+   // claimed, and those the round being staged stages: their slots hold no
+@@ -504,12 +525,21 @@ void ExpertStore::Impl::evict(Size &size, uint32_t slot) {
+ // resident keep their slots, and the others claim one each, in expert order
+ // (stage reads consecutive experts together).
+ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const MoeTileDescriptor>> parts,
+-                              uint32_t rows, ExpertStoreStats::Use &use) {
++                              uint32_t rows, LoadUse loadUse, ExpertStoreStats::Use &use) {
+   Block &block = blocks[index];
+   Size &size = sizes[block.size];
+   const bool chunk = longChunk(rows);
+   ++serial;
+   pendingBlock = index;
++  bool trace = traceStore != 0;
++  std::vector<uint32_t> traceIds;
++  if (trace) {
++    try {
++      traceIds.reserve(shape.experts);
++    } catch (...) {
++      trace = false;
++    }
++  }
+   // Every routed expert's slot, for the passes after the load.
+   uint32_t *loadTable = static_cast<uint32_t *>(loadTables.contents()) + uint64_t{index} * shape.experts;
+   for (std::span<const MoeTileDescriptor> tiles : parts)
+@@ -518,6 +548,7 @@ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const Mo
+       const uint32_t expert = tile.expert;
+       if (expert >= shape.experts || routedIn[expert] == serial) continue;
+       routedIn[expert] = serial;
++      if (trace) traceIds.push_back(expert);
+       ++use.routed;
+       if (const uint32_t slot = block.slot[expert]; slot != kNoSlot) {
+         size.recycling.touch(slot, serial, chunk);
+@@ -526,6 +557,23 @@ void ExpertStore::Impl::route(uint32_t index, std::span<const std::span<const Mo
+       }
+       pending.push_back({expert, kNoSlot});
+     }
++  if (trace) {
++    try {
++      std::ostringstream line;
++      line << "inkling_expert_route {\"store\":" << traceStore
++           << ",\"sequence\":" << serial << ",\"phase\":\""
++           << (loadUse == LoadUse::Prefill ? "prefill" : "decode")
++           << "\",\"block\":" << index << ",\"rows\":" << rows << ",\"experts\":" << shape.experts
++           << ",\"routed\":[";
++      for (size_t i = 0; i < traceIds.size(); ++i) line << (i ? "," : "") << traceIds[i];
++      line << "],\"missing\":[";
++      for (size_t i = 0; i < pending.size(); ++i) line << (i ? "," : "") << pending[i].first;
++      line << "]}";
++      writeStderrLine(line.str());
++    } catch (...) {
++      // Optional diagnostics must never affect routing or inference.
++    }
++  }
+   // Consecutive experts read together (stage).
+   std::ranges::sort(pending);
+   uint32_t *table = static_cast<uint32_t *>(tables.contents()) + uint64_t{index} * shape.experts;
+@@ -1074,7 +1122,7 @@ void ExpertStore::Impl::load(uint32_t index, LoadUse loadUse, uint32_t rows, boo
+           throw std::runtime_error("a MoE block's tiles are out of bounds");
+         partTiles.push_back({descriptors, counted->tiles});
+       }
+-      route(index, partTiles, rows, use);
++      route(index, partTiles, rows, loadUse, use);
+       ++use.loads;
+     } else if (pendingBlock != index) {
+       throw std::logic_error("an expert load's round follows another block's load");
+@@ -1085,7 +1133,25 @@ void ExpertStore::Impl::load(uint32_t index, LoadUse loadUse, uint32_t rows, boo
+     }
+     // The read-ahead halts: its readers take no more pieces.
+     if (ahead.batch) readers->halt(*ahead.batch);
++    const uint64_t stageStart = traceStore ? expertTraceNanos() : 0;
++    const uint64_t bytesBeforeStage = traceStore ? use.readBytes : 0;
+     stage(index, roundPlaces(rows), use);
++    if (traceStore) {
++      try {
++        std::ostringstream line;
++        line << "inkling_expert_stage {\"store\":" << traceStore << ",\"sequence\":" << serial
++             << ",\"phase\":\"" << (loadUse == LoadUse::Prefill ? "prefill" : "decode")
++             << "\",\"block\":" << index << ",\"round\":" << round << ",\"rounds\":" << rounds
++             << ",\"start_ns\":" << stageStart << ",\"end_ns\":" << expertTraceNanos()
++             << ",\"read_bytes\":" << (use.readBytes - bytesBeforeStage) << ",\"staged\":[";
++        for (size_t i = 0; i < staged.size(); ++i)
++          line << (i ? "," : "") << staged[i].first;
++        line << "]}";
++        writeStderrLine(line.str());
++      } catch (...) {
++        // Optional diagnostics must never affect routing or inference.
++      }
++    }
+     // Once the round is staged, what comes next is read ahead while the GPU
+     // repacks it: the load's experts still waiting, else the next block's
+     // likely experts.
