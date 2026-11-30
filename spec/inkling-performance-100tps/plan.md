@@ -16,6 +16,8 @@ same Splash model + settings -> sampled decode / prefill measurements -> profile
 - `crates/engine`, `crates/kernels`, `runtime/model`, `scripts/`: possible profiling/implementation surfaces after evidence selects a task.
 - Current Studio installation: `~/.kaplumba/bin/stack-s93/root/server/`; use only for final integration, preserving `~/.kaplumba/bin/splash-studio`.
 - `spec/inkling-performance-100tps/evidence/`: baseline, candidate and final logs.
+- `spec/inkling-performance-100tps/bench/stack_memory_monitor.mjs`: T4 sampled process-tree `phys_footprint` and synchronized active-KV monitor; captures all Studio gateways forwarding to the one tested backend.
+- `spec/inkling-performance-100tps/evidence/`: T4 current-runtime argv/identity, sampled memory JSONL, and refreshed decode/prefill JSONL.
 
 ## Sequencing
 
