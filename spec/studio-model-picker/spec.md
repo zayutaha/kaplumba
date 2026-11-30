@@ -10,6 +10,7 @@ Let the user choose among local models from Studio without editing launch script
 - Do not change model weights, draft weights, sampling defaults, KV precision, or model quality behavior.
 - Do not move or rewrite existing model files except for the explicitly requested Prime GGUF, already moved to `~/.kaplumba/models/inkling-2-mini-prime/`.
 - Do not make network downloads an implicit part of switching. A model without locally available required files is disabled with its reason.
+- Do not add Python product code; keep the model manager in Rust and the picker in the existing HTML/JavaScript Studio.
 - Do not make the Studio page, chat history, attachments, or saved settings depend on a running engine during the switch.
 - Do not show or offer DFlash2 draft checkpoints as target models.
 - Only local model formats and model families supported by the installed Splash release can be enabled.
