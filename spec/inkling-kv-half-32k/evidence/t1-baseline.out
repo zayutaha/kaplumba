@@ -1,0 +1,20 @@
+{"arm": "base2", "rep": 1, "prompt_tokens": 32468, "kv_active_MiB": 1314, "kv_alloc_MiB": 1332, "full": 39, "slim": 982, "footprint_MiB": 13371, "r1_ttft": 59.139, "r1_tps": 71.23, "r2_ttft": 0.688, "r2_tps": 59.78, "r3_ttft": 0.269, "r3_tps": 72.49, "samples": 12, "text_hash": "2a2924feb2f5"}
+{"arm": "base1", "rep": 1, "prompt_tokens": 32468, "kv_active_MiB": 1300, "kv_alloc_MiB": 1475, "full": 38, "slim": 982, "footprint_MiB": 13469, "r1_ttft": 59.026, "r1_tps": 73.21, "r2_ttft": 0.688, "r2_tps": 67.26, "r3_ttft": 0.26, "r3_tps": 77.9, "samples": 11, "text_hash": "b3ee378957f6"}
+{"arm": "base2", "rep": 2, "prompt_tokens": 32468, "kv_active_MiB": 1314, "kv_alloc_MiB": 1332, "full": 38, "slim": 982, "footprint_MiB": 13371, "r1_ttft": 59.089, "r1_tps": 65.87, "r2_ttft": 0.693, "r2_tps": 64.61, "r3_ttft": 0.311, "r3_tps": 82.93, "samples": 12, "text_hash": "4716c0bc4561"}
+{"arm": "base1", "rep": 2, "prompt_tokens": 32468, "kv_active_MiB": 1300, "kv_alloc_MiB": 1475, "full": 38, "slim": 982, "footprint_MiB": 13470, "r1_ttft": 59.176, "r1_tps": 70.64, "r2_ttft": 0.686, "r2_tps": 68.15, "r3_ttft": 0.281, "r3_tps": 79.63, "samples": 12, "text_hash": "14e9abc5b62c"}
+{"arm": "base2", "rep": 3, "prompt_tokens": 32468, "kv_active_MiB": 1314, "kv_alloc_MiB": 1332, "full": 38, "slim": 982, "footprint_MiB": 13368, "r1_ttft": 59.482, "r1_tps": 65.76, "r2_ttft": 0.69, "r2_tps": 62.57, "r3_ttft": 0.289, "r3_tps": 82.67, "samples": 12, "text_hash": "4716c0bc4561"}
+{"arm": "base1", "rep": 3, "prompt_tokens": 32468, "kv_active_MiB": 1300, "kv_alloc_MiB": 1475, "full": 39, "slim": 982, "footprint_MiB": 13468, "r1_ttft": 59.212, "r1_tps": 73.34, "r2_ttft": 0.698, "r2_tps": 67.84, "r3_ttft": 0.237, "r3_tps": 78.35, "samples": 12, "text_hash": "b3ee378957f6"}
+base2    kv_active_MiB  median 1314  range 1314..1314
+base2    kv_alloc_MiB   median 1332  range 1332..1332
+base2    footprint_MiB  median 13371  range 13368..13371
+base2    r1_ttft        median 59.139  range 59.089..59.482
+base2    r1_tps         median 65.87  range 65.76..71.23
+base2    r2_ttft        median 0.69  range 0.688..0.693
+base2    r3_ttft        median 0.289  range 0.269..0.311
+base1    kv_active_MiB  median 1300  range 1300..1300
+base1    kv_alloc_MiB   median 1475  range 1475..1475
+base1    footprint_MiB  median 13469  range 13468..13470
+base1    r1_ttft        median 59.176  range 59.026..59.212
+base1    r1_tps         median 73.21  range 70.64..73.34
+base1    r2_ttft        median 0.688  range 0.686..0.698
+base1    r3_ttft        median 0.26  range 0.237..0.281

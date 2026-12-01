@@ -1,0 +1,39 @@
+17:00:03 Loading · local/inkling-2-mini
+17:00:03 --max-memory capped: its 17.0 GiB exceed the most it can set on this Mac, 16.8 GiB, Metal's recommended working set less its margin.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+17:00:04 Weights loaded in 1.22 s.
+17:00:04 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+17:00:04 SSD cache: up to 4.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (its quota, while its volume has room beyond the 10.0 GiB it keeps free); KV pages of 6144 KiB and states of 4 MiB, a state's write staging through 4 MiB of the memory plan; --max-cache-disk 0 turns it off.
+17:00:04 Routed experts stream from their files: 2567 slots for 3072 experts (83%) in 7721 MiB, a store of 8191 MiB in 8 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8191 MiB, 100% of its slots, being all of it.
+17:00:04 Kernel policy for GPU family 9 with 20 cores.
+17:00:04 Warming up · 0 of 11 steps
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+17:00:05 Chat template · renders later system messages in place, generation prompt 0 tokens
+17:00:08 Warming up · 1 of 11 steps
+17:00:08 Warming up · 2 of 11 steps
+17:00:08 Warming up · 3 of 11 steps
+17:00:08 Warming up · 4 of 11 steps
+17:00:08 Warming up · 5 of 11 steps
+17:00:08 Warming up · 6 of 11 steps
+17:00:08 Warming up · 7 of 11 steps
+17:00:08 Warming up · 8 of 11 steps
+17:00:08 Warming up · 9 of 11 steps
+17:00:09 Warming up · 10 of 11 steps
+17:00:09 Warming up · 11 of 11 steps
+17:00:09 Ready · local/inkling-2-mini · context 64K · http://127.0.0.1:19321
+17:00:10 Started · request 1 · input 32,468 · cached 0 · effort absent
+17:00:10 Memory: growth paused; waiting=0; suspended=0
+17:00:23 Memory: optional claim of request 1 needs 150.0 MiB, 13 pages: met past the host (0.0 MiB now, 0.0 later)
+17:00:53 Memory: host claim needs 600.0 MiB: met, took cache 600.0 (600.0 MiB now, 0.0 later)
+17:01:01 Memory: host claim needs 150.0 MiB: met, took cache 150.0 (150.0 MiB now, 0.0 later)
+17:01:08 TTFT of request 1: 58857.9 ms: own prefill 58840.8, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 17.059
+17:01:08 Memory: host claim needs 600.0 MiB: met, took cache 600.0 (600.0 MiB now, 0.0 later)
+17:01:11 Done · request 1 · input 32,468 · cached 0 · output 162 · TTFT 58.9s · 68.9 tok/s · 4.6 tok/cycle
+17:01:11 Started · request 2 · input 32,637 · cached 32,448 · effort absent
+17:01:11 TTFT of request 2: 616.695 ms: own prefill 616.359, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.336458
+17:01:12 Done · request 2 · input 32,637 · cached 32,448 · output 57 · TTFT 0.6s · 62.3 tok/s · 3.5 tok/cycle
+17:01:12 Started · request 3 · input 32,466 · cached 32,448 · effort absent
+17:01:12 TTFT of request 3: 168.385 ms: own prefill 166.584, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 1.80087
+17:01:14 Done · request 3 · input 32,466 · cached 32,448 · output 78 · TTFT 0.2s · 73.0 tok/s · 4.5 tok/cycle
+17:01:14 Stopping · releasing engine resources

@@ -1,0 +1,93 @@
+{
+ "arm": "base1",
+ "cfg": {
+  "bin": "/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-1.7.3/splash-1.7.3-arm64-macos26/engine/splash",
+  "lanes": 1,
+  "env": {}
+ },
+ "load_s": 7.0,
+ "r1": {
+  "ttft_s": 59.212,
+  "total_s": 61.407,
+  "decode_tps": 73.34,
+  "usage": {
+   "prompt_tokens": 32468,
+   "completion_tokens": 162,
+   "total_tokens": 32630,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "prefix_tokens": 0,
+    "state_source": null,
+    "lost_state": false
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 129
+   }
+  },
+  "text": "The user asks: \"In one sentence, what does the ledger's last entry say?\"\n\nThe last entry is Entry 1338: \"the ledger records 95307 units moved on day 243; no action is needed.\"\n\nNeed answer in one sentence. We should just state it. Ensure no extra. Could say: \"The last entry says the ledger records 95,307 units moved on day 243, with no action needed.\" That's one sentence.\n\nNeed be careful: The entries are long; last entry is Entry 1338. Yes.\n\nFinal concise.The ledger\u2019s last entry says it records 95,307 units moved on day 243, with no action needed.",
+  "kv": {
+   "active": 1363148800,
+   "allocated": 1546649600,
+   "footprint": 14122356744,
+   "full": 39,
+   "slim": 982,
+   "samples": 12
+  }
+ },
+ "r2": {
+  "ttft_s": 0.698,
+  "total_s": 1.524,
+  "decode_tps": 67.84,
+  "usage": {
+   "prompt_tokens": 32637,
+   "completion_tokens": 57,
+   "total_tokens": 32694,
+   "prompt_tokens_details": {
+    "cached_tokens": 32448,
+    "prefix_tokens": 32448,
+    "state_source": "memory",
+    "lost_state": false
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 46
+   }
+  },
+  "text": "The user asks which day the last entry was on. We already know from last entry: day 243. Need answer concise. Ensure no confusion: Entry 1338 says day 243. Answer: day 243.Day 243.",
+  "kv": {
+   "active": 1363148800,
+   "allocated": 1546649600,
+   "footprint": 14124879880,
+   "full": 40,
+   "slim": 987,
+   "samples": 4
+  }
+ },
+ "r3": {
+  "ttft_s": 0.237,
+  "total_s": 1.219,
+  "decode_tps": 78.35,
+  "usage": {
+   "prompt_tokens": 32466,
+   "completion_tokens": 78,
+   "total_tokens": 32544,
+   "prompt_tokens_details": {
+    "cached_tokens": 32448,
+    "prefix_tokens": 32448,
+    "state_source": "disk",
+    "lost_state": false
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 60
+   }
+  },
+  "text": "The user asks: In one sentence, how many units does entry 17 record?\n\nLooking at the data: Entry 17: the ledger records 34620 units moved on day 17; no action is needed.\n\nSo answer: 34,620 units. Need one sentence.Entry 17 records 34,620 units moved.",
+  "kv": {
+   "active": 1363148800,
+   "allocated": 1546649600,
+   "footprint": 14129139720,
+   "full": 41,
+   "slim": 989,
+   "samples": 5
+  }
+ }
+}
