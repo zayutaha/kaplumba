@@ -1,0 +1,38 @@
+[
+ {
+  "arm": "det2",
+  "rep": 1,
+  "prompt_tokens": 32468,
+  "kv_active_MiB": 1314,
+  "kv_alloc_MiB": 1332,
+  "full": 38,
+  "slim": 982,
+  "footprint_MiB": 13372,
+  "r1_ttft": 59.156,
+  "r1_tps": 72.73,
+  "r2_ttft": 0.695,
+  "r2_tps": 77.28,
+  "r3_ttft": 0.308,
+  "r3_tps": 79.47,
+  "samples": 11,
+  "text_hash": "c284ff498471"
+ },
+ {
+  "arm": "det2",
+  "rep": 2,
+  "prompt_tokens": 32468,
+  "kv_active_MiB": 1314,
+  "kv_alloc_MiB": 1332,
+  "full": 39,
+  "slim": 982,
+  "footprint_MiB": 13375,
+  "r1_ttft": 59.052,
+  "r1_tps": 71.66,
+  "r2_ttft": 0.689,
+  "r2_tps": 75.96,
+  "r3_ttft": 0.31,
+  "r3_tps": 81.13,
+  "samples": 12,
+  "text_hash": "c284ff498471"
+ }
+]

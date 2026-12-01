@@ -1,0 +1,10 @@
+{"arm": "base2", "rep": 1, "prompt_tokens": 32468, "kv_active_MiB": 1566, "kv_alloc_MiB": 1692, "full": 102, "slim": 918, "footprint_MiB": 13733, "r1_ttft": 52.72, "r1_tps": 74.79, "r2_ttft": 0.638, "r2_tps": 63.45, "r3_ttft": 0.253, "r3_tps": 77.89, "samples": 9, "text_hash": "1077a82313da"}
+{"arm": "base2", "rep": 2, "prompt_tokens": 32468, "kv_active_MiB": 1674, "kv_alloc_MiB": 2340, "full": 102, "slim": 918, "footprint_MiB": 14378, "r1_ttft": 52.683, "r1_tps": 74.25, "r2_ttft": 0.647, "r2_tps": 62.38, "r3_ttft": 0.254, "r3_tps": 78.06, "samples": 9, "text_hash": "1077a82313da"}
+{"arm": "base2", "rep": 3, "prompt_tokens": 32468, "kv_active_MiB": 1566, "kv_alloc_MiB": 1692, "full": 102, "slim": 918, "footprint_MiB": 14164, "r1_ttft": 52.698, "r1_tps": 76.41, "r2_ttft": 0.649, "r2_tps": 63.58, "r3_ttft": 0.254, "r3_tps": 78.76, "samples": 9, "text_hash": "1077a82313da"}
+base2    kv_active_MiB  median 1566  range 1566..1674
+base2    kv_alloc_MiB   median 1692  range 1692..2340
+base2    footprint_MiB  median 14164  range 13733..14378
+base2    r1_ttft        median 52.698  range 52.683..52.72
+base2    r1_tps         median 74.79  range 74.25..76.41
+base2    r2_ttft        median 0.647  range 0.638..0.649
+base2    r3_ttft        median 0.254  range 0.253..0.254
