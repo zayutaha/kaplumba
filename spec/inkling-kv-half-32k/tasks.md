@@ -10,5 +10,5 @@
 - [x] T5c Multi-turn scenario added (KVBENCH_SCEN=multi). Baseline 1,566 MiB active / 102 full pages; det2 repeatable (c284ff498471).
 - [ ] T5d Combine A + B on one branch, build, A/B: base2 vs cand (memory/speed, verify auto) and det2 vs cand-det (token identity, verify all), 5 interleaved reps.
 - [ ] T7 Job D (agy, worktree ~/.kaplumba/work/kvhalf-d): R7 codec design + Metal microbench vs raw on real pages; GPU only via gpujob.py; no engine changes.
-- [ ] T8 Job E (agy, worktree ~/.kaplumba/work/kvhalf-e, read-only): R8 idle-cache byte budget and design.
+- [x] T8 Job E: agy died on quota (429, all 4 agy jobs, reset ~4h20m); redone by Haiku subagent per user. Report job-e-idle-report.md: no idle eviction timer; idle 2,232 MiB = 1,022 global + 1,120 local in 224 Full pages (mostly state tails); 50% idle only reachable for newest chat < ~28-31k tokens; first step = idle zero-write drop of other chats' disk-copied pages (0-960 MiB, needs telemetry phase 0).
 - [ ] T6 Final acceptance or infeasibility report.
