@@ -1,0 +1,14 @@
+reconstruct_mismatch_words=0
+bytes K raw=67108864 packed_read=51539712 (23.20%) escape_tiles=2492/262144 wide=2492
+bytes V raw=67108864 packed_read=51513664 (23.24%) escape_tiles=2085/262144 wide=2085
+R=4 M=12 outputs_bit_identical=yes output_checksum=19753.2
+R=4 raw_ms median=1.0711 min=1.0611 max=1.2431
+R=4 packed_ms median=1.2463 min=1.2407 max=1.2513
+R=4 per_pair_packed_over_raw median=1.1628 min=1.0002 max=1.1742 n=15
+R=4 GB/s raw=125.3 packed_effective=82.7 (bytes raw=134217728 packed=103053376)
+R=16 M=48 outputs_bit_identical=yes output_checksum=-4118.47
+R=16 raw_ms median=8.0785 min=7.4394 max=8.7715
+R=16 packed_ms median=8.8532 min=7.8632 max=9.5913
+R=16 per_pair_packed_over_raw median=1.0631 min=0.9623 max=1.2370 n=15
+R=16 GB/s raw=16.6 packed_effective=11.6 (bytes raw=134217728 packed=103053376)
+RESULT IDENTICAL
