@@ -129,7 +129,17 @@ class Sampler(threading.Thread):
                 ancillary = self.process_footprint.ancillary_bytes() if requests and fp else 0
                 if ancillary:
                     m["service_samples"] += 1
-                    m["service_peak_bytes"] = max(m["service_peak_bytes"], fp + ancillary)
+                    if fp + ancillary > m["service_peak_bytes"]:
+                        m["service_peak_bytes"] = fp + ancillary
+                        expert = s.get("streamed_experts") or {}
+                        m["service_peak_detail"] = {
+                            "phase": "decode" if decoding else requests[0].get("phase"),
+                            "kv_bytes": (s.get("kv") or {}).get("allocated_bytes"),
+                            "expert_arena_bytes": expert.get("arena_bytes"),
+                            "expert_staging_bytes": expert.get("staging_bytes"),
+                            "memory_pressure": s.get("memory_pressure"),
+                            "thermal_state": s.get("thermal_state"),
+                        }
                     if decoding:
                         m["service_decode_bytes"] = max(m["service_decode_bytes"], fp + ancillary)
                 if decoding:
