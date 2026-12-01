@@ -100,6 +100,30 @@ def score_ledger():
     return result
 
 
+def sample_idle_cache(process_footprint):
+    # Different first tokens give the two short conversations independent KV
+    # roots. The preceding 32k thread is still the largest cached conversation.
+    stream([{"role": "user", "content": "Archive B\n" + P[:26600] + Q1}], max_tokens=32)
+    stream([{"role": "user", "content": "Archive C\n" + P[:13300] + Q3}], max_tokens=32)
+    samples = []
+    started = time.monotonic()
+    for index in range(24):
+        time.sleep(max(0.0, started + index * 2 - time.monotonic()))
+        status = get("/status")
+        kv = status["kv"]
+        idle = kv.get("idle_telemetry")
+        if not idle or not idle["idle"]:
+            continue
+        footprint = status["memory_governor"]["host_telemetry"]["phys_footprint_bytes"]
+        ancillary = process_footprint.ancillary_bytes()
+        samples.append({"seconds": round(time.monotonic() - started, 3), "kv": kv,
+                        "engine_footprint_bytes": footprint,
+                        "service_footprint_bytes": footprint + ancillary if ancillary else None})
+    if not samples or samples[-1]["seconds"] < 45:
+        raise RuntimeError("idle KV diagnostics did not report a settled sample")
+    return samples
+
+
 class ProcessFootprint:
     def __init__(self, lock_pid):
         libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
@@ -224,6 +248,8 @@ def run(arm, cfg, outdir):
         res.update(requests)
         if cfg.get("score"):
             res["score"] = score_ledger()
+        if cfg.get("idle"):
+            res["idle"] = sample_idle_cache(sampler.process_footprint)
         json.dump(res, open(f"{outdir}/result.json", "w"), indent=1)
         return res
     finally:
