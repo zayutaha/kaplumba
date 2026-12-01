@@ -1,0 +1,153 @@
+{
+  "seconds": 46.008,
+  "kv": {
+    "block_tokens": 32,
+    "pages_allocated": 414,
+    "pages_active": 0,
+    "extents_active": 0,
+    "active_bytes": 0,
+    "pages_cache": 368,
+    "pages_free": 46,
+    "allocated_bytes": 1000341504,
+    "reclaimable_bytes": 132120576,
+    "extent_allocations": 120,
+    "extent_releases": 97,
+    "extent_allocate_max_ms": 23.525083,
+    "extent_release_max_ms": 0.1555,
+    "extent_compactions": 47,
+    "pages_moved": 170,
+    "extent_compact_max_ms": 8.028709,
+    "window": {
+      "window_pages": 32,
+      "trim": true,
+      "full_pages": 90,
+      "slim_pages": 278,
+      "slim_bytes": 320864256,
+      "pinned_blocks": 167,
+      "trimmed_pages": 1425,
+      "upgrades": 87,
+      "refused_states": 0
+    },
+    "idle_telemetry": {
+      "idle": true,
+      "conversation_identity": false,
+      "latest_point": true,
+      "states": 8,
+      "ram_states": 1,
+      "resident": {
+        "full": {
+          "pages": 90,
+          "bytes": 566231040
+        },
+        "slim": {
+          "pages": 278,
+          "bytes": 291504128
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "latest_chain": {
+        "full": {
+          "pages": 32,
+          "bytes": 201326592
+        },
+        "slim": {
+          "pages": 94,
+          "bytes": 98566144
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "tails": {
+        "full": {
+          "pages": 58,
+          "bytes": 364904448
+        },
+        "slim": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "checkpoint_tails": {
+        "full": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "slim": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "busy": {
+        "full": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "slim": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "state_below": {
+        "full": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "slim": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "eligible_copied": {
+        "full": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "slim": {
+          "pages": 184,
+          "bytes": 192937984
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      },
+      "eligible_uncopied": {
+        "full": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "slim": {
+          "pages": 0,
+          "bytes": 0
+        },
+        "index": {
+          "pages": 0,
+          "bytes": 0
+        }
+      }
+    }
+  },
+  "engine_footprint_bytes": 12286873224,
+  "service_footprint_bytes": 12571302056
+}
