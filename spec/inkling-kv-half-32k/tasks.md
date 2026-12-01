@@ -5,5 +5,8 @@
 - [x] T3 Job B (agy, cxjob kvhalf-b STATUS OK): research.md. R2 reconciles 1,314 MiB exactly (global 1,021 / window 160 / open 10 / passed-full 20-25 / extent slack 98-104). R3 verdict: 50% NOT reachable exactly without speed loss (global K/V 77.7% of active, dense reads every token; best lossless codec -21% at 2.07x slower tile read; SSD 2.4-8x too slow). Best exact: A+B ~1,204-1,224 MiB cold (-7 to -8%), ~1,208 MiB multi-turn (-24% vs 1,584). Coordinator spot-checked KvPool.cpp:379-390 extent billing, server.log extent 18, profile-16k.log:57 global attention 4.889 ms (8.7%).
 - [ ] T4 A/B candidate A vs baseline at 32k (coordinator).
 - [ ] T5 Choose next candidate from T3; amend plan; dispatch.
-- [ ] T5a USER DECISION needed: 50% infeasible under current restrictions (see research.md R3). Options put to user.
+- [x] T5a User chose the lossless win (A + B).
+- [ ] T5b Job C (agy, worktree ~/.kaplumba/work/kvhalf-b, branch kvhalf-extents): Candidate B part 1 — finer extents for slimmable BF16 layouts (PagedKv.hpp, MemoryPlan.cpp, tests). Runway trim (Cache.cpp) deferred until job A lands (file ownership).
+- [ ] T5c Add multi-turn 32k scenario to kvbench.py (checkpoints at ~4k, ~8k, then 32k).
+- [ ] T5d Combine A + B on one branch, build, A/B: base2 vs cand (memory/speed, verify auto) and det2 vs cand-det (token identity, verify all), 5 interleaved reps.
 - [ ] T6 Final acceptance or infeasibility report.

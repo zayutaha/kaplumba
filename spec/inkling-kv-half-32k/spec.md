@@ -35,7 +35,7 @@ R6. Every kept change: matched A/B at 32k (5 interleaved pairs) showing active K
 - If 50% is infeasible: a written, numeric proof in implementation_notes.md and the best kept result, reported to the user; target not silently lowered.
 
 ## Feasibility verdict (T3, 2026-12-01)
-50% active KV at 32k is not reachable with bit-exact output and no speed loss: global-layer K/V is 1,021 of 1,314 MiB and is read in full every decode token. Proof and numbers: research.md §R3. Awaiting user decision before lowering or redefining the target.
+50% active KV at 32k is not reachable with bit-exact output and no speed loss: global-layer K/V is 1,021 of 1,314 MiB and is read in full every decode token. Proof and numbers: research.md §R3. User decision 2026-12-01: "Take the lossless win" — build and measure the no-loss changes (Candidate A: disk-backed passed full pages, 2-lane-safe; Candidate B: finer KV extents + empty-runway trim). Acceptance becomes: measured active-KV and footprint reduction at 32k (cold) and multi-turn 32k, with all exactness/speed gates unchanged. The 50% figure is recorded as infeasible, not lowered silently.
 
 ## Open questions
 - Q1: Does Studio need two lanes? The patch requires lanes=1. (Prior answer in spec/inkling-32k-footprint: two-chat server may be turned off for experiments; product use needs confirming.)
