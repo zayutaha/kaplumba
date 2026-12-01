@@ -179,8 +179,13 @@ class Sampler(threading.Thread):
                             "memory_pressure": s.get("memory_pressure"),
                             "thermal_state": s.get("thermal_state"),
                         }
-                    if decoding:
-                        m["service_decode_bytes"] = max(m["service_decode_bytes"], fp + ancillary)
+                    if decoding and fp + ancillary > m["service_decode_bytes"]:
+                        m["service_decode_bytes"] = fp + ancillary
+                        kv = s.get("kv") or {}
+                        m["service_decode_detail"] = {
+                            key: kv.get(key) for key in ("active_bytes", "allocated_bytes", "pages_active",
+                                                         "pages_cache", "pages_free", "reclaimable_bytes")
+                        }
                 if decoding:
                     kv = s["kv"]; m["samples"] += 1
                     m["active"] = max(m["active"], kv.get("active_bytes", 0))

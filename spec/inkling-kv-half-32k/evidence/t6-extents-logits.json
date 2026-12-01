@@ -1,0 +1,24 @@
+{
+  "control": {
+    "input_tokens": 33931,
+    "prompt_sha256": "b1efc76392d0b0b9a9a4e73972dcce779f077c7fa66492d84450f599c0102a26",
+    "answer_token_ids": [
+      32,
+      33,
+      34,
+      35
+    ],
+    "logits_float32_hex": "41cd14acbf11e6433ff7bb6cc0125795"
+  },
+  "extents": {
+    "input_tokens": 33931,
+    "prompt_sha256": "b1efc76392d0b0b9a9a4e73972dcce779f077c7fa66492d84450f599c0102a26",
+    "answer_token_ids": [
+      32,
+      33,
+      34,
+      35
+    ],
+    "logits_float32_hex": "41cd14acbf11e6433ff7bb6cc0125795"
+  }
+}
