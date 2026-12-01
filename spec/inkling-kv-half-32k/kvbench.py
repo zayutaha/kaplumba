@@ -11,7 +11,7 @@ Per run: fresh server on PORT under the engine lock; 3 greedy streamed requests:
 A sampler polls /status every 0.2 s: max kv.active_bytes / kv.allocated_bytes /
 phys_footprint while a request is decoding. Only the server this script started
 (its own process group) is stopped."""
-import ctypes, hashlib, json, os, signal, statistics, subprocess, sys, threading, time, urllib.request
+import ctypes, hashlib, json, os, signal, statistics, struct, subprocess, sys, threading, time, urllib.request
 
 ROOT = "/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-1.7.3/splash-1.7.3-arm64-macos26"
 PY = f"{ROOT}/python/bin/python3"
@@ -83,6 +83,21 @@ def stream(messages, max_tokens=256):
     return {"ttft_s": round(first - t0, 3), "total_s": round(end - t0, 3),
             "decode_tps": round((gen - 1) / (end - first), 2) if end > first and gen > 1 else None,
             "usage": usage, "timings": timings, "text": "".join(text)}
+
+
+def score_ledger():
+    body = {"id": "inkling-memory", "model": "local/inkling-2-mini", "state": P,
+            "question": "How many units does entry 17 record?",
+            "options": [{"id": str(n), "description": str(n)} for n in (34620, 34621, 34622, 34623)]}
+    req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/judgments", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=1800) as response:
+        result = json.load(response)
+    logits = result["option_logits"]
+    if len(logits) != len(body["options"]):
+        raise RuntimeError("scoring did not report all requested logits")
+    result["logits_float32_hex"] = struct.pack(f"!{len(logits)}f", *logits).hex()
+    return result
 
 
 class ProcessFootprint:
@@ -207,6 +222,8 @@ def run(arm, cfg, outdir):
                 if not ids or any(type(token) is not int or token < 0 for token in ids):
                     raise RuntimeError("deterministic stream did not include native token IDs")
         res.update(requests)
+        if cfg.get("score"):
+            res["score"] = score_ledger()
         json.dump(res, open(f"{outdir}/result.json", "w"), indent=1)
         return res
     finally:
@@ -250,6 +267,8 @@ if __name__ == "__main__":
             if "r4" in r:
                 row["r4_ttft"] = r["r4"]["ttft_s"]
                 row["r4_cached_tokens"] = r["r4"]["usage"]["prompt_tokens_details"]["cached_tokens"]
+            if "score" in r:
+                row["logits_float32_hex"] = r["score"]["logits_float32_hex"]
             rows.append(row); print(json.dumps(row), flush=True)
     json.dump(rows, open(f"{out}/rows.json", "w"), indent=1)
     for arm in arms:
