@@ -1,0 +1,229 @@
+diff --git a/dev/tests/engine/engine_memory_plan_test.cpp b/dev/tests/engine/engine_memory_plan_test.cpp
+index d18af33..b35f262 100644
+--- a/dev/tests/engine/engine_memory_plan_test.cpp
++++ b/dev/tests/engine/engine_memory_plan_test.cpp
+@@ -558,6 +558,31 @@ StreamedMemoryPlan requirePlan(const StreamedMemoryInputs &inputs) {
+   return *result.plan;
+ }
+ 
++// Inkling-2-Mini's BF16 KV (48 layers, 40 windowed over 1023 keys) planned
++// beside the 35B's parts of the Mac that serves them, which stand in for its
++// weights: only its KV is Inkling's. At one lane and at two, on the M6 and the
++// Studio, its pool takes extents of 3 to 6 Full pages of 6 MiB (11 to 32
++// before), a Slim page 1 MiB.
++void testInklingPlansSmallExtents() {
++  constexpr uint64_t windowed = 0x7DF7DF7DF7DFull;
++  for (const auto &[mac, stand] : {std::tuple{kM6, k35BQ2}, {kStudio, k35BQ4}})
++    for (const uint32_t lanes : {1u, 2u}) {
++      Target inkling = stand;
++      inkling.name = "Inkling-2-Mini";
++      inkling.layout = kv::Layout{48, 8, 128, kv::Format::BFloat16, 0, false, 1023, windowed};
++      inkling.window = 1023;
++      inkling.chunk.lanes = lanes;
++      const EngineMemoryBreakdown budget = test::requireMemoryPlan(deviceOf(mac), inkling.profile()).breakdown();
++      const std::string where = std::string("Inkling-2-Mini at ") + std::to_string(lanes) + " lane(s) on the " + mac.name;
++      require(budget.kvPageBytes == 6'291'456 && budget.kvSlimPageBytes == 1'048'576,
++              where + ": its pages are not 6 MiB Full and 1 MiB Slim");
++      require(budget.kvExtentPages >= 3 && budget.kvExtentPages <= 6,
++              where + ": its extent is " + std::to_string(budget.kvExtentPages) + " pages, not 3 to 6");
++      require(budget.kvExtentBytes == uint64_t{budget.kvExtentPages} * 6'291'456,
++              where + ": its extent bytes are not whole Full pages");
++    }
++}
++
+ // One definition of the hot block cache: its floor holds requiredSlots(1)
+ // slots a layer, a verify block's 16 rows x 512 blocks and a spare of 8
+ // rows', in whole extents: six of Flash-Next's 256-page extents of K/V
+@@ -1289,6 +1314,7 @@ int main() {
+     testModelProvidedKvGeometry();
+     testWindowedKvCostsSlimPages();
+     testExtentSizeFollowsThePool();
++    testInklingPlansSmallExtents();
+     testHotBlockCacheIsDefinedOnce();
+     testFlashNextOnTheThreeMacs();
+     testAutoStreamsTheTableWhereMemoryHoldsIt();
+diff --git a/dev/tests/engine/family_values_golden.txt b/dev/tests/engine/family_values_golden.txt
+index dd44a75..2e4b196 100644
+--- a/dev/tests/engine/family_values_golden.txt
++++ b/dev/tests/engine/family_values_golden.txt
+@@ -80,8 +80,8 @@ facts experts 1 recurrent-state 0 ple-table 0 sparse-kv 0 dense-ffn 0 context 26
+ kv layers 49 heads 4 dimension 128 index 0 window 512 layers 0xdddddddddddc
+ kv int8 page 1655808 index-page 0 slim-page 473088 alignment 128 extents 128..128
+ kv int8 extent-pages 1:0 31:0 32:0 63:0 64:0 127:0 128:128 129:128 255:128 256:128 257:128 511:128 512:128 1000:128 4095:128 4096:128 10000:128 65535:128 65536:128 100000:128 262144:128 1000000:128
+-kv bf16 page 3211264 index-page 0 slim-page 917504 alignment 2 extents 22..62
+-kv bf16 extent-pages 1:0 31:30 32:32 63:62 64:32 127:42 128:32 129:32 255:42 256:32 257:32 511:34 512:32 1000:40 4095:46 4096:32 10000:40 65535:62 65536:32 100000:40 262144:32 1000000:40
++kv bf16 page 3211264 index-page 0 slim-page 917504 alignment 2 extents 6..10
++kv bf16 extent-pages 1:0 31:6 32:8 63:6 64:8 127:6 128:8 129:8 255:6 256:8 257:8 511:6 512:8 1000:8 4095:6 4096:8 10000:8 65535:6 65536:8 100000:8 262144:8 1000000:8
+ state fp32 cell 0 lane 10747904 cached 2359296
+ namespace int8 fp32 b0dbac8e4f941ecd3e28c87cc3d2c58a
+ namespace bf16 fp32 b06e435b51f8c94636cf3a72acdcfc26
+@@ -93,8 +93,8 @@ facts experts 1 recurrent-state 0 ple-table 0 sparse-kv 0 dense-ffn 0 context 10
+ kv layers 48 heads 8 dimension 128 index 0 window 1023 layers 0x7df7df7df7df
+ kv int8 page 3244032 index-page 0 slim-page 540672 alignment 64 extents 64..64
+ kv int8 extent-pages 1:0 31:0 32:0 63:0 64:64 127:64 128:64 129:64 255:64 256:64 257:64 511:64 512:64 1000:64 4095:64 4096:64 10000:64 65535:64 65536:64 100000:64 262144:64 1000000:64
+-kv bf16 page 6291456 index-page 0 slim-page 1048576 alignment 1 extents 11..32
+-kv bf16 extent-pages 1:0 31:31 32:16 63:21 64:16 127:21 128:16 129:16 255:17 256:16 257:16 511:17 512:16 1000:20 4095:21 4096:16 10000:20 65535:17 65536:16 100000:20 262144:16 1000000:20
++kv bf16 page 6291456 index-page 0 slim-page 1048576 alignment 1 extents 3..6
++kv bf16 extent-pages 1:0 31:3 32:4 63:3 64:4 127:3 128:4 129:3 255:3 256:4 257:4 511:3 512:4 1000:4 4095:3 4096:4 10000:4 65535:3 65536:4 100000:4 262144:4 1000000:4
+ state fp32 cell 1916928 lane 48431104 cached 4571136
+ namespace int8 fp32 697ab6d38b4e814349f83872b8800720
+ namespace bf16 fp32 cf06647d2a67707220b24173d561d390
+diff --git a/dev/tests/engine/q8_paged_kv_test.cc b/dev/tests/engine/q8_paged_kv_test.cc
+index 1de5932..f5198d7 100644
+--- a/dev/tests/engine/q8_paged_kv_test.cc
++++ b/dev/tests/engine/q8_paged_kv_test.cc
+@@ -10,6 +10,7 @@
+ #include <limits>
+ #include <memory>
+ #include <stdexcept>
++#include <string>
+ #include <vector>
+ 
+ using namespace splash::kv;
+@@ -116,6 +117,63 @@ void testWindows() {
+                 !Layout{48, 4, 128, Format::Int8, 0, false, 512, uint64_t{1} << 48}.valid());
+ }
+ 
++// Inkling-2-Mini's KV: 48 layers of 8 KV heads of 128, the 40 windowed over
++// the 1023 keys before a row's. A BF16 slimmable layout's pool takes extents
++// of 3 to 6 Full pages (4 for a pool of 1000) where every other layout keeps
++// the 128 MiB target's extents; each extent's regions stay 64 KiB-aligned.
++void testSlimmableBFloat16Extents() {
++  constexpr uint64_t windowed = 0x7DF7DF7DF7DFull;
++  constexpr Layout inkling{48, 8, 128, Format::BFloat16, 0, false, 1023, windowed};
++  constexpr Layout inklingInt8{48, 8, 128, Format::Int8, 0, false, 1023, windowed};
++  static_assert(inkling.valid() && inkling.slimmableBFloat16() && inklingInt8.slimmable() &&
++                !inklingInt8.slimmableBFloat16());
++  require(inkling.bytesPerModelPage() == 6'291'456 && inkling.bytesPerModelPage(PageForm::Slim) == 1'048'576,
++          "Inkling-2-Mini's pages are not 6 MiB Full and 1 MiB Slim");
++  require(inkling.extentAlignmentPages() == 1, "Inkling-2-Mini's BF16 extents are not whole pages");
++  require(inkling.allocationTargetBytes() == 24ull * 1024 * 1024,
++          "Inkling-2-Mini's pool does not aim at the 24 MiB slimmable target");
++  require(inkling.minimumExtentPages() == 3 && inkling.maximumExtentPages() == 6,
++          "Inkling-2-Mini's extents are not 3 to 6 Full pages (18 to 36 MiB)");
++  require(inkling.extentPagesFor(2) == 0 && inkling.extentPagesFor(3) == 3 && inkling.extentPagesFor(1000) == 4,
++          "a 1000-page pool of Inkling-2-Mini's did not take 4-page extents");
++  // Over every pool size up to 5000 pages: 0 below the smallest extent, else
++  // an extent of 3 to 6 pages that fits the pool and leaves the fewest over.
++  for (uint64_t pages = 0; pages <= 5000; ++pages) {
++    const uint32_t extent = inkling.extentPagesFor(pages);
++    if (pages < 3) {
++      require(extent == 0, "a pool below the smallest extent took an extent");
++      continue;
++    }
++    require(extent >= 3 && extent <= 6 && extent <= pages,
++            "a pool's extent is outside 3 to 6 pages or larger than the pool: " + std::to_string(pages) + " pages");
++    for (uint32_t other = 3; other <= std::min<uint64_t>(6, pages); ++other)
++      require(pages % extent <= pages % other, "a pool's extent leaves more pages over than another size would");
++  }
++  // Every region of every extent starts 64 KiB-aligned, for keys, key scales,
++  // values and value scales, at each size a pool takes.
++  for (uint32_t extent = inkling.minimumExtentPages(); extent <= inkling.maximumExtentPages(); ++extent)
++    for (uint32_t layer = 0; layer < inkling.attentionLayers; ++layer)
++      for (uint32_t tensor = SPLASH_KV_KEYS; tensor <= SPLASH_KV_VALUE_SCALES; ++tensor) {
++        const uint64_t offset = splash_kv_offset(extent, static_cast<uint32_t>(inkling.dataBytesPerLayerPage()),
++                                                 0, inkling.region(layer), tensor, 0);
++        require(offset % kExtentRegionAlignmentBytes == 0,
++                "an Inkling-2-Mini region of a " + std::to_string(extent) + "-page extent is not 64 KiB-aligned");
++      }
++  // The other layouts keep their extents: Flint's Int8 pages take the 128 MiB
++  // target, and Inkling's Int8 pages hold their 64-page alignment.
++  constexpr Layout flint{49, 4, 128, Format::Int8, 0, false, 512, windowed};
++  require(flint.allocationTargetBytes() == kAllocationExtentTargetBytes && flint.minimumExtentPages() == 128 &&
++              flint.maximumExtentPages() == 128,
++          "an Int8 windowed layout's extents changed");
++  require(inklingInt8.allocationTargetBytes() == kAllocationExtentTargetBytes &&
++              inklingInt8.minimumExtentPages() == 64 && inklingInt8.maximumExtentPages() == 64,
++          "Inkling-2-Mini's Int8 extents changed");
++  constexpr Layout unwindowed{16, 4, 256, Format::BFloat16};
++  require(unwindowed.allocationTargetBytes() == kAllocationExtentTargetBytes &&
++              unwindowed.minimumExtentPages() == 32 && unwindowed.maximumExtentPages() == 96,
++          "a BF16 layout without a window changed its extents");
++}
++
+ void testLayouts() {
+   require(splash_kv_key_element(0, 0, 1) == splash_kv_key_element(0, 0, 0) + 1,
+           "a key's next dimension is not its next element");
+@@ -226,6 +284,7 @@ int main() {
+   try {
+     testByteAccounting();
+     testWindows();
++    testSlimmableBFloat16Extents();
+     testLayouts();
+     testBFloat16();
+     testQuantization(kPageTokens);
+diff --git a/runtime/ops/PagedKv.hpp b/runtime/ops/PagedKv.hpp
+index e73ed90..0d2c1eb 100644
+--- a/runtime/ops/PagedKv.hpp
++++ b/runtime/ops/PagedKv.hpp
+@@ -114,6 +114,12 @@ inline constexpr uint64_t kExtentRegionAlignmentBytes = 64 * 1024;
+ // allocation and a release, and an extent returns memory only once all of
+ // its pages are free.
+ inline constexpr uint64_t kAllocationExtentTargetBytes = 128ull * 1024 * 1024;
++// The size a BF16 slimmable layout's pool aims its extents at
++// (Layout::allocationTargetBytes). An extent is charged whole, so the unused
++// pages of a partly used extent count as active memory. For Inkling-2-Mini's
++// 6 MiB Full pages the worst case is 120 MiB of slack at the 128 MiB target
++// (21-page extents) and 18 MiB at this one (4-page extents).
++inline constexpr uint64_t kSlimmableAllocationExtentTargetBytes = 24ull * 1024 * 1024;
+ 
+ namespace detail {
+ 
+@@ -264,6 +270,15 @@ struct Layout final {
+   // a Slim page's are the first; the block records of a spillable layout's
+   // slots hold every layer's.
+   [[nodiscard]] constexpr bool slimmable() const noexcept { return windowedLayers && !spillable(); }
++  // A slimmable BF16 layout (Inkling-2-Mini's) takes the smaller extents of
++  // kSlimmableAllocationExtentTargetBytes; every other layout keeps
++  // kAllocationExtentTargetBytes and the extents it always had.
++  [[nodiscard]] constexpr bool slimmableBFloat16() const noexcept {
++    return format == Format::BFloat16 && slimmable();
++  }
++  [[nodiscard]] constexpr uint64_t allocationTargetBytes() const noexcept {
++    return slimmableBFloat16() ? kSlimmableAllocationExtentTargetBytes : kAllocationExtentTargetBytes;
++  }
+ 
+   // An extent holds a whole number of these pages, so that every tensor
+   // region starts 64 KiB-aligned. The INT8 scales are the tightest
+@@ -281,21 +296,26 @@ struct Layout final {
+   }
+ 
+   // Extents hold whole alignment units, between half and one and a half
+-  // times the allocation target; a unit larger than that is an extent on its
++  // times the allocation target (three quarters for a slimmable BF16 layout,
++  // whose target is kSlimmableAllocationExtentTargetBytes: 3 to 6 Full pages
++  // of Inkling-2-Mini's 6 MiB); a unit larger than that is an extent on its
+   // own. These are the smallest and the largest sizes.
++  [[nodiscard]] constexpr uint64_t minimumAllocationBytes() const noexcept {
++    return slimmableBFloat16() ? allocationTargetBytes() / 4 * 3 : allocationTargetBytes() / 2;
++  }
+   [[nodiscard]] constexpr uint32_t minimumExtentPages() const noexcept {
+     const uint64_t unit = uint64_t{extentAlignmentPages()} * bytesPerModelPage();
+     if (!unit)
+       return 0;
+     const uint64_t units =
+-        std::max<uint64_t>(1, (kAllocationExtentTargetBytes / 2 + unit - 1) / unit);
++        std::max<uint64_t>(1, (minimumAllocationBytes() + unit - 1) / unit);
+     return static_cast<uint32_t>(units * extentAlignmentPages());
+   }
+   [[nodiscard]] constexpr uint32_t maximumExtentPages() const noexcept {
+     const uint64_t unit = uint64_t{extentAlignmentPages()} * bytesPerModelPage();
+     if (!unit)
+       return 0;
+-    const uint64_t units = kAllocationExtentTargetBytes * 3 / 2 / unit;
++    const uint64_t units = allocationTargetBytes() * 3 / 2 / unit;
+     return std::max(static_cast<uint32_t>(units * extentAlignmentPages()),
+                     minimumExtentPages());
+   }
+@@ -314,9 +334,8 @@ struct Layout final {
+     uint64_t best = 0, bestLeft = 0, bestDistance = 0;
+     for (uint64_t extent = smallest; extent <= largest; extent += step) {
+       const uint64_t bytes = extent * bytesPerModelPage();
+-      const uint64_t distance = bytes > kAllocationExtentTargetBytes
+-                                    ? bytes - kAllocationExtentTargetBytes
+-                                    : kAllocationExtentTargetBytes - bytes;
++      const uint64_t target = allocationTargetBytes();
++      const uint64_t distance = bytes > target ? bytes - target : target - bytes;
+       if (!best || pages % extent < bestLeft ||
+           (pages % extent == bestLeft && distance < bestDistance)) {
+         best = extent;

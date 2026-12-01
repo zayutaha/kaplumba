@@ -6,7 +6,7 @@
 - [ ] T4 A/B candidate A vs baseline at 32k (coordinator).
 - [ ] T5 Choose next candidate from T3; amend plan; dispatch.
 - [x] T5a User chose the lossless win (A + B).
-- [ ] T5b Job C (agy, worktree ~/.kaplumba/work/kvhalf-b, branch kvhalf-extents): Candidate B part 1 — finer extents for slimmable BF16 layouts (PagedKv.hpp, MemoryPlan.cpp, tests). Runway trim (Cache.cpp) deferred until job A lands (file ownership).
+- [x] T5b (code + CPU tests; engine build + GPU A/B pending) Job C (agy, worktree ~/.kaplumba/work/kvhalf-b, branch kvhalf-extents): Candidate B part 1 — finer extents for slimmable BF16 layouts (PagedKv.hpp, MemoryPlan.cpp, tests). Runway trim (Cache.cpp) deferred until job A lands (file ownership). Done by Haiku after agy quota death: PagedKv.hpp slimmable-BF16 extent target 24 MiB (3..6 pages, picks 4); 27/27 CPU test binaries pass before and after; 6 sabotage checks fail clearly; golden changed for Inkling and Flint BF16 (also slimmable) only. Patch: job-c-extents.patch; report job-c-extents-report.md. Coordinator reviewed diff.
 - [x] T5c Multi-turn scenario added (KVBENCH_SCEN=multi). Baseline 1,566 MiB active / 102 full pages; det2 repeatable (c284ff498471).
 - [ ] T5d Combine A + B on one branch, build, A/B: base2 vs cand (memory/speed, verify auto) and det2 vs cand-det (token identity, verify all), 5 interleaved reps.
 - [ ] T7 Job D (agy, worktree ~/.kaplumba/work/kvhalf-d): R7 codec design + Metal microbench vs raw on real pages; GPU only via gpujob.py; no engine changes.
