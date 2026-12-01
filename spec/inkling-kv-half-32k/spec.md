@@ -34,6 +34,9 @@ R6. Every kept change: matched A/B at 32k (5 interleaved pairs) showing active K
 - All unit tests added with a sabotage check recorded (AGENTS.md §3 coverage rule).
 - If 50% is infeasible: a written, numeric proof in implementation_notes.md and the best kept result, reported to the user; target not silently lowered.
 
+## Feasibility verdict (T3, 2026-12-01)
+50% active KV at 32k is not reachable with bit-exact output and no speed loss: global-layer K/V is 1,021 of 1,314 MiB and is read in full every decode token. Proof and numbers: research.md §R3. Awaiting user decision before lowering or redefining the target.
+
 ## Open questions
 - Q1: Does Studio need two lanes? The patch requires lanes=1. (Prior answer in spec/inkling-32k-footprint: two-chat server may be turned off for experiments; product use needs confirming.)
 - Q2: Fraction of decode time spent in global attention at 32k (decides whether a slower compressed read is invisible).
