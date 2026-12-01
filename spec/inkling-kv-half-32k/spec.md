@@ -37,6 +37,10 @@ R6. Every kept change: matched A/B at 32k (5 interleaved pairs) showing active K
 ## Feasibility verdict (T3, 2026-12-01)
 50% active KV at 32k is not reachable with bit-exact output and no speed loss: global-layer K/V is 1,021 of 1,314 MiB and is read in full every decode token. Proof and numbers: research.md §R3. User decision 2026-12-01: "Take the lossless win" — build and measure the no-loss changes (Candidate A: disk-backed passed full pages, 2-lane-safe; Candidate B: finer KV extents + empty-runway trim). Acceptance becomes: measured active-KV and footprint reduction at 32k (cold) and multi-turn 32k, with all exactness/speed gates unchanged. The 50% figure is recorded as infeasible, not lowered silently.
 
+## Scope extension (user, 2026-12-01: "we need it more reduced ... keep deploying agy")
+R7. Cheap exact codec for global-layer K/V read inside the decode attention kernel (job D). Bit-exact BF16 round trip; candidate scheme: per-tile exponent base + small exponent offsets with raw escape, mantissa/sign raw. Gate: GPU microbenchmark on real model-produced pages (spec/inkling-active-kv-lossless/evidence + tile_probe.mm) must show the packed attention read no slower than raw (interleaved, medians) before any engine integration. Report bytes saved incl. directories/escapes.
+R8. Idle-between-turns KV RAM (job E, research first): the ~2.1-2.3 GB idle KV allocation (pages_cache ~1,022) — design an exact way to return at least half of it (e.g. cached pages of chats other than the most recent one keep only their exact disk copy) with no slower follow-up TTFT in the current chat and no slower branch-back in the current chat. Measured, not projected.
+
 ## Open questions
 - Q1: Does Studio need two lanes? The patch requires lanes=1. (Prior answer in spec/inkling-32k-footprint: two-chat server may be turned off for experiments; product use needs confirming.)
 - Q2: Fraction of decode time spent in global attention at 32k (decides whether a slower compressed read is invisible).

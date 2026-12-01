@@ -9,4 +9,6 @@
 - [ ] T5b Job C (agy, worktree ~/.kaplumba/work/kvhalf-b, branch kvhalf-extents): Candidate B part 1 — finer extents for slimmable BF16 layouts (PagedKv.hpp, MemoryPlan.cpp, tests). Runway trim (Cache.cpp) deferred until job A lands (file ownership).
 - [ ] T5c Add multi-turn 32k scenario to kvbench.py (checkpoints at ~4k, ~8k, then 32k).
 - [ ] T5d Combine A + B on one branch, build, A/B: base2 vs cand (memory/speed, verify auto) and det2 vs cand-det (token identity, verify all), 5 interleaved reps.
+- [ ] T7 Job D (agy, worktree ~/.kaplumba/work/kvhalf-d): R7 codec design + Metal microbench vs raw on real pages; GPU only via gpujob.py; no engine changes.
+- [ ] T8 Job E (agy, worktree ~/.kaplumba/work/kvhalf-e, read-only): R8 idle-cache byte budget and design.
 - [ ] T6 Final acceptance or infeasibility report.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """32k active-KV A/B for inkling-kv-half-32k (coordinator tooling, not engine code).
 usage: kvbench.py <outdir> <reps> <arm>[,<arm>...]
+Scenario: KVBENCH_SCEN=multi adds two warm-up turns (~4k, ~8k tokens) before r1.
 Arms (see ARMS): each rep runs every arm once, interleaved (A B A B).
 Per run: fresh server on PORT under the engine lock; 3 greedy streamed requests:
   r1  ~32.5k-token prompt + question            (cold prefill, 32k decode)
@@ -128,6 +129,14 @@ def run(arm, cfg, outdir):
             time.sleep(2)
         res = {"arm": arm, "cfg": cfg, "load_s": round(time.time() - t0, 1)}
         sampler.start()
+        if os.environ.get("KVBENCH_SCEN") == "multi":
+            # Grow the chat first (~4k then ~8k tokens) so earlier turns leave cached states,
+            # as in the inkling-active-kv-lossless decode-samples.json workload.
+            warm = []
+            for cut in (13300, 26600):
+                warm.append(stream([{"role": "user", "content": P[:cut] + Q1}], max_tokens=32))
+            res["warm"] = [{"ttft_s": w["ttft_s"], "usage": w["usage"]} for w in warm]
+            sampler.reset()
         r1 = stream([{"role": "user", "content": P + Q1}]); r1["kv"] = dict(sampler.mx); sampler.reset()
         ans = r1["text"].split("</think>")[-1]
         r2 = stream([{"role": "user", "content": P + Q1}, {"role": "assistant", "content": ans},
