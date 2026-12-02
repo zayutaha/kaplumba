@@ -93,8 +93,8 @@ TOOLS = [
         "schema": {"type": "function", "function": {
             "name": "render_component",
             "description": (
-                "Read the matching display skill first. The component sits beside your Markdown explanation; "
-                "never cut content to fit its limits. Data is plain text, never HTML. Shapes for data:\n"
+                "Read the matching display skill first. Use the following shapes. "
+                "Data is plain text, never HTML. Shapes for data:\n"
                 "callout {tone:info|success|warning|danger,text,title?}\n"
                 "stats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\n"
                 "table {columns:[2-6],rows:[[cells]] up to 30,highlight?:column index}\n"
@@ -145,16 +145,16 @@ TOOLS = [
     },
     {
         "group": "search",
-        "label": "Web search",
+        "label": "Find URLs",
         "schema": {
             "type": "function",
             "function": {
-                "name": "web_search",
+                "name": "find_urls",
                 "description": (
-                    "Search the web. Returns the title, URL and a short snippet of the top "
-                    "results. To cover several angles at once, pass up to 4 different queries "
-                    "in queries: they run in parallel in one call. Snippets are brief: call "
-                    "read_page on the most relevant URLs when you need details."
+                    "Find web pages for one or more queries. Returns only a list of matching "
+                    "results, each with a title, URL and short snippet. It does NOT read the pages: "
+                    "to use what a page says, call read_page on its URL. To cover several angles at "
+                    "once, pass up to 4 different queries in queries: they run in parallel in one call."
                 ),
                 "parameters": {
                     "type": "object",
@@ -176,8 +176,9 @@ TOOLS = [
             "function": {
                 "name": "read_page",
                 "description": (
-                    "Read the main text of web pages (HTML, plain text or JSON). Use it on "
-                    "URLs from web_search results, or on a URL the user gives. To compare "
+                    "Read the main text of web pages (HTML, plain text or JSON). This is the only "
+                    "tool that returns page content. Use it on URLs from find_urls results, or on a URL "
+                    "the user gives. To compare "
                     "sources, pass up to 4 URLs in urls: they are read in parallel and each "
                     "comes back as a shorter excerpt. One url comes in parts of about 6,000 "
                     "characters: pass start to continue where the previous part ended."
@@ -258,20 +259,14 @@ GUIDANCE = {
         "recent or uncertain facts. Cite sources with Markdown links."
     ),
     "display": (
-        "Pick the display from what the answer contains, whether or not the user asked for a visual:\n"
-        "- A data set (a series, or several values across time or categories): a chart. Skill: charts. "
-        "Example: monthly sales figures -> line chart.\n"
-        "- Options compared on several attributes: a table (skill: charts) or cards (skill: structured-guides). "
-        "Example: three laptops on price, battery and weight -> table.\n"
-        "- A process with decisions, or a system of connected parts: a diagram. Skill: diagrams. "
-        "Example: an approval process with retries -> flowchart.\n"
-        "- A short practical checklist with one-line items: steps. Skill: structured-guides.\n"
-        "- A long or detailed guide: write every step in full Markdown. You may add a short steps summary.\n"
-        "- Worked solutions, formulas, single facts, a few numbers, concept explanations and writing: "
-        "Markdown only. Plot or draw these only when the user asks; use svg-drawing for a requested illustration.\n"
-        "To show a visual, call read_skill with the skill ID, then render_component. A visual sits beside "
-        "the explanation and never replaces it. Never shorten or drop content to fit a component; when it "
-        "does not fit, write it in Markdown. Follow any format the user requests."
+        "Answer directly in the requested format. Write all math in LaTeX, using $...$ inline and $$ "
+        "delimiters on separate lines for display. Keep worked solutions in Markdown. Add a visual when "
+        "it helps: charts for trends or exact-value tables, diagrams for connections, svg-drawing for "
+        "spatial illustrations. Use structured-guides only when the whole checklist or choice fits "
+        "naturally in a few short items. Explain longer guides fully in Markdown. Call read_skill with "
+        "the matching ID, then use its tool and schema. Give each visual one purpose. Use short labels "
+        "and only the data it needs. If the full answer exceeds a component limit, put the detail in "
+        "Markdown."
     ),
     "tools": (
         "Use Python or terminal for computation. Access user files only when asked."
@@ -1469,7 +1464,7 @@ def run(body):
                 result = {"ok": True, "output": skill["content"]}
             except (ValueError, KeyError) as error:
                 result = {"ok": False, "output": f"Could not read skill: {error}"}
-        elif name == "read_page" or (name == "web_search" and _first(args, "url", "uri", "href", "link")):
+        elif name == "read_page" or (name in ("find_urls", "web_search") and _first(args, "url", "uri", "href", "link")):
             urls = _many(args, "urls", "url", "uri", "href", "link")
             try:
                 start = int(args.get("start") or 0)
@@ -1481,10 +1476,10 @@ def run(body):
                 result = fetch(urls[0], start)
             else:
                 result = _combine(_parallel(lambda u: fetch(u, 0, MULTI_PAGE_LIMIT), urls), "Page")
-        elif name == "web_search":
+        elif name in ("find_urls", "web_search"):   # web_search: the old name, still accepted for saved chats
             queries = _many(args, "queries", "query", "q", "search_query", "search", "text")
             if not queries:
-                result = {"ok": False, "output": "web_search needs a query or queries."}
+                result = {"ok": False, "output": "find_urls needs a query or queries."}
             elif len(queries) == 1:
                 result = search(queries[0])
             else:

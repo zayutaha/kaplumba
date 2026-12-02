@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="light dark">
-<title>Unsloth Studio · Splash</title>
+<title>Kaplumba Studio · Splash</title>
 <link rel="icon" href="/studio-assets/favicon.png" type="image/png">
 <script src="/studio-assets/widgets.js"></script>
 <link rel="preload" href="/studio-assets/hellix-semibold.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,7 +42,7 @@ document.documentElement.className=d?'dark':'light'})();
   --hl-fg:#abb2bf;--hl-com:#7f848e;--hl-kw:#c678dd;--hl-str:#98c379;--hl-num:#d19a66;--hl-fn:#61afef;--hl-type:#e5c07b;--hl-var:#e06c75;--hl-bi:#56b6c2;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;height:100dvh}
 body{margin:0;display:flex;overflow:hidden;background:var(--bg);color:var(--fg);font:400 16px/24px var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ring,#8a8a8a);outline-offset:1px}
@@ -89,6 +90,7 @@ nav.main{padding:0 6px;display:flex;flex-direction:column;gap:1px;flex:none}
 .row input{width:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit;padding:0}
 .me{flex:none;margin:4px 6px 8px;height:44px;border-radius:14px;padding:3px 45px 3px 8px;gap:9px;display:flex;align-items:center;position:relative;color:var(--nav)}
 .me .av{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;font:600 11.25px/15px var(--sans);display:grid;place-items:center;flex:none}
+.me img.av{background:none;object-fit:contain;display:block}
 .me b{display:block;font:600 12.66px/15.8px var(--sans)}
 .me small{display:block;font:400 10.78px/13.5px var(--sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 .me .gear{position:absolute;right:7px;top:6px;width:32px;height:32px;border-radius:10px;color:var(--muted)}
@@ -97,8 +99,6 @@ nav.main{padding:0 6px;display:flex;flex-direction:column;gap:1px;flex:none}
 
 /* ---------- main ---------- */
 main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--bg)}
-body.temp-mode main{background:#fff}
-.dark body.temp-mode main{background:#202020}
 .top{height:48px;flex:none;display:flex;align-items:flex-start;padding:11px 18px 0 8px;gap:4px;position:relative;z-index:3}
 .top .grow{flex:1}
 .top .open-side{display:none}
@@ -227,6 +227,9 @@ body.side-closed .top .open-side{display:inline-flex}
 .pill.model svg.i{width:13px;height:13px;color:var(--muted)}
 .pill.model .dot{width:7px;height:7px;border-radius:50%;background:#c99d00;flex:none}
 .pill.model .dot.ok{display:none}.pill.model .dot.bad{background:#ce4035}
+.crow .pill.io span,.crow .pill.io .chev{display:none}
+.crow .pill.io{padding:6px 8px;gap:0}
+.crow .pill.io svg.i{width:16px;height:16px}
 .pill:hover,.plus:hover,.mic:hover{background:var(--accent)}
 .dark .pill:hover,.dark .plus:hover,.dark .mic:hover{background:color-mix(in srgb,var(--accent) 60%,var(--composer))}
 .mic{width:36px;height:36px;border-radius:99px;color:var(--fg);margin:0 12px 0 6px}
@@ -235,6 +238,7 @@ body.side-closed .top .open-side{display:inline-flex}
 #send{width:36px;height:36px;border-radius:99px;background:var(--primary);color:#fff}
 #send svg.i{width:20px;height:20px}
 #send:disabled{opacity:.5;cursor:default}
+body.temp-mode{--primary:#8b5cf6}
 #send .stop{width:12px;height:12px;border-radius:3px;background:#fff}
 #scrollDown{position:absolute;left:50%;top:-41px;margin-left:-14px;width:28px;height:28px;border-radius:99px;background:var(--bg);box-shadow:0 0 0 .5px rgb(0 0 0/.15);color:var(--fg);visibility:hidden}
 .dark #scrollDown{background:#303030;box-shadow:0 0 0 .5px rgb(255 255 255/.2)}
@@ -255,6 +259,7 @@ body.side-closed .top .open-side{display:inline-flex}
 #panel{width:272px;flex:none;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--side-edge);margin-right:-272px;transition:margin-right .2s cubic-bezier(.165,.84,.44,1);z-index:2}
 .dark #panel{border-left-color:#2a2a2a}
 body.panel-open #panel{margin-right:0}
+body:not(.panel-open) #panel{display:none}
 #panel .ph{height:48px;flex:none;display:flex;align-items:flex-start;padding:11px 18px 0;gap:8px}
 #panel .ph span{flex:1;font:600 15px/33px var(--sans);color:var(--nav);margin-top:-2px}
 #panel .ph .ib{margin-top:2px;background:var(--nav-hover);color:var(--icon-idle)}
@@ -339,6 +344,28 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .appr pre{margin:10px 0 0;max-height:220px;overflow:auto;background:var(--inline-code);border-radius:10px;padding:8px 10px;font:400 11.25px/17px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--hl-fg)}
 .appr .acts{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
 .pill.perm.full{color:#eb6702}.dark .pill.perm.full{color:#ff8f30}
+/* thinking popover: model picker + level slider */
+.pop.ep{width:264px;padding:14px 14px 12px;border-radius:18px}
+.ep .ep-lab{font:500 11px/14px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 2px 7px}
+.ep .ep-model{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 10px 0 12px;border:0;border-radius:12px;background:var(--input-surface);color:var(--fg);font:500 14px/20px var(--sans);text-align:left;cursor:pointer;transition:background .15s}
+.ep .ep-model:hover{background:var(--accent)}
+.ep .ep-model span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep .ep-model svg.i{width:13px;height:13px;color:var(--muted);flex:none}
+.ep .ep-rule{height:1px;background:var(--wash);margin:14px 0}
+.ep .ep-level{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}
+.ep .ep-level b{font:500 15px/20px var(--sans);color:var(--fg)}
+.ep .ep-level i{font:500 11.5px/16px var(--sans);color:var(--muted);font-style:normal;font-variant-numeric:tabular-nums}
+.ep input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:12px 0 0;background:transparent;cursor:pointer;--p:0%}
+.ep input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--primary) var(--p),var(--slider-track) var(--p));box-shadow:inset 0 1px 2px rgb(0 0 0/.25)}
+.ep input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 25%,transparent),0 3px 8px rgb(0 0 0/.4);transition:transform .15s ease,box-shadow .15s ease}
+.ep input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 7px color-mix(in srgb,var(--primary) 30%,transparent),0 3px 10px rgb(0 0 0/.45)}
+.ep input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
+.ep input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--slider-track)}
+.ep input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--primary)}
+.ep input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 25%,transparent),0 3px 8px rgb(0 0 0/.4)}
+.ep .ep-ticks{display:flex;justify-content:space-between;padding:0 10px;margin-top:-2px}
+.ep .ep-ticks i{width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.45}
+.ep .ep-note{font:400 11.5px/16px var(--sans);color:var(--muted);padding:12px 2px 0}
 .pop.menu{width:300px;padding:6px}
 .pop .opt{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px;justify-content:flex-start}
 .pop .opt:hover{background:var(--accent)}
@@ -371,8 +398,20 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .pf .pf-b{flex-basis:100%;height:3px;border-radius:99px;background:var(--slider-track);overflow:hidden}
 .pf .pf-b i{display:block;height:100%;width:0;border-radius:99px;background:var(--primary)}
 #warmStat{font:410 12px/16px var(--sans);color:var(--muted);white-space:nowrap;margin-right:2px}
+/* Touch screens: bigger tap targets, and the composer clears the home indicator */
+@media (pointer:coarse){
+  .ib{width:40px;height:40px}
+  .ib svg.i{width:18px;height:18px}
+  .pill{height:40px}
+  .plus,#send{width:44px;height:44px}
+  .nav{height:44px}
+  .sect .mini{width:36px;height:36px;opacity:1}
+  .me .gear{width:40px;height:40px}
+  #scrollDown{width:40px;height:40px;margin-left:-20px}
+  #dock{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
 @media (max-width:760px){
-  #side{position:absolute;left:0;top:0;bottom:0}
+  #side{position:absolute;left:0;top:0;bottom:0;z-index:20}
   body:not(.side-closed) main::after{content:"";position:absolute;inset:0;background:rgb(0 0 0/.3);z-index:1}
   #panel{position:absolute;right:0;top:0;bottom:0}
   .pill{font-size:13.125px}
@@ -388,10 +427,10 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 <aside id="side">
   <div class="brand">
     <img src="/studio-assets/logo.webp" alt="" width="28" height="28">
-    <span class="wordmark">unsloth</span><span class="beta">BETA</span>
+    <span class="wordmark">kaplumba</span>
     <div class="tools">
       <button class="ib" id="searchBtn" data-tip="Search chats (⌘K)" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
-      <button class="ib idle" id="closeSide" data-tip="Close sidebar (⌘D)" aria-label="Close sidebar" aria-keyshortcuts="Meta+D"><svg class="i"><use href="#i-sidebar"/></svg></button>
+      <button class="ib idle" id="closeSide" data-tip="Close sidebar (⌘B)" aria-label="Close sidebar" aria-keyshortcuts="Meta+B"><svg class="i"><use href="#i-sidebar"/></svg></button>
     </div>
   </div>
   <nav class="main">
@@ -409,7 +448,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
     <div id="recents"></div>
   </div>
   <div class="me">
-    <span class="av">S</span>
+    <img class="av" alt="" width="32" height="32" src="/studio-assets/large-sloth-glasses.webp">
     <span><b>Splash</b><small id="meSub">Local engine</small></span>
     <button class="gear" id="gear" data-tip="Settings" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
   </div>
@@ -417,10 +456,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 
 <main>
   <div class="top">
-    <button class="ib idle open-side" id="openSide" data-tip="Open sidebar (⌘D)" aria-label="Open sidebar" aria-keyshortcuts="Meta+D"><svg class="i"><use href="#i-sidebar"/></svg></button>
+    <button class="ib idle open-side" id="openSide" data-tip="Open sidebar (⌘B)" aria-label="Open sidebar" aria-keyshortcuts="Meta+B"><svg class="i"><use href="#i-sidebar"/></svg></button>
     <span class="grow"></span>
     <button class="ib" id="tempBtn" data-tip="Temporary chat (⇧⌘I)" aria-pressed="false" aria-label="Temporary chat"><svg class="i"><use href="#i-temp"/></svg></button>
     <button class="ib" id="tabBtn" data-tip="New tab" aria-label="New tab"><svg class="i" style="width:14px;height:14px"><use href="#i-globe"/></svg></button>
+    <button class="ib" id="newChatTop" data-tip="New chat" aria-label="New chat"><svg class="i"><use href="#i-newchat"/></svg></button>
     <button class="ib" id="panelBtn" data-tip="Open run settings" aria-label="Open run settings"><svg class="i"><use href="#i-panel"/></svg></button>
   </div>
   <div id="viewport"><div id="thread" class="col"></div></div>
@@ -433,14 +473,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
         <textarea id="input" rows="1" placeholder="Ask anything" aria-label="Message"></textarea>
         <div class="crow">
   <button class="plus" id="attach" data-tip="Attach a text file or image" aria-label="Tools and attachments"><svg class="i"><use href="#i-plus"/></svg></button>
-          <button class="pill perm" id="permPill" hidden><span id="permName">Approve for me</span><svg class="i"><use href="#i-chev"/></svg></button>
+          <button class="pill perm io" id="permPill" data-pop-trigger hidden aria-label="Approve for me"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span id="permName">Approve for me</span><svg class="i chev"><use href="#i-chev"/></svg></button>
           <button class="pill" id="thinkPill" data-tip="Thinking" hidden><svg class="i" style="width:15.5px;height:15.5px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>Thinking</span></button>
-          <button class="pill" id="quickAnswerPill" type="button" aria-pressed="false" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick answer</span></button>
-          <button class="pill" id="searchPill" hidden><svg class="i"><use href="#i-web"/></svg><span>Search</span></button>
-          <button class="pill" id="toolsPill" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
+          <button class="pill io" id="quickAnswerPill" type="button" aria-pressed="false" aria-label="Quick answer" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick answer</span></button>
+          <button class="pill io" id="searchPill" aria-label="Search" hidden><svg class="i"><use href="#i-web"/></svg><span>Search</span></button>
+          <button class="pill io" id="toolsPill" aria-label="Tools" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
           <span class="sp"></span>
-          <span id="warmStat" hidden></span><button class="pill model" id="modelBtn"><i class="dot" id="dot"></i><span id="modelName">Connecting…</span><svg class="i"><use href="#i-chev-m"/></svg></button>
-          <button class="pill" id="effortPill" data-tip="Thinking effort" hidden><span id="effortPillName">Thinking effort</span><svg class="i"><use href="#i-chev"/></svg></button>
+          <span id="warmStat" hidden></span><button class="pill model io" id="modelBtn" data-pop-trigger aria-label="Model"><i class="dot" id="dot"></i><svg class="i"><use href="#i-hub"/></svg><span id="modelName">Connecting…</span><svg class="i chev"><use href="#i-chev-m"/></svg></button>
+          <button class="pill io" id="effortPill" data-pop-trigger data-tip="Thinking effort" aria-label="Thinking effort" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="effortPillName">Thinking effort</span></button>
           <span class="ctxring" id="ctxRing" data-tip="Context" role="img" aria-label="Context used"><svg viewBox="0 0 24 24" width="20" height="20"><circle class="bg" cx="12" cy="12" r="9"/><circle class="fg" cx="12" cy="12" r="9" transform="rotate(-90 12 12)"/></svg></span>
           <button id="send" disabled aria-label="Send message"><svg class="i"><use href="#i-send"/></svg></button>
         </div>
@@ -474,7 +514,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 
 <script>
 "use strict";
-/* Unsloth Studio-style chat for the Splash engine. No framework, no dependencies.
+/* Kaplumba Studio-style chat for the Splash engine. No framework, no dependencies.
    Model-specific behaviour comes from data: /v1/models (capabilities), /studio/tools (tool schemas)
    and /studio-assets/models.json (sampling fields and presets). */
 const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -489,7 +529,10 @@ const pdfDb={
 };
 const isPdfFile=f=>f.type==="application/pdf"||f.name?.toLowerCase().endsWith(".pdf");
 const readDataUrl=f=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error("Could not read PDF"));r.readAsDataURL(f)});
-const PDF_MAX=64*1024*1024;                       // the server's source budget; it stays authoritative
+const PDF_MAX=64*1024*1024;
+// The image limit the loaded model reports (/v1/models limits.image_bytes); the server's own default otherwise.
+let modelLimits=null;
+const imageMax=()=>(modelLimits&&modelLimits.image_bytes)||32*1024*1024;                       // the server's source budget; it stays authoritative
 let files=[];                                      // composer attachments: text, image {kind:'image'} and PDF {kind:'pdf'}
 const pdfData=new Map();                           // PDF id -> data URL, only while this page needs it (never in localStorage)
 function pdfPart(p){ const d=pdfData.get(p.id); if(!d) throw new Error(`The PDF "${p.name}" is not available in this browser`);
@@ -701,17 +744,17 @@ function safeSvg(raw){
 }
 /* ================= tool rows ================= */
 const drawingTool=n=>n==="draw_svg"||n==="draw_chart";
-const toolMeta=name=>{ const t=TOOLS.find(x=>x.name===name); return {label:t?t.label:name, icon:name==="web_search"||name==="read_page"?"web":name==="terminal"?"term":name==="python"?"code":drawingTool(name)?"images":"wrench"}; };
+const toolMeta=name=>{ const t=TOOLS.find(x=>x.name===name); return {label:t?t.label:name, icon:name==="find_urls"||name==="read_page"?"web":name==="terminal"?"term":name==="python"?"code":drawingTool(name)?"images":"wrench"}; };
 function parseArgs(p){ try{ return JSON.parse(p.args||"{}") }catch{ return {} } }
 function toolSummary(p){ const a=parseArgs(p), m=toolMeta(p.name);
   const host=u=>{ try{ return new URL(u).hostname.replace(/^www\./,""); }catch{ return u; } };
   if(p.name==="read_page"&&Array.isArray(a.urls)&&a.urls.length){ const us=[a.url,...a.urls].filter(Boolean);
     return [p.status==="done"?`Read ${us.length} pages`:p.status==="error"?"Couldn't read pages":p.off?"Reading pages is off":p.status==="denied"?"Read denied":`Reading ${us.length} pages`,us.map(host).join(" · ")]; }
-  if(p.name==="web_search"&&Array.isArray(a.queries)&&a.queries.length){ const qs=[a.query,...a.queries].filter(Boolean);
+  if(p.name==="find_urls"&&Array.isArray(a.queries)&&a.queries.length){ const qs=[a.query,...a.queries].filter(Boolean);
     return [p.status==="done"?`Searched the web ${qs.length}×`:p.status==="error"?"Search failed":p.off?"Search is off":p.status==="denied"?"Search denied":`Searching the web ${qs.length}×`,qs.join(" · ")]; }
-  if(p.name==="read_page"||(p.name==="web_search"&&a.url)){ let h=a.url||""; try{h=new URL(a.url).hostname.replace(/^www\./,"")+(a.start?` · from ${(+a.start).toLocaleString()}`:"")}catch{}
+  if(p.name==="read_page"||(p.name==="find_urls"&&a.url)){ let h=a.url||""; try{h=new URL(a.url).hostname.replace(/^www\./,"")+(a.start?` · from ${(+a.start).toLocaleString()}`:"")}catch{}
     return [p.status==="done"?"Read page":p.status==="error"?"Couldn't read page":p.off?"Reading pages is off":p.status==="denied"?"Read denied":"Reading page",h]; }
-  if(p.name==="web_search"){ if(a.url){ let h=a.url; try{h=new URL(a.url).hostname}catch{} return [p.status==="done"?"Read page":p.status==="error"?"Couldn't read page":"Reading page",h]; }
+  if(p.name==="find_urls"){ if(a.url){ let h=a.url; try{h=new URL(a.url).hostname}catch{} return [p.status==="done"?"Read page":p.status==="error"?"Couldn't read page":"Reading page",h]; }
     return [p.status==="done"?"Searched the web":p.status==="error"?"Search failed":p.off?"Search is off":p.status==="denied"?"Search denied":"Searching the web",a.query||a.q||""]; }
   const verb=p.off?"Tools are off":{pending:"Calling",running:"Running",approval:"Waiting for approval",denied:"Denied",error:"Failed"}[p.status]||"Used tool";
   return [verb,m.label,true]; }
@@ -741,7 +784,7 @@ function fillTool(n,p){
     body+="</div>";
   }
   const drawing=drawingTool(p.name)&&live;
-  const animatedProgress=live&&(drawing||p.name==="web_search"||p.name==="read_page");
+  const animatedProgress=live&&(drawing||p.name==="find_urls"||p.name==="read_page");
   const head=`<button class="th${animatedProgress?" tool-progress":""}" data-act="tool"><svg class="i ti"><use href="#i-${m.icon}"/></svg><span class="lbl${live&&!animatedProgress?" shim":""}">${drawing?'Drawing…':esc(verb)}${detail&&!drawing?":":""}</span>${detail&&!drawing?`<span class="det">${isName?`<b>${esc(detail)}</b>`:esc(detail)}</span>`:""}<svg class="i chev"><use href="#i-chev"/></svg></button>`;
   const appr=p.status==="approval"?`<div class="appr"><div class="q">Allow ${esc(m.label)}?</div><div class="why">${esc(p.reason||"")}</div>${input?`<pre>${esc(String(input))}</pre>`:""}<div class="acts"><button class="btn ghost" data-act="deny">Deny</button><button class="btn solid" data-act="allow">Allow</button></div></div>`:"";
   const tail=appr+(body?`<div class="tb">${body}</div>`:"");
@@ -786,7 +829,7 @@ function msgNode(m,i){
 function renderThread(){
   setMode(); const f=document.createDocumentFragment();
   if(chat) chat.msgs.forEach((m,i)=>f.append(msgNode(m,i)));
-  thread.replaceChildren(f); markLast(); viewport.scrollTop=viewport.scrollHeight; updateSend(); document.title=(chat&&chat.title?chat.title+" · ":"")+"Unsloth Studio";
+  thread.replaceChildren(f); markLast(); viewport.scrollTop=viewport.scrollHeight; updateSend(); document.title=(chat&&chat.title?chat.title+" · ":"")+"Kaplumba Studio";
 }
 function markLast(){ thread.querySelectorAll(".msg.last").forEach(n=>n.classList.remove("last")); const l=thread.lastElementChild; if(l&&l.classList.contains("asst")) l.classList.add("last"); }
 let stick=true;
@@ -815,7 +858,7 @@ async function setModel(m){
   FIELDS=P.fields||[];
   const key=`${m.id} ${m.family||""}`;
   profile=(P.profiles||[]).find(p=>{try{return new RegExp(p.match,"i").test(key)}catch{return false}})||{name:"Any model",presets:[]};
-  caps=Object.assign({thinking:false,tools:false},profile.capabilities||{},m.capabilities||{});
+  caps=Object.assign({thinking:false,tools:false},profile.capabilities||{},m.capabilities||{}); modelLimits=m.limits||null;
   try{ const r=await fetch("/studio/tools",{headers:auth()}); if(r.ok){ const d=await r.json(); TOOLS=d.tools||[]; TOOL_SYS=d.system||""; } else { TOOLS=[]; setupFailed=true; } }catch{ TOOLS=[]; setupFailed=true; }
   if(!caps.tools) TOOLS=[];
   // A different model than last time starts from its own first preset.
@@ -862,12 +905,13 @@ function academicTurn(c=chat,draft){
   return users.length>1&&academicQuestion(users.at(-2)?.content||"");
 }
 function supportsQuickAnswer(){
-  return !!(caps.thinking&&caps.reasoning_effort&&model?.id==="local/inkling-2-mini");
+  return !!(caps.thinking&&caps.reasoning_effort&&TOOLS.some(t=>t.name==="find_urls"));
 }
 function quickAnswerEnabled(){ return !!(S.quickAnswer&&supportsQuickAnswer()); }
 function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "This tool does not exist.";
   if(t.group==="tools"&&sourceLookupTurn(busy?.owner||chat)) return "This turn asks for web sources. Search and read a relevant page instead.";
-  if(t.group==="tools"&&!S.tools) return "Tools are turned off by the user, so running code or commands is not allowed. Answer without running anything.";
+  if(t.group==="search"&&!S.search) return "Searching is not allowed.";
+  if(t.group==="tools"&&!S.tools) return "Running code and commands is not allowed.";
   return null; }
 
 /* ================= generation (with the tool loop) ================= */
@@ -887,7 +931,7 @@ function apiMessages(m,withReasoning,mediaPolicy=null){
     return [{role:"user",content:content.length===1&&text?contentText:content}];
   }
   const out=[]; let cur=null, calls=[], round=null;
-  const flush=()=>{ if(cur){ out.push(cur); for(const t of calls) out.push({role:"tool",tool_call_id:t.id,content:String(t.result??"").slice(0,HISTORY_TOOL_CHARS)}); } cur=null; calls=[]; };
+  const flush=()=>{ if(cur){ out.push(cur); for(const t of calls) out.push({role:"tool",tool_call_id:t.id,content:toolContent(t)}); } cur=null; calls=[]; };
   for(const p of m.parts){
     // each generation round was its own assistant message: never merge two rounds' tool calls
     if(p.round!=null&&round!=null&&p.round!==round&&cur) flush();
@@ -900,24 +944,33 @@ function apiMessages(m,withReasoning,mediaPolicy=null){
   }
   flush(); return out.filter(x=>x.content||x.tool_calls||x.role==="tool");
 }
+// Search and page results end with a formatting reminder, so the model still writes LaTeX and Markdown after a long
+// read. It is a reminder only: it does not ask for an answer, and it sits in the tool result, not in the system prompt.
+const FORMAT_REMINDED_TOOLS=new Set(["find_urls","read_page"]);
+const FORMAT_REMINDER="Formatting reminder for your answer: use Markdown, with inline math as $...$ inside the sentence and displayed equations as $$...$$ on their own lines.";
+function toolContent(t){
+  const body=String(t.result??"").slice(0,HISTORY_TOOL_CHARS);
+  return FORMAT_REMINDED_TOOLS.has(t.name)?body+"\n\n"+FORMAT_REMINDER:body;
+}
 function studioControlPolicy(academic=false,sourceOnly=false){
-  if(sourceOnly) return "This is a source-only request. Start with one focused search for the exact question, using any attachment. Read the best result, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. Use only web_search and read_page for research. Do not call Terminal or Python. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself." +
+  if(sourceOnly) return "This is a source-only request. Start with one focused find_urls call for the exact question, using any attachment. Then read_page the best URL, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. Use only find_urls and read_page for research. Do not call Terminal or Python. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself." +
     (quickAnswerEnabled() ? " Format math as LaTeX: use $...$ for inline math and $$...$$ on separate lines for displayed equations. Preserve fractions, roots, and subscripts. Explain the key idea in very simple, intuitive language. Briefly say why each necessary step works, and define unfamiliar terms in plain words." : "");
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
   // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
-  const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", "), off=[];
-  if(TOOLS.some(t=>t.group==="tools")&&!S.tools) off.push(`code tools (${names("tools")})`);
+  const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", ");
   const show=TOOLS.some(t=>t.group==="display")?` The display tools (${names("display")}) are always available.`:"";
-  const academicSearch=!S.search?" Use web_search and read_page for academic questions, including questions pictured in an attachment. Search is off for all other requests.":"";
-  const academicRoute=academic?" Academic request: use one focused web_search for the whole question, then read the best matching source. Search/read again only if that source lacks a necessary answer step; avoid redundant research. Answer from sources with the complete solution, every necessary step, and a brief reason for each. Keep it concise; do not solve from memory or expose internal deliberation.":"";
-  return (off.length?`Studio control policy: ${off.join(" and ")} ${off.length===1?"is":"are"} turned off by the user; do not call ${off.length===1?"it":"them"}.${show}`:show)+academicSearch+academicRoute;
+  const academicSearch=TOOLS.some(t=>t.name==="find_urls")?" Use find_urls and read_page for academic questions, including questions pictured in an attachment.":"";
+  const academicRoute=academic?" Academic request: use one focused find_urls for the whole question, then read_page the best matching URL. Search/read again only if that source lacks a necessary answer step; avoid redundant research. Answer from sources with the complete solution, every necessary step, and a brief reason for each. Keep it concise; do not solve from memory or expose internal deliberation.":"";
+  const urlRule=TOOLS.some(t=>t.name==="find_urls")?" find_urls only returns URLs with titles and snippets; it does not read pages. To use a page's content, call read_page on its URL first, and cite only pages you actually read.":"";
+  return show+urlRule+academicSearch+academicRoute;
 }
 /* Everything here keeps the prompt's beginning identical from turn to turn, so Splash reuses its cached
    prefix and only prefills what is new: the date line is fixed per chat, and when a long chat outgrows the
    context the window jumps forward once, by a large step, instead of dropping one message every turn. */
 function requestMessages(c,draft){
   c=c||{msgs:[]};
-let sys=S.system;
+  const formatting = "Default to Markdown. Use headings or lists when they clarify the answer. Write all math as LaTeX inside dollar delimiters: inline math goes between single dollar signs within the sentence, for example The energy is $E = mc^2$ here. Displayed equations go between $$ and $$, each on its own line with a blank line before and after, for example:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n\nNever use \\( \\), \\[ \\] or backticks for math, never put math inside a code block, and do not put a line break inside a $ pair. Use dollar signs only for math. Honor the requested format.";
+  let sys=[S.system,formatting].filter(Boolean).join("\n\n");
   if(toolSchemas().length) sys=(sys?sys+"\n\n":"")+(TOOL_SYS?TOOL_SYS+"\n\n":"")+`Today's date is ${c.date||(c.date=new Date().toDateString())}.`;
   const academic=academicTurn(c,draft), sourceOnly=sourceLookupTurn(c,draft);
   const policy=studioControlPolicy(academic,sourceOnly);
@@ -983,7 +1036,7 @@ function requestBody(tools,c=chat,draft){
     body.chat_template_kwargs.studio_bounded_reasoning=true;
     body.thinking_token_budget=32;
     // Splash applies a grammar that permits one reasoning block, then text or one tool call.
-    // Search and read_page can still batch multiple queries or URLs in that call.
+    // find_urls and read_page can still batch multiple queries or URLs in that call.
     if(tools?.length) body.parallel_tool_calls=false;
   }
   if(tools&&tools.length) body.tools=tools;
@@ -1378,7 +1431,7 @@ async function addFiles(list){ let addedImage=false, addedPdf=false; for(const f
   if(f.type.startsWith("image/")){
     if(!caps.vision){ toast("Load a vision-enabled model to attach images"); continue; }
     if(!["image/jpeg","image/png","image/webp","image/gif"].includes(f.type)){ toast(`${f.name} isn't a supported image format`); continue; }
-    if(f.size>1_000_000){ toast(`${f.name} is over 1 MB; choose a smaller image`); continue; }
+    if(f.size>imageMax()){ toast(`${f.name} is over the ${Math.round(imageMax()/1048576)} MB image limit`); continue; }
     const dataUrl=await new Promise((resolve,reject)=>{ const r=new FileReader(); r.onload=()=>resolve(r.result); r.onerror=()=>reject(r.error); r.readAsDataURL(f); });
     files.push({kind:"image",id:uid(),name:f.name,dataUrl,state:"preparing"}); addedImage=true; continue;
   }
@@ -1421,7 +1474,8 @@ function syncPills(){
   const think=$("#thinkPill"); think.hidden=true; if(caps.thinking&&!S.think) S.think=true;   /* no on/off toggle: the effort box is the control */
   think.dataset.tip=S.think?"Thinking on · click to turn off":"Thinking off · click to turn on";
   const ER=caps.thinking&&caps.reasoning_effort&&profile?.reasoning, ep=$("#effortPill"); ep.hidden=!ER;
-  if(ER){ const ef=ER.efforts||[], cur=ef.find(e=>e.id===effortNow()); $("#effortPillName").textContent=cur?cur.label:"Thinking effort"; }
+  $("#modelBtn").hidden=!!ER;   /* the model is picked inside the thinking popover when there is one */
+  if(ER){ const ef=ER.efforts||[], cur=ef.find(e=>e.id===effortNow()); $("#effortPillName").textContent=cur?cur.label:"Thinking effort"; ep.dataset.tip="Thinking: "+(cur?cur.label:""); }
   const hasSearch=TOOLS.some(t=>t.group==="search"), hasTools=TOOLS.some(t=>t.group==="tools");
   const qp=$("#quickAnswerPill");
   qp.hidden=!supportsQuickAnswer();
@@ -1431,7 +1485,7 @@ function syncPills(){
   const sp=$("#searchPill"), tp=$("#toolsPill"), pp=$("#permPill");
   sp.hidden=!hasSearch; sp.classList.toggle("on",S.search); sp.dataset.tip=S.search?"Disable web search":"Enable web search";
   tp.hidden=!hasTools; tp.classList.toggle("on",S.tools); tp.dataset.tip=S.tools?"Disable tools (Python, Terminal, Draw SVG)":"Enable tools (Python, Terminal, Draw SVG)";
-  pp.hidden=!TOOLS.length; $("#permName").textContent=PERM[S.perm][0]; pp.classList.toggle("full",S.perm==="full");
+  pp.hidden=!TOOLS.length; $("#permName").textContent=PERM[S.perm][0]; pp.classList.toggle("full",S.perm==="full"); pp.dataset.tip="Permissions: "+PERM[S.perm][0];
 }
 $("#thinkPill").onclick=()=>{
   invalidatePrefill();
@@ -1446,9 +1500,10 @@ $("#quickAnswerPill").onclick=()=>{
   saveS();
   syncPills();
 };
-$("#searchPill").onclick=()=>{resetLane();S.search=!S.search;saveS();syncPills()};
-$("#toolsPill").onclick=()=>{resetLane();S.tools=!S.tools;saveS();syncPills()};
-$("#permPill").onclick=e=>{ const r=e.currentTarget.getBoundingClientRect();
+// Toggles change nothing the model sees: the prompt is the same either way, and a switched-off tool refuses when called.
+$("#searchPill").onclick=()=>{S.search=!S.search;saveS();syncPills()};
+$("#toolsPill").onclick=()=>{S.tools=!S.tools;saveS();syncPills()};
+$("#permPill").onclick=e=>{ if(pop){closePop();return;} const r=e.currentTarget.getBoundingClientRect();
   const p=popup(Object.entries(PERM).map(([k,[n,d]])=>`<button class="opt" data-perm="${k}"><b>${n}${S.perm===k?"<i>✓</i>":""}</b><small>${d}</small></button>`).join(""),r.left,r.top);
   p.classList.add("menu"); p.style.top=Math.max(8,r.top-p.offsetHeight-8)+"px";
   p.onclick=ev=>{ const b=ev.target.closest("[data-perm]"); if(!b) return; S.perm=b.dataset.perm; saveS(); syncPills(); closePop(); }; };
@@ -1481,8 +1536,10 @@ $("#sliders").addEventListener("change",e=>{ if(!e.target.classList.contains("nu
 $("#preset").onchange=e=>applyPreset(e.target.value);
 $("#effortPill").onclick=e=>{ e.stopPropagation(); if(pop){closePop();return;} const R=profile?.reasoning; if(!R) return; const ef=R.efforts||[], r=e.currentTarget.getBoundingClientRect();
   const i=Math.max(0,ef.findIndex(x=>x.id===effortNow()));
-  const p=popup(`<div style="width:230px;padding:8px 10px 10px"><div id="epName" style="text-align:center;font:500 14px var(--sans);margin-bottom:10px">${esc(ef[i]?.label||"")}</div><input type="range" id="epSl" min="0" max="${ef.length-1}" step="1" value="${i}" style="width:100%"><div style="font:12px var(--sans);opacity:.6;margin-top:8px">Changing the level re-reads the chat once.</div></div>`,r.left,r.top-110);
-  const sl=p.querySelector("#epSl"); sl.oninput=()=>{ p.querySelector("#epName").textContent=ef[+sl.value]?.label||""; };
+  const p=popup(`<div class="ep"><div class="ep-lab">Model</div><button type="button" class="ep-model" id="epModel"><span>${esc(model?short(model.id):"No model")}</span><svg class="i"><use href="#i-chev-m"/></svg></button><div class="ep-rule"></div><div class="ep-lab">Thinking</div><div class="ep-level"><b id="epName">${esc(ef[i]?.label||"")}</b><i id="epStep">${i+1} / ${ef.length}</i></div><input type="range" id="epSl" min="0" max="${ef.length-1}" step="1" value="${i}" aria-label="Thinking level"><p class="ep-note">Changing the level re-reads the chat once.</p></div>`,r.left,r.top);
+  p.classList.add("ep"); p.style.top=Math.max(8,r.top-p.offsetHeight-8)+"px";
+  p.querySelector("#epModel").onclick=ev=>{ev.stopPropagation(); openModelPicker(ev.currentTarget);};
+  const sl=p.querySelector("#epSl"); const setP=()=>sl.style.setProperty("--p",(+sl.value/Math.max(1,ef.length-1)*100)+"%"); setP(); sl.oninput=()=>{ setP(); p.querySelector("#epName").textContent=ef[+sl.value]?.label||""; p.querySelector("#epStep").textContent=(+sl.value+1)+" / "+ef.length; };
   sl.onchange=()=>{ const x=ef[+sl.value]; if(!x) return; S.effort=x.id; $("#effort").value=x.id; $("#effortSl").value=sl.value; $("#effortName").textContent=x.label; invalidatePrefill(); saveS(); syncPills(); warmChat(); }; };
 $("#effortSl").oninput=e=>{const ef=profile?.reasoning?.efforts||[], x=ef[+e.target.value]; if(!x) return; $("#effortName").textContent=x.label; };
 $("#effortSl").onchange=e=>{const ef=profile?.reasoning?.efforts||[], x=ef[+e.target.value]; if(!x) return; S.effort=x.id; $("#effort").value=x.id; $("#effortName").textContent=x.label; invalidatePrefill(); saveS(); syncPills(); warmChat();};
@@ -1499,6 +1556,7 @@ function clearSkillEditor(){for(const id of ["skillId","skillName","skillDescrip
 $("#skillSave").onclick=async()=>{const content=$("#skillContent").value;if(new TextEncoder().encode(content).length>65536)return $("#skillStatus").textContent="Markdown must be 64 KiB or smaller";const id=$("#skillId").value.trim(),name=$("#skillName").value.trim(),description=$("#skillDescription").value.trim();if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))return $("#skillStatus").textContent="Use a lowercase slug for the id";try{await skillsApi("",{method:"POST",body:JSON.stringify({id,name,description,content})});$("#skillStatus").textContent="Saved";await loadSkills()}catch(e){$("#skillStatus").textContent=e.message}};
 $("#skillNew").onclick=clearSkillEditor;$("#skillUpload").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!f.name.toLowerCase().endsWith(".md"))return $("#skillStatus").textContent="Choose a .md Markdown file";if(f.size>65536)return $("#skillStatus").textContent="Markdown must be 64 KiB or smaller";try{$("#skillContent").value=await f.text();if(!$("#skillId").value)$("#skillId").value=f.name.replace(/\.md$/i,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!$("#skillName").value)$("#skillName").value=f.name.replace(/\.md$/i,"");$("#skillStatus").textContent="Markdown loaded; review fields and save"}catch{$("#skillStatus").textContent="Could not read Markdown file"}};loadSkills();
 const setPanel=o=>{document.body.classList.toggle("panel-open",o);store.set("panel",o);$("#panelBtn").hidden=o};
+$("#newChatTop").onclick=()=>$("#newChat").click();
 $("#panelBtn").onclick=()=>setPanel(true); $("#closePanel").onclick=()=>setPanel(false);
 setPanel(store.get("panel",false)&&innerWidth>1100);
 
@@ -1513,7 +1571,7 @@ let pop=null;
 function popup(html,x,y){ closePop(); pop=el("div","pop",html); document.body.append(pop); const r=pop.getBoundingClientRect();
   pop.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px"; pop.style.top=(y+r.height>innerHeight-8?Math.max(8,y-r.height-44):y)+"px"; return pop; }
 function closePop(){ if(pop){pop.remove();pop=null} }
-addEventListener("mousedown",e=>{ if(pop&&!pop.contains(e.target)) closePop(); });
+addEventListener("mousedown",e=>{ if(pop&&!pop.contains(e.target)&&!e.target.closest("[data-pop-trigger]")) closePop(); });
 $("#gear").onclick=e=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
   const p=popup(`<div class="meta" style="padding-bottom:2px">Theme</div>${["system","light","dark"].map(t=>`<button class="it${S.theme===t?" on":""}" data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}
     <div style="height:1px;background:var(--border);margin:6px 4px"></div><button class="it" data-x="panel">${icon("panel")}Run settings</button><a class="it" href="/classic" style="display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;color:inherit;text-decoration:none">${icon("globe","width:15px;height:15px")}Classic Splash chat</a>
@@ -1527,7 +1585,7 @@ $("#gear").onclick=e=>{ e.stopPropagation(); const r=e.currentTarget.getBounding
     if(b.dataset.x==="clear"&&confirm("Delete all chats? This can't be undone.")){ const gone=index.flatMap(c=>pdfIdsOf(store.get("c."+c.id,[]))).concat(pdfIdsOf(chat?.msgs)); for(const c of index) store.del("c."+c.id); index=[]; gcPdfs(gone); store.set("index",index); newChat(); }
     closePop(); };
 };
-function about(){ const ov=el("div","",`<div class="box"><h2>Unsloth Studio · Splash</h2><p class="muted">A lightweight, dependency-free recreation of the Unsloth Studio chat UI, running on the Splash engine.</p>
+function about(){ const ov=el("div","",`<div class="box"><h2>Kaplumba Studio · Splash</h2><p class="muted">A lightweight, dependency-free recreation of the Unsloth Studio chat UI, running on the Splash engine.</p>
   <ul><li><b>Design</b>: <a href="https://github.com/unslothai/unsloth/tree/main/studio" target="_blank" rel="noopener">Unsloth Studio</a> by Unsloth AI (AGPL-3.0): layout, colour tokens, copy, sloth artwork, logo and Hellix files.</li>
   <li><b>Engine</b>: Splash, the local inference server this page talks to.</li>
   <li><b>Icons</b>: <a href="https://hugeicons.com" target="_blank" rel="noopener">Hugeicons</a> (MIT) and <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC), as used by Studio.</li>
@@ -1581,9 +1639,9 @@ async function openModelPicker(button){
         throw Error("Model startup is taking too long; check the Studio model log");
       }catch(error){closePop();toast(error.message||"Model switch failed");}
     };
-  }catch(error){ if(pop===p)p.innerHTML=`<div class="meta">Model picker unavailable<br>${esc(error.message||error)}</div>`; }
+  }catch(error){ const down=error instanceof TypeError; if(pop===p)p.innerHTML=`<div class="meta">${down?"The model manager is not running, so models cannot be listed or switched.":"Model picker unavailable"}${down?"":"<br>"+esc(error.message||error)}</div>`; }
 }
-$("#modelBtn").onclick=e=>openModelPicker(e.currentTarget);
+$("#modelBtn").onclick=e=>{ if(pop){closePop();return;} openModelPicker(e.currentTarget); };
 function openSearch(){ const ov=el("div","",`<div class="box"><input placeholder="Search chats" aria-label="Search chats"><div class="res"></div></div>`); ov.id="search"; document.body.append(ov);
   const inp=ov.querySelector("input"), res=ov.querySelector(".res");
   const draw=()=>{ const q=inp.value.toLowerCase().trim(); const hits=index.filter(c=>!q||(c.title||"").toLowerCase().includes(q)).slice(0,50);
@@ -1595,7 +1653,7 @@ $("#searchBtn").onclick=openSearch;
 addEventListener("keydown",e=>{ const mod=e.metaKey||e.ctrlKey, k=e.key.toLowerCase();
   if(mod&&!e.shiftKey&&k==="k"){e.preventDefault();openSearch()}
   if(mod&&e.shiftKey&&k==="o"){e.preventDefault();newChat()}
-  if(e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&k==="d"){
+  if(e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&k==="b"){
     e.preventDefault();
     if(!e.repeat) $(document.body.classList.contains("side-closed")?"#openSide":"#closeSide").click();
     return;
@@ -1603,7 +1661,8 @@ addEventListener("keydown",e=>{ const mod=e.metaKey||e.ctrlKey, k=e.key.toLowerC
   if(mod&&e.shiftKey&&k==="i"){e.preventDefault();toggleTemp()}
   if(e.key==="Escape"){ if(busy) stop(); closePop(); } },true);
 let tip=null,tipT=0;
-document.addEventListener("mouseover",e=>{ const t=e.target.closest("[data-tip],[data-na]"); clearTimeout(tipT); if(tip){tip.remove();tip=null} if(!t) return;
+const touchOnly=matchMedia("(hover:none)").matches;   /* tooltips are hover hints: on touch screens they only got in the way */
+document.addEventListener("mouseover",e=>{ if(touchOnly) return; const t=e.target.closest("[data-tip],[data-na]"); clearTimeout(tipT); if(tip){tip.remove();tip=null} if(!t) return;
   tipT=setTimeout(()=>{ tip=el("div","tip"); tip.textContent=t.hasAttribute("data-na")?"Not available with the Splash engine":t.dataset.tip; document.body.append(tip);
     const r=t.getBoundingClientRect(), w=tip.offsetWidth; tip.style.left=Math.max(6,Math.min(r.left+r.width/2-w/2,innerWidth-w-6))+"px";
     tip.style.top=(r.bottom+6+tip.offsetHeight>innerHeight?r.top-tip.offsetHeight-6:r.bottom+6)+"px"; },350); });
@@ -1611,7 +1670,11 @@ document.addEventListener("mousedown",()=>{clearTimeout(tipT);if(tip){tip.remove
 function toast(msg){ const t=el("div","tip"); t.textContent=msg; t.style.cssText="left:50%;bottom:24px;transform:translateX(-50%)"; document.body.append(t); setTimeout(()=>t.remove(),2600); }
 
 /* ================= boot ================= */
-syncTemp(); syncPills(); renderRecents(); renderThread(); poll(); input.focus();
+syncTemp(); syncPills(); renderRecents(); renderThread(); poll();
+if(!matchMedia("(pointer:coarse)").matches) input.focus();   /* on a tablet, focusing here would pop the keyboard up */
+// On a phone the sidebar is an overlay: tapping the dimmed page closes it.
+$("main").addEventListener("click",e=>{ if(e.target.closest(".top,#dock,#side,#panel")) return;   /* only taps on the page itself, not on controls */
+  if(innerWidth<760&&!document.body.classList.contains("side-closed")){ document.body.classList.add("side-closed"); store.set("sideClosed",true); } });
 </script>
 
 </body>

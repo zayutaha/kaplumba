@@ -30,7 +30,7 @@ class Backend:
     def __init__(self, url, name, kind="llama"):
         u = urllib.parse.urlsplit(url)
         self.host, self.port, self.name, self.kind = u.hostname, u.port or 80, name, kind
-        self._caps = None; self._ctx = None; self._lock = threading.Lock()
+        self._caps = None; self._caps_name = None; self._ctx = None; self.record = None; self._lock = threading.Lock()
 
     def request(self, method, path, body=None, timeout=600):
         c = http.client.HTTPConnection(self.host, self.port, timeout=timeout)
@@ -55,9 +55,28 @@ class Backend:
         except OSError:
             return False
 
+    def served_name(self):
+        """The model id the backend serves right now. The gateway never trusts a configured name alone: the id
+        the backend reports is the only one it sends, so the page, the gateway and the engine always agree.
+        --model-name is only a preference when the backend serves several models. Not cached, so a backend
+        that restarts with another model is picked up on the next request."""
+        code, response = self.json("GET", "/v1/models", timeout=5)
+        records = [m for m in (response.get("data") or []) if isinstance(m, dict) and m.get("id")] if code == 200 else []
+        if not records:
+            raise OSError("the backend reports no served model")
+        chosen = next((m for m in records if m["id"] == self.name), records[0])
+        self.record = chosen   # the backend's own description: its id, limits and modalities
+        return chosen["id"]
+
     def props(self):
         """Context length and capabilities, cached from backend metadata."""
+        name = self.served_name()
         with self._lock:
+            if self.kind == "splash" or (self._caps is not None and self._caps_name != name):
+                # Splash's capabilities can change with a restart of the same model name (for example a vision
+                # projector added), so they are read again on each request rather than kept.
+                self._caps = None
+            self._caps_name = name
             if self._caps is None:
                 if self.kind == "splash":
                     code, status = self.json("GET", "/status")
@@ -67,7 +86,7 @@ class Backend:
                     models = response.get("data") or []
                     if code != 200 or not models:
                         raise OSError("Splash did not report a served model")
-                    model = next((item for item in models if item.get("id") == self.name), models[0])
+                    model = next((item for item in models if item.get("id") == name), models[0])
                     reasoning = model.get("reasoning") or {}
                     self._ctx = int(status.get("maximum_context_tokens") or model.get("max_model_len") or 16384)
                     self._caps = {
@@ -134,7 +153,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj).encode(), "application/json")
 
     def _same_origin(self):
-        """Refuse other sites and DNS-rebound hosts (as Splash's validate_headers does)."""
+        """Refuse other sites and DNS-rebound hosts (as Splash's validate_headers does).
+        --open-access turns this off: any host and any origin may connect (insecure, on purpose)."""
+        if getattr(self.server, "open_access", False):
+            return True
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
         if host not in ("127.0.0.1", "localhost", "::1"):
             return False
@@ -191,8 +213,9 @@ class Handler(BaseHTTPRequestHandler):
             if not be.ready():
                 return self._json(503, {"error": {"message": "model is loading"}})
             ctx, caps = be.props()
-            model = {"id": be.name, "object": "model", "owned_by": "splash" if be.kind == "splash" else "llama.cpp", "max_model_len": ctx,
-                     "context_length": ctx, "capabilities": caps, "family": "Inkling 2" if "inkling" in be.name.lower() else None}
+            name = be.served_name()
+            model = {"id": name, "object": "model", "owned_by": "splash" if be.kind == "splash" else "llama.cpp", "max_model_len": ctx,
+                     "context_length": ctx, "capabilities": caps, "limits": (be.record or {}).get("limits"), "family": "Inkling 2" if "inkling" in name.lower() else None}
             return self._json(200, {"object": "list", "data": [model]} if path == "/v1/models" else model)
         return self._json(404, {"error": {"message": "not found"}})
 
@@ -222,6 +245,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("X-Splash-Studio") != "1":
                 return self._json(403, {"error": {"message": "studio tools answer only the gateway's own page"}})
             return self._json(200, studio_tools.run(body))
+        if path in ("/apply-template", "/v1/chat/completions", "/v1/completions") and isinstance(body, dict):
+            try:
+                body["model"] = self.server.backend.served_name()
+            except OSError as error:
+                return self._json(503, {"error": {"message": f"model is not ready: {error}"}})
         if path in ("/apply-template", "/v1/chat/completions") and self.server.backend.kind == "splash":
             covers = []
             try:   # PDFs become their pages here (lean: screenshots only where they add something), see studio_pdf.py
@@ -301,8 +329,11 @@ def main():
     ap.add_argument("--backend", required=True); ap.add_argument("--port", type=int, default=18821)
     ap.add_argument("--host", default="127.0.0.1"); ap.add_argument("--model-name", default="model")
     ap.add_argument("--backend-kind", choices=("llama", "splash"), default="llama")
+    ap.add_argument("--open-access", action="store_true",
+                    help="INSECURE: accept any Host and Origin, so anyone who can reach the port can use the tools (python, terminal)")
     a = ap.parse_args()
     srv = ThreadingHTTPServer((a.host, a.port), Handler); srv.daemon_threads = True
+    srv.open_access = a.open_access
     srv.backend = Backend(a.backend, a.model_name, a.backend_kind)
     print(f"Studio gateway on http://{a.host}:{a.port}/ -> {a.backend} ({a.backend_kind})", flush=True)
     srv.serve_forever()
