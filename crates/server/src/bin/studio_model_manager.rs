@@ -143,7 +143,8 @@ fn prepare_catalog(paths: &Paths) -> Result<(Vec<ModelChoice>, HashMap<String, E
             current: true,
         },
         model_dir: paths.current_model_dir.clone(),
-        served_id: "local/inkling-2-mini".into(),
+        served_id: std::env::var("KAPLUMBA_STUDIO_CURRENT_MODEL_ID")
+            .unwrap_or_else(|_| "local/inkling-2-mini".into()),
     };
     let mut choices = vec![current.choice.clone()];
     let mut entries = HashMap::from([(CURRENT_ID.into(), current)]);
@@ -402,6 +403,8 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
             "8G",
             "--max-concurrent-requests",
             "2",
+            "--idle-release",
+            "off",
         ])
         .env("PYTHONPATH", &paths.release)
         .stdout(Stdio::from(log))
