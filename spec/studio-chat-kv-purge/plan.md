@@ -4,7 +4,7 @@
 
 ```text
 Studio page (studio.html)
-  newChat()
+  newChat() / openChat()
     -> promptTokens([system, user "x"])  (existing /apply-template + /tokenize)
     -> POST /v1/cache/purge {tokens, cache_salt}
          |
@@ -38,8 +38,10 @@ Studio gateway (studio_gateway.py)  --proxy-->  Splash backend (server.py)
 The keep set is the block chain matched by `Cache::probe(keepTokens, salt,
 images={})`. `extendMatch` already drops the last token and only matches whole
 `kv::kPageTokens` (32) blocks, so the live 2,717-token dummy prompt keeps the
-first `84` blocks = the 2,688-token shared prefix. The dummy user tail ("x") is
-not matched.
+first `84` blocks = the 2,688-token shared prefix. Clean-browser defaults in
+the deployment test produced 2,804 tokens and retained 87 blocks (2,784 tokens).
+When selecting a saved conversation, render a minimal prompt using its date
+when available.
 
 ## Protocol
 

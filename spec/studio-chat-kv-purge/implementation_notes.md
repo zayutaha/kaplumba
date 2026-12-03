@@ -2,6 +2,91 @@
 
 Running log. Newest facts first; keep specifics (paths, numbers, commands).
 
+## 2026-12-03 — live conversation-switch and unload verification
+
+- The user selected the locally available Inkling 2 Mini IQ3_S after the
+  Unbound source file disappeared. Stopped the upstream recovery transfers.
+  Studio serves `local/inkling-2-mini` at port 18821, Splash at 9321, and the
+  model manager at 18822. The model runs in engine PID `50008` under manager
+  PID `49864`.
+- The installed Python release ships unchecked-hash bytecode. The first
+  restart loaded an old `server.pyc` and the new purge route returned 404.
+  Backed up the four affected bytecode files and recompiled with
+  `py_compile.PycInvalidationMode.CHECKED_HASH`. Verified that the installed
+  interpreter imports `find_route("/v1/cache/purge", "POST")`, the v17 protocol
+  and both purge methods, then restarted the service serially. All later
+  conversation-switch changes were deployed as HTML and needed no restart.
+- Backend T8–T10 landed as `335244c`. The installed Python 3.13 interpreter
+  ran 115 protocol/runtime tests with the pinned OpenAI test dependency in a
+  temporary import directory. C++ engine-cache, native protocol and status
+  tests also passed rebuilt from their individual `make` targets. An isolated
+  Cache.cpp build with an empty keep set failed the purge test with
+  “purge did not keep the matched prefix and erase its tail”.
+- Live New Chat click after a 34,814-token test prompt dropped cached pages
+  from 1,087 to 87 and allocated KV from 1,623,195,648 to 289,406,976 bytes.
+  The purge returned 1,333,788,672 bytes, erased 1,000 blocks and left one
+  state entry. Next reply reused 2,784 tokens, reached first token in 359 ms
+  in Chromium, and showed 261 ms engine prefill. A control request made while
+  the long prompt was active returned 409 with engine_busy and no successful
+  purge. Wrong-origin and invalid-token requests returned 403 and 400.
+- Live sidebar switch between two browser test conversations returned HTTP
+  200, cut cached pages from 1,097 to 87 and released 1,060,110,336 bytes
+  (1,349,517,312 to 289,406,976). It erased 1,168 blocks including
+  disk-only entries, evicted seven state entries and retained the same 87
+  prefix blocks. Neither purge changed the engine PID or weight residency.
+  Sidebar support is committed as `f89fdfad`. The gateway reads HTML per
+  request, so a browser reload fetches the fix without a service restart.
+  A browser race test verified that a second sidebar selection cancels the
+  first selection's busy retry and reselecting the open chat sends no purge.
+- Explicit POST to /v1/memory/release reported `released=true` with the
+  idle timer disabled. A matching request restored the weights in PID
+  `50008` and increased the restore counter from zero to one. A subsequent
+  reply used the cached prefix at 230 ms. The idle watcher checks PID,
+  native submitted/completed counts and weight state every five seconds.
+  The six CPU weight-residency tests passed, including an idle-only check
+  advanced far beyond the former ten-minute timer and an explicit release.
+- Temporary verification files and the exact build/deploy scripts are in
+  `/tmp/studio-kv-purge.wd7UfO`. `relink.py` performs the dependency-aware
+  rebuild. `smoke.cjs` drives Chromium against Studio, including the
+  `--switch-chat --existing-cache` path that exercises the live sidebar
+  without starting inference. `idle-check.py` resets the observation window
+  whenever a native request runs.
+
+## 2026-12-03 — implementation and first deploy attempt
+
+- Engine T1–T7 landed as `0a3ee15`. C++ protocol, engine-cache, and
+  runtime-status suites passed. Splash v17 retains 128 image spans.
+- Studio T10–T11 source landed as `d2eebc29`. Browser interception recorded
+  zero purge requests on boot, two busy responses followed by a successful
+  third POST at 510 ms, and eight busy requests over 1,799 ms before the
+  two-second retry window expired. An existing draft was present. The gateway
+  restricts this control route to loopback even in its public access mode.
+- Manager T12 source landed as `80e91bdc`. Six manager tests passed and the
+  release binary built with `cargo build --locked --release -p kaplumba-server
+  --bin studio_model_manager`. The existing prepared-model directory override
+  is paired with `KAPLUMBA_STUDIO_CURRENT_MODEL_ID` so an externally started
+  Studio model can keep its existing API ID when moving back under the manager.
+- A clean Studio browser rendered 2,804 prompt tokens and reused 2,784
+  (87 whole blocks) on the existing model. One cached request measured 392 ms
+  to first token. The earlier 2,688-token measurement used different Studio
+  prompt settings. The purge obtains the prefix from the current rendering.
+- Relinked build `src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c`
+  in `/tmp/studio-kv-purge.wd7UfO`. The relink used the existing archive and
+  rebuilt every object whose compiler dependency record included a changed
+  source or header. It regenerated BuildIdentity.hpp, recompiled main.mm,
+  and linked Foundation, Metal, IOKit, and IOSurface. Both existing Metal
+  libraries matched the deployed copies byte for byte.
+- Initial deployment backed up all eight changed files to
+  `~/.kaplumba/bin/backup-studio-chat-kv-purge.eleygb01` and preserved the local
+  HTML inline-math CSS by replaying only the Studio source delta. The engine
+  stopped before the manager was started.
+- The old engine had its model open after the GGUF disappeared from the
+  filesystem. Startup failed on the now-dangling prepared-model symlink. The
+  initial preflight checked API readiness and catalog metadata, which did not
+  detect the missing backing file. Future deployment preflights should verify
+  the target and draft symlinks resolve before stopping a running engine.
+
+
 ## 2026-12-03 — pre-implementation facts
 
 ### Live deployment

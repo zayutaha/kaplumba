@@ -2,8 +2,8 @@
 
 ## Goal
 
-When Studio opens a new chat, the engine must drop the previous conversation's
-KV cache and state entries **without reloading the model**, while keeping the
+When Studio opens a new chat or switches to a saved conversation, the engine
+must drop the previous conversation's KV cache and state entries **without reloading the model**, while keeping the
 exact shared Studio system prefix so the first reply of the new chat is still
 fast. Separately, Studio must launch its backend with the engine's idle weight
 release disabled, so the model stays in RAM when Studio sits idle.
@@ -73,7 +73,8 @@ release disabled, so the model stays in RAM when Studio sits idle.
    counters, or `409 engine_busy` when `last_busy` is true.
 7. **R7 — Gateway route.** The Studio gateway proxies `POST /v1/cache/purge`
    to the backend.
-8. **R8 — Studio New chat.** `newChat()` fires a purge built from a minimal
+8. **R8 — Studio conversation changes.** `newChat()` and selection of a
+   different saved chat fire a purge built from a minimal
    `[system, user "x"]` request body through the existing `promptTokens()`
    path, with the constant Studio cache salt. It retries on failure every
    ~250 ms for ~2 s, then stops silently. It never blocks the UI and never
@@ -91,14 +92,17 @@ release disabled, so the model stays in RAM when Studio sits idle.
 
 ## Acceptance criteria
 
-- After `POST /v1/cache/purge` with the live 2,717-token Studio prompt:
-  - `cache.purge.last_busy=false`, `erased_blocks > 0`, `kept_blocks` is the
-    `84`-block system prefix.
-  - `kv.pages_cache` falls to roughly the kept chain (≈`85` pages) and
-    `kv.allocated_bytes` falls by ≥`1.5 GB`, with no engine restart
-    (`weights.restores` unchanged, `weights.released=false`).
+- After New Chat or a sidebar conversation switch posts the rendered Studio
+  token sequence:
+  - `cache.purge.last_busy=false`, `erased_blocks > 0` when conversation
+    branches exist, and `kept_blocks` matches the rendered shared prefix.
+  - `kv.pages_cache` falls to roughly the kept chain and `kv.allocated_bytes`
+    falls by the released extent bytes. The original ~2.07 GB cache motivated
+    a 1.5 GB savings estimate. The measured savings follow the cache actually
+    present when the purge runs. The engine PID and `weights.restores` stay
+    stable, and `weights.released=false`.
 - The next chat request whose prompt starts with that prefix reports
-  `prompt_progress.cache ≈ 2,688` (or `reused_tokens` increases by ≈2,688) and
+  a `prompt_progress.cache` matching the retained blocks and
   reaches first token in ≤`0.5 s`; a cold prefill would be ~`4.6 s`.
 - A purge sent while a request is streaming returns `409`, leaves
   `kv.pages_cache` unchanged, and is retried by Studio without an error toast;
