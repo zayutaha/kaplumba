@@ -10,7 +10,7 @@ sampling fields llama-server spells differently. Standard library only.
 usage: python3 -m server.studio_gateway --backend http://127.0.0.1:18832 [--backend-kind llama|splash]
        [--port 18821] [--model-name NAME]
 """
-import argparse, hashlib, http.client, json, threading, time, urllib.parse
+import argparse, hashlib, http.client, ipaddress, json, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -162,8 +162,11 @@ class Handler(BaseHTTPRequestHandler):
             return False
         origin = self.headers.get("Origin")
         if origin:
-            o = urllib.parse.urlsplit(origin)
-            if o.hostname not in ("127.0.0.1", "localhost", "::1") or o.port != self.server.server_address[1]:
+            try:
+                o = urllib.parse.urlsplit(origin)
+                if o.hostname not in ("127.0.0.1", "localhost", "::1") or o.port != self.server.server_address[1]:
+                    return False
+            except ValueError:
                 return False
         return True
 
@@ -282,6 +285,26 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/chat/completions", "/v1/completions"):
             trace(path, body)
             return self._proxy(path, translate(body, self.server.backend.kind))
+        if path == "/v1/cache/purge" and isinstance(body, dict):
+            # A purge affects every Studio chat sharing this engine. Keep this
+            # control route loopback-only even when the gateway's public
+            # --open-access mode relaxes the normal same-origin guard.
+            try:
+                local_peer = ipaddress.ip_address(self.client_address[0]).is_loopback
+            except ValueError:
+                local_peer = False
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+            origin = self.headers.get("Origin")
+            if not local_peer or host not in ("127.0.0.1", "localhost", "::1"):
+                return self._json(403, {"error": {"message": "forbidden"}})
+            if origin:
+                try:
+                    o = urllib.parse.urlsplit(origin)
+                    if o.hostname not in ("127.0.0.1", "localhost", "::1") or o.port != self.server.server_address[1]:
+                        return self._json(403, {"error": {"message": "forbidden"}})
+                except ValueError:
+                    return self._json(403, {"error": {"message": "forbidden"}})
+            return self._proxy(path, body)
         return self._json(404, {"error": {"message": "not found"}})
 
     def do_DELETE(self):

@@ -567,7 +567,8 @@ const PERM={ask:["Ask for approval","Asks before every tool call, including term
 /* ================= chats (index in one key, each thread in its own key: only the open one is in memory) ================= */
 let index=store.get("index",[]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let chat=null, temp=false, busy=null;
+let chat=null, temp=false, busy=null, chatEpoch=0, chatPurgeController=null;
+function cancelChatPurge(){ chatPurgeController?.abort(); chatPurgeController=null; }
 // Older saves kept {content, reasoning}; messages now keep ordered parts.
 function upgrade(m){ if(m.role!=="assistant"||m.parts) return m;
   const parts=[]; if(m.reasoning) parts.push({type:"reasoning",text:m.reasoning,dur:m.dur}); if(m.content) parts.push({type:"text",text:m.content});
@@ -577,12 +578,12 @@ function persist(owner=chat){ if(!owner||owner.temp||!owner.msgs.length) return;
   owner.t=Date.now(); store.set("c."+owner.id,owner.msgs);
   const i=index.findIndex(c=>c.id===owner.id), row={id:owner.id,title:owner.title,t:owner.t};
   if(i>=0) index.splice(i,1); index.unshift(row); store.set("index",index); renderRecents(); }
-function openChat(id){ if(busy) stop(); resetLane();
+function openChat(id){ cancelChatPurge(); chatEpoch++; if(busy) stop(); resetLane();
   const row=index.find(c=>c.id===id); if(!row) return;
   chat={...row,msgs:store.get("c."+id,[]).map(upgrade)}; temp=false; syncTemp(); renderThread(); renderRecents();
   prunePdfData(); hydratePdfs(chat.msgs).catch(e=>toast(e.message)); prepareImages(); renderCtx();
   if(innerWidth<760) document.body.classList.add("side-closed"); }
-function newChat(){ if(busy) stop(); resetLane(); chat=null; renderThread(); renderRecents(); input.focus(); prunePdfData(); prepareImages(); renderCtx(); }
+function newChat(){ cancelChatPurge(); chatEpoch++; if(busy) stop(); resetLane(); chat=null; renderThread(); renderRecents(); input.focus(); prunePdfData(); prepareImages(); renderCtx(); purgeNewChatPrefix(chatEpoch); }
 function prunePdfData(){ const keep=new Set([...pdfIdsOf(chat?.msgs),...files.filter(f=>f.kind==="pdf").map(f=>f.id)]); for(const id of [...pdfData.keys()]) if(!keep.has(id)) pdfData.delete(id); }
 function delChat(id){ const gone=pdfIdsOf(store.get("c."+id,[])).concat(chat&&chat.id===id?pdfIdsOf(chat.msgs):[]);
   index=index.filter(c=>c.id!==id); store.set("index",index); store.del("c."+id); try{ store.del("ctx."+id); }catch{} if(chat&&chat.id===id) newChat(); else renderRecents(); gcPdfs(gone); }
@@ -853,6 +854,7 @@ async function poll(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden) poll()});
 let setupFailed=false;   // the profile or tool list did not load: poll() runs setModel again instead of staying on "Any model" forever
 async function setModel(m){
+  if(model&&model.id!==m.id){ cancelChatPurge(); chatEpoch++; }
   model=m; setupFailed=false; ctxLen=m.max_model_len||m.context_length||ctxLen;
   let P=PROFILES; if(!P){ try{ P=await (await fetch("/studio-assets/models.json")).json(); PROFILES=P; }catch{ P={fields:[],profiles:[]}; setupFailed=true; } }   // a failed load is not cached: poll() retries
   FIELDS=P.fields||[];
@@ -1199,6 +1201,35 @@ async function promptTokens(body,signal){
   try{ const r=await fetch("/apply-template",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(b),signal});
     if(!r.ok) return null; const t=(await r.json()).prompt_tokens; return Array.isArray(t)&&t.length>3?t:null; }catch{ return null; }
 }
+async function purgeNewChatPrefix(epoch){
+  if(!ready||!model) return;
+  const current=()=>epoch===chatEpoch&&!chat;
+  const controller=new AbortController(); chatPurgeController=controller;
+  const deadline=setTimeout(()=>controller.abort(),2000);
+  try{
+    const body=requestBody(toolSchemas(),null,"x");
+    let tokens=null;
+    while(current()&&!controller.signal.aborted){
+      if(!tokens){
+        tokens=await promptTokens(body,controller.signal);
+        if(!current()||controller.signal.aborted) return;
+        if(!tokens){
+          await new Promise(resolve=>setTimeout(resolve,250));
+          continue;
+        }
+      }
+      try{
+        const r=await fetch("/v1/cache/purge",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify({model:body.model,tokens,cache_salt:body.cache_salt}),signal:controller.signal});
+        if(r.ok) return;
+      }catch{ if(controller.signal.aborted) return; }
+      if(!current()||controller.signal.aborted) return;
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
+  }finally{
+    clearTimeout(deadline);
+    if(chatPurgeController===controller) chatPurgeController=null;
+  }
+}
 async function runPrefill(body,signal){
   body._splash_prefill_only=true; body.max_tokens=1; body.return_progress=true; TA.newTok=0;
   const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal});
@@ -1242,7 +1273,7 @@ input.addEventListener("input",warm);
 async function send(){
   if(busy){stop();return}
   const text=composed(), images=files.filter(f=>f.kind==="image").map(({name,dataUrl})=>({name,dataUrl})), pdfFiles=files.filter(f=>f.kind==="pdf");
-  if(!text&&!images.length&&!pdfFiles.length) return; if(!ready) return;
+  if(!text&&!images.length&&!pdfFiles.length) return; cancelChatPurge(); chatEpoch++; if(!ready) return;
   if(mediaPending()) return toast(files.some(f=>needsPrep(f)&&f.state==="error")?"Remove or retry the attachment that failed":"Attachments are still being prepared");
   if(images.length&&!caps.vision) return toast("This model is not loaded with image support");
   await refreshToolGuidance();
