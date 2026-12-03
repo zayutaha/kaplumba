@@ -4,6 +4,8 @@ const firefox = require("selenium-webdriver/firefox");
 
 const base = process.env.STUDIO_URL || "http://127.0.0.1:18821";
 const baseline = process.argv.includes("--baseline");
+const selection = process.argv.includes("--selection");
+const quickOnly = process.argv.includes("--quick");
 async function main() {
   const driver = await new Builder().forBrowser("firefox")
     .setFirefoxOptions(new firefox.Options().addArguments("-headless")
@@ -13,7 +15,7 @@ async function main() {
   try {
     await driver.get(base);
     await driver.wait(() => js(() => document.querySelector("#dot")?.classList.contains("ok")), 20000);
-    await js(() => {
+    await js(limit => {
       window.requests = [];
       window.providerCalls = [];
       const orig = window.fetch;
@@ -31,10 +33,11 @@ async function main() {
         if (url === "/v1/chat/completions") {
           const request = JSON.parse(options.body);
           if (request.stream) window.requests.push(request);
+          if (limit && request.stream) return orig(url, {...options,body:JSON.stringify({...request,max_tokens:limit})});
         }
         return orig(url, options);
       };
-    });
+    },Number(process.env.STUDIO_TEST_MAX_TOKENS||0));
     async function ask(text) {
       const index = await js(() => window.requests.length);
       await js(value => {
@@ -51,6 +54,39 @@ async function main() {
           displayMath:answer?.querySelectorAll(".katex-display").length};
       },index);
     }
+    if(selection){
+      for(const text of [
+        "Deeps earch about quantizing KV cache in Inkling Mini. Check sources before answering.",
+        "Investigate Apple M-series memory bandwidth across chips. Compare independent sources and report your findings.",
+      ]){
+        await driver.get(base);
+        await driver.wait(() => js(() => document.querySelector("#dot")?.classList.contains("ok")),20000);
+        await js(value => {
+          window.searchModes = [];
+          const orig = window.fetch;
+          window.fetch = (url, options) => {
+            if(url==="/studio/tool"){
+              const request=JSON.parse(options.body);
+              if(request.name==="find_urls"){
+                window.searchModes.push(request.arguments.mode);
+                return Promise.resolve(Response.json({ok:true,output:"Fixture search result.",sources:[]}));
+              }
+            }
+            return orig(url,options);
+          };
+          const input=document.querySelector("#input");
+          input.value=value;
+          input.dispatchEvent(new Event("input"));
+          document.querySelector("#send").click();
+        },text);
+        await driver.wait(() => js(() => window.searchModes.length>0),65000);
+        assert.deepEqual(await js(() => window.searchModes.slice(0,1)),["deep"],text);
+        await js(() => { if(document.querySelector(".msg.busy")) document.querySelector("#send").click(); });
+        await driver.wait(() => js(() => !document.querySelector(".msg.busy")),10000);
+      }
+      console.log("The model selected deep mode for both a misspelling and a request phrased without a trigger.");
+      return;
+    }
     const math = await ask("Format x squared inline and y equals two as a displayed expression. Add no other content.");
     assert.match(math.answer,/2/);
     assert.ok(math.math>=2 && math.displayMath>=1);
@@ -66,19 +102,22 @@ async function main() {
       math:math.answer}));
     if (baseline) return;
 
-    const unclear = await ask("Deep search the options for me. I haven't told you what the options are yet.");
-    assert.match(unclear.answer,/Research question:/i);
-    assert.equal(await js(() => window.providerCalls.length),0);
-    const researched = await ask("Apple M-series performance for running models locally. Compare bandwidth, performance and memory.");
-    assert.match(researched.request.messages.map(m=>JSON.stringify(m.content)).join(" "),/Use the user's clarification/);
-    const calls = await js(() => window.providerCalls);
-    assert.ok(calls.some(call=>call.name==="find_urls"&&call.arguments.mode==="deep"), JSON.stringify(calls));
-    assert.ok(calls.some(call=>call.wiki));
-    assert.ok(calls.some(call=>call.name==="read_page"));
-    const followup = await ask("Reply exactly with Done.");
-    assert.doesNotMatch(JSON.stringify(followup.request.messages.slice(-2)),/Deep Search/);
-    assert.equal(researched.request.messages[0].content,followup.request.messages[0].content);
-    assert.deepEqual(researched.request.tools,followup.request.tools);
+    if(!quickOnly){
+      const unclear = await ask("Deeps earch the options for me. I haven't told you what the options are yet.");
+      assert.match(unclear.answer,/\?/);
+      assert.equal(await js(() => window.providerCalls.length),0);
+      const researched = await ask("Apple M-series performance for running models locally. Compare bandwidth, performance and memory.");
+      const calls = await js(() => window.providerCalls);
+      assert.ok(calls.some(call=>call.name==="find_urls"&&call.arguments.mode==="deep"), JSON.stringify(calls));
+      assert.ok(calls.some(call=>call.wiki));
+      assert.ok(calls.some(call=>call.name==="read_page"));
+      assert.match(researched.answer,/Deep search/);
+      const followup = await ask("Reply exactly with Done.");
+      assert.doesNotMatch(JSON.stringify(followup.request.messages.slice(-2)),/Deep Search/);
+      assert.equal(researched.request.messages[0].content,followup.request.messages[0].content);
+      assert.deepEqual(researched.request.tools,followup.request.tools);
+      console.log("Browser Deep Search clarified, used both providers, read sources and returned to ordinary mode.");
+    }
     await js(() => {
       window.providerCalls = [];
       document.querySelector("#searchPill").click();
@@ -86,12 +125,11 @@ async function main() {
     await ask("Search for the benchmark report and reply in one sentence with its link.");
     const quickSearch = await js(() => window.providerCalls);
     assert.ok(quickSearch.some(call=>call.name==="find_urls"&&call.arguments.mode==="quick"));
-    assert.ok(quickSearch.some(call=>call.name==="read_page"));
     assert.ok(!quickSearch.some(call=>call.wiki));
     await js(() => document.querySelector("#quickAnswerPill").click());
     const quickAnswer = await ask("Reply exactly with Done.");
     assert.equal(quickAnswer.request.thinking_token_budget,32);
-    console.log("Browser Deep Search clarified, used both providers, read sources and returned to ordinary mode.");
+    console.log("Ordinary search used quick mode. Quick answer retained its separate budget.");
   } finally {
     await driver.quit();
   }

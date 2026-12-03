@@ -33,32 +33,31 @@ function load(start, end) {
   vm.runInContext(html.slice(from,to), ctx);
 }
 load("function toolSchemas()", "/* ================= generation");
+load("function parseArgs(", "function toolSummary(");
 load("function studioControlPolicy(", "/* Everything here");
 load("async function gatewayTool(", "async function generate(");
-const user = (content, deep) => ({role:"user",content,_studioDeepSearch:deep});
+const user = content => ({role:"user",content});
 const abort = new AbortController();
 
 async function main() {
-  assert.equal(ctx.deepSearchCommand("Please do a deep search on Metal"), true);
-  assert.equal(ctx.deepSearchCommand("Explain what deep search means"), false);
-  assert.equal(ctx.deepSearchTurn({msgs:[user("question", true)]}), true);
-  assert.equal(ctx.deepSearchTurn({msgs:[{_studioAwaitingResearch:true}]},"since 2024"), true);
-  assert.equal(ctx.deepSearchTurn({msgs:[{_studioAwaitingResearch:true}]},"cancel deep search"), false);
-  assert.equal(ctx.deepSearchTurn({msgs:[{role:"assistant",parts:[]}]},"another question"), false);
-  assert.match(ctx.studioControlPolicy(false,false,true), /Research question:/);
-  assert.doesNotMatch(ctx.studioControlPolicy(false,false,true,true), /Research question:/);
-  const question = {parts:[{type:"text",text:"Research question: Which platform?"}]};
-  assert.equal(ctx.awaitsResearchClarification(question,user("deep search",true),abort.signal),true);
-  assert.equal(ctx.awaitsResearchClarification(question,{_studioResearchClarified:true},abort.signal),false);
-  assert.equal(ctx.awaitsResearchClarification({...question,parts:[...question.parts,{type:"tool"}]},null,abort.signal),false);
+  assert.equal(ctx.researchFollowUp({msgs:[{_studioAwaitingResearch:true}]},"since 2024"), true);
+  assert.equal(ctx.researchFollowUp({msgs:[{role:"assistant",parts:[]}]},"another question"), false);
+  assert.match(ctx.studioControlPolicy(false,false,true), /use their clarification/);
   const custom = "Preserve this custom prompt verbatim.  ";
   const system = ctx.studioSystemPrompt(custom,"Thu Dec 03 2026");
   assert.ok(system.startsWith(custom+"\n\n"));
-  for(const rule of ["separate $$ lines","including attachments","cite pages you read","read_skill","Access user files only when asked"])
+  for(const rule of ["separate $$ lines","including attachments","cite pages you read","read_skill","Access user files only when asked","by intent, even through typos","send clarification instead of queries","answers your scope question"])
     assert.ok(system.includes(rule), rule);
   assert.deepEqual(Array.from(ctx.toolSchemas()[0].function.parameters.properties.mode.enum), ["quick","deep"]);
-  ctx.busy = {deep:false,owner:{msgs:[user("regular",false)]}};
+  ctx.busy = {deep:false,owner:{msgs:[user("regular")]}};
   const search = {name:"find_urls",args:JSON.stringify({queries:["Apple silicon","Apple silicon","benchmark"],mode:"deep"})};
+  const quick = {name:"find_urls",args:'{"query":"Apple silicon","mode":"quick"}'};
+  assert.equal(ctx.searchDecision([search]).deep, true);
+  assert.equal(ctx.searchDecision([quick,search]).deep, false);
+  assert.equal(ctx.searchDecision([{name:"read_page",args:search.args}]).deep, false);
+  assert.equal(ctx.searchDecision([{name:"find_urls",args:'{"mode":"deep","url":"https://example.com"}'}]).deep, false);
+  const questionCall = {name:"find_urls",args:'{"mode":"deep","clarification":"Which platforms should I compare?"}'};
+  assert.equal(ctx.searchDecision([questionCall]).question, "Which platforms should I compare?");
   assert.equal((await ctx.postTool(search,false,abort.signal)).denied,true);
   assert.equal(calls.length,0);
   ctx.S.search = true;
@@ -67,7 +66,7 @@ async function main() {
   assert.equal(JSON.parse(calls[0].options.body).arguments.mode,"quick");
 
   ctx.S.search = false;
-  ctx.busy = {deep:true,owner:{msgs:[user("Deep search Apple silicon",true)]}};
+  ctx.busy = {deep:ctx.searchDecision([search]).deep,owner:{msgs:[user("Compare the Apple silicon evidence")]}};
   assert.equal(ctx.toolOff("read_page"),null);
   assert.match(ctx.toolOff("terminal"),/web sources/);
   ctx.busy.researchCalls = {find_urls:2,read_page:2};

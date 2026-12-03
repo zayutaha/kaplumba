@@ -753,11 +753,11 @@ function toolSummary(p){ const a=parseArgs(p), m=toolMeta(p.name);
   if(p.name==="read_page"&&Array.isArray(a.urls)&&a.urls.length){ const us=[a.url,...a.urls].filter(Boolean);
     return [p.status==="done"?`Read ${us.length} pages`:p.status==="error"?"Couldn't read pages":p.off?"Reading pages is off":p.status==="denied"?"Read denied":`Reading ${us.length} pages`,us.map(host).join(" · ")]; }
   if(p.name==="find_urls"&&Array.isArray(a.queries)&&a.queries.length){ const qs=[a.query,...a.queries].filter(Boolean);
-    return [p.status==="done"?`Searched the web ${qs.length}×`:p.status==="error"?"Search failed":p.off?"Search is off":p.status==="denied"?"Search denied":`Searching the web ${qs.length}×`,qs.join(" · ")]; }
+    return [p.status==="done"?`${p.searchMode==="deep"?"Deep search":"Searched the web"} ${qs.length}×`:p.status==="error"?"Search failed":p.off?"Search is off":p.status==="denied"?"Search denied":`${p.searchMode==="deep"?"Deep searching":"Searching the web"} ${qs.length}×`,qs.join(" · ")]; }
   if(p.name==="read_page"||(p.name==="find_urls"&&a.url)){ let h=a.url||""; try{h=new URL(a.url).hostname.replace(/^www\./,"")+(a.start?` · from ${(+a.start).toLocaleString()}`:"")}catch{}
     return [p.status==="done"?"Read page":p.status==="error"?"Couldn't read page":p.off?"Reading pages is off":p.status==="denied"?"Read denied":"Reading page",h]; }
   if(p.name==="find_urls"){ if(a.url){ let h=a.url; try{h=new URL(a.url).hostname}catch{} return [p.status==="done"?"Read page":p.status==="error"?"Couldn't read page":"Reading page",h]; }
-    return [p.status==="done"?"Searched the web":p.status==="error"?"Search failed":p.off?"Search is off":p.status==="denied"?"Search denied":"Searching the web",a.query||a.q||""]; }
+    return [p.status==="done"?(p.searchMode==="deep"?"Deep search":"Searched the web"):p.status==="error"?"Search failed":p.off?"Search is off":p.status==="denied"?"Search denied":p.searchMode==="deep"?"Deep searching":"Searching the web",a.query||a.q||""]; }
   const verb=p.off?"Tools are off":{pending:"Calling",running:"Running",approval:"Waiting for approval",denied:"Denied",error:"Failed"}[p.status]||"Used tool";
   return [verb,m.label,true]; }
 const stripAnsi=s=>String(s||"").replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g,"");
@@ -885,25 +885,14 @@ function toolSchemas(){
     if(t.name!=="find_urls") return t.schema;
     const fn=t.schema.function;
     const parameters={...fn.parameters,properties:{...fn.parameters.properties,
-      mode:{type:"string",enum:["quick","deep"],description:"Use deep only for an explicit Deep Search request. Default: quick."}}};
+      mode:{type:"string",enum:["quick","deep"],description:"Choose quick for a lookup or deep for thorough web research. Set the mode in your first tool round."},
+      clarification:{type:"string",description:"For deep mode, send one scope question here instead of queries if you need an answer before researching."}}};
     return {...t.schema,function:{...fn,parameters}};
   });
 }
-function deepSearchCommand(text){
-  return /^\s*(?:(?:please|can you|could you|do(?: a)?)\s+)*deep[ -]search\b/i.test(text||"");
-}
-function deepSearchTurn(c,draft){
-  if(draft==null) return !!c?.msgs.findLast(m=>m.role==="user")?._studioDeepSearch;
-  const text=typeof draft==="string"?draft:draft.content;
-  return deepSearchCommand(text)||(
-    !!c?.msgs.at(-1)?._studioAwaitingResearch&&
-    !/^\s*(?:cancel|stop|never mind|nevermind)(?:\s+(?:the\s+)?(?:deep\s+)?search)?[.!]?\s*$/i.test(text||"")
-  );
-}
-function awaitsResearchClarification(answer,request,signal){
-  return !signal.aborted&&!answer.error&&!request?._studioResearchClarified&&
-    !answer.parts.some(p=>p.type==="tool")&&
-    /^\s*(?:\*\*)?Research question:/i.test(answer.parts.find(p=>p.type==="text")?.text||"");
+function researchFollowUp(c,draft){
+  if(draft==null) return !!c?.msgs.findLast(m=>m.role==="user")?._studioResearchClarified;
+  return !!c?.msgs.at(-1)?._studioAwaitingResearch;
 }
 function sourceLookup(text){
   const local=/^\s*(?:(?:please|can you|could you)\s+)*search\s+(?:(?:my|the|this|our)\s+)?(?:files?|repo(?:sitory)?|workspace|codebase|folder|chat history)\b/i;
@@ -936,7 +925,7 @@ function supportsQuickAnswer(){
 }
 function quickAnswerEnabled(){ return !!(S.quickAnswer&&supportsQuickAnswer()); }
 function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "This tool does not exist.";
-  const owner=busy?.owner||chat, deep=deepSearchTurn(owner);
+  const owner=busy?.owner||chat, deep=busy?.deep;
   if(t.group==="tools"&&(deep||sourceLookupTurn(owner))) return "This turn asks for web sources. Use the search and page-reading tools.";
   if(t.group==="search"&&!S.search&&!deep) return "Searching is not allowed.";
   if(t.group==="tools"&&!S.tools) return "Running code and commands is not allowed.";
@@ -980,21 +969,22 @@ function toolContent(t){
   const body=String(t.result??"").slice(0,HISTORY_TOOL_CHARS);
   return FORMAT_REMINDED_TOOLS.has(t.name)?body+"\n\n"+FORMAT_REMINDER:body;
 }
-function studioControlPolicy(academic=false,sourceOnly=false,deep=false,clarified=false){
-  if(deep) return "Deep Search. "+
-    (clarified?"Use the user's clarification and proceed. ":"If scope would materially change the research, ask one short question starting with 'Research question:' and wait before using tools. Otherwise proceed. ")+
-    "Call find_urls with mode deep and three or four distinct queries. Read several relevant pages from independent sources. Use a second query batch and page read for gaps or disagreements. Prefer primary sources, cite pages you read, and state unresolved gaps or reduced provider coverage.";
-  if(sourceOnly) return "Use find_urls for one focused lookup of the exact question, including attachments. Read the best URL with read_page. Give the sourced answer and necessary steps promptly, with a citation and no preamble. Stop once verified. Use only those web tools for research. Say which steps you could not verify. Leave them unfilled." +
+function studioControlPolicy(academic=false,sourceOnly=false,clarified=false){
+  if(clarified) return "The user is replying to a research question. If continuing the research, use their clarification and begin deep search. If they cancel or change topics, follow the new request.";
+  if(sourceOnly) return "For a routine lookup, use find_urls for the exact question, including attachments. Read the best URL with read_page. Give the sourced answer and necessary steps promptly, with a citation and no preamble. Stop once verified. Use only those web tools for research. Say which steps you could not verify. Leave them unfilled." +
     (quickAnswerEnabled() ? " Preserve fractions, roots and subscripts. Explain the idea, steps and unfamiliar terms plainly." : "");
   const display=TOOLS.filter(t=>t.group==="display").map(t=>t.name).join(", ");
   const show=display?"The display tools ("+display+") are always available.":"";
-  const academicRoute=academic?" Academic request: find_urls for the whole question, then read_page the best match. Retry only for missing steps. Give the complete sourced solution concisely, explaining each step.":"";
+  const academicRoute=academic?" For a routine academic lookup, search the whole question, then read the best match. Retry only for missing steps. Give the complete sourced solution concisely, explaining each step.":"";
   return show+academicRoute;
 }
 function studioSystemPrompt(custom, date){
   const parts=[custom,"Honor the requested format. Default to Markdown and use headings or lists where helpful. Write LaTeX math as $E=mc^2$ inline, or between separate $$ lines with blank lines around the display. Keep inline math on one line. Use dollar delimiters only for math and keep math out of backticks and code blocks."];
   const groups=new Set(TOOLS.map(t=>t.group));
-  if(groups.has("search")) parts.push("For academic questions, including attachments, use find_urls and read_page before answering, even with Search off. Give each necessary step and why it follows. Ask to enable search if unavailable. Otherwise search for recent or uncertain facts. find_urls returns snippets. Verify with read_page and cite pages you read using Markdown links.");
+  if(groups.has("search")) parts.push(
+    "For academic questions, including attachments, use find_urls and read_page before answering, even with Search off. Explain each step. Ask to enable search if unavailable. Otherwise search for recent or uncertain facts. Verify snippets with read_page and cite pages you read.",
+    "Choose find_urls mode by intent, even through typos. For thorough research, call find_urls first with mode deep and 3–4 distinct queries. To ask about scope, send clarification instead of queries. Continue deep research when the user answers your scope question. Use quick for routine lookups."
+  );
   if(groups.has("display")) parts.push("Keep worked solutions and long guides in Markdown. Use visuals where helpful: charts for trends or exact-value tables, diagrams for connections, svg-drawing for spatial illustrations, structured-guides for short checklists or choices. Call read_skill for the matching schema. Give each visual one purpose, short labels and essential data. Put overflow in Markdown.");
   if(groups.has("tools")) parts.push("Use Python or terminal for computation. Access user files only when asked.");
   if(TOOLS.length) parts.push("Today's date is "+date+".");
@@ -1006,8 +996,8 @@ function studioSystemPrompt(custom, date){
 function requestMessages(c,draft){
   c=c||{msgs:[]};
   const sys=studioSystemPrompt(S.system,TOOLS.length?(c.date||(c.date=new Date().toDateString())):null);
-  const academic=academicTurn(c,draft), deep=deepSearchTurn(c,draft), sourceOnly=!deep&&sourceLookupTurn(c,draft);
-  const policy=studioControlPolicy(academic,sourceOnly,deep,draft!=null&&!!c.msgs.at(-1)?._studioAwaitingResearch);
+  const academic=academicTurn(c,draft), sourceOnly=sourceLookupTurn(c,draft), clarified=researchFollowUp(c,draft);
+  const policy=studioControlPolicy(academic,sourceOnly,clarified);
   const msgs=draft!=null?[...c.msgs,{role:"user",_studioAcademic:academic,_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
   const lastUser=msgs.map(m=>m.role).lastIndexOf("user");
   for(const m of msgs){
@@ -1024,7 +1014,7 @@ function requestMessages(c,draft){
     }
     break;
   }
-  if(lastUser>=0&&!deep&&(sourceOnly||msgs[lastUser]._studioQuickAnswer)){
+  if(lastUser>=0&&(sourceOnly||msgs[lastUser]._studioQuickAnswer)){
     msgs[lastUser]._studioPolicy=policy;
     msgs[lastUser]._studioQuickAnswer=quickAnswerEnabled();
   }
@@ -1056,7 +1046,7 @@ function requestMessages(c,draft){
 function effortNow(){ const r=profile?.reasoning; if(!r) return undefined; return (r.efforts||[]).some(e=>e.id===S.effort)?S.effort:r.default; }
 function requestBody(tools,c=chat,draft){
   const body={model:model?.id,messages:requestMessages(c,draft),stream:true,stream_options:{include_usage:true},cache_salt:"inkling-studio-system-prefix-v1"};
-  const quick=quickAnswerEnabled()&&!deepSearchTurn(c,draft);
+  const quick=quickAnswerEnabled()&&!(busy?.owner===c&&busy?.deep);
   for(const f of FIELDS){ let v=S.vals[f.key]??f.default; if(v==null) continue; if(f.int) v=Math.round(v);
     if(f.key==="max_tokens") v=Math.min(v,ctxLen); body[f.key]=v; }
   if(caps.thinking){ body.chat_template_kwargs={enable_thinking:true};   /* constant: see below */
@@ -1136,10 +1126,24 @@ async function gatewayTool(name,args,approved,signal){
   if(!r.ok){ let msg=r.statusText; try{msg=(await r.json()).error?.message||msg}catch{} return {ok:false,output:`Tool server error: ${msg}`}; }
   return r.json();
 }
-async function deepFindUrls(args,approved,signal){
+function searchQueries(args){
   const batch=Array.isArray(args.queries)?args.queries:[args.queries];
   const one=[args.query,args.q,args.search_query,args.search,args.text].find(q=>typeof q==="string"&&q.trim());
-  const queries=[...new Set([one,...batch].filter(q=>typeof q==="string"&&q.trim()).map(q=>q.trim()))].slice(0,4);
+  return [...new Set([one,...batch].filter(q=>typeof q==="string"&&q.trim()).map(q=>q.trim()))].slice(0,4);
+}
+function hasSearchUrl(args){
+  return [args.url,args.uri,args.href,args.link].some(v=>typeof v==="string"&&v.trim());
+}
+function searchDecision(calls){
+  const first=calls.find(p=>p.name==="find_urls");
+  const args=first&&parseArgs(first);
+  if(args?.mode!=="deep"||hasSearchUrl(args)) return {deep:false};
+  if(searchQueries(args).length) return {deep:true};
+  const question=typeof args.clarification==="string"?args.clarification.trim().slice(0,600):"";
+  return question?{deep:true,question}:{deep:false};
+}
+async function deepFindUrls(args,approved,signal){
+  const queries=searchQueries(args);
   if(!queries.length) return gatewayTool("find_urls",args,approved,signal);
   if(S.perm==="ask"&&!approved) return {needs_approval:true,reason:"Approval is required for every tool call."};
   const t0=performance.now();
@@ -1170,6 +1174,7 @@ async function deepFindUrls(args,approved,signal){
     if(lines.length) output.push(`Wikipedia for ${JSON.stringify(queries[i])}\n${lines.join("\n")}`);
   }
   if(wikiFailed) output.push(`Wikipedia coverage reduced (${wikiFailed} of ${wiki.length} queries unavailable).`);
+  output.push("Deep Search: read several independent sources, favoring primary sources. Follow up on gaps or disagreements. Report any reduced provider coverage.");
   return {ok:!!web.ok||wikiFailed<wiki.length,output:output.join("\n\n"),sources:[...sources.values()],seconds:(performance.now()-t0)/1000};
 }
 async function wikipediaSearch(query,signal){
@@ -1187,7 +1192,7 @@ async function postTool(p,approved,signal){
     try{ args=JSON.parse(p.args||"{}"); }catch{}
     if(args&&typeof args==="object"&&!Array.isArray(args)){
       args.mode=busy?.deep?"deep":"quick";
-      if(args.mode==="deep"&&![args.url,args.uri,args.href,args.link].some(v=>typeof v==="string"&&v.trim()))
+      if(args.mode==="deep"&&!hasSearchUrl(args))
         return deepFindUrls(args,approved,signal);
       return gatewayTool(p.name,args,approved,signal);
     }
@@ -1198,6 +1203,7 @@ async function runCall(p,node,ctl){
   const refresh=()=>{ const n=[...node.querySelectorAll(".tool")].find(x=>x._p===p); if(n){ fillTool(n,p); if((drawingTool(p.name)&&p.status==="done"&&safeSvg(p.result))){ p._open=true; n.classList.add("open"); } } if(stick) viewport.scrollTop=viewport.scrollHeight; };
   const off=toolOff(p.name);
   if(off){ p.status="denied"; p.off=true; p.result=off; refresh(); return; }
+  if(p.name==="find_urls"&&busy?.deep) p.searchMode="deep";
   if(busy?.deep&&(p.name==="find_urls"||p.name==="read_page")&&++busy.researchCalls[p.name]>2){
     p.status="error"; p.result="This research batch limit is reached. Answer from your sources and identify remaining gaps."; refresh(); return;
   }
@@ -1216,8 +1222,8 @@ async function generate(){
   const ai={role:"assistant",parts:[]}; owner.msgs.push(ai);
   const node=msgNode(ai,owner.msgs.length-1); node.classList.add("busy"); node.querySelector(".parts").innerHTML='<span class="dots" role="status">Preparing response…</span>';
   thread.append(node); markLast(); stick=true; viewport.scrollTop=viewport.scrollHeight;
-  const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking), deep=deepSearchTurn(owner);
-  busy={ctl,ai,node,owner,deep,researchCalls:{find_urls:0,read_page:0}}; TA.laneTokens=null; updateSend();
+  const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking);
+  busy={ctl,ai,node,owner,deep:false,researchCalls:{find_urls:0,read_page:0}}; TA.laneTokens=null; updateSend();
   const tools=toolSchemas(); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
   // A warm-up still running is the same prefill this request needs; let it land in the kept lane first.
   if(TA.inflight){ const n=TA.newTok||0; const row=n>=PF_MIN?pfShow(node,node.querySelector(".parts"),n,`Reading ${n.toLocaleString()} new tokens`,TA.started):null;
@@ -1226,10 +1232,21 @@ async function generate(){
   try{
     await hydratePdfs(owner.msgs);
     for(let round=0;round<=MAX_ROUNDS;round++){
-      const researchDone=deep&&busy.researchCalls.find_urls>=2&&busy.researchCalls.read_page>=2;
+      const researchDone=busy.deep&&busy.researchCalls.find_urls>=2&&busy.researchCalls.read_page>=2;
       const r=await streamRound(ai,node,ctl,tools,round,researchDone||round===MAX_ROUNDS,owner,showReasoning); rounds++;
       tokens+=r.tokens; gen+=r.gen; if(ttft==null) ttft=r.ttft;
       if(!r.calls.length) break;
+      // The first tool round runs before the model has seen any tool results.
+      if(round===0){
+        const decision=searchDecision(r.calls);
+        busy.deep=decision.deep;
+        if(decision.question&&!owner.msgs.at(-2)?._studioResearchClarified){
+          ai.parts=ai.parts.filter(p=>p.type!=="tool");
+          ai.parts.push({type:"text",text:decision.question,round});
+          ai._studioAwaitingResearch=true;
+          break;
+        }
+      }
       await Promise.all(r.calls.map(p=>runCall(p,node,ctl)));   // a round's calls run at the same time
       if(r.calls.some(p=>drawingTool(p.name))){                  // only a rejected SVG gets one repair round
         if(canRepairSvg(r.calls,svgRepairUsed)){ svgRepairUsed=true; continue; }
@@ -1238,8 +1255,6 @@ async function generate(){
       if(r.calls.every(p=>p.status==="denied"&&!p.off)) break;   // the user said no; don't loop asking again
     }
   }catch(e){ if(e.name!=="AbortError") ai.error=e.message||String(e); }
-  if(deep&&awaitsResearchClarification(ai,owner.msgs.at(-2),ctl.signal))
-    ai._studioAwaitingResearch=true;
   for(const p of ai.parts){ if(p.type==="reasoning"&&p.live){p.live=false;} if(p.type==="tool"&&["pending","running","approval"].includes(p.status)){ p.status="error"; p.result=p.result??"Stopped."; delete p.reason; } }
   ai.stats={tokens:tokens||undefined,ttft:ttft??undefined,tps:tokens>1&&gen>0?(tokens-1)/gen:undefined,rounds,tools:ai.parts.filter(p=>p.type==="tool").length};
   if(busy?.ai===ai) busy=null; const idx=owner.msgs.indexOf(ai);
@@ -1385,9 +1400,9 @@ async function send(){
   if(!chat.title) chat.title=text.replace(/```[\s\S]*?```/g,"").replace(/\s+/g," ").trim().slice(0,60)||(images.length?"Image question":pdfFiles.length?"PDF question":"Attached file");
   clearTimeout(TA.timer); TA.pending=false;
   const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
-  const deep=deepSearchTurn(chat,input.value.trim()||text), clarified=deep&&!!chat.msgs.at(-1)?._studioAwaitingResearch;
+  const clarified=researchFollowUp(chat,text);
   chat._academicContext=academic;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:!deep&&quickAnswerEnabled(),_studioDeepSearch:deep,_studioResearchClarified:clarified,_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text),deep,clarified)}); input.value=""; autosize();
+  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioResearchClarified:clarified,_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text),clarified)}); input.value=""; autosize();
   if(document.body.classList.contains("welcome-mode")) renderThread();
   else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
   persist(); await generate();
@@ -1427,14 +1442,13 @@ thread.addEventListener("click",e=>{
       if(act==="uedit"){
         m.content=ta.value;
         const recent={msgs:chat.msgs.slice(Math.max(0,i-1),i)};
-        const deep=deepSearchTurn(recent,m.content);
-        if(deep||m._studioDeepSearch){
-          const clarified=deep&&!!recent.msgs.at(-1)?._studioAwaitingResearch;
-          m._studioDeepSearch=deep;
+        const clarified=researchFollowUp(recent,m.content);
+        if(clarified||m._studioResearchClarified||m._studioDeepSearch){
+          delete m._studioDeepSearch;
           m._studioResearchClarified=clarified;
-          m._studioQuickAnswer=!deep&&quickAnswerEnabled();
+          m._studioQuickAnswer=quickAnswerEnabled();
           m._studioAcademic=academicQuestion(m.content);
-          m._studioPolicy=studioControlPolicy(m._studioAcademic,m._studioQuickAnswer||sourceLookup(m.content),deep,clarified);
+          m._studioPolicy=studioControlPolicy(m._studioAcademic,m._studioQuickAnswer||sourceLookup(m.content),clarified);
         }
         const gone=pdfIdsOf(chat.msgs.splice(i+1)); persist(); gcPdfs(gone); renderThread(); if(ready) generate();
       }

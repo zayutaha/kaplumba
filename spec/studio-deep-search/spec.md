@@ -2,7 +2,7 @@
 
 ## Goal
 
-Let a user request broader, cited web research by saying “deep search”. Improve coverage without slowing ordinary lookups or changing the separate Quick answer feature.
+Let users request broader, cited web research in their own words. Improve coverage without slowing ordinary lookups or changing the separate Quick answer feature.
 
 ## Restrictions
 
@@ -12,8 +12,8 @@ Let a user request broader, cited web research by saying “deep search”. Impr
 
 ## Requirements
 
-1. An explicit “deep search” command authorizes research for one request, even with Search off. Ask one short clarification only if it materially changes scope. Continue Deep Search on its reply and return to normal after the answer. Allow cancellation.
-2. Expose quick and deep modes in the model-facing find_urls tool. Studio selects the effective mode. Ordinary turns use DuckDuckGo only. Deep Search adds Wikipedia for background and terminology. Continue when one provider fails and report the reduced coverage.
+1. The model recognizes the intent for thorough web research, even with Search off. Ask one short clarification only if it materially changes scope. Carry the pending context through the reply and return to normal after the answer. Allow cancellation.
+2. Expose quick and deep modes in the model-facing find_urls tool. The model selects the mode before tool results are available. Ordinary turns use DuckDuckGo only. Deep Search adds Wikipedia for background and terminology. Continue when one provider fails and report the reduced coverage.
 3. Deep Search covers distinct angles, reads several relevant pages, follows up on missing or conflicting evidence, and cites read sources. Bound the extra calls.
 4. Shorten the built-in model instructions while retaining math, academic, citation, display and tool behavior. Preserve the stable cache prefix across mode changes.
 
@@ -24,3 +24,7 @@ Exercise routing, clarification, cancellation, permission checks, provider degra
 ## Open questions
 
 None.
+
+## Model-selected mode amendment
+
+The user directs Studio to let the model decide when a request calls for deep research. The model interprets the user's intent, including informal wording, typos and implied requests for thorough investigation. The first tool round selects the mode through find_urls. Only decisions made before tool results can select deep mode. Ordinary lookups continue using the quick mode, and a clarification reply provides context for the model to make the decision.
