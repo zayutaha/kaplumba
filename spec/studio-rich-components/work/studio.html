@@ -879,8 +879,32 @@ async function refreshToolGuidance(){
   }catch{}
 }
 const fieldMax=f=>f.max==="context"?ctxLen:f.max;
-/* Tool schemas stay fixed across composer toggles. toolOff enforces turn policy. */
-function toolSchemas(){ return TOOLS.map(t=>t.schema); }
+/* Keep schemas fixed across modes so the engine can reuse the prompt prefix. */
+function toolSchemas(){
+  return TOOLS.map(t=>{
+    if(t.name!=="find_urls") return t.schema;
+    const fn=t.schema.function;
+    const parameters={...fn.parameters,properties:{...fn.parameters.properties,
+      mode:{type:"string",enum:["quick","deep"],description:"Use deep only for an explicit Deep Search request. Default: quick."}}};
+    return {...t.schema,function:{...fn,parameters}};
+  });
+}
+function deepSearchCommand(text){
+  return /^\s*(?:(?:please|can you|could you|do(?: a)?)\s+)*deep[ -]search\b/i.test(text||"");
+}
+function deepSearchTurn(c,draft){
+  if(draft==null) return !!c?.msgs.findLast(m=>m.role==="user")?._studioDeepSearch;
+  const text=typeof draft==="string"?draft:draft.content;
+  return deepSearchCommand(text)||(
+    !!c?.msgs.at(-1)?._studioAwaitingResearch&&
+    !/^\s*(?:cancel|stop|never mind|nevermind)(?:\s+(?:the\s+)?(?:deep\s+)?search)?[.!]?\s*$/i.test(text||"")
+  );
+}
+function awaitsResearchClarification(answer,request,signal){
+  return !signal.aborted&&!answer.error&&!request?._studioResearchClarified&&
+    !answer.parts.some(p=>p.type==="tool")&&
+    /^\s*(?:\*\*)?Research question:/i.test(answer.parts.find(p=>p.type==="text")?.text||"");
+}
 function sourceLookup(text){
   const local=/^\s*(?:(?:please|can you|could you)\s+)*search\s+(?:(?:my|the|this|our)\s+)?(?:files?|repo(?:sitory)?|workspace|codebase|folder|chat history)\b/i;
   if(local.test(text||"")) return false;
@@ -912,8 +936,9 @@ function supportsQuickAnswer(){
 }
 function quickAnswerEnabled(){ return !!(S.quickAnswer&&supportsQuickAnswer()); }
 function toolOff(name){ const t=TOOLS.find(x=>x.name===name); if(!t) return "This tool does not exist.";
-  if(t.group==="tools"&&sourceLookupTurn(busy?.owner||chat)) return "This turn asks for web sources. Search and read a relevant page instead.";
-  if(t.group==="search"&&!S.search) return "Searching is not allowed.";
+  const owner=busy?.owner||chat, deep=deepSearchTurn(owner);
+  if(t.group==="tools"&&(deep||sourceLookupTurn(owner))) return "This turn asks for web sources. Use the search and page-reading tools.";
+  if(t.group==="search"&&!S.search&&!deep) return "Searching is not allowed.";
   if(t.group==="tools"&&!S.tools) return "Running code and commands is not allowed.";
   return null; }
 
@@ -955,7 +980,10 @@ function toolContent(t){
   const body=String(t.result??"").slice(0,HISTORY_TOOL_CHARS);
   return FORMAT_REMINDED_TOOLS.has(t.name)?body+"\n\n"+FORMAT_REMINDER:body;
 }
-function studioControlPolicy(academic=false,sourceOnly=false){
+function studioControlPolicy(academic=false,sourceOnly=false,deep=false,clarified=false){
+  if(deep) return "Deep Search. "+
+    (clarified?"Use the user's clarification and proceed. ":"If scope would materially change the research, ask one short question starting with 'Research question:' and wait before using tools. Otherwise proceed. ")+
+    "Call find_urls with mode deep and three or four distinct queries. Read several relevant pages from independent sources. Use a second query batch and page read for gaps or disagreements. Prefer primary sources, cite pages you read, and state unresolved gaps or reduced provider coverage.";
   if(sourceOnly) return "This is a source-only request. Start with one focused find_urls call for the exact question, using any attachment. Then read_page the best URL, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. Use only find_urls and read_page for research. Do not call Terminal or Python. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself." +
     (quickAnswerEnabled() ? " Format math as LaTeX: use $...$ for inline math and $$...$$ on separate lines for displayed equations. Preserve fractions, roots, and subscripts. Explain the key idea in very simple, intuitive language. Briefly say why each necessary step works, and define unfamiliar terms in plain words." : "");
   // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
@@ -975,12 +1003,12 @@ function requestMessages(c,draft){
   const formatting = "Default to Markdown. Use headings or lists when they clarify the answer. Write all math as LaTeX inside dollar delimiters: inline math goes between single dollar signs within the sentence, for example The energy is $E = mc^2$ here. Displayed equations go between $$ and $$, each on its own line with a blank line before and after, for example:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n\nNever use \\( \\), \\[ \\] or backticks for math, never put math inside a code block, and do not put a line break inside a $ pair. Use dollar signs only for math. Honor the requested format.";
   let sys=[S.system,formatting].filter(Boolean).join("\n\n");
   if(toolSchemas().length) sys=(sys?sys+"\n\n":"")+(TOOL_SYS?TOOL_SYS+"\n\n":"")+`Today's date is ${c.date||(c.date=new Date().toDateString())}.`;
-  const academic=academicTurn(c,draft), sourceOnly=sourceLookupTurn(c,draft);
-  const policy=studioControlPolicy(academic,sourceOnly);
+  const academic=academicTurn(c,draft), deep=deepSearchTurn(c,draft), sourceOnly=!deep&&sourceLookupTurn(c,draft);
+  const policy=studioControlPolicy(academic,sourceOnly,deep,draft!=null&&!!c.msgs.at(-1)?._studioAwaitingResearch);
   const msgs=draft!=null?[...c.msgs,{role:"user",_studioAcademic:academic,_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
   const lastUser=msgs.map(m=>m.role).lastIndexOf("user");
   for(const m of msgs){
-    if(m.role==="user"&&academicQuestion(m.content||"")&&/web search \(|ordinary web search/i.test(m._studioPolicy||"")){
+    if(m.role==="user"&&!m._studioDeepSearch&&academicQuestion(m.content||"")&&/web search \(|ordinary web search/i.test(m._studioPolicy||"")){
       m._studioAcademic=true; m._studioPolicy=studioControlPolicy(true);
     }
   }
@@ -993,7 +1021,7 @@ function requestMessages(c,draft){
     }
     break;
   }
-  if(lastUser>=0&&(sourceOnly||msgs[lastUser]._studioQuickAnswer)){
+  if(lastUser>=0&&!deep&&(sourceOnly||msgs[lastUser]._studioQuickAnswer)){
     msgs[lastUser]._studioPolicy=policy;
     msgs[lastUser]._studioQuickAnswer=quickAnswerEnabled();
   }
@@ -1025,7 +1053,7 @@ function requestMessages(c,draft){
 function effortNow(){ const r=profile?.reasoning; if(!r) return undefined; return (r.efforts||[]).some(e=>e.id===S.effort)?S.effort:r.default; }
 function requestBody(tools,c=chat,draft){
   const body={model:model?.id,messages:requestMessages(c,draft),stream:true,stream_options:{include_usage:true},cache_salt:"inkling-studio-system-prefix-v1"};
-  const quick=quickAnswerEnabled();
+  const quick=quickAnswerEnabled()&&!deepSearchTurn(c,draft);
   for(const f of FIELDS){ let v=S.vals[f.key]??f.default; if(v==null) continue; if(f.int) v=Math.round(v);
     if(f.key==="max_tokens") v=Math.min(v,ctxLen); body[f.key]=v; }
   if(caps.thinking){ body.chat_template_kwargs={enable_thinking:true};   /* constant: see below */
@@ -1099,17 +1127,76 @@ async function streamRound(ai,node,ctl,tools,round,last,owner,showReasoning){
 const approvals=new Map();
 function canRepairSvg(calls,repairUsed){ return !repairUsed&&calls.length===1&&calls[0].name==="draw_svg"&&calls[0].status==="error"; }
 function waitApproval(p,signal){ return new Promise((ok,fail)=>{ approvals.set(p,ok); signal.addEventListener("abort",()=>{approvals.delete(p);fail(new DOMException("aborted","AbortError"))},{once:true}); }); }
-async function postTool(p,approved,signal){
-  const off=toolOff(p.name); if(off) return {ok:false,output:off,denied:true};
+async function gatewayTool(name,args,approved,signal){
   const r=await fetch("/studio/tool",{method:"POST",signal,headers:{"Content-Type":"application/json","X-Splash-Studio":"1",...auth()},
-    body:JSON.stringify({name:p.name,arguments:p.args||"{}",level:S.perm,approved})});
+    body:JSON.stringify({name,arguments:args,level:S.perm,approved})});
   if(!r.ok){ let msg=r.statusText; try{msg=(await r.json()).error?.message||msg}catch{} return {ok:false,output:`Tool server error: ${msg}`}; }
   return r.json();
+}
+async function deepFindUrls(args,approved,signal){
+  const batch=Array.isArray(args.queries)?args.queries:[args.queries];
+  const one=[args.query,args.q,args.search_query,args.search,args.text].find(q=>typeof q==="string"&&q.trim());
+  const queries=[...new Set([one,...batch].filter(q=>typeof q==="string"&&q.trim()).map(q=>q.trim()))].slice(0,4);
+  if(!queries.length) return gatewayTool("find_urls",args,approved,signal);
+  if(S.perm==="ask"&&!approved) return {needs_approval:true,reason:"Approval is required for every tool call."};
+  const t0=performance.now();
+  const recover=async request=>{
+    try{ return await request; }
+    catch(error){ if(signal.aborted) throw error; return {ok:false}; }
+  };
+  const wikipediaSignal=AbortSignal.any([signal,AbortSignal.timeout(8000)]);
+  const [web,...wiki]=await Promise.all([
+    recover(gatewayTool("find_urls",args,approved,signal)),
+    ...queries.map(q=>recover(wikipediaSearch(q,wikipediaSignal)))
+  ]);
+  if(web.needs_approval) return web;
+  const sources=new Map((web.sources||[]).map(s=>[s.url,s]));
+  const output=[web.ok?"DuckDuckGo\n"+web.output:"DuckDuckGo unavailable."];
+  let wikiFailed=0;
+  for(const [i,result] of wiki.entries()){
+    if(!result.ok){ wikiFailed++; continue; }
+    const lines=[];
+    for(const page of result.pages){
+      const url="https://en.wikipedia.org/wiki/"+encodeURIComponent(page.title.replaceAll(" ","_"));
+      if(sources.has(url)) continue;
+      const snippet=page.snippet.replace(/<[^>]*>/g,"").slice(0,180);
+      sources.set(url,{url,title:page.title,snippet});
+      lines.push(`- ${page.title} | ${url}\n  ${snippet}`);
+    }
+    if(lines.length) output.push(`Wikipedia for ${JSON.stringify(queries[i])}\n${lines.join("\n")}`);
+  }
+  if(wikiFailed) output.push(`Wikipedia coverage reduced (${wikiFailed} of ${wiki.length} queries unavailable).`);
+  return {ok:!!web.ok||wikiFailed<wiki.length,output:output.join("\n\n"),sources:[...sources.values()],seconds:(performance.now()-t0)/1000};
+}
+async function wikipediaSearch(query,signal){
+  const params=new URLSearchParams({action:"query",list:"search",srsearch:query,srlimit:"2",srprop:"snippet",format:"json",origin:"*"});
+  const response=await fetch("https://en.wikipedia.org/w/api.php?"+params,{signal,credentials:"omit",referrerPolicy:"no-referrer"});
+  if(!response.ok) return {ok:false};
+  const pages=(await response.json()).query?.search;
+  if(!Array.isArray(pages)) return {ok:false};
+  return {ok:true,pages:pages.filter(p=>typeof p.title==="string"&&typeof p.snippet==="string")};
+}
+async function postTool(p,approved,signal){
+  const off=toolOff(p.name); if(off) return {ok:false,output:off,denied:true};
+  if(p.name==="find_urls"){
+    let args;
+    try{ args=JSON.parse(p.args||"{}"); }catch{}
+    if(args&&typeof args==="object"&&!Array.isArray(args)){
+      args.mode=busy?.deep?"deep":"quick";
+      if(args.mode==="deep"&&![args.url,args.uri,args.href,args.link].some(v=>typeof v==="string"&&v.trim()))
+        return deepFindUrls(args,approved,signal);
+      return gatewayTool(p.name,args,approved,signal);
+    }
+  }
+  return gatewayTool(p.name,p.args||"{}",approved,signal);
 }
 async function runCall(p,node,ctl){
   const refresh=()=>{ const n=[...node.querySelectorAll(".tool")].find(x=>x._p===p); if(n){ fillTool(n,p); if((drawingTool(p.name)&&p.status==="done"&&safeSvg(p.result))){ p._open=true; n.classList.add("open"); } } if(stick) viewport.scrollTop=viewport.scrollHeight; };
   const off=toolOff(p.name);
   if(off){ p.status="denied"; p.off=true; p.result=off; refresh(); return; }
+  if(busy?.deep&&(p.name==="find_urls"||p.name==="read_page")&&++busy.researchCalls[p.name]>2){
+    p.status="denied"; p.result="This research batch limit is reached. Answer from your sources and identify remaining gaps."; refresh(); return;
+  }
   p.status="running"; refresh();
   let r=await postTool(p,false,ctl.signal);
   if(r.needs_approval){ p.status="approval"; p.reason=r.reason; refresh();
@@ -1125,7 +1212,8 @@ async function generate(){
   const ai={role:"assistant",parts:[]}; owner.msgs.push(ai);
   const node=msgNode(ai,owner.msgs.length-1); node.classList.add("busy"); node.querySelector(".parts").innerHTML='<span class="dots" role="status">Preparing response…</span>';
   thread.append(node); markLast(); stick=true; viewport.scrollTop=viewport.scrollHeight;
-  const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking); busy={ctl,ai,node,owner}; TA.laneTokens=null; updateSend();
+  const ctl=new AbortController(), showReasoning=!!(S.think&&caps.thinking), deep=deepSearchTurn(owner);
+  busy={ctl,ai,node,owner,deep,researchCalls:{find_urls:0,read_page:0}}; TA.laneTokens=null; updateSend();
   const tools=toolSchemas(); let tokens=0, gen=0, ttft=null, rounds=0, svgRepairUsed=false;
   // A warm-up still running is the same prefill this request needs; let it land in the kept lane first.
   if(TA.inflight){ const n=TA.newTok||0; const row=n>=PF_MIN?pfShow(node,node.querySelector(".parts"),n,`Reading ${n.toLocaleString()} new tokens`,TA.started):null;
@@ -1145,6 +1233,8 @@ async function generate(){
       if(r.calls.every(p=>p.status==="denied"&&!p.off)) break;   // the user said no; don't loop asking again
     }
   }catch(e){ if(e.name!=="AbortError") ai.error=e.message||String(e); }
+  if(deep&&awaitsResearchClarification(ai,owner.msgs.at(-2),ctl.signal))
+    ai._studioAwaitingResearch=true;
   for(const p of ai.parts){ if(p.type==="reasoning"&&p.live){p.live=false;} if(p.type==="tool"&&["pending","running","approval"].includes(p.status)){ p.status="error"; p.result=p.result??"Stopped."; delete p.reason; } }
   ai.stats={tokens:tokens||undefined,ttft:ttft??undefined,tps:tokens>1&&gen>0?(tokens-1)/gen:undefined,rounds,tools:ai.parts.filter(p=>p.type==="tool").length};
   if(busy?.ai===ai) busy=null; const idx=owner.msgs.indexOf(ai);
@@ -1290,8 +1380,9 @@ async function send(){
   if(!chat.title) chat.title=text.replace(/```[\s\S]*?```/g,"").replace(/\s+/g," ").trim().slice(0,60)||(images.length?"Image question":pdfFiles.length?"PDF question":"Attached file");
   clearTimeout(TA.timer); TA.pending=false;
   const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
+  const deep=deepSearchTurn(chat,input.value.trim()||text), clarified=deep&&!!chat.msgs.at(-1)?._studioAwaitingResearch;
   chat._academicContext=academic;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text))}); input.value=""; autosize();
+  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:!deep&&quickAnswerEnabled(),_studioDeepSearch:deep,_studioResearchClarified:clarified,_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text),deep,clarified)}); input.value=""; autosize();
   if(document.body.classList.contains("welcome-mode")) renderThread();
   else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
   persist(); await generate();
