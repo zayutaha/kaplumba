@@ -578,12 +578,13 @@ function persist(owner=chat){ if(!owner||owner.temp||!owner.msgs.length) return;
   owner.t=Date.now(); store.set("c."+owner.id,owner.msgs);
   const i=index.findIndex(c=>c.id===owner.id), row={id:owner.id,title:owner.title,t:owner.t};
   if(i>=0) index.splice(i,1); index.unshift(row); store.set("index",index); renderRecents(); }
-function openChat(id){ cancelChatPurge(); chatEpoch++; if(busy) stop(); resetLane();
+function openChat(id){ if(chat?.id===id){ if(innerWidth<760) document.body.classList.add("side-closed"); return; }
   const row=index.find(c=>c.id===id); if(!row) return;
+  cancelChatPurge(); chatEpoch++; if(busy) stop(); resetLane();
   chat={...row,msgs:store.get("c."+id,[]).map(upgrade)}; temp=false; syncTemp(); renderThread(); renderRecents();
   prunePdfData(); hydratePdfs(chat.msgs).catch(e=>toast(e.message)); prepareImages(); renderCtx();
-  if(innerWidth<760) document.body.classList.add("side-closed"); }
-function newChat(){ cancelChatPurge(); chatEpoch++; if(busy) stop(); resetLane(); chat=null; renderThread(); renderRecents(); input.focus(); prunePdfData(); prepareImages(); renderCtx(); purgeNewChatPrefix(chatEpoch); }
+  if(innerWidth<760) document.body.classList.add("side-closed"); purgeSharedPrefix(chatEpoch,chat.date,chat.id); }
+function newChat(){ cancelChatPurge(); chatEpoch++; if(busy) stop(); resetLane(); chat=null; renderThread(); renderRecents(); input.focus(); prunePdfData(); prepareImages(); renderCtx(); purgeSharedPrefix(chatEpoch); }
 function prunePdfData(){ const keep=new Set([...pdfIdsOf(chat?.msgs),...files.filter(f=>f.kind==="pdf").map(f=>f.id)]); for(const id of [...pdfData.keys()]) if(!keep.has(id)) pdfData.delete(id); }
 function delChat(id){ const gone=pdfIdsOf(store.get("c."+id,[])).concat(chat&&chat.id===id?pdfIdsOf(chat.msgs):[]);
   index=index.filter(c=>c.id!==id); store.set("index",index); store.del("c."+id); try{ store.del("ctx."+id); }catch{} if(chat&&chat.id===id) newChat(); else renderRecents(); gcPdfs(gone); }
@@ -1201,13 +1202,13 @@ async function promptTokens(body,signal){
   try{ const r=await fetch("/apply-template",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(b),signal});
     if(!r.ok) return null; const t=(await r.json()).prompt_tokens; return Array.isArray(t)&&t.length>3?t:null; }catch{ return null; }
 }
-async function purgeNewChatPrefix(epoch){
+async function purgeSharedPrefix(epoch,date,targetId=null){
   if(!ready||!model) return;
-  const current=()=>epoch===chatEpoch&&!chat;
+  const current=()=>epoch===chatEpoch&&(targetId===null?!chat:chat?.id===targetId);
   const controller=new AbortController(); chatPurgeController=controller;
   const deadline=setTimeout(()=>controller.abort(),2000);
   try{
-    const body=requestBody(toolSchemas(),null,"x");
+    const body=requestBody(toolSchemas(),{date,msgs:[]},"x");
     let tokens=null;
     while(current()&&!controller.signal.aborted){
       if(!tokens){
