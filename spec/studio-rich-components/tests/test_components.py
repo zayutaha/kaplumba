@@ -230,7 +230,7 @@ class TestToolDefinition(unittest.TestCase):
         try:
             T.MODE = "0"            # code tools off: display and search must stay
             off = {t["name"] for t in T.available()}
-            self.assertTrue({"render_component", "read_skill", "list_skills", "draw_svg", "web_search"} <= off)
+            self.assertTrue({"render_component", "read_skill", "list_skills", "draw_svg", "find_urls", "read_page"} <= off)
             self.assertNotIn("python", off)
             self.assertIn("read_skill", T.guidance())     # the display sentence is always in the prompt
         finally:

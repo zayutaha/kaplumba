@@ -558,7 +558,7 @@ if(!["ask","auto","off","full"].includes(S.perm)) S.perm="auto";
 const saveS=()=>store.set("settings",S);
 let PROFILES=null, FIELDS=[], profile=null;            // from models.json
 let caps={thinking:false,tools:false};                 // from the server
-let TOOLS=[], TOOL_SYS="";                             // from /studio/tools
+let TOOLS=[];                             // from /studio/tools
 const PERM={ask:["Ask for approval","Asks before every tool call, including terminal and Python code and web searches."],
   auto:["Approve for me","Runs routine tool calls on its own and only asks when an action looks risky, such as deleting files, escalating privileges or reading credentials."],
   off:["Run automatically","Runs every tool call without asking. Python and terminal code still run in the sandbox, which limits which files they can reach."],
@@ -862,7 +862,7 @@ async function setModel(m){
   const key=`${m.id} ${m.family||""}`;
   profile=(P.profiles||[]).find(p=>{try{return new RegExp(p.match,"i").test(key)}catch{return false}})||{name:"Any model",presets:[]};
   caps=Object.assign({thinking:false,tools:false},profile.capabilities||{},m.capabilities||{}); modelLimits=m.limits||null;
-  try{ const r=await fetch("/studio/tools",{headers:auth()}); if(r.ok){ const d=await r.json(); TOOLS=d.tools||[]; TOOL_SYS=d.system||""; } else { TOOLS=[]; setupFailed=true; } }catch{ TOOLS=[]; setupFailed=true; }
+  try{ const r=await fetch("/studio/tools",{headers:auth()}); if(r.ok){ const d=await r.json(); TOOLS=d.tools||[]; } else { TOOLS=[]; setupFailed=true; } }catch{ TOOLS=[]; setupFailed=true; }
   if(!caps.tools) TOOLS=[];
   // A different model than last time starts from its own first preset.
   const known=(profile.presets||[]).some(p=>p.id===S.preset);
@@ -875,7 +875,7 @@ async function refreshToolGuidance(){
   try{
     const r=await fetch("/studio/tools",{headers:auth(),cache:"no-store"});
     if(!r.ok)return;
-    const d=await r.json(); TOOLS=caps.tools?(d.tools||[]):[]; TOOL_SYS=d.system||"";
+    const d=await r.json(); TOOLS=caps.tools?(d.tools||[]):[];
   }catch{}
 }
 const fieldMax=f=>f.max==="context"?ctxLen:f.max;
@@ -975,7 +975,7 @@ function apiMessages(m,withReasoning,mediaPolicy=null){
 // Search and page results end with a formatting reminder, so the model still writes LaTeX and Markdown after a long
 // read. It is a reminder only: it does not ask for an answer, and it sits in the tool result, not in the system prompt.
 const FORMAT_REMINDED_TOOLS=new Set(["find_urls","read_page"]);
-const FORMAT_REMINDER="Formatting reminder for your answer: use Markdown, with inline math as $...$ inside the sentence and displayed equations as $$...$$ on their own lines.";
+const FORMAT_REMINDER="Use Markdown and LaTeX math ($...$ inline, $$ on separate lines for display).";
 function toolContent(t){
   const body=String(t.result??"").slice(0,HISTORY_TOOL_CHARS);
   return FORMAT_REMINDED_TOOLS.has(t.name)?body+"\n\n"+FORMAT_REMINDER:body;
@@ -984,25 +984,28 @@ function studioControlPolicy(academic=false,sourceOnly=false,deep=false,clarifie
   if(deep) return "Deep Search. "+
     (clarified?"Use the user's clarification and proceed. ":"If scope would materially change the research, ask one short question starting with 'Research question:' and wait before using tools. Otherwise proceed. ")+
     "Call find_urls with mode deep and three or four distinct queries. Read several relevant pages from independent sources. Use a second query batch and page read for gaps or disagreements. Prefer primary sources, cite pages you read, and state unresolved gaps or reduced provider coverage.";
-  if(sourceOnly) return "This is a source-only request. Start with one focused find_urls call for the exact question, using any attachment. Then read_page the best URL, then immediately show the sourced answer and its necessary steps with a citation. Skip preamble and repeated searches once you have the answer. Use only find_urls and read_page for research. Do not call Terminal or Python. If the pages lack the requested solution, say you could not verify it and stop. Do not derive or calculate missing steps yourself." +
-    (quickAnswerEnabled() ? " Format math as LaTeX: use $...$ for inline math and $$...$$ on separate lines for displayed equations. Preserve fractions, roots, and subscripts. Explain the key idea in very simple, intuitive language. Briefly say why each necessary step works, and define unfamiliar terms in plain words." : "");
-  // Name the tools exactly: a generic "Tools are disabled" made the model refuse every tool, including the display tools
-  // (read_skill, render_component, draw_chart ...) that are always available and are how it shows tables, charts and diagrams.
-  const names=g=>TOOLS.filter(t=>t.group===g).map(t=>t.name).join(", ");
-  const show=TOOLS.some(t=>t.group==="display")?` The display tools (${names("display")}) are always available.`:"";
-  const academicSearch=TOOLS.some(t=>t.name==="find_urls")?" Use find_urls and read_page for academic questions, including questions pictured in an attachment.":"";
-  const academicRoute=academic?" Academic request: use one focused find_urls for the whole question, then read_page the best matching URL. Search/read again only if that source lacks a necessary answer step; avoid redundant research. Answer from sources with the complete solution, every necessary step, and a brief reason for each. Keep it concise; do not solve from memory or expose internal deliberation.":"";
-  const urlRule=TOOLS.some(t=>t.name==="find_urls")?" find_urls only returns URLs with titles and snippets; it does not read pages. To use a page's content, call read_page on its URL first, and cite only pages you actually read.":"";
-  return show+urlRule+academicSearch+academicRoute;
+  if(sourceOnly) return "Use find_urls for one focused lookup of the exact question, including attachments. Read the best URL with read_page. Give the sourced answer and necessary steps promptly, with a citation and no preamble. Stop once verified. Use only those web tools for research. Say which steps you could not verify. Leave them unfilled." +
+    (quickAnswerEnabled() ? " Preserve fractions, roots and subscripts. Explain the idea, steps and unfamiliar terms plainly." : "");
+  const display=TOOLS.filter(t=>t.group==="display").map(t=>t.name).join(", ");
+  const show=display?"The display tools ("+display+") are always available.":"";
+  const academicRoute=academic?" Academic request: find_urls for the whole question, then read_page the best match. Retry only for missing steps. Give the complete sourced solution concisely, explaining each step.":"";
+  return show+academicRoute;
+}
+function studioSystemPrompt(custom, date){
+  const parts=[custom,"Honor the requested format. Default to Markdown and use headings or lists where helpful. Write LaTeX math as $E=mc^2$ inline, or between separate $$ lines with blank lines around the display. Keep inline math on one line. Use dollar delimiters only for math and keep math out of backticks and code blocks."];
+  const groups=new Set(TOOLS.map(t=>t.group));
+  if(groups.has("search")) parts.push("For academic questions, including attachments, use find_urls and read_page before answering, even with Search off. Give each necessary step and why it follows. Ask to enable search if unavailable. Otherwise search for recent or uncertain facts. find_urls returns snippets. Verify with read_page and cite pages you read using Markdown links.");
+  if(groups.has("display")) parts.push("Keep worked solutions and long guides in Markdown. Use visuals where helpful: charts for trends or exact-value tables, diagrams for connections, svg-drawing for spatial illustrations, structured-guides for short checklists or choices. Call read_skill for the matching schema. Give each visual one purpose, short labels and essential data. Put overflow in Markdown.");
+  if(groups.has("tools")) parts.push("Use Python or terminal for computation. Access user files only when asked.");
+  if(TOOLS.length) parts.push("Today's date is "+date+".");
+  return parts.filter(Boolean).join("\n\n");
 }
 /* Everything here keeps the prompt's beginning identical from turn to turn, so Splash reuses its cached
    prefix and only prefills what is new: the date line is fixed per chat, and when a long chat outgrows the
    context the window jumps forward once, by a large step, instead of dropping one message every turn. */
 function requestMessages(c,draft){
   c=c||{msgs:[]};
-  const formatting = "Default to Markdown. Use headings or lists when they clarify the answer. Write all math as LaTeX inside dollar delimiters: inline math goes between single dollar signs within the sentence, for example The energy is $E = mc^2$ here. Displayed equations go between $$ and $$, each on its own line with a blank line before and after, for example:\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n\nNever use \\( \\), \\[ \\] or backticks for math, never put math inside a code block, and do not put a line break inside a $ pair. Use dollar signs only for math. Honor the requested format.";
-  let sys=[S.system,formatting].filter(Boolean).join("\n\n");
-  if(toolSchemas().length) sys=(sys?sys+"\n\n":"")+(TOOL_SYS?TOOL_SYS+"\n\n":"")+`Today's date is ${c.date||(c.date=new Date().toDateString())}.`;
+  const sys=studioSystemPrompt(S.system,TOOLS.length?(c.date||(c.date=new Date().toDateString())):null);
   const academic=academicTurn(c,draft), deep=deepSearchTurn(c,draft), sourceOnly=!deep&&sourceLookupTurn(c,draft);
   const policy=studioControlPolicy(academic,sourceOnly,deep,draft!=null&&!!c.msgs.at(-1)?._studioAwaitingResearch);
   const msgs=draft!=null?[...c.msgs,{role:"user",_studioAcademic:academic,_studioPolicy:policy,...(typeof draft==="string"?{content:draft}:draft)}]:c.msgs;
@@ -1144,9 +1147,10 @@ async function deepFindUrls(args,approved,signal){
     try{ return await request; }
     catch(error){ if(signal.aborted) throw error; return {ok:false}; }
   };
+  const duckSignal=AbortSignal.any([signal,AbortSignal.timeout(20000)]);
   const wikipediaSignal=AbortSignal.any([signal,AbortSignal.timeout(8000)]);
   const [web,...wiki]=await Promise.all([
-    recover(gatewayTool("find_urls",args,approved,signal)),
+    recover(gatewayTool("find_urls",args,approved,duckSignal)),
     ...queries.map(q=>recover(wikipediaSearch(q,wikipediaSignal)))
   ]);
   if(web.needs_approval) return web;
@@ -1195,7 +1199,7 @@ async function runCall(p,node,ctl){
   const off=toolOff(p.name);
   if(off){ p.status="denied"; p.off=true; p.result=off; refresh(); return; }
   if(busy?.deep&&(p.name==="find_urls"||p.name==="read_page")&&++busy.researchCalls[p.name]>2){
-    p.status="denied"; p.result="This research batch limit is reached. Answer from your sources and identify remaining gaps."; refresh(); return;
+    p.status="error"; p.result="This research batch limit is reached. Answer from your sources and identify remaining gaps."; refresh(); return;
   }
   p.status="running"; refresh();
   let r=await postTool(p,false,ctl.signal);
@@ -1222,7 +1226,8 @@ async function generate(){
   try{
     await hydratePdfs(owner.msgs);
     for(let round=0;round<=MAX_ROUNDS;round++){
-      const r=await streamRound(ai,node,ctl,tools,round,round===MAX_ROUNDS,owner,showReasoning); rounds++;
+      const researchDone=deep&&busy.researchCalls.find_urls>=2&&busy.researchCalls.read_page>=2;
+      const r=await streamRound(ai,node,ctl,tools,round,researchDone||round===MAX_ROUNDS,owner,showReasoning); rounds++;
       tokens+=r.tokens; gen+=r.gen; if(ttft==null) ttft=r.ttft;
       if(!r.calls.length) break;
       await Promise.all(r.calls.map(p=>runCall(p,node,ctl)));   // a round's calls run at the same time
@@ -1419,7 +1424,20 @@ thread.addEventListener("click",e=>{
     const fit=()=>{ta.style.height="";ta.style.height=ta.scrollHeight+"px"}; ta.oninput=fit; fit(); ta.focus();
     ed.onclick=ev=>{ const x=ev.target.closest("[data-e]"); if(!x) return; ev.stopPropagation();
       if(x.dataset.e==="cancel") return renderThread();
-      if(act==="uedit"){ m.content=ta.value; const gone=pdfIdsOf(chat.msgs.splice(i+1)); persist(); gcPdfs(gone); renderThread(); if(ready) generate(); }
+      if(act==="uedit"){
+        m.content=ta.value;
+        const recent={msgs:chat.msgs.slice(Math.max(0,i-1),i)};
+        const deep=deepSearchTurn(recent,m.content);
+        if(deep||m._studioDeepSearch){
+          const clarified=deep&&!!recent.msgs.at(-1)?._studioAwaitingResearch;
+          m._studioDeepSearch=deep;
+          m._studioResearchClarified=clarified;
+          m._studioQuickAnswer=!deep&&quickAnswerEnabled();
+          m._studioAcademic=academicQuestion(m.content);
+          m._studioPolicy=studioControlPolicy(m._studioAcademic,m._studioQuickAnswer||sourceLookup(m.content),deep,clarified);
+        }
+        const gone=pdfIdsOf(chat.msgs.splice(i+1)); persist(); gcPdfs(gone); renderThread(); if(ready) generate();
+      }
       else { m.parts=[...m.parts.filter(p=>p.type!=="text"),{type:"text",text:ta.value}]; persist(); renderThread(); } };
   }
 });
