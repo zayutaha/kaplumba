@@ -19,9 +19,8 @@ No public interface or persisted format changes. Reuse `Cache::releaseEmptyExten
 
 ## Sequencing
 
-1. Add a failing engine lifecycle regression and test-only model behavior.
-2. Add the production hook, rerun the regression and relevant engine suite.
-3. Record post-fix A/B or explain any measurement constraint; update notes and task status, then commit.
+1. In one cohesive code step, add the deterministic fake-model control, engine lifecycle regression, and production hook; first prove the regression fails with the hook temporarily disabled, then restore the fix and prove it passes.
+2. Compare post-fix deterministic output and speed; update notes and task status, then commit each completed task.
 
 ## Risks and fallbacks
 
@@ -33,6 +32,6 @@ No public interface or persisted format changes. Reuse `Cache::releaseEmptyExten
 
 | Requirement | Task |
 |---|---|
-| 1, 2 | T1, T2 |
-| 3, 4 | T1, T2 |
-| 5 | T3 |
+| 1, 2 | T1 |
+| 3, 4 | T1 |
+| 5 | T2 |
