@@ -9,8 +9,13 @@ prefix=Qwen4-35B-A3B-UD-Q4_K_XL
 shard1="$model_dir/$prefix-00001-of-00002.gguf"
 shard2="$model_dir/$prefix-00002-of-00002.gguf"
 port=${QWEN4_PORT:-19341}
-cache_mib=${QWEN4_EXPERT_CACHE_MIB:-2048}
-cpu_layers=${QWEN4_CPU_EXPERT_LAYERS:-all}
+context_size=${QWEN4_CONTEXT_SIZE:-16384}
+batch_size=${QWEN4_BATCH_SIZE:-2048}
+ubatch_size=${QWEN4_UBATCH_SIZE:-1024}
+cache_mib=${QWEN4_EXPERT_CACHE_MIB:-0}
+cpu_layers=${QWEN4_CPU_EXPERT_LAYERS:-32}
+spec_type=${QWEN4_SPEC_TYPE:-draft-mtp}
+spec_draft_n_max=${QWEN4_SPEC_DRAFT_N_MAX:-2}
 
 if [ ! -x "$llama_server" ] || [ ! -x "$guard" ]; then
     echo "Build llama-server and cargo build --release -p kaplumba-memory-guard --example guarded-command" >&2
@@ -40,7 +45,8 @@ fi
 exec "$guard" 12000000000 "$llama_server" \
     -m "$shard1" --alias local/qwen4-35b-q4-xl \
     --host 127.0.0.1 --port "$port" --parallel 1 \
-    --ctx-size 2048 --batch-size 256 --ubatch-size 128 \
+    --ctx-size "$context_size" --batch-size "$batch_size" --ubatch-size "$ubatch_size" \
     --cache-type-k bf16 --cache-type-v bf16 --flash-attn on \
     --load-mode mmap --lazy-mode on --no-repack --gpu-layers all --fit off \
-    --moe-cache-mib "$cache_mib" "$@"
+    --moe-cache-mib "$cache_mib" --spec-type "$spec_type" \
+    --spec-draft-n-max "$spec_draft_n_max" "$@"
