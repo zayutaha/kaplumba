@@ -32,7 +32,7 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 4. Screen cache sizes and expert placement, then compare exact greedy decoding, MTP, and DFlash2 one at a time (R2/R3/R5 → T5).
 5. Screen cache-miss CPU share and the `none` and direct-I/O load modes under the existing guard and exact-output check (R2/R5 → T5e).
 6. Compare prompt-token n-gram drafting with no-draft output on repeated and semantic prompts (R2/R5 → T5f).
-7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including MTP2 with the exact eight-layer placement, screen four/eight/sixteen GPU-resident layers to locate the speed/greedy boundary, and validate both the no-draft and MTP2 eight-layer profiles on the same 13K prompt used by the throughput baseline (R5 → T6/T6k/T6l/T6m/T6n/T6o/T6p/T6q/T6r).
+7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including MTP2 with the exact eight-layer placement, screen four/eight/twelve/sixteen GPU-resident layers to locate the speed/greedy boundary, and validate both the no-draft and MTP2 eight-layer profiles on the same 13K prompt used by the throughput baseline (R5 → T6/T6k/T6l/T6m/T6n/T6o/T6p/T6q/T6r/T6s).
 8. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
 
 ## Risks and fallbacks
