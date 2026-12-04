@@ -5,5 +5,5 @@
 - [x] T2b. Validate the exact DSpark config and build its model-layer weight image plan. Splash commit: `c8a9bce`.
 - [x] T2c. Implement a native full-attention draft operator and compare it against an independent CPU fixture. Splash commit: `e9a5a1f`.
 - [x] T2d. Add typed DSpark weight image loading while keeping the existing DFlash2 reader intact. Splash commit: `ad5180c`.
-- [ ] T2. Wire the DSpark descriptor, native drafter and verifier. Verify tensor and token behavior using independent fixtures.
+- [x] T2e. Wire the DSpark descriptor, native drafter and verifier. Verify native greedy generation. Splash commit: `dfb9ea3`.
 - [ ] T3. Run the matched IQ3 A/B and record the result.
