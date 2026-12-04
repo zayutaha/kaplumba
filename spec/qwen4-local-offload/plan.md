@@ -4,7 +4,7 @@
 
 Use checkpoint revision `85a51187d937d87d799be9a10fa30732ee31432c`; shard 2 includes the n-gram table. The current Qwen4-capable llama.cpp build maps weights from the GGUF, reads n-gram rows lazily from SSD, and keeps a bounded hot-expert cache on Metal while the remaining experts are CPU-backed. Requests run single-stream. The existing macOS guard measures `phys_footprint`, kills a run above 12,000,000,000 bytes, and records the peak. BF16 KV stays unchanged.
 
-The tuning loop separates storage/cache policy, prefill batching, and verified speculation. The current llama.cpp build has built-in MTP and DFlash2 decoding paths; a compatible Qwen4 DFlash2 sidecar is available as a 790 MB BF16 file. Convert or load it only in the external build area, never in product code or the repository. First establish repeated same-machine runs with identical prompt and output token IDs; then vary one setting at a time. Interleave candidate and control runs. Accept a change only when exact greedy token IDs match, measured prefill/decode improve beyond run spread, and combined target plus draft footprint remains under cap.
+The tuning loop separates storage/cache policy, prefill batching, and verified speculation. The current llama.cpp build has built-in MTP and DFlash2 decoding paths; a compatible Qwen4 DFlash2 sidecar is available as a 790 MB BF16 file. Convert or load it only in the external build area, never in product code or the repository. First establish repeated same-machine runs with identical prompt and output token IDs; then vary one setting at a time. Interleave candidate and control runs. Also screen the cache's CPU handling for misses and `--load-mode none` against the mmap baseline because the loader explicitly warns that mmap with CPU tensor overrides can be slower. Accept a change only when exact greedy token IDs match, measured prefill/decode improve beyond run spread, and combined target plus draft footprint remains under cap.
 
 ## Reference findings and integration boundary
 
@@ -29,8 +29,9 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 2. Establish repeatable baseline, token parity, memory, TTFT, prefill and decode (R2/R3 → T3).
 3. Compare Splash Strata and llama.cpp fork mechanisms; check current-format compatibility and disk/memory needs (R3/R5 → T4).
 4. Screen cache sizes and expert placement, then compare exact greedy decoding, MTP, and DFlash2 one at a time (R2/R3/R5 → T5).
-5. Continue against both numeric targets; record an evidence-based limit if not reached (R5 → T6).
-6. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
+5. Screen cache-miss CPU share and non-mmap load mode under the existing guard and exact-output check (R2/R5 → T5e).
+6. Continue against both numeric targets; record an evidence-based limit if not reached (R5 → T6).
+7. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
 
 ## Risks and fallbacks
 
