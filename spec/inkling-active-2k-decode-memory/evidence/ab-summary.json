@@ -1,0 +1,53 @@
+{
+  "engine_peak_bytes": {
+    "baseline": {
+      "min": 13079842056,
+      "median": 13080169736,
+      "max": 13081464048
+    },
+    "candidate": {
+      "min": 12064328848,
+      "median": 12065082560,
+      "max": 12069883072
+    }
+  },
+  "service_peak_bytes": {
+    "baseline": {
+      "min": 13649305424,
+      "median": 13652909880,
+      "max": 13782179736
+    },
+    "candidate": {
+      "min": 12603956928,
+      "median": 12642885408,
+      "max": 12730621776
+    }
+  },
+  "ttft_ms": {
+    "baseline": {
+      "min": 315.9532920108177,
+      "median": 332.540416973643,
+      "max": 335.79954103333876
+    },
+    "candidate": {
+      "min": 335.5328330071643,
+      "median": 342.15795900672674,
+      "max": 343.8016659929417
+    }
+  },
+  "decode_tps": {
+    "baseline": {
+      "min": 55.49868117321823,
+      "median": 58.13350273580132,
+      "max": 59.57790627381004
+    },
+    "candidate": {
+      "min": 57.13389333493442,
+      "median": 58.04052023387945,
+      "max": 59.987713671012116
+    }
+  },
+  "ttft_within_spread": true,
+  "decode_within_spread": true,
+  "memory_ok": true
+}
