@@ -13,3 +13,5 @@ T2a isolates the output head from the draft backbone. Give each proposal its bas
 T2b prepares an image plan without registering a served drafter yet. The configuration check validates the architecture, projection, full-attention mode, rotary parameters, capture layers, mask, and the confidence/Markov options. The image planner reuses the native packer for decoder projections with the same packing as DFlash2, omits convolutions and the DFlash2 selector, and keeps the two Markov matrices and confidence parameters in BF16.
 
 T2c implements draft attention over committed context and the real proposal rows using the existing prepared Q/K/V layouts. Validate online softmax against a CPU oracle with grouped heads, invalid padding lanes and different keys and values. This operator is independent of target verifier attention and should not change its output.
+
+T2d reads the planned DSpark images with a typed format. Use a separate weight-image namespace, omit convolution sections, and read confidence tensors after the two Markov matrices. Selection remains disabled until the draft graph and verifier are connected.
