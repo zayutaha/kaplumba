@@ -8,8 +8,8 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 
 ## Reference findings and integration boundary
 
-- Splash source describes bounded direct expert reads and layer-wise prompt reuse. Use as a design reference; do not modify `reference/splash`.
-- Strata's Q4 guide uses a different GPU/runtime and reports no directly comparable M4 Pro result. Its expert residency and prompt grouping are hypotheses to measure here, not expected numbers.
+- Splash's current docs describe overlapping streamed expert reads with resident-expert compute, including next-layer routing read-ahead, and state that expert order/combine order stays fixed for bitwise-equivalent output (`https://github.com/incoai/splash/blob/main/docs/server.md`, streamed experts). Treat that pipeline as a future port candidate only after profiling this current llama.cpp path.
+- Strata's current issue report for the same Q4 XL checkpoint attributes a rise from 13.5 to 41.3 decode tok/s to fully resident experts, but uses a 22 GB arena and a 32 GB M1 Max; that exceeds this task's 12 GB cap and is not transferable as a result (`https://www.stratat.com/en/issues/7849`). The useful hypothesis here is whether adding a small number of GPU-resident layers compounds with exact MTP2 under our cap.
 - The per-layer-experts llama.cpp fork documents SSD-direct cache-miss reads, parallel readers, GPU keepalive, direct router IDs, and an optional expert-major sidecar. Its Oct 2026 Qwen4 implementation does not load the current Q4 XL GGUF schema (`hc_attn_down.weight` mismatch), and the sidecar needs more disk than is free. Treat this fork as read-only research; adapt only compatible mechanisms to the current Qwen4-capable source after a code/compatibility review.
 - The user-requested targets are 90 generated tokens/s and 800 prompt tokens/s. No lower intermediate profile is considered completion.
 - RadixArk publishes a Qwen4-35B-A3B DFlash2 draft. Its model card reports greedy acceptance length, but those figures are on a different GPU/runtime and are not throughput predictions for this M4 Pro. The draft is a trial candidate only; verify compatibility with the pinned Unsloth Q4 XL target and reject it on any token-ID mismatch.
@@ -31,7 +31,7 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 4. Screen cache sizes and expert placement, then compare exact greedy decoding, MTP, and DFlash2 one at a time (R2/R3/R5 → T5).
 5. Screen cache-miss CPU share and the `none` and direct-I/O load modes under the existing guard and exact-output check (R2/R5 → T5e).
 6. Compare prompt-token n-gram drafting with no-draft output on repeated and semantic prompts (R2/R5 → T5f).
-7. Continue against both numeric targets; record an evidence-based limit if not reached (R5 → T6).
+7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including two GPU-resident MoE layers with exact MTP2, and record an evidence-based limit if not reached (R5 → T6/T6k).
 8. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
 
 ## Risks and fallbacks
