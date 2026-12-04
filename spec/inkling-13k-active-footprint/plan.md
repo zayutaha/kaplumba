@@ -26,7 +26,7 @@ restore fixed build -> readiness check
 2. Create a stable prompt whose tokenized context is 13k; use the API/runtime's reported token and cache counts as the source of truth. Use one model process at a time and interleave original/fixed arms.
 3. Sample native memory accounts and OS physical footprint while tokens are actively decoding. Record token rates and TTFT from the same requests.
 4. Run matched deterministic output parity with fixed seed and exhaustive verification. Exact parity is expected because the change only releases scratch after prefill.
-5. Attribute resident bytes using status account deltas and process footprints. Do not add RSS figures or claim a breakdown beyond what the instrumentation supports.
+5. Attribute resident bytes using status account deltas and process footprints. Read `kv.active_bytes`, `kv.allocated_bytes`, `kv.reclaimable_bytes`, page and window counts, and `memory_governor.accounts.kv` together. Trace the page/extent allocator and reclamation lifecycle in Splash source to explain the difference between live KV data and retained reusable capacity. Do not add RSS figures or claim a breakdown beyond what the instrumentation supports.
 6. Restore the backed-up fixed binary, restart the backend, and verify both API and Studio readiness.
 
 Risks: prefill scratch release is time-based, so sampling must begin after the prompt cache is resident and generation is underway. A request that reports a shorter cache than 13k is invalid and must be rerun. Host pressure or thermal changes can distort speed, so preserve ordered raw trials and compare medians/spread. A service-wide total may contain shared mappings; report the exact aggregation method and avoid double-counting.
