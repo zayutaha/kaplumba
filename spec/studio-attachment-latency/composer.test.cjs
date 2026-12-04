@@ -5,6 +5,7 @@ const {test} = require("node:test");
 const html = fs.readFileSync(process.argv[2] || "spec/studio-rich-components/work/studio.html","utf8");
 const send = html.slice(html.indexOf("async function send(){"), html.indexOf("function autosize(){"));
 const failed = html.match(/^const mediaFailed=.*$/m)?.[0];
+const helpers = html.slice(html.indexOf("function forgetMediaWarmup("),html.indexOf("async function httpError("));
 const noop = () => {};
 const deferred = () => {
   let resolve;
@@ -29,7 +30,7 @@ function setup(kind, options={}) {
     renderCtx:noop, persist:noop, icon:noop, academicQuestion:noop, academicFollowUp:noop, researchFollowUp:noop,
     quickAnswerEnabled:noop, sourceLookup:noop, studioControlPolicy:noop, autosize:noop, clearTimeout
   });
-  vm.runInContext((failed || "const mediaFailed=()=>files.some(f=>needsPrep(f)&&f.state==='error')") + "\n" + send,c);
+  vm.runInContext((failed || "const mediaFailed=()=>files.some(f=>needsPrep(f)&&f.state==='error')") + "\nlet mediaWarmup=null;\n" + helpers + "\n" + send,c);
   return {c,guidance,file,stored,notices,submitted};
 }
 for(const kind of ["image","pdf"]) test(`Send is available during ${kind} preparation and sends only once`,async()=>{

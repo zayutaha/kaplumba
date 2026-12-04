@@ -1408,7 +1408,7 @@ async function send(){
       }
     }
     // A warmup already sent to the engine may hold image rows the real turn can share.
-    prepCtl.pdf?.abort(); prepGen.image++; prepGen.pdf++;
+    prepCtl.pdf?.abort(); forgetMediaWarmup(false); prepGen.pdf++;
     files=files.filter(f=>!sent.includes(f)); for(const f of sent) if(f.url) URL.revokeObjectURL(f.url); renderFiles();
     if(!chat) chat={id:uid(),title:"",t:Date.now(),msgs:[],temp};
     if(!chat.title) chat.title=text.replace(/```[\s\S]*?```/g,"").replace(/\s+/g," ").trim().slice(0,60)||(images.length?"Image question":pdfFiles.length?"PDF question":"Attached file");
@@ -1477,12 +1477,23 @@ thread.addEventListener("click",e=>{
    bounded renderer through /apply-template. Each group keeps one generation counter + AbortController, so a
    result for a file that was removed or replaced can never mark anything ready. */
 const prepGen={image:0,pdf:0}, prepCtl={image:null,pdf:null};
+let mediaWarmup=null;
 const needsPrep=f=>f.kind==="image"||f.kind==="pdf";
 const mediaFailed=()=>files.some(f=>needsPrep(f)&&f.state==="error");
+function forgetMediaWarmup(abort=true){
+  if(abort) prepCtl.image?.abort();
+  prepCtl.image=null; prepGen.image++; mediaWarmup=null;
+}
+function sameMediaRequest(a,b){
+  if(a===b) return true;
+  if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b)) return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameMediaRequest(a[k],b[k]));
+}
 async function httpError(r){ let m=`Request failed (${r.status})`; try{ const j=await r.json(); m=j?.error?.message||(typeof j?.error==="string"?j.error:"")||j?.message||m; }catch{} return String(m); }
 function setState(list,state,error=""){ for(const f of list){ f.state=state; f.error=error; paintChip(f); } updateSend(); }
 function preparePdfs(){
-  prepCtl.pdf?.abort(); prepCtl.image?.abort(); prepGen.image++; const gen=++prepGen.pdf, pdfs=files.filter(f=>f.kind==="pdf");
+  prepCtl.pdf?.abort(); forgetMediaWarmup(); const gen=++prepGen.pdf, pdfs=files.filter(f=>f.kind==="pdf");
   if(!pdfs.length){ prepCtl.pdf=null; prefillMedia(); return; }
   const ctl=prepCtl.pdf=new AbortController(); for(const f of pdfs) f.pre=false; setState(pdfs,"preparing");
   (async()=>{ try{
@@ -1511,18 +1522,33 @@ function preparePdfs(){
    "preparing" until it returns. Send can submit the same attachments while preparation runs. Anything that changes the prompt's start (thinking, tools,
    system prompt, another chat) calls it again. */
 function prefillMedia(){
-  prepCtl.image?.abort(); const gen=++prepGen.image, pdfs=files.filter(f=>f.kind==="pdf"), imgs=files.filter(f=>f.kind==="image"), all=[...pdfs,...imgs];
-  if(!all.length){ prepCtl.image=null; return; }
-  if(pdfs.some(f=>!f.pre)){ prepCtl.image=null; setState(imgs,"preparing"); return; }
+  const pdfs=files.filter(f=>f.kind==="pdf"), imgs=files.filter(f=>f.kind==="image"), all=[...pdfs,...imgs];
+  if(!all.length){ forgetMediaWarmup(); return; }
+  if(pdfs.some(f=>!f.pre)){ forgetMediaWarmup(); setState(imgs,"preparing"); return; }
+  let body;
+  try{
+    body=requestBody(toolSchemas(),chat,{content:"",_studioMediaOnly:true,images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true});
+    body.max_tokens=8; body.stream=false; delete body.stream_options;   // the engine needs enough tokens to publish a resume point
+  }catch(e){ forgetMediaWarmup(); setState(all,"error",e.message||"Couldn't read the attachment"); return; }
+  const old=mediaWarmup;
+  if(old&&old.epoch===chatEpoch&&performance.now()<old.until&&
+     all.length===old.files.length&&all.every((file,i)=>file===old.files[i])&&sameMediaRequest(old.body,body)) return;
+  forgetMediaWarmup();
+  const gen=prepGen.image, warmup=mediaWarmup={epoch:chatEpoch,files:all,body,until:Infinity};
   const ctl=prepCtl.image=new AbortController(); setState(all,"preparing"); TA.laneTokens=null; TA.mediaTok=0;
   (async()=>{ try{
-    const body=requestBody(toolSchemas(),chat,{content:"",_studioMediaOnly:true,images:imgs.map(({name,dataUrl})=>({name,dataUrl})),pdfs:pdfs.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true});
-    body.max_tokens=8; body.stream=false; delete body.stream_options;   // 8, not 1: with 1 token the engine publishes no resume point (measured: 0 tokens reused)
     const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...auth()},body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok) throw new Error(await httpError(r));
     try{ const j=await r.json(); const n=j?.usage?.prompt_tokens; if(n&&gen===prepGen.image){ TA.mediaTok=n; renderCtx(); } }catch{}
-    if(gen===prepGen.image) setState(all,"ready");
-  }catch(e){ if(e.name!=="AbortError"&&gen===prepGen.image) setState(all,"error",e.message||"Couldn't read the attachment"); } })();
+    if(gen===prepGen.image){
+      warmup.until=performance.now()+5000;
+      setState(all,"ready");
+    }
+  }catch(e){
+    if(gen!==prepGen.image) return;
+    mediaWarmup=null;
+    if(e.name!=="AbortError") setState(all,"error",e.message||"Couldn't read the attachment");
+  }finally{ if(prepCtl.image===ctl) prepCtl.image=null; } })();
 }
 function prepareImages(){ prefillMedia(); }
 /* Context ring: tokens in use out of the model's window. Exact numbers come from the engine: the usage of the last reply
