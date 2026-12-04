@@ -22,6 +22,7 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 8. Use Splash, Strata and relevant llama.cpp forks as references for bounded expert residency, streamed reads, lookahead and prompt scheduling. Treat their measurements as hypotheses until reproduced on this checkpoint and this Mac.
 9. Continue one-setting-at-a-time long-prompt tuning against the pinned balanced profile; do not infer transfer from a fork's different model, quantization, or hardware.
 10. Screen a small bounded expert cache only in combination with the best verified MTP2/eight-layer profile; count its active allocation under the same process guard.
+11. Expose the verified local GGUF profile as a selectable model in Splash Studio through llama.cpp. Keep Inkling as the current selection until the user selects Qwen4; do not download or convert another model as part of this integration.
 
 ## Open questions
 

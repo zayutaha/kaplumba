@@ -37,7 +37,8 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including MTP2 with the exact eight-layer placement, screen four/six/eight/nine/ten/twelve/sixteen GPU-resident layers to locate the speed/greedy boundary, and validate both the no-draft and MTP2 eight-layer profiles on the same 13K prompt used by the throughput baseline (R5 → T6/T6k/T6l/T6m/T6n/T6o/T6p/T6q/T6r/T6s/T6t/T6u/T6v).
 8. Continue balanced-profile tuning with the reference's 2,048-token ubatch as a single isolated variable; prior no-draft 4096/2048 was tied, while MTP2 at 8192/4096 regressed, so screen the intermediate point with exact MTP2 plus eight resident layers (R5 → T6w).
 9. Screen one small 256 MiB bounded expert cache against the verified cache-off MTP2/eight-layer long-prompt profile. Earlier cache screens did not combine this placement with MTP2, so this single setting closes that interaction gap; retain it only if both throughput metrics improve (Splash/llama.cpp bounded-cache references → T6x).
-8. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
+10. Save the fastest exact, balanced llama.cpp settings as the launcher defaults. Audit oMLX model-format support, expert-offload eligibility, MTP compatibility, process memory and local disk before attempting a second runtime; skip any route that cannot satisfy the same cap (R4 → T7).
+11. Integrate the local GGUF into Studio's model catalog and add a managed llama.cpp backend launch path. Reuse the T7 profile and the existing process-footprint guard; serve it through the existing OpenAI-compatible gateway while preserving the current Inkling selection (R5 → T8).
 
 ## Risks and fallbacks
 
@@ -45,4 +46,5 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 - Large batches can evict decode-hot experts or raise prefill memory; tune separately and measure both phases.
 - Speculative drafting can change output or lose speed; exact token-ID mismatch rejects it.
 - Older forks may not parse current GGUF tensor schemas. Do not coerce model metadata or rename weights to force loading; skip incompatible fork and port only isolated algorithms after reviewing current interfaces.
+- Studio integration must select backend by model entry and preserve existing model-manager lifecycle, single-model lock, memory guard and gateway behavior; do not change unrelated access-control or CORS settings.
 - The 90/800 targets may exceed this hardware/model/storage envelope; never hide a shortfall with a different quant, KV type, or memory cap.
