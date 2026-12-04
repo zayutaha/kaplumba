@@ -5,8 +5,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kaplumba_server::studio_models::{
-    DiscoveryIssue, ModelCandidate, ModelChoice, ModelSource, discover, draft_directories,
-    is_qwen4_q4_xl, prepare_candidate,
+    DiscoveryIssue, ModelCandidate, ModelChoice, ModelSource, discover, is_qwen4_q4_xl,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -166,7 +165,6 @@ fn prepare_catalog(paths: &Paths) -> Result<(Vec<ModelChoice>, HashMap<String, E
     for issue in discovery.issues {
         choices.push(issue_choice(issue));
     }
-    let drafts = draft_directories(&paths.models_root, &paths.splash_models);
     let current_source = current_record
         .get("model")
         .and_then(Value::as_str)
@@ -203,23 +201,7 @@ fn prepare_catalog(paths: &Paths) -> Result<(Vec<ModelChoice>, HashMap<String, E
             continue;
         }
         let cached = cached_prepared_model(&paths.splash_models, candidate_source);
-        let prepared = match cached {
-            Some(value) => Ok(value),
-            None => prepare_candidate(
-                &paths.python,
-                &paths.release,
-                &paths.splash_models,
-                &candidate,
-                &drafts,
-            )
-            .and_then(|value| {
-                value
-                    .choice
-                    .family
-                    .map(|family| (value.model_dir, family))
-                    .ok_or_else(|| "Splash did not identify the model family".into())
-            }),
-        };
+        let prepared = cached.ok_or_else(|| "Model is not prepared in Splash yet".to_string());
         match prepared {
             Ok((model_dir, family)) => {
                 let served_id = served_id(&candidate);
@@ -407,12 +389,19 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
         .open(paths.log_root.join("studio-model-manager-backend.log"))
         .map_err(|e| format!("cannot open backend log: {e}"))?;
     let stderr = log.try_clone().map_err(|e| e.to_string())?;
-    let mut command = Command::new("/usr/bin/lockf");
-    command.args(["-k", "-t", "0"]).arg(&paths.lock);
+    let mut command = if uses_shared_model_lock(&entry.backend_kind) {
+        let mut command = Command::new("/usr/bin/lockf");
+        command.args(["-k", "-t", "0"]).arg(&paths.lock);
+        command
+    } else {
+        // Splash's engine owns the shared model lock itself. Wrapping it in
+        // lockf makes the Python parent hold the lock while its native engine
+        // waits on the same lock from a child process.
+        Command::new(&paths.python)
+    };
     match &entry.backend_kind {
         BackendKind::Splash => {
             command
-                .arg(&paths.python)
                 .args(["-m", "server.server"])
                 .arg(&entry.model_dir)
                 .args([
@@ -498,6 +487,11 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
     command
         .spawn()
         .map_err(|e| format!("cannot launch model backend: {e}"))
+}
+
+fn uses_shared_model_lock(kind: &BackendKind) -> bool {
+    // llama.cpp does not use Kaplumba's engine lock; Splash does.
+    matches!(kind, BackendKind::Qwen4Llama { .. })
 }
 
 fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
@@ -920,6 +914,14 @@ mod tests {
             },
             &json!({"status": "loading"})
         ));
+    }
+
+    #[test]
+    fn only_llama_cpp_is_wrapped_by_the_shared_model_lock() {
+        assert!(!uses_shared_model_lock(&BackendKind::Splash));
+        assert!(uses_shared_model_lock(&BackendKind::Qwen4Llama {
+            model_path: PathBuf::new(),
+        }));
     }
 
     #[test]
