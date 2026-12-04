@@ -13,6 +13,7 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 - The per-layer-experts llama.cpp fork documents SSD-direct cache-miss reads, parallel readers, GPU keepalive, direct router IDs, and an optional expert-major sidecar. Its Oct 2026 Qwen4 implementation does not load the current Q4 XL GGUF schema (`hc_attn_down.weight` mismatch), and the sidecar needs more disk than is free. Treat this fork as read-only research; adapt only compatible mechanisms to the current Qwen4-capable source after a code/compatibility review.
 - The user-requested targets are 90 generated tokens/s and 800 prompt tokens/s. No lower intermediate profile is considered completion.
 - RadixArk publishes a Qwen4-35B-A3B DFlash2 draft. Its model card reports greedy acceptance length, but those figures are on a different GPU/runtime and are not throughput predictions for this M4 Pro. The draft is a trial candidate only; verify compatibility with the pinned Unsloth Q4 XL target and reject it on any token-ID mismatch.
+- The current launcher uses `--no-repack`, though this llama.cpp build enables weight repacking by default. Screen default repacking against that control with exact MTP2; it may improve CPU expert kernels but can increase load time and active memory, so the same physical-footprint guard applies.
 
 ## File/module touchpoints
 
@@ -31,7 +32,7 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 4. Screen cache sizes and expert placement, then compare exact greedy decoding, MTP, and DFlash2 one at a time (R2/R3/R5 → T5).
 5. Screen cache-miss CPU share and the `none` and direct-I/O load modes under the existing guard and exact-output check (R2/R5 → T5e).
 6. Compare prompt-token n-gram drafting with no-draft output on repeated and semantic prompts (R2/R5 → T5f).
-7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including two GPU-resident MoE layers with exact MTP2, and record an evidence-based limit if not reached (R5 → T6/T6k).
+7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including two GPU-resident MoE layers with exact MTP2 and default weight repacking, and record an evidence-based limit if not reached (R5 → T6/T6k/T6l).
 8. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
 
 ## Risks and fallbacks
