@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] T1. Download and verify both pinned shards outside the repository.
+- [x] T1. Download and verify both pinned shards outside the repository. Aria2 reported successful SHA-256 verification on both files.
 - [x] T2. Provide a guarded llama.cpp launcher. Verify executable flags and guard behavior without loading the model.
 - [x] T2b. Add a streamed response probe for TTFT, server timings and greedy token IDs.
 
