@@ -14,6 +14,6 @@
 - [x] T5f. Compare `ngram-mod` drafting with the no-draft control on the repeated-archive and semantic prompts. IDs matched on both; decode improved about 5% only on the repeated prompt and fell about 2% on the semantic prompt. No general default retained. Evidence: `evidence/t5-ngram-mod/`; commit: `b6fae80c`.
 - [x] T6a. Screen batch 4096/ubatch 2048 against 2048/1024 on the same 13K prompt. Output IDs matched; the observed differences were within run variation, so keep 2048/1024. Evidence: `evidence/t6-tuning/batch-size/`; commit: `181a8a15`.
 - [x] T6b. Screen `ngram-simple` against the no-draft control. It matched IDs but reduced generation speed from about 15 to 7 tok/s; reject. Evidence: `evidence/t6-tuning/ngram-simple/`; commit: `181a8a15`.
-- [x] T6c. Screen `ngram-map-k` against the no-draft control. It matched IDs but reduced generation speed to 7.94 tok/s; reject. Evidence: `evidence/t6-tuning/ngram-map-k/`; commit: pending.
+- [x] T6c. Screen `ngram-map-k` against the no-draft control. It matched IDs but reduced generation speed to 7.94 tok/s; reject. Evidence: `evidence/t6-tuning/ngram-map-k/`; commit: `3ba4cb16`.
 - [ ] T6. Measure the best profile against the 90 generated tokens/s and 800 prompt tokens/s targets; keep iterating and document bottlenecks until reached or a hard limit is demonstrated.
 - [ ] T7. Save the verified fastest profile and confirm whether oMLX can meet the same cap independently.
