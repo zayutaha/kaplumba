@@ -1,0 +1,215 @@
+[
+  {
+    "pair": "pair-1",
+    "native_token_matches": 17,
+    "native_token_comparisons": 17,
+    "metrics": {
+      "r1": [
+        {
+          "engine_gib": 14.518833123147488,
+          "allocated_kv_gib": 2.7568359375,
+          "ttft_ms": 2451.0,
+          "prefill_tps": 511.59876508900555,
+          "decode_tps": 70.91112154575336
+        },
+        {
+          "engine_gib": 12.76074580848217,
+          "allocated_kv_gib": 0.943359375,
+          "ttft_ms": 2470.0,
+          "prefill_tps": 507.9433561636105,
+          "decode_tps": 70.46041818258192
+        }
+      ],
+      "r2": [
+        {
+          "engine_gib": 14.538242526352406,
+          "allocated_kv_gib": 2.771484375,
+          "ttft_ms": 733.0,
+          "prefill_tps": 292.46212615466294,
+          "decode_tps": 68.3370642972648
+        },
+        {
+          "engine_gib": 12.618259191513062,
+          "allocated_kv_gib": 0.791015625,
+          "ttft_ms": 700.0,
+          "prefill_tps": 311.22765744528374,
+          "decode_tps": 69.19160174188036
+        }
+      ],
+      "r3": [
+        {
+          "engine_gib": 13.592716425657272,
+          "allocated_kv_gib": 2.771484375,
+          "ttft_ms": 318.0,
+          "prefill_tps": 130.78969918369188,
+          "decode_tps": 69.9724989665246
+        },
+        {
+          "engine_gib": 11.698093108832836,
+          "allocated_kv_gib": 0.80859375,
+          "ttft_ms": 323.0,
+          "prefill_tps": 128.06415572601335,
+          "decode_tps": 75.09866581291341
+        }
+      ],
+      "r4": [
+        {
+          "engine_gib": 14.55641594529152,
+          "allocated_kv_gib": 2.7890625,
+          "ttft_ms": 848.0,
+          "prefill_tps": 265.5926067269708,
+          "decode_tps": 85.89983493565809
+        },
+        {
+          "engine_gib": 12.739414043724537,
+          "allocated_kv_gib": 0.919921875,
+          "ttft_ms": 760.0,
+          "prefill_tps": 328.59738366296756,
+          "decode_tps": 83.57963999969608
+        }
+      ]
+    }
+  },
+  {
+    "pair": "pair-2",
+    "native_token_matches": 17,
+    "native_token_comparisons": 17,
+    "metrics": {
+      "r1": [
+        {
+          "engine_gib": 14.518909484148026,
+          "allocated_kv_gib": 2.7568359375,
+          "ttft_ms": 2483.0,
+          "prefill_tps": 505.03559981394733,
+          "decode_tps": 71.54253501800716
+        },
+        {
+          "engine_gib": 12.773227609694004,
+          "allocated_kv_gib": 0.943359375,
+          "ttft_ms": 2469.0,
+          "prefill_tps": 508.2591058906603,
+          "decode_tps": 72.07410326648153
+        }
+      ],
+      "r2": [
+        {
+          "engine_gib": 14.52058806270361,
+          "allocated_kv_gib": 2.771484375,
+          "ttft_ms": 703.0,
+          "prefill_tps": 306.80589885474865,
+          "decode_tps": 68.9741796973413
+        },
+        {
+          "engine_gib": 12.643741458654404,
+          "allocated_kv_gib": 0.80859375,
+          "ttft_ms": 715.0,
+          "prefill_tps": 304.6779788131621,
+          "decode_tps": 68.09498892560444
+        }
+      ],
+      "r3": [
+        {
+          "engine_gib": 13.594883129000664,
+          "allocated_kv_gib": 2.771484375,
+          "ttft_ms": 316.0,
+          "prefill_tps": 128.0901754835404,
+          "decode_tps": 74.76635514018692
+        },
+        {
+          "engine_gib": 11.72796992957592,
+          "allocated_kv_gib": 0.826171875,
+          "ttft_ms": 326.0,
+          "prefill_tps": 126.34183744597797,
+          "decode_tps": 75.31926448756141
+        }
+      ],
+      "r4": [
+        {
+          "engine_gib": 14.55252506583929,
+          "allocated_kv_gib": 2.7890625,
+          "ttft_ms": 728.0,
+          "prefill_tps": 313.1008382287004,
+          "decode_tps": 85.26239502067614
+        },
+        {
+          "engine_gib": 12.852024018764496,
+          "allocated_kv_gib": 0.9990234375,
+          "ttft_ms": 771.0,
+          "prefill_tps": 321.5820588432725,
+          "decode_tps": 84.45386659552068
+        }
+      ]
+    }
+  },
+  {
+    "pair": "pair-3",
+    "native_token_matches": 17,
+    "native_token_comparisons": 17,
+    "metrics": {
+      "r1": [
+        {
+          "engine_gib": 14.518787324428558,
+          "allocated_kv_gib": 2.7568359375,
+          "ttft_ms": 2482.0,
+          "prefill_tps": 504.76137457946936,
+          "decode_tps": 71.50010427098539
+        },
+        {
+          "engine_gib": 12.836231172084808,
+          "allocated_kv_gib": 0.978515625,
+          "ttft_ms": 2472.0,
+          "prefill_tps": 507.894732441891,
+          "decode_tps": 70.59826599797437
+        }
+      ],
+      "r2": [
+        {
+          "engine_gib": 14.524265363812447,
+          "allocated_kv_gib": 2.771484375,
+          "ttft_ms": 717.0,
+          "prefill_tps": 299.7141188404906,
+          "decode_tps": 69.62313364197146
+        },
+        {
+          "engine_gib": 12.688968509435654,
+          "allocated_kv_gib": 0.8291015625,
+          "ttft_ms": 698.0,
+          "prefill_tps": 312.03594654104154,
+          "decode_tps": 67.29298729154226
+        }
+      ],
+      "r3": [
+        {
+          "engine_gib": 13.598621509969234,
+          "allocated_kv_gib": 2.7744140625,
+          "ttft_ms": 296.0,
+          "prefill_tps": 139.39157978725962,
+          "decode_tps": 75.15443742453654
+        },
+        {
+          "engine_gib": 11.776325054466724,
+          "allocated_kv_gib": 0.8466796875,
+          "ttft_ms": 321.0,
+          "prefill_tps": 127.80059581519153,
+          "decode_tps": 75.08909419828066
+        }
+      ],
+      "r4": [
+        {
+          "engine_gib": 14.556110791862011,
+          "allocated_kv_gib": 2.7890625,
+          "ttft_ms": 719.0,
+          "prefill_tps": 317.3908622246326,
+          "decode_tps": 83.68909122206044
+        },
+        {
+          "engine_gib": 12.89615248143673,
+          "allocated_kv_gib": 1.0166015625,
+          "ttft_ms": 730.0,
+          "prefill_tps": 329.310733451736,
+          "decode_tps": 86.50910213382565
+        }
+      ]
+    }
+  }
+]
