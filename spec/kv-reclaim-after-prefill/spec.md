@@ -18,13 +18,15 @@ During long decode, release empty KV pool extents when the engine releases prefi
 3. Reclaiming empty extents preserves the cached prompt prefix and leaves one empty allocation runway per page form.
 4. Add a regression that fails before the lifecycle fix and passes after it using synthetic cache pages and the test model.
 5. Verify decode results remain unchanged and quantify any decode-speed change using the existing production A/B artifacts or an interleaved model run; do not claim zero change from inspection alone.
+6. At a 16k-token prompt during active decode after scratch release, keep the engine's measured physical footprint at or below 11.9 GiB and live KV bytes at or below 0.65 GiB.
 
 ## Acceptance criteria
 
 - The engine regression is demonstrated failing before the fix and passing after it.
 - Tests verify only extra empty extents are reclaimed, cached prompt pages remain addressable, and one runway remains.
 - Relevant engine tests pass.
-- The existing deterministic parity and speed measurements are compared against a post-fix run if the live backend can be safely scheduled; output token IDs must match and any speed difference must be within the measured run-to-run spread.
+- A 16k-token active-decode measurement after scratch release reports engine physical footprint ≤11.9 GiB and `kv.active_bytes` ≤0.65 GiB.
+- The existing deterministic parity and speed measurements are compared against a post-fix run; output token IDs must match in exact-verification mode and any speed difference must be within measured run-to-run spread.
 
 ## Open questions
 
