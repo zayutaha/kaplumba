@@ -26,6 +26,7 @@ next prompt -> restore full or compact scratch -> prefill
 3. Add compact cached prefill sizing and gates; verify a second turn and branch back.
 4. Build against the current protocol-16 source and the unchanged production metallib. Run unit/sabotage checks.
 5. Interleave five baseline/candidate pairs through the current Studio server. Each pair warms an identical 2,048-token prefix, then runs the same 512-token cached follow-up.
+6. Compare output and token IDs at a fixed seed with `--verify-rows all` on both builds. Production `auto` remains the setting for memory and speed measurements.
 7. Keep the candidate installed only if memory, exact output, speed, and readiness gates all pass; otherwise restore the saved binary and restart the original backend.
 
 Main risk: `PrefillArena` owns decode RoPE tables in its shared allocation today. The implementation must move those tiny tables to retained buffers before releasing the arena. Releasing while a command graph still holds views is forbidden; the engine timer only runs between completed commands and checks that no resident request is mid-prefill.
