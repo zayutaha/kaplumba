@@ -12,7 +12,7 @@ next prompt -> restore full or compact scratch -> prefill
 
 ## Touchpoints
 
-- `~/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-profile-src/runtime/model/Runtime.cpp`: track scratch use, release/restore arenas, and retain decode RoPE tables.
+- `runtime/model/Runtime.cpp in the protocol-17 Splash worktree`: track scratch use, release/restore arenas, and retain decode RoPE tables.
 - `runtime/model/RuntimeArenas.{hpp,cpp}`: size the 1x128 compact prefill arena.
 - `runtime/model/Inkling2LoopSteps.{hpp,cpp}` and `Inkling2LoopTarget.hpp`: release/restore target prefill scratch and bind compact layouts.
 - `runtime/model/QwenTarget.hpp`, `runtime/model/Model.hpp`, `runtime/engine/Engine.{hpp,cpp}`: model release hooks and timer scheduling between commands.
@@ -24,7 +24,7 @@ next prompt -> restore full or compact scratch -> prefill
 1. Implement and test target scratch release/restore while retaining decode tables.
 2. Add the engine timer and safe runtime release/restore boundary.
 3. Add compact cached prefill sizing and gates; verify a second turn and branch back.
-4. Build against the current protocol-16 source and the unchanged production metallib. Run unit/sabotage checks.
+4. Build against the current protocol-17 source and the unchanged production metallib. Run unit/sabotage checks.
 5. Interleave five baseline/candidate pairs through the current Studio server. Each pair warms an identical 2,048-token prefix, then runs the same 512-token cached follow-up.
 6. Compare output and token IDs at a fixed seed with `--verify-rows all` on both builds. Production `auto` remains the setting for memory and speed measurements.
 7. Keep the candidate installed only if memory, exact output, speed, and readiness gates all pass; otherwise restore the saved binary and restart the original backend.
@@ -35,6 +35,6 @@ Main risk: `PrefillArena` owns decode RoPE tables in its shared allocation today
 
 - R1 -> T1 and T2.
 - R2 -> T3.
-- R3 -> T1-T4, built from the current protocol-16 source.
+- R3 -> T1-T4, built from the current protocol-17 source.
 - R4-R5 -> T4.
 - R6 -> T5.
