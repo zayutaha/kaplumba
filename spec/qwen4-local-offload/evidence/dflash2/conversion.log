@@ -1,0 +1,122 @@
+INFO:hf-to-gguf:Loading model: Qwen4-35B-A3B-Dflash2
+Unrecognized keys in `rope_scaling` for 'rope_type'='default': {'rope_theta', 'partial_rotary_factor', 'use_fope'}
+INFO:hf-to-gguf:Model architecture: DFlash2DraftModel
+Unrecognized keys in `rope_scaling` for 'rope_type'='default': {'rope_theta', 'partial_rotary_factor', 'use_fope'}
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+Unrecognized keys in `rope_scaling` for 'rope_type'='default': {'rope_theta', 'partial_rotary_factor', 'use_fope'}
+WARNING:hf-to-gguf:Failed to load model config from /tmp/qwen4-target-tokenizer-real: The checkpoint you are trying to load has model type `qwen4_moe` but Transformers does not recognize this architecture. This could be because of an issue with the checkpoint, or because your version of Transformers is out of date.
+
+You can update Transformers with the command `pip install --upgrade transformers`. If this does not work, and the checkpoint is very new, then there may not be a release version that supports this model yet. In this case, you can get the most up-to-date code by installing Transformers from source with the command `pip install git+https://github.com/huggingface/transformers.git`
+WARNING:hf-to-gguf:Trying to load config.json instead
+INFO:hf-to-gguf:Exporting model...
+INFO:hf-to-gguf:selector_hidden.weight,                torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:selector_predecessor.weight,           torch.bfloat16 --> BF16, shape = {256, 248320}
+INFO:hf-to-gguf:selector_successor.weight,             torch.bfloat16 --> BF16, shape = {256, 248320}
+INFO:hf-to-gguf:fc.weight,                             torch.bfloat16 --> BF16, shape = {10240, 2048}
+INFO:hf-to-gguf:enc.output_norm.weight,                torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.0.attn_conv_base,                  torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.0.attn_conv_proj.weight,           torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.0.attn_norm.weight,                torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.0.ffn_down.weight,                 torch.bfloat16 --> BF16, shape = {6144, 2048}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight,                 torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.0.ffn_up.weight,                   torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.0.ffn_conv_base,                   torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.0.ffn_conv_proj.weight,            torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.0.ffn_norm.weight,                 torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.0.attn_k_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.0.attn_k.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.0.attn_output.weight,              torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.0.attn_q_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.0.attn_q.weight,                   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.1.attn_conv_base,                  torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.1.attn_conv_proj.weight,           torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.1.attn_norm.weight,                torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.1.ffn_down.weight,                 torch.bfloat16 --> BF16, shape = {6144, 2048}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight,                 torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.1.ffn_up.weight,                   torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.1.ffn_conv_base,                   torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.1.ffn_conv_proj.weight,            torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.1.ffn_norm.weight,                 torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.1.attn_k_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.1.attn_k.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.1.attn_output.weight,              torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.1.attn_q_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.1.attn_q.weight,                   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.2.attn_conv_base,                  torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.2.attn_conv_proj.weight,           torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.2.attn_norm.weight,                torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.2.ffn_down.weight,                 torch.bfloat16 --> BF16, shape = {6144, 2048}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight,                 torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.2.ffn_up.weight,                   torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.2.ffn_conv_base,                   torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.2.ffn_conv_proj.weight,            torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.2.ffn_norm.weight,                 torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.2.attn_k_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.2.attn_k.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.2.attn_output.weight,              torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.2.attn_q_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.2.attn_q.weight,                   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.3.attn_conv_base,                  torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.3.attn_conv_proj.weight,           torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.3.attn_norm.weight,                torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.3.ffn_down.weight,                 torch.bfloat16 --> BF16, shape = {6144, 2048}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight,                 torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.3.ffn_up.weight,                   torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.3.ffn_conv_base,                   torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.3.ffn_conv_proj.weight,            torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.3.ffn_norm.weight,                 torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.3.attn_k_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.3.attn_k.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.3.attn_output.weight,              torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.3.attn_q_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.3.attn_q.weight,                   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.4.attn_conv_base,                  torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.4.attn_conv_proj.weight,           torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.4.attn_norm.weight,                torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.4.ffn_down.weight,                 torch.bfloat16 --> BF16, shape = {6144, 2048}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight,                 torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.4.ffn_up.weight,                   torch.bfloat16 --> BF16, shape = {2048, 6144}
+INFO:hf-to-gguf:blk.4.ffn_conv_base,                   torch.bfloat16 --> F32, shape = {2048, 2, 2}
+INFO:hf-to-gguf:blk.4.ffn_conv_proj.weight,            torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.4.ffn_norm.weight,                 torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.4.attn_k_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.4.attn_k.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:blk.4.attn_output.weight,              torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.4.attn_q_norm.weight,              torch.bfloat16 --> F32, shape = {128}
+INFO:hf-to-gguf:blk.4.attn_q.weight,                   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight,                   torch.bfloat16 --> BF16, shape = {2048, 256}
+INFO:hf-to-gguf:output_norm.weight,                    torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:gguf: context length = 1048576
+INFO:hf-to-gguf:gguf: embedding length = 2048
+INFO:hf-to-gguf:gguf: feed forward length = 6144
+INFO:hf-to-gguf:gguf: head count = 16
+INFO:hf-to-gguf:gguf: key-value head count = 2
+WARNING:hf-to-gguf:Unknown RoPE type: default
+INFO:hf-to-gguf:gguf: rope scaling type = NONE
+INFO:hf-to-gguf:gguf: rope theta = 10000000
+INFO:hf-to-gguf:gguf: rms norm epsilon = 1e-06
+INFO:hf-to-gguf:gguf: file type = 32
+WARNING:hf-to-gguf:Failed to load model config from /tmp/qwen4-target-tokenizer-real: The checkpoint you are trying to load has model type `qwen4_moe` but Transformers does not recognize this architecture. This could be because of an issue with the checkpoint, or because your version of Transformers is out of date.
+
+You can update Transformers with the command `pip install --upgrade transformers`. If this does not work, and the checkpoint is very new, then there may not be a release version that supports this model yet. In this case, you can get the most up-to-date code by installing Transformers from source with the command `pip install git+https://github.com/huggingface/transformers.git`
+WARNING:hf-to-gguf:Trying to load config.json instead
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:hf-to-gguf:DFlash: Using tokenizer from target model: /tmp/qwen4-target-tokenizer-real
+INFO:gguf.vocab:Adding 247587 merge(s).
+INFO:gguf.vocab:Setting special token type eos to 248046
+INFO:gguf.vocab:Setting special token type pad to 248044
+INFO:gguf.vocab:Setting add_bos_token to False
+INFO:gguf.vocab:Setting add_eos_token to False
+INFO:gguf.vocab:Setting clean_spaces to False
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:/Users/zayaantaha/.kaplumba/models/RadixArk/Qwen4-35B-A3B-Dflash2/Qwen4-35B-A3B-Dflash2-BF16.gguf: n_tensors = 81, total_size = 790.5M
+Writing:   0%|          | 0.00/791M [00:00<?, ?byte/s]Writing:  16%|█▌        | 128M/791M [00:00<00:01, 345Mbyte/s]Writing:  32%|███▏      | 255M/791M [00:00<00:01, 378Mbyte/s]Writing:  38%|███▊      | 297M/791M [00:00<00:01, 384Mbyte/s]Writing:  44%|████▍     | 350M/791M [00:00<00:01, 392Mbyte/s]Writing:  50%|████▉     | 395M/791M [00:01<00:01, 382Mbyte/s]Writing:  57%|█████▋    | 448M/791M [00:01<00:00, 395Mbyte/s]Writing:  62%|██████▏   | 494M/791M [00:01<00:00, 380Mbyte/s]Writing:  69%|██████▉   | 547M/791M [00:01<00:00, 395Mbyte/s]Writing:  75%|███████▍  | 592M/791M [00:01<00:00, 380Mbyte/s]Writing:  82%|████████▏ | 646M/791M [00:01<00:00, 392Mbyte/s]Writing:  87%|████████▋ | 691M/791M [00:01<00:00, 373Mbyte/s]Writing:  94%|█████████▍| 744M/791M [00:01<00:00, 387Mbyte/s]Writing: 100%|█████████▉| 789M/791M [00:02<00:00, 363Mbyte/s]Writing: 100%|██████████| 791M/791M [00:02<00:00, 376Mbyte/s]
+INFO:hf-to-gguf:Model successfully exported to /Users/zayaantaha/.kaplumba/models/RadixArk/Qwen4-35B-A3B-Dflash2/Qwen4-35B-A3B-Dflash2-BF16.gguf
