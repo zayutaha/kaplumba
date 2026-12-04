@@ -237,9 +237,9 @@ pub fn draft_directories(models_root: &Path, splash_models_dir: &Path) -> Vec<Pa
     out
 }
 
-/// Scan one directory level. Within each child folder, inspect the root and
-/// its immediate child folders so versioned GGUF folders such as `IQ3_S/`
-/// work without recursively discovering caches and nested drafts.
+/// Scan model roots plus two levels of visible child folders. This covers
+/// repository/quantization layouts such as `unsloth/Model-GGUF/UD-Q4_K_XL/`
+/// without recursively discovering caches and nested drafts.
 pub fn discover(models_dir: &Path) -> std::io::Result<Discovery> {
     let mut out = Discovery::default();
     if !models_dir.exists() {
@@ -280,7 +280,23 @@ enum RootResult {
 
 fn discover_root(root: &Path, root_name: &str) -> std::io::Result<RootResult> {
     let mut dirs = vec![root.to_path_buf()];
-    dirs.extend(sorted_dirs(root)?);
+    for child in sorted_dirs(root)? {
+        if child
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+        {
+            continue;
+        }
+        dirs.push(child.clone());
+        for grandchild in sorted_dirs(&child)? {
+            if !grandchild
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+            {
+                dirs.push(grandchild);
+            }
+        }
+    }
     let mut candidates = Vec::new();
     let mut saw_draft = false;
     let mut saw_modelish = false;
@@ -624,6 +640,26 @@ mod tests {
                 .filter(|candidate| is_qwen4_q4_xl(candidate))
                 .count(),
             1
+        );
+    }
+
+    #[test]
+    fn discovers_qwen4_repository_quant_folder_layout() {
+        let tmp = tempdir().unwrap();
+        let model = tmp.path().join(
+            "unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+        );
+        touch(&model, b"part one");
+        touch(
+            &model.with_file_name("Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"),
+            b"part two",
+        );
+        let found = discover(&tmp.path().join("unsloth")).unwrap();
+        assert_eq!(found.candidates.len(), 1);
+        assert!(is_qwen4_q4_xl(&found.candidates[0]));
+        assert_eq!(
+            found.candidates[0].root,
+            tmp.path().join("unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL")
         );
     }
 
