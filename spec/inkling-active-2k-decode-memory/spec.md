@@ -32,4 +32,4 @@ Reduce Inkling-2-Mini's engine footprint while actively decoding with a 2,048-to
 
 ## Open questions
 
-- None. The user clarified that the metric is during active decoding after the cache is resident, chose both engine-only and whole-service figures when asked which total to use, and approved stopping the backend briefly for validation and deployment if it passes.
+- None. The user clarified that the metric is during active decoding after the cache is resident, had no preference between engine-only and whole-service figures, so both will be reported, and approved stopping the backend briefly for validation and deployment if it passes.
