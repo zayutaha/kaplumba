@@ -9,3 +9,5 @@ T3: Verify identical greedy IDs with fixed decoding settings, then run interleav
 Requirements 1 → T1/T2. Requirement 2 → T2. Requirement 3 → T2/T3. Requirement 4 → T1–T3.
 
 T2a isolates the output head from the draft backbone. Give each proposal its base full-vocabulary logits, previous token's rank-256 embedding, and final hidden row. Compute the correction against every candidate and reduce to a stable greedy winner. Compute confidence from the same previous-token embedding and final hidden. Later stages consume the winning token in the next proposal, and the target verifier remains the output authority.
+
+T2b prepares an image plan without registering a served drafter yet. The configuration check validates the architecture, projection, full-attention mode, rotary parameters, capture layers, mask, and the confidence/Markov options. The image planner reuses the native packer for decoder projections with the same packing as DFlash2, omits convolutions and the DFlash2 selector, and keeps the two Markov matrices and confidence parameters in BF16.
