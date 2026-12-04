@@ -7,3 +7,5 @@ T2: Add an explicit DSpark descriptor and weight-load route. Retain the expanded
 T3: Verify identical greedy IDs with fixed decoding settings, then run interleaved DFlash2/DSpark on the same IQ3 target and prompts below the stated context limit. Use the engine lock and separate build directories. Record TTFT, prefill/decode throughput, accepted proposals and physical footprint. Do not treat differences within repeat spread as a speed gain.
 
 Requirements 1 → T1/T2. Requirement 2 → T2. Requirement 3 → T2/T3. Requirement 4 → T1–T3.
+
+T2a isolates the output head from the draft backbone. Give each proposal its base full-vocabulary logits, previous token's rank-256 embedding, and final hidden row. Compute the correction against every candidate and reduce to a stable greedy winner. Compute confidence from the same previous-token embedding and final hidden. Later stages consume the winning token in the next proposal, and the target verifier remains the output authority.
