@@ -1,0 +1,31 @@
+# Reclaim spare KV pages after prefill
+
+## Goal
+
+During long decode, release empty KV pool extents when the engine releases prefill-only scratch, reducing active memory while retaining the prompt's cached KV pages. Add regression coverage at the production engine lifecycle boundary so spare extents do not silently remain resident again.
+
+## Non-goals / restrictions
+
+- Do not evict or alter KV pages that hold a cached prompt prefix.
+- Keep one allocation runway for each page form using the existing `releaseEmptyExtents(true)` policy.
+- Do not change KV format, quantize KV, alter model output, or add work to decode commands.
+- Do not load a model as part of the unit regression.
+
+## Requirements
+
+1. When `Engine::releaseIdleWeights` successfully releases prefill scratch, it also releases empty KV extents with the existing keep-runway policy.
+2. If prefill scratch is not released, or an engine command is pending, spare extents are not reclaimed through this hook.
+3. Reclaiming empty extents preserves the cached prompt prefix and leaves one empty allocation runway per page form.
+4. Add a regression that fails before the lifecycle fix and passes after it using synthetic cache pages and the test model.
+5. Verify decode results remain unchanged and quantify any decode-speed change using the existing production A/B artifacts or an interleaved model run; do not claim zero change from inspection alone.
+
+## Acceptance criteria
+
+- The engine regression is demonstrated failing before the fix and passing after it.
+- Tests verify only extra empty extents are reclaimed, cached prompt pages remain addressable, and one runway remains.
+- Relevant engine tests pass.
+- The existing deterministic parity and speed measurements are compared against a post-fix run if the live backend can be safely scheduled; output token IDs must match and any speed difference must be within the measured run-to-run spread.
+
+## Open questions
+
+None. The user confirmed the scope on 2026-12-04.
