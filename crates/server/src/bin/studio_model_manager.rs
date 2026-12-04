@@ -6,7 +6,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use kaplumba_server::studio_models::{
     DiscoveryIssue, ModelCandidate, ModelChoice, ModelSource, discover, draft_directories,
-    prepare_candidate,
+    is_qwen4_q4_xl, prepare_candidate,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -34,6 +34,8 @@ struct Paths {
     gateway_root: PathBuf,
     gateway_python: PathBuf,
     engine: PathBuf,
+    llama_server: PathBuf,
+    memory_guard: PathBuf,
     models_root: PathBuf,
     splash_models: PathBuf,
     lock: PathBuf,
@@ -46,6 +48,13 @@ struct Entry {
     choice: ModelChoice,
     model_dir: PathBuf,
     served_id: String,
+    backend_kind: BackendKind,
+}
+
+#[derive(Clone, Debug)]
+enum BackendKind {
+    Splash,
+    Qwen4Llama { model_path: PathBuf },
 }
 
 #[derive(Clone, Serialize)]
@@ -101,6 +110,8 @@ fn paths() -> Result<Paths, String> {
     Ok(Paths {
         python: release.join("python/bin/python3"),
         engine: release.join("engine/splash"),
+        llama_server: path_env("KAPLUMBA_QWEN4_LLAMA_SERVER", kaplumba.join("dev/llama.cpp-qwen4/build/bin/llama-server")),
+        memory_guard: path_env("KAPLUMBA_MEMORY_GUARD", PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/release/examples/guarded-command")),
         models_root: path_env("KAPLUMBA_MODELS_DIR", kaplumba.join("models")),
         splash_models: path_env("KAPLUMBA_SPLASH_MODELS", kaplumba.join("verify/inkling/diagnostic.PZTUD8/splash-models")),
         lock: path_env("KAPLUMBA_ENGINE_LOCK", PathBuf::from("/private/tmp/claude-501/kaplumba-disk.lock")),
@@ -145,6 +156,7 @@ fn prepare_catalog(paths: &Paths) -> Result<(Vec<ModelChoice>, HashMap<String, E
         model_dir: paths.current_model_dir.clone(),
         served_id: std::env::var("KAPLUMBA_STUDIO_CURRENT_MODEL_ID")
             .unwrap_or_else(|_| "local/inkling-2-mini".into()),
+        backend_kind: BackendKind::Splash,
     };
     let mut choices = vec![current.choice.clone()];
     let mut entries = HashMap::from([(CURRENT_ID.into(), current)]);
@@ -167,6 +179,27 @@ fn prepare_catalog(paths: &Paths) -> Result<(Vec<ModelChoice>, HashMap<String, E
             .as_ref()
             .is_some_and(|source| same_file(source, candidate_source))
         {
+            continue;
+        }
+        if is_qwen4_q4_xl(&candidate) {
+            let model_path = candidate_source.clone();
+            let available = paths.llama_server.is_file() && paths.memory_guard.is_file();
+            let entry = Entry {
+                choice: ModelChoice {
+                    id: candidate.id.clone(),
+                    name: candidate.name.clone(),
+                    family: Some("Qwen4".into()),
+                    enabled: available,
+                    reason: (!available)
+                        .then(|| "Qwen4 llama.cpp runtime or memory guard is missing".into()),
+                    current: false,
+                },
+                model_dir: candidate.root.clone(),
+                served_id: served_id(&candidate),
+                backend_kind: BackendKind::Qwen4Llama { model_path },
+            };
+            choices.push(entry.choice.clone());
+            entries.insert(entry.choice.id.clone(), entry);
             continue;
         }
         let cached = cached_prepared_model(&paths.splash_models, candidate_source);
@@ -201,6 +234,7 @@ fn prepare_catalog(paths: &Paths) -> Result<(Vec<ModelChoice>, HashMap<String, E
                     },
                     model_dir,
                     served_id,
+                    backend_kind: BackendKind::Splash,
                 };
                 choices.push(entry.choice.clone());
                 entries.insert(entry.choice.id.clone(), entry);
@@ -374,45 +408,96 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
         .map_err(|e| format!("cannot open backend log: {e}"))?;
     let stderr = log.try_clone().map_err(|e| e.to_string())?;
     let mut command = Command::new("/usr/bin/lockf");
+    command.args(["-k", "-t", "0"]).arg(&paths.lock);
+    match &entry.backend_kind {
+        BackendKind::Splash => {
+            command
+                .arg(&paths.python)
+                .args(["-m", "server.server"])
+                .arg(&entry.model_dir)
+                .args([
+                    "--model",
+                    &entry.served_id,
+                    "--port",
+                    &BACKEND_PORT.to_string(),
+                    "--binary",
+                ])
+                .arg(&paths.engine)
+                .args([
+                    "--max-memory",
+                    "17G",
+                    "--max-context",
+                    "65536",
+                    "--kv-format",
+                    "bf16",
+                    "--verify-rows",
+                    "auto",
+                    "--max-cache-disk",
+                    "4G",
+                    "--expert-memory",
+                    "8G",
+                    "--max-concurrent-requests",
+                    "2",
+                    "--idle-release",
+                    "off",
+                ])
+                .env("PYTHONPATH", &paths.release);
+        }
+        BackendKind::Qwen4Llama { model_path } => {
+            command
+                .arg(&paths.memory_guard)
+                .arg("12000000000")
+                .arg(&paths.llama_server)
+                .args(["-m"])
+                .arg(model_path)
+                .args([
+                    "--alias",
+                    &entry.served_id,
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    &BACKEND_PORT.to_string(),
+                    "--parallel",
+                    "1",
+                    "--ctx-size",
+                    "16384",
+                    "--batch-size",
+                    "2048",
+                    "--ubatch-size",
+                    "1024",
+                    "--cache-type-k",
+                    "bf16",
+                    "--cache-type-v",
+                    "bf16",
+                    "--flash-attn",
+                    "on",
+                    "--load-mode",
+                    "mmap",
+                    "--lazy-mode",
+                    "on",
+                    "--no-repack",
+                    "--gpu-layers",
+                    "all",
+                    "--fit",
+                    "off",
+                    "--moe-cache-mib",
+                    "0",
+                    "--spec-type",
+                    "draft-mtp",
+                    "--spec-draft-n-max",
+                    "2",
+                    "--n-cpu-moe",
+                    "32",
+                ]);
+        }
+    }
     command
-        .args(["-k", "-t", "0"])
-        .arg(&paths.lock)
-        .arg(&paths.python)
-        .args(["-m", "server.server"])
-        .arg(&entry.model_dir)
-        .args([
-            "--model",
-            &entry.served_id,
-            "--port",
-            &BACKEND_PORT.to_string(),
-            "--binary",
-        ])
-        .arg(&paths.engine)
-        .args([
-            "--max-memory",
-            "17G",
-            "--max-context",
-            "65536",
-            "--kv-format",
-            "bf16",
-            "--verify-rows",
-            "auto",
-            "--max-cache-disk",
-            "4G",
-            "--expert-memory",
-            "8G",
-            "--max-concurrent-requests",
-            "2",
-            "--idle-release",
-            "off",
-        ])
-        .env("PYTHONPATH", &paths.release)
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(stderr))
         .process_group(0);
     command
         .spawn()
-        .map_err(|e| format!("cannot launch Splash backend: {e}"))
+        .map_err(|e| format!("cannot launch model backend: {e}"))
 }
 
 fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
@@ -423,6 +508,10 @@ fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
         .map_err(|e| format!("cannot open gateway log: {e}"))?;
     let stderr = log.try_clone().map_err(|e| e.to_string())?;
     let backend = format!("http://127.0.0.1:{BACKEND_PORT}");
+    let backend_kind = match &entry.backend_kind {
+        BackendKind::Splash => "splash",
+        BackendKind::Qwen4Llama { .. } => "llama",
+    };
     let mut command = Command::new(&paths.gateway_python);
     command
         .args([
@@ -431,7 +520,7 @@ fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
             "--backend",
             &backend,
             "--backend-kind",
-            "splash",
+            backend_kind,
             "--port",
             &GATEWAY_PORT.to_string(),
             "--model-name",
@@ -492,14 +581,30 @@ fn http_json(port: u16, path: &str) -> Result<Value, String> {
     serde_json::from_str(body).map_err(|e| format!("invalid response from port {port}: {e}"))
 }
 
-fn wait_ready(port: u16, child: &mut Child, timeout: Duration) -> Result<(), String> {
+fn backend_ready(kind: &BackendKind, value: &Value) -> bool {
+    match kind {
+        BackendKind::Splash => value.get("ready").and_then(Value::as_bool) == Some(true),
+        BackendKind::Qwen4Llama { .. } => value.get("status").and_then(Value::as_str) == Some("ok"),
+    }
+}
+
+fn wait_ready(
+    port: u16,
+    child: &mut Child,
+    timeout: Duration,
+    kind: &BackendKind,
+) -> Result<(), String> {
     let deadline = Instant::now() + timeout;
     loop {
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
             return Err(format!("process exited while starting (status {status})"));
         }
-        if let Ok(value) = http_json(port, "/status") {
-            if value.get("ready").and_then(Value::as_bool) == Some(true) {
+        let path = match kind {
+            BackendKind::Splash => "/status",
+            BackendKind::Qwen4Llama { .. } => "/health",
+        };
+        if let Ok(value) = http_json(port, path) {
+            if backend_ready(kind, &value) {
                 return Ok(());
             }
         }
@@ -510,19 +615,36 @@ fn wait_ready(port: u16, child: &mut Child, timeout: Duration) -> Result<(), Str
     }
 }
 
-fn backend_active_requests() -> Option<u64> {
-    http_json(BACKEND_PORT, "/status")
-        .ok()?
-        .get("http")?
-        .get("requests")?
-        .get("active")?
-        .as_u64()
+fn backend_active_requests(kind: &BackendKind) -> Option<u64> {
+    match kind {
+        BackendKind::Splash => http_json(BACKEND_PORT, "/status")
+            .ok()?
+            .get("http")?
+            .get("requests")?
+            .get("active")?
+            .as_u64(),
+        BackendKind::Qwen4Llama { .. } => {
+            let slots = http_json(BACKEND_PORT, "/slots").ok()?;
+            let slots = slots.as_array()?;
+            Some(
+                slots
+                    .iter()
+                    .filter(|slot| slot.get("is_processing").and_then(Value::as_bool) == Some(true))
+                    .count() as u64,
+            )
+        }
+    }
 }
 
 impl Supervisor {
     fn start(&mut self, entry: &Entry) -> Result<(), String> {
         let mut backend = spawn_backend(&self.paths, entry)?;
-        if let Err(error) = wait_ready(BACKEND_PORT, &mut backend, Duration::from_secs(900)) {
+        if let Err(error) = wait_ready(
+            BACKEND_PORT,
+            &mut backend,
+            Duration::from_secs(900),
+            &entry.backend_kind,
+        ) {
             let mut doomed = Some(backend);
             stop_child(&mut doomed);
             return Err(error);
@@ -535,7 +657,12 @@ impl Supervisor {
                 return Err(error);
             }
         };
-        if let Err(error) = wait_ready(GATEWAY_PORT, &mut gateway, Duration::from_secs(60)) {
+        if let Err(error) = wait_ready(
+            GATEWAY_PORT,
+            &mut gateway,
+            Duration::from_secs(60),
+            &BackendKind::Splash,
+        ) {
             let mut doomed = Some(gateway);
             stop_child(&mut doomed);
             stop_child(&mut self.backend);
@@ -557,7 +684,7 @@ impl Supervisor {
             .cloned()
             .ok_or("model is not available")?;
         let deadline = Instant::now() + Duration::from_secs(120);
-        while backend_active_requests().unwrap_or(0) > 0 {
+        while backend_active_requests(&self.active.backend_kind).unwrap_or(0) > 0 {
             if Instant::now() >= deadline {
                 return Err("the current model is still handling a request".into());
             }
@@ -775,6 +902,27 @@ mod tests {
     }
 
     #[test]
+    fn backend_startup_uses_each_servers_readiness_shape() {
+        assert!(backend_ready(&BackendKind::Splash, &json!({"ready": true})));
+        assert!(!backend_ready(
+            &BackendKind::Splash,
+            &json!({"status": "ok"})
+        ));
+        assert!(backend_ready(
+            &BackendKind::Qwen4Llama {
+                model_path: PathBuf::new()
+            },
+            &json!({"status": "ok"})
+        ));
+        assert!(!backend_ready(
+            &BackendKind::Qwen4Llama {
+                model_path: PathBuf::new()
+            },
+            &json!({"status": "loading"})
+        ));
+    }
+
+    #[test]
     fn model_lookup_accepts_only_catalog_ids_not_filesystem_paths() {
         let item = Entry {
             choice: ModelChoice {
@@ -787,6 +935,7 @@ mod tests {
             },
             model_dir: PathBuf::from("/tmp/prepared"),
             served_id: "local/prime".into(),
+            backend_kind: BackendKind::Splash,
         };
         let entries = HashMap::from([(item.choice.id.clone(), item)]);
         assert!(selected_entry(&entries, "local-prime-abcd1234").is_some());
@@ -807,6 +956,7 @@ mod tests {
             },
             model_dir: PathBuf::from(format!("/tmp/{id}")),
             served_id: format!("local/{id}"),
+            backend_kind: BackendKind::Splash,
         };
         let old = entry("old", "Old model");
         let new = entry("new", "New model");
@@ -836,6 +986,7 @@ mod tests {
             },
             model_dir: PathBuf::from(format!("/tmp/{id}")),
             served_id: format!("local/{id}"),
+            backend_kind: BackendKind::Splash,
         };
         let result = start_with_rollback(&entry("old", "Old"), &entry("new", "New"), |_| {
             Err("fixture failure".into())
