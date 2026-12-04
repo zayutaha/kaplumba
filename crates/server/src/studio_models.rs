@@ -25,6 +25,16 @@ pub struct ModelCandidate {
     pub mmproj: Option<PathBuf>,
 }
 
+/// Return true for the pinned Qwen4 Q4_K_XL target supported by the local
+/// llama.cpp route. This deliberately does not match other Qwen4 quantizations.
+pub fn is_qwen4_q4_xl(candidate: &ModelCandidate) -> bool {
+    let ModelSource::Gguf(path) = &candidate.source else {
+        return false;
+    };
+    let filename = path.file_name().unwrap_or_default().to_string_lossy();
+    filename.starts_with("Qwen4-35B-A3B-UD-Q4_K_XL-") && filename.ends_with("-of-00002.gguf")
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DiscoveryIssue {
     pub name: String,
@@ -116,12 +126,27 @@ print(prepare_local_model(target, **kwargs))
             Err(error) => return Err(format!("Splash model preparation failed: {error}")),
         };
         if !output.status.success() {
-            let reason = String::from_utf8_lossy(&output.stderr)
+            let raw_reason = String::from_utf8_lossy(&output.stderr)
                 .trim()
                 .lines()
                 .last()
                 .unwrap_or("model check failed")
                 .to_string();
+            let reason = raw_reason
+                .strip_prefix("install.models.ModelError: ")
+                .unwrap_or(&raw_reason)
+                .replace("cannot prepare ", "")
+                .split_once(": unsupported GGUF model architecture:")
+                .map(|(_, architecture)| {
+                    format!("Unsupported model architecture: {}", architecture.trim())
+                })
+                .unwrap_or_else(|| {
+                    if raw_reason.len() > 320 {
+                        raw_reason[..320].to_string()
+                    } else {
+                        raw_reason.clone()
+                    }
+                });
             errors.push(reason);
             continue;
         }
@@ -303,11 +328,14 @@ fn discover_root(root: &Path, root_name: &str) -> std::io::Result<RootResult> {
             let Some(target) = group.first().cloned() else {
                 continue;
             };
-            let stem = target
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .into_owned();
+            let filename = target.file_name().unwrap_or_default().to_string_lossy();
+            let stem = split_base(&filename).unwrap_or_else(|| {
+                target
+                    .file_stem()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned()
+            });
             let mmproj =
                 matching_projector(&projectors, &stem).or_else(|| projectors.first().cloned());
             candidates.push(candidate(
@@ -561,6 +589,42 @@ mod tests {
             panic!("expected GGUF")
         };
         assert!(path.ends_with("Model-00001-of-00002.gguf"));
+    }
+
+    #[test]
+    fn identifies_only_the_pinned_qwen4_q4_xl_gguf_candidate() {
+        let tmp = tempdir().unwrap();
+        touch(
+            &tmp.path()
+                .join("Qwen4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"),
+            b"part one",
+        );
+        touch(
+            &tmp.path()
+                .join("Qwen4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"),
+            b"part two",
+        );
+        touch(
+            &tmp.path()
+                .join("Qwen4/Other/Qwen4-35B-A3B-Q4_K_M-00001-of-00002.gguf"),
+            b"other quant",
+        );
+        let found = discover(tmp.path()).unwrap();
+        assert_eq!(found.candidates.len(), 2);
+        let pinned = found
+            .candidates
+            .iter()
+            .find(|candidate| is_qwen4_q4_xl(candidate))
+            .expect("pinned Q4_K_XL candidate should be detected");
+        assert!(pinned.name.contains("Q4_K_XL"));
+        assert_eq!(
+            found
+                .candidates
+                .iter()
+                .filter(|candidate| is_qwen4_q4_xl(candidate))
+                .count(),
+            1
+        );
     }
 
     #[test]
