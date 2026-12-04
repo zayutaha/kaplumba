@@ -18,7 +18,7 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 4. Compare built-in MTP and compatible DFlash2 drafts with ordinary greedy decoding. Require identical target token IDs and count draft memory under the same 12 GB cap.
 5. Save the fastest passing profile and compare greedy output with the matching target. Confirm whether oMLX can meet the cap independently.
 6. Keep optimizing until both speed targets are met or a measured hardware/software limit is established; report the gap and evidence rather than treating an intermediate profile as completion.
-7. Screen llama.cpp's CPU-share behavior on expert-cache misses and its non-mmap load mode as separate, guarded candidates; accept either only if it stays within the same footprint cap and preserves exact greedy token IDs.
+7. Screen llama.cpp's CPU-share behavior on expert-cache misses and its `none` and direct-I/O load modes as separate, guarded candidates; accept any only if it stays within the same footprint cap and preserves exact greedy token IDs.
 
 ## Open questions
 
