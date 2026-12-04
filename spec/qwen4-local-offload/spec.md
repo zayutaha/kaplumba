@@ -27,3 +27,4 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 ## Open questions
 
 None for implementing and screening the 12 GB path.
+12. Recheck the available DFlash2 draft on the fixed semantic prompt against the fastest exact MTP2 profile; keep it only if all greedy token IDs match and paired speed improves under the 12 GB cap.

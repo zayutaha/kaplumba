@@ -48,3 +48,4 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 - Older forks may not parse current GGUF tensor schemas. Do not coerce model metadata or rename weights to force loading; skip incompatible fork and port only isolated algorithms after reviewing current interfaces.
 - Studio integration must select backend by model entry and preserve existing model-manager lifecycle, single-model lock, memory guard and gateway behavior; do not change unrelated access-control or CORS settings.
 - The 90/800 targets may exceed this hardware/model/storage envelope; never hide a shortfall with a different quant, KV type, or memory cap.
+8. Recheck DFlash2 on the fixed semantic prompt against exact MTP2, including 256 greedy token IDs, acceptance length, active footprint, PP, TG and TTFT; retain only an exact, repeatable improvement (R12 → T8c).
