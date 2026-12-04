@@ -42,5 +42,5 @@ exec "$guard" 12000000000 "$llama_server" \
     --host 127.0.0.1 --port "$port" --parallel 1 \
     --ctx-size 2048 --batch-size 256 --ubatch-size 128 \
     --cache-type-k bf16 --cache-type-v bf16 --flash-attn on \
-    --load-mode mmap --lazy-mode on --gpu-layers all --fit off \
+    --load-mode mmap --lazy-mode on --no-repack --gpu-layers all --fit off \
     --moe-cache-mib "$cache_mib" "$@"
