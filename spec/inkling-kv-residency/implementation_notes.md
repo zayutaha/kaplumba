@@ -1,3 +1,5 @@
 # Implementation notes
 
 The 18k Studio snapshot showed 372 Full, 213 Slim, and 21 MiB of reclaimable KV. The estimated opportunity above one live 32-page window is 1,700 MiB of page payload. Start with safe replay from surviving restore points and leave running readers and the normal resume point protected.
+
+T1: Splash `5766087`. The old shortfall heuristic only counts held pages, so the new maintenance mode explicitly includes resident cached pages between turns. It preserves the ordinary resume point, newest candidate, active chain endpoints, shared head, wanted points, and leased states. The synthetic cache regression saw six pinned pages before trimming and two afterward, with all ten prefix pages retained. It restored the newest nine-page boundary with seven Slim plus two Full pages. With pruning disabled the cache suite failed with “old restore windows stayed Full”. The restored build passed the cache suite and all 490 engine tests. Build with `make -j10 -o build/splash.metallib -o build/host-step.metallib build/splash build/engine-tests/engine-cache build/engine-tests/engine` in the Splash checkout, reusing the unchanged prebuilt Metal libraries.
