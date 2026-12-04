@@ -12,12 +12,12 @@ Keep image bytes, PDF page handling and render scale, model inputs, cache limits
 
 1. Enable Send while image preparation or PDF rendering is in progress. Keep background preparation useful and let the model receive the same attachments and prompt on Send.
 2. Prevent duplicate sends and stale sends after switching chats or removing attachments. Preserve unrelated edits and file changes made while a send is being prepared.
-3. Avoid repeating PDF decode and page accounting work on a Studio expansion cache hit while charging the same per-request byte and page limits. Keep exact expanded parts and normal error handling.
+3. Coalesce identical recent media warmups. Forward changes in attachments, chat, or rendered prompt. Keep the existing PDF render and validation path.
 4. Validate both attachment types through the normal path and measure attachment-to-Send, first response, and reuse. Report cold work separately from cached work.
 
 ## Acceptance
 
-An unresolved prep request cannot disable Send. A known attachment error still blocks it. A clicked Send produces one foreground request and preserves the original media. A warm PDF hit returns identical parts and still rejects exceeded limits. Repeated media continues to use existing exact caches. Report any remaining cold processing cost.
+An unresolved prep request cannot disable Send. A known attachment error still blocks it. A clicked Send produces one foreground request and preserves the original media. An identical attachment warmup can be shared, while changed or failed work can be started again. Repeated media continues to use existing exact caches. Report any remaining cold processing cost.
 
 ## Open questions
 
