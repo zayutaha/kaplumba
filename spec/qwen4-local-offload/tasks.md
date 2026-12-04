@@ -17,6 +17,6 @@
 - [x] T6c. Screen `ngram-map-k` against the no-draft control. It matched IDs but reduced generation speed to 7.94 tok/s; reject. Evidence: `evidence/t6-tuning/ngram-map-k/`; commit: `3ba4cb16`.
 - [x] T6d. Screen batch 8192/ubatch 4096 and batch 16384/ubatch 8192. The 8192 setting slightly raised prompt speed but lowered generation speed; 16384 lowered both. Exact IDs matched; keep the 2048 balanced profile. Evidence: `evidence/t6-tuning/batch-size-{8192,16384}/`; commit: `b971eb80`.
 - [x] T6e. Screen 14 prompt threads with 10 generation threads. Two runs were within the ordinary run spread (250–251 pp/s, 15.3–15.8 tg/s), exact IDs matched; keep the default thread split. Evidence: `evidence/t6-tuning/threads-batch-14/`; commit: `15fcb652`.
-- [x] T6f. Screen a 512 MiB GPU expert cache against cache-disabled. It matched output but fell to 242 pp/s / 8.37 tg/s; keep cache disabled. Evidence: `evidence/t6-tuning/cache512/`; commit: pending.
+- [x] T6f. Screen a 512 MiB GPU expert cache against cache-disabled. It matched output but fell to 242 pp/s / 8.37 tg/s; keep cache disabled. Evidence: `evidence/t6-tuning/cache512/`; commit: `8fcbf463`.
 - [ ] T6. Measure the best profile against the 90 generated tokens/s and 800 prompt tokens/s targets; keep iterating and document bottlenecks until reached or a hard limit is demonstrated.
 - [ ] T7. Save the verified fastest profile and confirm whether oMLX can meet the same cap independently.
