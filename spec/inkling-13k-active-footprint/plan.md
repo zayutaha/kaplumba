@@ -15,7 +15,7 @@ restore fixed build -> readiness check
 ## Touchpoints
 
 - Original binary: `~/.kaplumba/work/inkling-2k-scratch-release/splash-baseline-installed` (SHA-256 recorded in the 2k notes).
-- Fixed binary: `~/.kaplumba/work/inkling-active-2k-protocol17/splash` (currently deployed content; SHA-256 recorded in the 2k notes).
+- Fixed binary: the package engine at `~/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-1.7.3/splash-1.7.3-arm64-macos26/engine/splash`, staged copy `/tmp/inkling-active-2k-check/candidate/splash` (both SHA-256 `935d6274...`). The similarly named `~/.kaplumba/work/inkling-active-2k-protocol17/splash` is an 846-byte shell launcher, not the native binary.
 - Existing protocol-17 Python server and current resolved model package remain unchanged. Only the native binary selected for a test arm changes.
 - Live API: `127.0.0.1:9321`; Studio gateways: ports 18821, 18826, 18830.
 - Evidence and measured findings: this spec's `evidence/` and `implementation_notes.md`.
