@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "cold_prefill_ms": [
+      3428.65,
+      3392.96,
+      3392.46,
+      3392.13,
+      3412.79
+    ],
+    "cold_prefill_median_tps": 609.4973120814864,
+    "cached_suffix_median_tps": 75.93360365696236
+  },
+  "candidate": {
+    "cold_prefill_ms": [
+      3399.89,
+      3388.5,
+      3389.87,
+      3393.32,
+      3389.83
+    ],
+    "cold_prefill_median_tps": 610.0528928837979,
+    "cached_suffix_median_tps": 73.42736931763946
+  }
+}
