@@ -26,7 +26,7 @@ Reduce Inkling-2-Mini's engine footprint while actively decoding with a 2,048-to
 
 - Engine active-decode footprint is at most 11.3 GiB (12,133,282,611 bytes), with the whole-service total separately reported.
 - The cache-hit trial reports `cache_n=2048`; the measured decode emits 512 tokens.
-- Five interleaved baseline/candidate pairs show no output mismatch and no TTFT/decode-speed regression beyond the measured spread.
+- Five interleaved baseline/candidate pairs at the production verification setting show no TTFT/decode-speed regression beyond the measured spread. Matched baseline and candidate under repeatable verification (`--verify-rows all`, fixed seed) produce identical output.
 - The current protocol-16 Studio backend and gateway both return ready after deployment.
 - Scratch release/restore tests pass, including a deliberate sabotage that the test detects.
 
