@@ -14,6 +14,8 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 - The user-requested targets are 90 generated tokens/s and 800 prompt tokens/s. No lower intermediate profile is considered completion.
 - RadixArk publishes a Qwen4-35B-A3B DFlash2 draft. Its model card reports greedy acceptance length, but those figures are on a different GPU/runtime and are not throughput predictions for this M4 Pro. The draft is a trial candidate only; verify compatibility with the pinned Unsloth Q4 XL target and reject it on any token-ID mismatch.
 - The current launcher uses `--no-repack`, though this llama.cpp build enables weight repacking by default. Screen default repacking against that control with exact MTP2; it may improve CPU expert kernels but can increase load time and active memory, so the same physical-footprint guard applies.
+- Newer reference work adds two useful hypotheses. Splash overlaps streamed-expert reads and GPU compute with bounded staging, preserving expert and combine order. Slipstream reports layer-major prompt reading and one-layer-ahead lookahead on compatible Q4_K models; a second Slipstream research branch warns that layer-major scheduling may save under 1% when expert reads are already hidden. The current Unsloth Q4 XL includes IQ/Unsloth expert formats that the cited streaming forks do not support directly, and its repeated-prompt timings climb as pages warm, so neither a generic cache port nor a 2.7x prefill claim transfers without a model-specific test. Strata's same-checkpoint fully resident result uses a 22 GB expert arena and exceeds our 12 GB process cap; only the residency trend is relevant here.
+- Metal-fused routing/reduction and MTP input-order fixes reported by the Qwen3.8-focused llama.cpp fork are code-review candidates only. Verify whether current upstream already contains them and whether Qwen4 uses those ops before considering a port. Do not import lossy router bias or quantized-KV paths.
 
 ## File/module touchpoints
 
@@ -32,7 +34,7 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 4. Screen cache sizes and expert placement, then compare exact greedy decoding, MTP, and DFlash2 one at a time (R2/R3/R5 → T5).
 5. Screen cache-miss CPU share and the `none` and direct-I/O load modes under the existing guard and exact-output check (R2/R5 → T5e).
 6. Compare prompt-token n-gram drafting with no-draft output on repeated and semantic prompts (R2/R5 → T5f).
-7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including MTP2 with the exact eight-layer placement, screen four/six/eight/ten/twelve/sixteen GPU-resident layers to locate the speed/greedy boundary, and validate both the no-draft and MTP2 eight-layer profiles on the same 13K prompt used by the throughput baseline (R5 → T6/T6k/T6l/T6m/T6n/T6o/T6p/T6q/T6r/T6s/T6t/T6u).
+7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including MTP2 with the exact eight-layer placement, screen four/six/eight/nine/ten/twelve/sixteen GPU-resident layers to locate the speed/greedy boundary, and validate both the no-draft and MTP2 eight-layer profiles on the same 13K prompt used by the throughput baseline (R5 → T6/T6k/T6l/T6m/T6n/T6o/T6p/T6q/T6r/T6s/T6t/T6u/T6v).
 8. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
 
 ## Risks and fallbacks
