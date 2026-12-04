@@ -567,7 +567,7 @@ const PERM={ask:["Ask for approval","Asks before every tool call, including term
 /* ================= chats (index in one key, each thread in its own key: only the open one is in memory) ================= */
 let index=store.get("index",[]);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let chat=null, temp=false, busy=null, chatEpoch=0, chatPurgeController=null;
+let chat=null, temp=false, busy=null, sending=false, chatEpoch=0, chatPurgeController=null;
 function cancelChatPurge(){ chatPurgeController?.abort(); chatPurgeController=null; }
 // Older saves kept {content, reasoning}; messages now keep ordered parts.
 function upgrade(m){ if(m.role!=="assistant"||m.parts) return m;
@@ -1383,31 +1383,46 @@ input.addEventListener("input",warm);
 
 async function send(){
   if(busy){stop();return}
-  const text=composed(), images=files.filter(f=>f.kind==="image").map(({name,dataUrl})=>({name,dataUrl})), pdfFiles=files.filter(f=>f.kind==="pdf");
-  if(!text&&!images.length&&!pdfFiles.length) return; cancelChatPurge(); chatEpoch++; if(!ready) return;
-  if(mediaPending()) return toast(files.some(f=>needsPrep(f)&&f.state==="error")?"Remove or retry the attachment that failed":"Attachments are still being prepared");
+  if(sending||!ready) return;
+  const sent=[...files], draft=input.value, text=composed();
+  const images=sent.filter(f=>f.kind==="image").map(({name,dataUrl})=>({name,dataUrl}));
+  const pdfFiles=sent.filter(f=>f.kind==="pdf");
+  if(!text&&!images.length&&!pdfFiles.length) return;
+  if(mediaFailed()) return toast("Remove or retry the attachment that failed");
   if(images.length&&!caps.vision) return toast("This model is not loaded with image support");
-  await refreshToolGuidance();
-  if(busy) return;
-  const sent=[...files], keepsPdfs=!(chat?chat.temp:temp);
-  if(pdfFiles.length&&keepsPdfs){   // saved chats keep PDFs in IndexedDB (never localStorage); a failure must not send a chat without its PDF
-    try{ for(const f of pdfFiles) await pdfDb.put(f.id,f.blob); }
-    catch{ for(const f of pdfFiles) pdfDb.del(f.id).catch(()=>{}); return toast("Couldn't save the PDF in this browser (storage is full or blocked), so nothing was sent"); }
-  }
-  prepCtl.pdf?.abort(); prepGen.image++; prepGen.pdf++;   // a running media prefill is left to finish: the chat request reuses it
-  files=files.filter(f=>!sent.includes(f)); for(const f of sent) if(f.url) URL.revokeObjectURL(f.url); renderFiles();
-  if(!chat) chat={id:uid(),title:"",t:Date.now(),msgs:[],temp};
-  if(!chat.title) chat.title=text.replace(/```[\s\S]*?```/g,"").replace(/\s+/g," ").trim().slice(0,60)||(images.length?"Image question":pdfFiles.length?"PDF question":"Attached file");
-  clearTimeout(TA.timer); TA.pending=false;
-  const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
-  const clarified=researchFollowUp(chat,text);
-  chat._academicContext=academic;
-  chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioResearchClarified:clarified,_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text),clarified)}); input.value=""; autosize();
-  if(document.body.classList.contains("welcome-mode")) renderThread();
-  else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
-  persist(); await generate();
+  cancelChatPurge();
+  const epoch=++chatEpoch, keepsPdfs=!(chat?chat.temp:temp);
+  const isCurrent=()=>ready&&!busy&&chatEpoch===epoch&&files.length===sent.length&&sent.every((file,index)=>files[index]===file);
+  sending=true; updateSend();
+  try{
+    await refreshToolGuidance();
+    if(!isCurrent()) return;
+    if(mediaFailed()) return toast("Remove or retry the attachment that failed");
+    if(pdfFiles.length&&keepsPdfs){
+      try{ for(const f of pdfFiles) await pdfDb.put(f.id,f.blob); }
+      catch{ for(const f of pdfFiles) pdfDb.del(f.id).catch(()=>{}); return toast("Couldn't save the PDF in this browser (storage is full or blocked), so nothing was sent"); }
+      if(!isCurrent()||mediaFailed()){
+        for(const f of pdfFiles) pdfDb.del(f.id).catch(()=>{});
+        if(isCurrent()) toast("Remove or retry the attachment that failed");
+        return;
+      }
+    }
+    // A warmup already sent to the engine may hold image rows the real turn can share.
+    prepCtl.pdf?.abort(); prepGen.image++; prepGen.pdf++;
+    files=files.filter(f=>!sent.includes(f)); for(const f of sent) if(f.url) URL.revokeObjectURL(f.url); renderFiles();
+    if(!chat) chat={id:uid(),title:"",t:Date.now(),msgs:[],temp};
+    if(!chat.title) chat.title=text.replace(/```[\s\S]*?```/g,"").replace(/\s+/g," ").trim().slice(0,60)||(images.length?"Image question":pdfFiles.length?"PDF question":"Attached file");
+    clearTimeout(TA.timer); TA.pending=false;
+    const academic=academicQuestion(text)||(academicFollowUp(text)&&!!chat?._academicContext);
+    const clarified=researchFollowUp(chat,text);
+    chat._academicContext=academic;
+    chat.msgs.push({role:"user",content:text,images,pdfs:pdfFiles.map(({id,name})=>({id,name})),_mediaFirst:true,_studioPolicyAfterMedia:true,_studioAcademic:academic,_studioQuickAnswer:quickAnswerEnabled(),_studioResearchClarified:clarified,_studioPolicy:studioControlPolicy(academic,quickAnswerEnabled()||sourceLookup(text),clarified)}); if(input.value===draft) input.value=""; autosize();
+    if(document.body.classList.contains("welcome-mode")) renderThread();
+    else thread.append(msgNode(chat.msgs[chat.msgs.length-1],chat.msgs.length-1));
+    persist(); await generate();
+  }finally{ sending=false; updateSend(); }
 }
-function updateSend(){ sendBtn.disabled=!busy&&(!ready||(!input.value.trim()&&!files.length)||mediaPending());
+function updateSend(){ sendBtn.disabled=!busy&&(!ready||(!input.value.trim()&&!files.length)||sending||mediaFailed());
   sendBtn.innerHTML=busy?'<i class="stop"></i>':icon("send"); sendBtn.setAttribute("aria-label",busy?"Stop":"Send message"); renderCtx(); }
 function autosize(){ input.style.height=""; if(input.value) input.style.height=Math.min(input.scrollHeight,270)+"px"; updateSend(); }
 input.addEventListener("input",autosize);
@@ -1463,7 +1478,7 @@ thread.addEventListener("click",e=>{
    result for a file that was removed or replaced can never mark anything ready. */
 const prepGen={image:0,pdf:0}, prepCtl={image:null,pdf:null};
 const needsPrep=f=>f.kind==="image"||f.kind==="pdf";
-const mediaPending=()=>files.some(f=>needsPrep(f)&&f.state!=="ready");
+const mediaFailed=()=>files.some(f=>needsPrep(f)&&f.state==="error");
 async function httpError(r){ let m=`Request failed (${r.status})`; try{ const j=await r.json(); m=j?.error?.message||(typeof j?.error==="string"?j.error:"")||j?.message||m; }catch{} return String(m); }
 function setState(list,state,error=""){ for(const f of list){ f.state=state; f.error=error; paintChip(f); } updateSend(); }
 function preparePdfs(){
@@ -1493,7 +1508,7 @@ function preparePdfs(){
    request (max_tokens 8) with the fixed prefix of the final turn: PDF pages, then images, then the common
    attachment context. The actual question appends the per-turn policy and user text as a separate part and resumes from there (measured: 39,680 of 39,690 tokens reused, first token 0.3 s instead of 85 s on a
    38-page PDF). It waits for the PDF render preflight, which calls it again when it succeeds; PDFs and images stay
-   "preparing" (spinner, Send off) until it returns. Anything that changes the prompt's start (thinking, tools,
+   "preparing" until it returns. Send can submit the same attachments while preparation runs. Anything that changes the prompt's start (thinking, tools,
    system prompt, another chat) calls it again. */
 function prefillMedia(){
   prepCtl.image?.abort(); const gen=++prepGen.image, pdfs=files.filter(f=>f.kind==="pdf"), imgs=files.filter(f=>f.kind==="image"), all=[...pdfs,...imgs];
