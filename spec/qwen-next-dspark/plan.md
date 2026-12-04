@@ -1,0 +1,9 @@
+# Plan
+
+T1: Pin HF revision 3f74bdfa4a1b9deaaa56cc7c1377440ec5095fad. Reuse Splash's safetensors reader to validate this draft's tensor contract and create synthetic tests. The model and private artifacts stay under ~/.kaplumba/models.
+
+T2: Add an explicit DSpark descriptor and weight-load route. Retain the expanded Qwen capture stream mean and use DSpark's trained layer inputs. Give DSpark independent KV geometry and mask token. Reuse Metal projection, RMS and target-verification machinery; implement ordinary residuals in place of DFlash2 dynamic convolution and the chained rank-256 vocabulary correction in place of the DFlash2 selector. Validate the full output projection, previous-token progression and confidence against an independent reference fixture. Bound supported context by actual DSpark KV allocation; reject larger configurations.
+
+T3: Verify identical greedy IDs with fixed decoding settings, then run interleaved DFlash2/DSpark on the same IQ3 target and prompts below the stated context limit. Use the engine lock and separate build directories. Record TTFT, prefill/decode throughput, accepted proposals and physical footprint. Do not treat differences within repeat spread as a speed gain.
+
+Requirements 1 → T1/T2. Requirement 2 → T2. Requirement 3 → T2/T3. Requirement 4 → T1–T3.
