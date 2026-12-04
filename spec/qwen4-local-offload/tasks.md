@@ -9,6 +9,6 @@
 - [x] T5a. Screen 0/2/8 GiB expert caches on the same 13K prompt; compare 256 greedy output IDs, decode/prefill, physical footprint and swap. Exact IDs matched; no-cache won both speed metrics and 8 GiB regressed. Commit: `9f997b7c`.
 - [ ] T5b. Fetch and convert the compatible Qwen4 DFlash2 draft outside the repository; verify the llama.cpp draft loader without running target and draft together with Studio.
 - [ ] T5c. A/B no-draft, built-in MTP and DFlash2 under the 12 GB process-footprint cap; retain only exact-output speed wins.
-- [ ] T5d. Compare GPU residency for the last eight expert layers with the fastest cache profile; retain only exact-output speed wins.
+- [x] T5d. Compare GPU residency for the last eight expert layers with the fastest cache profile; retain only exact-output speed wins. IDs matched but there was no measurable speed win; keep all experts CPU-resident. Commit pending.
 - [ ] T6. Measure the best profile against the 90 generated tokens/s and 800 prompt tokens/s targets; keep iterating and document bottlenecks until reached or a hard limit is demonstrated.
 - [ ] T7. Save the verified fastest profile and confirm whether oMLX can meet the same cap independently.
