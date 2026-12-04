@@ -7,7 +7,7 @@
 - [ ] T3. Establish repeated same-machine baseline and exact-output checks; include peak physical footprint, TTFT, prefill and decode measurements.
 - [x] T4. Compare reference expert streaming and cache strategies (Splash Strata and llama.cpp forks); document which mechanisms fit Qwen4 and this Mac. Direct-read fork predates the pinned tensor schema; CUDA cache fork has no Metal backend; only compatible mechanisms remain candidates. Commit: `bea40be1`.
 - [x] T5a. Screen 0/2/8 GiB expert caches on the same 13K prompt; compare 256 greedy output IDs, decode/prefill, physical footprint and swap. Exact IDs matched; no-cache won both speed metrics and 8 GiB regressed. Commit: `9f997b7c`.
-- [x] T5b. Fetch and convert the compatible Qwen4 DFlash2 draft outside the repository; verify the guarded llama.cpp draft loader and decode. Evidence: `evidence/dflash2/`; task commit hash is recorded in the following checklist commit.
+- [x] T5b. Fetch and convert the compatible Qwen4 DFlash2 draft outside the repository; verify the guarded llama.cpp draft loader and decode. Evidence: `evidence/dflash2/`; Commit: `d4d4a540`.
 - [ ] T5c. A/B no-draft, built-in MTP and DFlash2 under the 12 GB process-footprint cap; retain only exact-output speed wins.
 - [x] T5d. Compare GPU residency for the last eight expert layers with the fastest cache profile; retain only exact-output speed wins. IDs matched but there was no measurable speed win; keep all experts CPU-resident. Commit: `196ae488`.
 - [ ] T5e. Screen cache-miss CPU share and `--load-mode none` / `dio` independently against the mmap/no-cache control; compare exact output, footprint, swap, TTFT, PP and TG under the existing guard.
