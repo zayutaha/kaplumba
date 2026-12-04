@@ -13,10 +13,11 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 ## Requirements and acceptance
 
 1. Download and check both GGUF shards against the pinned source hashes.
-2. Check Qwen4 loading and text generation with SSD n-gram reads and a bounded expert cache.
+2. Check Qwen4 loading and text generation with SSD n-gram reads and cache sizes from disabled through bounded.
 3. Measure active physical footprint, resident pages, swap, first-token latency, prefill throughput and generation throughput. Reject runs above 12 GB and compare repeated runs on identical prompts. Include a higher-residency reference only if it fits the same hardware and the user authorizes the larger limit.
-4. Save the fastest passing profile and compare greedy output with the matching target. Confirm whether oMLX can meet the cap independently.
-5. Keep optimizing until both speed targets are met or a measured hardware/software limit is established; report the gap and evidence rather than treating an intermediate profile as completion.
+4. Compare built-in MTP and compatible DFlash2 drafts with ordinary greedy decoding. Require identical target token IDs and count draft memory under the same 12 GB cap.
+5. Save the fastest passing profile and compare greedy output with the matching target. Confirm whether oMLX can meet the cap independently.
+6. Keep optimizing until both speed targets are met or a measured hardware/software limit is established; report the gap and evidence rather than treating an intermediate profile as completion.
 
 ## Open questions
 
