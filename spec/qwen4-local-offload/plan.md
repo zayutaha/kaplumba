@@ -35,6 +35,7 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 5. Screen cache-miss CPU share and the `none` and direct-I/O load modes under the existing guard and exact-output check (R2/R5 → T5e).
 6. Compare prompt-token n-gram drafting with no-draft output on repeated and semantic prompts (R2/R5 → T5f).
 7. Continue against both numeric targets; combine only previously exact components in isolated paired checks, including MTP2 with the exact eight-layer placement, screen four/six/eight/nine/ten/twelve/sixteen GPU-resident layers to locate the speed/greedy boundary, and validate both the no-draft and MTP2 eight-layer profiles on the same 13K prompt used by the throughput baseline (R5 → T6/T6k/T6l/T6m/T6n/T6o/T6p/T6q/T6r/T6s/T6t/T6u/T6v).
+8. Continue balanced-profile tuning with the reference's 2,048-token ubatch as a single isolated variable; prior no-draft 4096/2048 was tied, while MTP2 at 8192/4096 regressed, so screen the intermediate point with exact MTP2 plus eight resident layers (R5 → T6w).
 8. Evaluate oMLX separately only if its available model format and memory behavior can meet the same cap (R4 → T7).
 
 ## Risks and fallbacks
