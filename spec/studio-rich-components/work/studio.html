@@ -392,27 +392,23 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .appr .acts{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
 .pill.perm.full{color:#eb6702}.dark .pill.perm.full{color:#ff8f30}
 /* thinking popover: model picker + level slider */
-.pop.ep{width:264px;padding:14px 14px 12px;border-radius:18px}
-.ep .ep-lab{font:500 11px/14px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 2px 7px}
-.ep .ep-model{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 10px 0 12px;border:0;border-radius:12px;background:var(--input-surface);color:var(--fg);font:500 14px/20px var(--sans);text-align:left;cursor:pointer;transition:background .15s}
-.ep .ep-model:hover{background:var(--accent)}
-.ep .ep-model span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ep .ep-model svg.i{width:13px;height:13px;color:var(--muted);flex:none}
-.ep .ep-rule{height:1px;background:var(--wash);margin:14px 0}
-.ep .ep-level{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}
-.ep .ep-level b{font:500 15px/20px var(--sans);color:var(--fg)}
-.ep .ep-level i{font:500 11.5px/16px var(--sans);color:var(--muted);font-style:normal;font-variant-numeric:tabular-nums}
-.ep input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:12px 0 0;background:transparent;cursor:pointer;--p:0%}
-.ep input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--primary) var(--p),var(--slider-track) var(--p));box-shadow:inset 0 1px 2px rgb(0 0 0/.25)}
-.ep input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 25%,transparent),0 3px 8px rgb(0 0 0/.4);transition:transform .15s ease,box-shadow .15s ease}
-.ep input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 7px color-mix(in srgb,var(--primary) 30%,transparent),0 3px 10px rgb(0 0 0/.45)}
-.ep input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
-.ep input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--slider-track)}
-.ep input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--primary)}
-.ep input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 25%,transparent),0 3px 8px rgb(0 0 0/.4)}
-.ep .ep-ticks{display:flex;justify-content:space-between;padding:0 10px;margin-top:-2px}
-.ep .ep-ticks i{width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.45}
-.ep .ep-note{font:400 11.5px/16px var(--sans);color:var(--muted);padding:12px 2px 0}
+.pill.effort{color:var(--fg);padding:6px 9px 6px 12px;gap:4px}
+.pill.effort svg.chev{width:13px;height:13px;color:var(--muted)}
+.pop.ep{width:240px;padding:12px 14px 14px;border-radius:20px}
+.ep .ep-name{text-align:center;font:500 15px/20px var(--sans);color:var(--fg);padding:2px 0 12px}
+.ep .ep-track{position:relative;height:30px;border-radius:99px;background:var(--slider-track);--f:0}
+.ep .ep-fill{position:absolute;left:0;top:0;bottom:0;width:calc(26px + (100% - 26px) * var(--f));border-radius:99px;background:var(--primary)}
+.ep .ep-dot{position:absolute;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--muted);opacity:.7;pointer-events:none}
+.ep .ep-dot.on{background:#fff;opacity:.75}
+.ep input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:30px;margin:0;background:transparent;cursor:pointer}
+.ep input[type=range]::-webkit-slider-runnable-track{height:30px;background:transparent}
+.ep input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:2px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgb(0 0 0/.4);transition:transform .12s}
+.ep input[type=range]:active::-webkit-slider-thumb{transform:scale(1.08)}
+.ep input[type=range]::-moz-range-track{height:30px;background:transparent}
+.ep input[type=range]::-moz-range-progress{background:transparent}
+.ep input[type=range]::-moz-focus-outer{border:0}
+.ep input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgb(0 0 0/.4)}
+.ep input[type=range]:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:99px}
 .pop.menu{width:300px;padding:6px}
 .pop .opt{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px;justify-content:flex-start}
 .pop .opt:hover{background:var(--accent)}
@@ -541,7 +537,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
           <button class="pill io" id="toolsPill" aria-label="Tools" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
           <span class="sp"></span>
           <span id="warmStat" hidden></span><button class="pill model io" id="modelBtn" data-pop-trigger aria-label="Model"><i class="dot" id="dot"></i><svg class="i"><use href="#i-hub"/></svg><span id="modelName">Connecting…</span><svg class="i chev"><use href="#i-chev-m"/></svg></button>
-          <button class="pill io" id="effortPill" data-pop-trigger data-tip="Thinking effort" aria-label="Thinking effort" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="effortPillName">Thinking effort</span></button>
+          <button class="pill effort" id="effortPill" data-pop-trigger data-tip="Thinking effort" aria-label="Thinking effort" aria-haspopup="dialog" hidden><span id="effortPillName">Thinking effort</span><svg class="i chev"><use href="#i-chev-m"/></svg></button>
           <span class="ctxring" id="ctxRing" data-tip="Context" role="img" aria-label="Context used"><svg viewBox="0 0 24 24" width="20" height="20"><circle class="bg" cx="12" cy="12" r="9"/><circle class="fg" cx="12" cy="12" r="9" transform="rotate(-90 12 12)"/></svg></span>
           <button id="send" aria-label="Send message"><svg class="i"><use href="#i-send"/></svg></button>
         </div>
@@ -3006,7 +3002,7 @@ function syncPills() {
   think.dataset.tip = S.think ? "Thinking on \xB7 click to turn off" : "Thinking off \xB7 click to turn on";
   const ER = caps.thinking && caps.reasoning_effort && (profile == null ? void 0 : profile.reasoning), ep = $("#effortPill");
   ep.hidden = !ER;
-  $("#modelBtn").hidden = !!ER;
+  $("#modelBtn").hidden = false;
   if (ER) {
     const ef = ER.efforts || [], cur = ef.find((e) => e.id === effortNow());
     $("#effortPillName").textContent = cur ? cur.label : "Thinking effort";
@@ -3161,25 +3157,26 @@ $("#effortPill").onclick = (e) => {
   if (!R) return;
   const ef = R.efforts || [], r = e.currentTarget.getBoundingClientRect();
   const i = Math.max(0, ef.findIndex((x) => x.id === effortNow()));
-  const p = popup(`<div class="ep"><div class="ep-lab">Model</div><button type="button" class="ep-model" id="epModel"><span>${esc(model ? short(model.id) : "No model")}</span><svg class="i"><use href="#i-chev-m"/></svg></button><div class="ep-rule"></div><div class="ep-lab">Thinking</div><div class="ep-level"><b id="epName">${esc(((_a = ef[i]) == null ? void 0 : _a.label) || "")}</b><i id="epStep">${i + 1} / ${ef.length}</i></div><input type="range" id="epSl" min="0" max="${ef.length - 1}" step="1" value="${i}" aria-label="Thinking level"><p class="ep-note">Changing the level re-reads the chat once.</p></div>`, r.left, r.top);
+  const n = ef.length, dots = ef.map((_, k) => `<i class="ep-dot" style="left:calc(13px + (100% - 26px) * ${k / Math.max(1, n - 1)})"></i>`).join("");
+  const p = popup(`<div class="ep"><div class="ep-name" id="epName">${esc(((_a = ef[i]) == null ? void 0 : _a.label) || "")}</div><div class="ep-track" id="epTrack"><div class="ep-fill"></div>${dots}<input type="range" id="epSl" min="0" max="${n - 1}" step="1" value="${i}" aria-label="Thinking effort" aria-valuetext="${esc(((_a = ef[i]) == null ? void 0 : _a.label) || "")}"></div></div>`, r.left, r.top);
   p.classList.add("ep");
+  p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left + r.width / 2 - p.offsetWidth / 2)) + "px";
   p.style.top = Math.max(8, r.top - p.offsetHeight - 8) + "px";
-  p.querySelector("#epModel").onclick = (ev) => {
-    ev.stopPropagation();
-    openModelPicker(ev.currentTarget);
+  const sl = p.querySelector("#epSl"), track = p.querySelector("#epTrack");
+  const show = () => {
+    const k = +sl.value, x = ef[k];
+    track.style.setProperty("--f", k / Math.max(1, n - 1));
+    track.querySelectorAll(".ep-dot").forEach((d, j) => d.classList.toggle("on", j < k));
+    p.querySelector("#epName").textContent = (x == null ? void 0 : x.label) || "";
+    sl.setAttribute("aria-valuetext", (x == null ? void 0 : x.label) || "");
+    $("#effortPillName").textContent = (x == null ? void 0 : x.label) || "Thinking effort";
   };
-  const sl = p.querySelector("#epSl");
-  const setP = () => sl.style.setProperty("--p", +sl.value / Math.max(1, ef.length - 1) * 100 + "%");
-  setP();
-  sl.oninput = () => {
-    var _a2;
-    setP();
-    p.querySelector("#epName").textContent = ((_a2 = ef[+sl.value]) == null ? void 0 : _a2.label) || "";
-    p.querySelector("#epStep").textContent = +sl.value + 1 + " / " + ef.length;
-  };
+  show();
+  sl.focus();
+  sl.oninput = show;
   sl.onchange = () => {
     const x = ef[+sl.value];
-    if (!x) return;
+    if (!x || x.id === S.effort) return;
     S.effort = x.id;
     $("#effort").value = x.id;
     $("#effortSl").value = sl.value;
