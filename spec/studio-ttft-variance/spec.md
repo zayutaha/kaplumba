@@ -42,6 +42,7 @@ embedding time, image-token prefill. The end goal is fixes that make these faste
    token: client-side resize/encode, base64 size on the wire, gateway parsing and limits, image warm-up
    (spec/studio-attachment-latency), projector prefill time, and whether the warm-up is reused by the real send.
    Record any error or failure mode, not only time.
+7. R7 Long prompts and image chats: TTFT and prefill tok/s at 1k/4k/8k/16k/32k prompt tokens, warm vs cold; image first turn vs follow-up turns 1–3 in the same chat (reused or re-encoded/re-prefilled, with evidence from Splash logs or usage); vision-encoder time per image and image-token count by resolution. Cite the engine/Splash code paths responsible.
 
 ## Acceptance criteria
 - `implementation_notes.md` contains the raw sample table, the attribution, the ranked causes, and the
