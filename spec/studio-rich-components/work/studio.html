@@ -2042,7 +2042,7 @@ function generate() {
     markLast();
     stick = true;
     viewport.scrollTop = viewport.scrollHeight;
-    const ctl = new AbortController(), showReasoning = !!(S.think && caps.thinking);
+    const ctl = new AbortController(), showReasoning = !!caps.thinking;
     busy = { ctl, ai, node, owner, deep: false, researchCalls: { find_urls: 0, read_page: 0 } };
     TA.laneTokens = null;
     updateSend();

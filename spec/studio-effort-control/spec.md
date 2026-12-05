@@ -27,6 +27,9 @@ round knob. Model picker becomes its own button. "Instant" is the leftmost stop 
 - R5 Model button visible whenever the effort pill is.
 - R6 Settings panel effort slider stays in sync (6 stops).
 
+- R7 (user, 2026-12-05) Always show thinking as it streams, at every level including Instant; never replace it with a "Thinking…"/"Preparing response…" placeholder. (The placeholder remains only before the first token of any kind, while the prompt is being read.)
+- R8 If Instant still emits reasoning (T3), propose a hard stop in Splash as a follow-up spec; ask the user before building it.
+
 ## Acceptance criteria
 - Browser check (Firefox/WebDriver like spec/studio-deep-search): pill label, popover, drag to each stop, request
   body per stop (Instant body differs only in thinking fields), model button opens the picker, screenshots.
