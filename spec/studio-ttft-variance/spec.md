@@ -5,6 +5,13 @@ The user reports that time-to-first-token in Studio (port 18821, Inkling 2 Mini 
 unpredictable: sometimes instant, sometimes ~1 s, sometimes "really long". Find out *why* each slow case
 is slow, with measurements, and rank fixes by expected TTFT gain. Diagnosis only.
 
+## Clarification (user, 2026-12-05) — overrides the framing above
+TTFT here means time until the model emits ANY first token (reasoning included): prompt reading/prefill. Hidden
+reasoning before the visible answer is NOT the complaint and must not be reported as a TTFT cause. Focus:
+(a) long prompts, (b) prompts with images, (c) follow-up turns in a chat that already has images — is the image
+re-encoded or re-prefilled each turn? (d) image processing speed: decode/resize, vision-encoder (projector)
+embedding time, image-token prefill. The end goal is fixes that make these faster; this spec diagnoses and ranks.
+
 ## Non-goals / restrictions
 - Do not modify the engine, gateway, studio.html, skills, launchers, or any file under `~/.kaplumba/bin`.
   (Another agent owns studio.html / studio_tools.py / skills for `spec/studio-prompt-rewrite`.)
@@ -17,7 +24,7 @@ is slow, with measurements, and rank fixes by expected TTFT gain. Diagnosis only
    (b) follow-up in the same chat, (c) follow-up after switching to another chat and back,
    (d) a turn after a tool call round, (e) Thinking off vs on, (f) a turn with an image/PDF attachment
    if cheap to construct. ≥3 samples each, report median and spread.
-2. R2 For each sample, attribute TTFT to: prompt tokens actually prefilled vs reused from the prefix
+2. R2 For each sample, measure time to first token of any kind (reasoning or content) and attribute it to: prompt tokens actually prefilled vs reused from the prefix
    cache, prefill rate, any queueing/lock wait, gateway overhead, and hidden reasoning tokens emitted
    before the first visible token (Thinking off still emitting reasoning counts as TTFT to the user).
 3. R3 Identify what makes the prefix cache miss (system-prompt changes per turn, per-turn injected

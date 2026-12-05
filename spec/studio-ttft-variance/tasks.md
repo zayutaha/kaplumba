@@ -7,3 +7,4 @@
 - [ ] T5 Write ranked causes + proposed fixes (R4) in implementation_notes.md.
 - [ ] T6 R5: LAN vs loopback TTFT, streaming/buffering causes with file:line; ranked fixes.
 - [ ] T7 R6: image upload stage timings and failure modes; ranked fixes.
+- [ ] T8 R7: long-prompt prefill curve, image first-turn vs follow-up reuse, vision-encoder timing; ranked fixes with expected ms saved.
