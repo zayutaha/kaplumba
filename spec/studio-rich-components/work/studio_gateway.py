@@ -175,13 +175,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": {"message": "forbidden"}})
         path = urllib.parse.urlsplit(self.path).path
         if path in ("/", "/index.html"):
-            return self._send(200, (HERE / "studio.html").read_bytes(), TYPES[".html"])
+            return self._send(200, (HERE / "studio.html").read_bytes(), TYPES[".html"], {"Cache-Control": "no-store", "Pragma": "no-cache", "Expires": "0"})
         if path == "/favicon.ico":
             return self._send(200, (ASSETS / "favicon.png").read_bytes(), "image/png")
         if path.startswith("/studio-assets/"):
             f = (ASSETS / path.removeprefix("/studio-assets/")).resolve()
             if ASSETS.resolve() in f.parents and f.suffix in TYPES and f.is_file():
-                return self._send(200, f.read_bytes(), TYPES[f.suffix])
+                return self._send(200, f.read_bytes(), TYPES[f.suffix], {"Cache-Control": "no-store", "Pragma": "no-cache", "Expires": "0"})
             return self._json(404, {"error": {"message": "not found"}})
         be = self.server.backend
         if path == "/health":
