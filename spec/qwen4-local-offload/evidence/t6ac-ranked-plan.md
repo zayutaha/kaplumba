@@ -1,0 +1,34 @@
+# T6ac.3 — ranked, research-only optimization plan
+
+Date: 2026-12-05. This is a static plan. No model was loaded, no benchmark was run, no Studio setting changed, and no runtime code was edited.
+
+## Result in one sentence
+
+There is no evidence yet that 90 generated tok/s and 800 prompt tok/s can both be reached for this exact Qwen4 Q4 XL checkpoint on this M4 Pro under a true 12 GB resident-process cap; the previous guard did not enforce that cap. First fix measurement validity, then target exposed expert reads and measured Metal kernels without changing routing, weights, or BF16 KV.
+
+## Ranked next steps
+
+| Rank | Work, target metric | Quality invariant | Memory effect | Risk and proof required |
+|---|---|---|---|---|
+| 0 | **Make the 12 GB gate truthful before any model run.** T6ab is an absolute precondition, not an optimization. Existing `phys_footprint` sampling missed clean mapped weights; a prior `vmmap` snapshot showed 13.8 GB resident while the guard showed about 1 GB charged. | Read-only measurement; no inference behavior changes. | Must count clean resident mappings and report charged footprint separately; reject above 12,000,000,000 process bytes. | Calibrate the chosen OS metric against `vmmap -summary` on controlled anon + clean-file mappings, including failure/stale cases and sampler overhead. Until it passes, all previous speed results are exploratory and cannot validate the cap.
+| 1 | **Re-establish a stable baseline and explain the 2× decode spread.** The same ~13.8K prompt/profile has reports around 22.6 TG/s and 46–48 TG/s; PP stays near 220–230. Investigate cold/warm mapped pages, swap/compression, host memory pressure, and whether the actual binary/checkpoint/flags differ. This is needed before ranking any speed tweak. | Same pinned shard hashes, build identity, prompt/tokenization, MTP2 settings, and full generated token IDs. | Capture total resident, charged footprint, swap, and mapped-file residency at each run. | Interleave A/B/A/B after a truthful guard; report medians and spread, plus exact server build and flags. If the 12 GB cap makes the model refuse, stop and report the capacity conflict instead of weakening it.
+| 2 | **Profile the actual Qwen4 graph by operation and backend.** Separate expert matmul/routing and transfers, PLE table reads, recurrent attention, QSA/full attention, hyper-connection, and MTP draft/verify. This determines whether the next work is storage overlap, Metal kernels, or launch overhead. Main source path: pinned `src/models/qwen4exp.cpp` → `build_moe_ffn` / attention / PLE operations; expert cache path is in `src/llama-moe-cache.cpp`. | Profiling only; do not alter math. For any later kernel change, same greedy IDs and matching reference outputs are required. | Profile with the fixed memory cap and include profiler overhead/allocations. | The current repo has no retained per-op attribution for this checkpoint. Record per-op time, bytes moved, backend, batch shape, and cache-hit/miss state. A visually complex op is not proof of a bottleneck.
+| 3 | **Optimize only the measured bottleneck, with the target-specific order below.** If expert loads are exposed: test narrow one-layer-ahead read-ahead / double-buffered bounded staging, not the existing generic cache (which lost 54% TG in T6x). If Metal expert compute dominates: inspect the Q4 XL `MUL_MAT_ID` path and compare small exact expert-residency changes against the existing eight-layer baseline. If prompt compute dominates: inspect batched expert GEMM, QSA, PLE, and hyper-connection kernels, then fuse only measured launch-bound sequences. | Keep expert routing, top-k, tensor values, reduction order, and BF16 KV unchanged. Compare all greedy output IDs; reject any mismatch. | Staging/cache has a fixed predeclared byte cap included in resident totals. GPU residency may trade memory from CPU mappings; never exceed 12 GB. | Splash's bounded staging/read-ahead and prompt-row reuse are algorithmic references, not directly compatible code. Qwen3.8 fork kernels are candidates only when the same operation/format is present in this pinned Qwen4 graph. Require A/B/A/B with exact output, PP, TG, TTFT, swap and memory. Do not combine multiple candidates in one trial.
+| 4 | **Keep current exact decoding improvements only as baseline components.** MTP2 plus eight GPU-resident MoE layers is the latest balanced exact profile; nine layers gained 5.7% TG but lost 4.9% PP and worsened TTFT 5.1%. Larger ubatch, extra prompt threads and bounded cache lost or regressed. DFlash2 mismatched and was slower. | MTP full token-ID equality to ordinary greedy control, including prompts beyond the long repeated archive. | Count drafter, verifier scratch, and cache allocations in the same cap. | Do not spend the next pass sweeping rejected settings again without a specific changed mechanism or new profiling evidence.
+
+## Feasibility boundary
+
+The latest exact long-prompt report is approximately 223–228 PP/s and 46–48 TG/s; even the faster measurements miss the target by about 3.5× PP and 1.9× TG. The older ~22.6 TG/s result shows the baseline itself is unstable. None of these runs establishes compliance with a total 12 GB resident limit. Public Splash results near 95/1,312 concern Qwen3.8 Q2 on M5 Pro and do not establish Qwen4 Q4 XL performance here. Strata's cited same-checkpoint full-residency result used a 22 GB arena. No reviewed source supplies an exact-target, same-hardware, same-memory-cap result.
+
+Therefore a responsible speed claim is blocked by two independent unknowns: the valid under-cap baseline and the per-op bottleneck. Do not promise that a kernel port will close a 2× decode / 3.5× prefill gap. If profiling shows the needed throughput requires either more than 12 GB resident expert data or non-exact math, record that as the limit and ask whether the user wants to change constraints; do not silently relax them.
+
+## Minimum future measurement packet
+
+After the user authorizes model runs and T6ab passes, each candidate packet should include:
+
+1. Engine commit/build identity, model shard hashes, launcher flags, prompt hash/token count, generated token count, and MTP acceptance.
+2. A/B/A/B order with same hardware and no overlapping model process; median and range for TTFT, PP/s and TG/s.
+3. Full greedy token-ID equality against the no-draft control; no text-only comparison.
+4. Per-process total resident bytes, charged `phys_footprint`, swap/compression, and peak during both prefill and decode.
+5. Per-op GPU/CPU time and read bandwidth for the targeted path, plus allocation sizes and profiling overhead.
+6. A clear pass only if exact output matches, both intended metrics improve beyond run spread, and the full active process stays at or under 12 GB. Revert any candidate that fails one gate.
