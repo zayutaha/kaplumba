@@ -73,5 +73,12 @@ Behaviour suite, each case ≥4/5 passing runs with Thinking off, and ≥4/5 wit
 - Every checker fails its known-bad sample answers in `--selftest` (no code mutation; see 14).
 - Deployed page passes a browser smoke check; old chats render.
 
+
+### Agreed 16 — answer keys (user, 2026-12-05, after the live "Solutions" chapter failure)
+- Questions copied word for word from the source, never reworded/shortened/merged.
+- Each answer a simple explanation in full sentences (idea, why, steps), never only the result; never shortened to fit more.
+- User hates inline LaTeX: every equation/calculation step in display $…$, one per line; inline only for a lone symbol/value. No Markdown inside math (\boxed{} for results); units and formulas in \text{}/\mathrm{}.
+- Acceptance: C35 (replay with a stub answer-key page) passes with verbatimQ, minWordsPerQ 45, displayMath ≥ 3, noInlineEq, noMdInMath.
+
 ## Open questions
 - none

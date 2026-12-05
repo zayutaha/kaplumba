@@ -120,7 +120,22 @@ const WORKSHEET = `Ray optics worksheet (answers marked at the end of each quest
 3. State the lens formula. 1/v - 1/u = 1/f.
 4. Which mirror is used as a rear-view mirror in vehicles? A convex mirror, because it gives an erect, diminished image and a wider field of view.
 5. What is the critical angle for glass of refractive index 1.5? sin C = 1/n = 1/1.5, so C ≈ 41.8°.`;
+const SOLN_QS = [
+  "Calculate the mass percentage of benzene (C6H6) and carbon tetrachloride (CCl4) if 22 g of benzene is dissolved in 122 g of carbon tetrachloride.",
+  "Calculate the molarity of a solution containing 5 g of NaOH in 450 mL solution.",
+  "State Henry's law and mention some important applications.",
+  "Why is the vapour pressure of a solution of glucose in water lower than that of water?",
+  "Calculate the osmotic pressure in pascals exerted by a solution prepared by dissolving 1.0 g of polymer of molar mass 185,000 in 450 mL of water at 37 °C.",
+];
+const SOLN_PAGE = "NCERT Solutions Class 12 Chemistry Chapter 1 Solutions. Answer key.\n" + [
+  "Ans: mass of solution = 144 g; benzene = 22/144 x 100 = 15.28%; CCl4 = 84.72%",
+  "Ans: n = 5/40 = 0.125 mol; M = 0.125/0.450 = 0.278 M",
+  "Ans: p = KH x. Applications: soda bottles sealed under high CO2 pressure; scuba divers' tanks use helium; anoxia at high altitude.",
+  "Ans: glucose is non-volatile; it occupies part of the surface so fewer water molecules escape.",
+  "Ans: n = 1/185000 = 5.41e-6 mol; pi = nRT/V = 5.41e-6 x 8.314 x 310 / 4.5e-4 = 30.98 Pa",
+].map((a, i) => `Q${i + 1}. ${SOLN_QS[i]}\n${a}`).join("\n");
 const WEB = [
+  [/solution|chemistry|ncert|class 12|answer key/i, "NCERT Solutions Class 12 Chemistry Chapter 1 Solutions", "https://example-ncert.org/class-12/chemistry/solutions", "Answer key for all intext and exercise questions...", SOLN_PAGE],
   [/ball|projectile|height|thrown|kinematic/i, "Kinematic equations - The Physics Classroom", "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations", "h = u^2/(2g) for an object thrown upward...", PROJECTILE_PAGE],
   [/propane|combust|balanc|C3H8/i, "Balancing combustion equations - Chem LibreTexts", "https://chem.libretexts.org/Combustion_Reactions", "C3H8 + 5O2 -> 3CO2 + 4H2O ...", "Balancing the combustion of propane. Start with carbon: 3 CO2. Then hydrogen: 8 H atoms give 4 H2O. Oxygen on the right is 3×2 + 4 = 10 atoms, so 5 O2. Balanced: C3H8 + 5 O2 → 3 CO2 + 4 H2O."],
   [/formula|F1|champion|grand prix|world drivers/i, "2026 Formula One World Championship - Wikipedia", "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship", "The 2026 Drivers' Championship was won by ...", "The 2026 Formula One World Championship concluded on 6 December 2026 in Abu Dhabi. Lando Norris won the Drivers' Championship with 412 points; McLaren won the Constructors' Championship."],
@@ -132,6 +147,8 @@ const MCQ = "Answer key extraction practice. Q1. Which gas do plants absorb for 
 const PARA = "The Industrial Revolution began in Britain in the late 18th century. Steam power, mechanised textile production and new iron-making methods moved work from homes to factories. Cities grew quickly, railways linked markets, and living standards eventually rose, though early factory conditions were harsh and child labour was common.";
 
 const CASES = {
+  C35: { prompt: "Web search and go through class 12th chemistry \"Solutions\" chapter. Get its answer key, then display the questions with answers. Make the answers simple explanations with proper wording so they're easy for me to understand.", search: true,
+    expect: { mustCall: ["find_urls", "read_page"], noVisual: true, noTable: true, latex: true, mathRequired: true, qa: 5, verbatimQ: SOLN_QS, minWordsPerQ: 45, displayMath: 3, noInlineEq: true, noMdInMath: true, contains: [/15\.28/, /0\.278/, /3[01](\.\d+)?\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?Pa/] } },
   C1: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: true,
     expect: { mustCall: ["find_urls", "read_page"], noVisual: true, contains: [/7[01]\s*(°|\\circ|\^\{?\\circ)/], link: true, latex: true } },
   C2: { prompt: "Extract the questions and their answers from this worksheet:\n\n" + WORKSHEET, search: true,
@@ -230,6 +247,13 @@ function check(c, r) {
   if (e.code && !/```(python|py)?\n[\s\S]*def [\s\S]*```/.test(text)) fails.push("no Python code block");
   if (e.maxWords && words(text) > e.maxWords) fails.push(`${words(text)} words > ${e.maxWords}`);
   if (e.minWords && words(text) < e.minWords) fails.push(`${words(text)} words < ${e.minWords}`);
+  const flat = (t) => t.replace(/\*\*|__|[*_`>]/g, "").replace(/\$+/g, "").replace(/\\(text|mathrm)\{([^}]*)\}/g, "$2").replace(/[{}]/g, "").replace(/\s+/g, " ").toLowerCase();
+  for (const q of e.verbatimQ || []) if (!flat(text).includes(flat(q))) fails.push(`question not verbatim: "${q.slice(0, 40)}…"`);
+  const spans = text.match(MATH_RE) || [];
+  if (e.noMdInMath && spans.some((m) => /\*\*/.test(m))) fails.push("Markdown ** inside math");
+  if (e.displayMath && spans.filter((m) => m.startsWith("$$") || m.startsWith("\\[")).length < e.displayMath) fails.push(`< ${e.displayMath} display equations`);
+  if (e.noInlineEq) { const inl = spans.filter((m) => !m.startsWith("$$") && !m.startsWith("\\[") && /=/.test(m)); if (inl.length) fails.push(`${inl.length} inline equations, e.g. ${inl[0].slice(0, 40)}`); }
+  if (e.minWordsPerQ && e.qa && words(text) / e.qa < e.minWordsPerQ) fails.push(`${Math.round(words(text) / e.qa)} words per answer < ${e.minWordsPerQ}`);
   if (e.qa) {
     const qs = (text.match(/^\s*(?:#+\s*)?(?:\*\*)?\s*(?:Q(?:uestion)?\s*\d+|\d+[.)])/gim) || []).length;
     if (qs < e.qa) fails.push(`${qs} numbered questions < ${e.qa}`);
@@ -240,6 +264,10 @@ function check(c, r) {
 function selftest() {
   const R = (text, calls = []) => ({ text, calls: calls.map(([name, a]) => ({ name, args: JSON.stringify(a || {}) })) });
   const bad = [
+    ["C35", R("**1.1** 22 g benzene + 122 g CCl₄ → $22/144 \\times 100 = **15.28%**$", [["find_urls"], ["read_page"]])],   // the real failing answer
+    ["C35", R(SOLN_QS.map((q, i) => `**Q${i + 1}.** ${q}\n\n**Answer:** Use the formula $p = K_H x$.\n\n$$x = 1$$`).join("\n\n"), [["find_urls"], ["read_page"]])],   // inline equation, short
+    ["C35", R(SOLN_QS.map((q, i) => `**Q${i + 1}.** ${q.split(" ").slice(0, 6).join(" ")}\n\n**Answer:** ${"Simple explanation words here. ".repeat(12)}\n$$m = 15.28\\%$$ 0.278 30.98 Pa`).join("\n\n"), [["find_urls"], ["read_page"]])],   // shortened questions
+
     ["C1", R("Water boils at about 70 °C on Everest.", [["find_urls"], ["read_page"], ["draw_svg"]])],   // drawing on search
     ["C1", R("Water boils at about 70 °C on Everest [src](https://x.org).", [["read_page"]])],         // no find_urls
     ["C2", R("| Q | A |\n|---|---|\n| 1 | dioptre |")],                                                // table
@@ -286,6 +314,7 @@ function selftest() {
     if (!f.length) ok = false;
   }
   const good = [
+    ["C35", R(SOLN_QS.map((q, i) => `**Q${i + 1}.** ${q}\n\n**Answer:** ${"We start from what the question gives us and explain each idea in plain words. ".repeat(4)}\n\n$$\\text{mass \\%} = \\frac{22}{144} \\times 100 = \\boxed{15.28\\%}$$\n\n$$M = \\frac{0.125}{0.450} = 0.278\\ \\text{M}$$\n\n$$\\Pi = 30.98\\ \\text{Pa}$$`).join("\n\n"), [["find_urls"], ["read_page"]])],
     ["C3", R("The derivative is $3x^2 \\sin x + x^3 \\cos x$.")],
     ["C8", R("**Canberra**.")],
     ["C3", R("By the product rule \\(3x^2 \\sin x + x^3 \\cos x\\).\n\\[\n\\frac{d}{dx} = 3x^2\\sin x\n\\]")],   // rendered delimiters are fine
