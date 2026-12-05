@@ -45,3 +45,8 @@
 - Studio renders `\( \)` inline (studio.html INLINE_MATH, ~line 984) and `\[ \]` display blocks (blocks() mathOpen, ~line 1002) through KaTeX, exactly like `$`/`$$`. So `\(`/`\[` output was never a user-visible failure; the checker was stricter than the product. Checker now accepts every rendered delimiter (MATH_RE) and flags only math outside any delimiter (x^2, \frac, ², √ …). Prompt and note no longer spend words banning `\(`/`\[`; they target plain-text math instead.
 - Bug caught in review: String.replace turned "$$...$$" into "$...$" in the math rule (`$$` is a replacement pattern). Fixed; any future scripted edit with `$$` in the replacement must use split/join.
 - Stopped run results/t9-final2-stopped.log: 24 samples, scored with the old (strict) checker.
+
+## T9 run 3 (results/t9-final3.*) + table fix
+- 340 samples; 101 lost to a Studio restart at 10:05:58 (model-manager relaunched from terminal s003, orderly "Stopping · releasing engine resources"; not caused by this suite or the TTFT agent — my browser test only listed models). Valid: 218/239 = 91% (minimal 126/136, high 92/103).
+- Remaining real failures: Q/A extraction answered with a Markdown table (C2 2/7 ok, C20 2/7 ok) — the user's original complaint; quick answers slightly over word limits at high (C32 51–70 words vs 50); C5/high one run called draw_svg 5x (suite has no SVG repair path, the page does — check before blaming the prompt); C1/high one empty answer; C12 one unsearched homework.
+- Fix: Format rule now "Markdown table only to compare options on shared attributes. Questions with answers (extracting, answer keys, practice sets) → numbered **Q:** … **A:** … pairs, never a table."; note adds "tables only to compare" (139 chars).
