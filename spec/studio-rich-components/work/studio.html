@@ -2960,6 +2960,25 @@ $("#files").onclick = (e) => {
   }
   removeFile(x);
 };
+// spec/studio-image-downscale: long side capped at 1536 px (quality gate: no loss on 16 exam-page items; ~4x fewer image tokens).
+const IMAGE_LONG_SIDE = 1536;
+async function shrinkImage(f, dataUrl) {
+  if (f.type === "image/gif" || typeof createImageBitmap !== "function") return dataUrl;
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
+    const k = IMAGE_LONG_SIDE / Math.max(bmp.width, bmp.height);
+    if (k >= 1) { bmp.close(); return dataUrl; }
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    return f.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.92);
+  } catch (e) {
+    return dataUrl;
+  }
+}
 function addFiles(list2) {
   return __async(this, null, function* () {
     let addedImage = false, addedPdf = false;
@@ -2986,7 +3005,7 @@ function addFiles(list2) {
           r.onerror = () => reject(r.error);
           r.readAsDataURL(f);
         });
-        files.push({ kind: "image", id: uid(), name: f.name, dataUrl, state: "preparing" });
+        files.push({ kind: "image", id: uid(), name: f.name, dataUrl: yield shrinkImage(f, dataUrl), state: "preparing" });
         addedImage = true;
         continue;
       }
