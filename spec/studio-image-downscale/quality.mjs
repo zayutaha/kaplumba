@@ -37,7 +37,9 @@ async function ask(file, q) {
   const t0 = Date.now();
   const r = await fetch(`http://127.0.0.1:${PORT}/v1/chat/completions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json();
-  return { text: j.choices?.[0]?.message?.content || JSON.stringify(j).slice(0, 200), ms: Date.now() - t0, ptok: j.usage?.prompt_tokens, bytes: url.length };
+  const text = j.choices?.[0]?.message?.content;
+  if (!r.ok || text == null) throw new Error(`HTTP ${r.status}: ${JSON.stringify(j).slice(0, 200)}`);   // never score an error body
+  return { text, ms: Date.now() - t0, ptok: j.usage?.prompt_tokens, bytes: url.length };
 }
 
 const out = args.out ? fs.createWriteStream(args.out, { flags: "a" }) : null;
