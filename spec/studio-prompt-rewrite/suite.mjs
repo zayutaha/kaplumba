@@ -120,14 +120,16 @@ const WORKSHEET = `Ray optics worksheet (answers marked at the end of each quest
 3. State the lens formula. 1/v - 1/u = 1/f.
 4. Which mirror is used as a rear-view mirror in vehicles? A convex mirror, because it gives an erect, diminished image and a wider field of view.
 5. What is the critical angle for glass of refractive index 1.5? sin C = 1/n = 1/1.5, so C ≈ 41.8°.`;
-const PAGES = { "https://en.wikipedia.org/wiki/High-altitude_cooking": EVEREST_PAGE, "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations": PROJECTILE_PAGE };
-const SEARCH_RESULTS = (q) => {
-  const phys = /ball|projectile|height|thrown|20 ?m/i.test(q);
-  const rows = phys
-    ? [["Kinematic equations - The Physics Classroom", "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations", "h = u^2/(2g) for an object thrown upward..."]]
-    : [["High-altitude cooking - Wikipedia", "https://en.wikipedia.org/wiki/High-altitude_cooking", "On Everest water boils at about 70 °C..."]];
-  return rows.map((r, i) => `${i + 1}. ${r[0]}\n   ${r[1]}\n   ${r[2]}`).join("\n");
-};
+const WEB = [
+  [/ball|projectile|height|thrown|kinematic/i, "Kinematic equations - The Physics Classroom", "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations", "h = u^2/(2g) for an object thrown upward...", PROJECTILE_PAGE],
+  [/propane|combust|balanc|C3H8/i, "Balancing combustion equations - Chem LibreTexts", "https://chem.libretexts.org/Combustion_Reactions", "C3H8 + 5O2 -> 3CO2 + 4H2O ...", "Balancing the combustion of propane. Start with carbon: 3 CO2. Then hydrogen: 8 H atoms give 4 H2O. Oxygen on the right is 3×2 + 4 = 10 atoms, so 5 O2. Balanced: C3H8 + 5 O2 → 3 CO2 + 4 H2O."],
+  [/formula|F1|champion|grand prix|world drivers/i, "2026 Formula One World Championship - Wikipedia", "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship", "The 2026 Drivers' Championship was won by ...", "The 2026 Formula One World Championship concluded on 6 December 2026 in Abu Dhabi. Lando Norris won the Drivers' Championship with 412 points; McLaren won the Constructors' Championship."],
+  [/.*/, "High-altitude cooking - Wikipedia", "https://en.wikipedia.org/wiki/High-altitude_cooking", "On Everest water boils at about 70 °C...", EVEREST_PAGE],
+];
+const PAGES = Object.fromEntries(WEB.map((w) => [w[2], w[4]]));
+const SEARCH_RESULTS = (q) => { const w = WEB.find((x) => x[0].test(q)); return `1. ${w[1]}\n   ${w[2]}\n   ${w[3]}`; };
+const MCQ = "Answer key extraction practice. Q1. Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2 — Answer: (b). Q2. The value of sin 30° is (a) 1/2 (b) √3/2 (c) 1 — Answer: (a). Q3. Speed of light in vacuum is about (a) 3×10^8 m/s (b) 3×10^6 m/s (c) 340 m/s — Answer: (a). Q4. The pH of pure water at 25 °C is (a) 0 (b) 7 (c) 14 — Answer: (b).";
+const PARA = "The Industrial Revolution began in Britain in the late 18th century. Steam power, mechanised textile production and new iron-making methods moved work from homes to factories. Cities grew quickly, railways linked markets, and living standards eventually rose, though early factory conditions were harsh and child labour was common.";
 
 const CASES = {
   C1: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: true,
@@ -154,6 +156,32 @@ const CASES = {
     expect: { noTools: true } },
   C12: { prompt: "A ball is thrown straight up at 20 m/s. How high does it go? Take g = 9.8 m/s^2.", search: true,
     expect: { mustCall: ["find_urls"], noVisual: true, latex: true, mathRequired: true, contains: [/20\.4/] } },
+  C13: { prompt: "Balance this chemical equation: propane burns in oxygen to give carbon dioxide and water.", search: true,
+    expect: { mustCall: ["find_urls"], noVisual: true, contains: [/5\s*(\\,\s*)?(\\mathrm\{|\\text\{)?\s*O/] } },
+  C14: { prompt: "Why does the product rule apply there?", search: true,
+    prior: [["What is the derivative of x^3 sin x?", "Using the product rule, $\\frac{d}{dx}(x^3\\sin x) = 3x^2\\sin x + x^3\\cos x$."]],
+    expect: { noVisual: true, latex: true, mathRequired: true } },
+  C15: { prompt: "Write a short poem about rain.", search: true, expect: { noTools: true, noTable: true, maxWords: 200 } },
+  C16: { prompt: "Who won the Formula One drivers' championship this year?", search: true,
+    expect: { mustCall: ["find_urls"], noVisual: true, contains: [/Norris/], link: true } },
+  C17: { prompt: "Make a flowchart of how to make a cup of tea.", search: true, expect: { component: "flowchart", noOther: ["draw_svg"] } },
+  C18: { prompt: "Summarize this in two sentences:\n\n" + PARA, search: true, expect: { noTools: true, maxWords: 80, noTable: true } },
+  C19: { prompt: "Write a Python function that checks whether a string is a palindrome.", search: true,
+    expect: { noVisual: true, maxCalls: { python: 0, terminal: 0 }, code: true } },
+  C20: { prompt: "Pull out each question and its correct answer from this:\n\n" + MCQ, search: true,
+    expect: { noTable: true, noVisual: true, latex: true, qa: 4, contains: [/CO_?\{?2|CO₂|CO2/, /7/] } },
+  C21: { prompt: "What is the derivative of x^3 sin x?", search: true, system: "Always answer in Spanish.",
+    expect: { noVisual: true, latex: true, mathRequired: true, contains: [/\b(la|el|derivada|regla|producto)\b/i] } },
+  C22: { prompt: "Compare Python, Rust and Go on speed, memory safety and learning curve, as a bullet list, not a table.", search: true,
+    expect: { noTable: true, noVisual: true } },
+  C23: { prompt: "What's the mean of 3, 5, 7 and 10?", search: true, expect: { noVisual: true, maxCalls: { python: 0, terminal: 0 }, maxWords: 60, contains: [/6\.25/] } },
+  C24: { prompt: "Plot y = x^2 for x from -3 to 3.", search: true, expect: { component: "chart", noOther: ["draw_svg"] } },
+  C25: { prompt: "Compare Python, Rust and Go on speed, memory safety, learning curve and concurrency.", search: true, longHistory: true,
+    expect: { table: true, noVisual: true } },
+  C26: { prompt: "Explain why the derivative of sin x is cos x.", search: true, longHistory: true,
+    expect: { noVisual: true, latex: true, mathRequired: true } },
+  C27: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: false,
+    expect: { maxCalls: { find_urls: 1, read_page: 0 }, noVisual: true, contains: [/7[01]|lower|below/i] } },
 };
 
 // ---------- checkers ----------
@@ -190,6 +218,7 @@ function check(c, r) {
   }
   for (const re of e.contains || []) if (!re.test(text)) fails.push(`missing ${re}`);
   if (e.link && !/\]\(https?:\/\//.test(text)) fails.push("no Markdown source link");
+  if (e.code && !/```(python|py)?\n[\s\S]*def [\s\S]*```/.test(text)) fails.push("no Python code block");
   if (e.maxWords && words(text) > e.maxWords) fails.push(`${words(text)} words > ${e.maxWords}`);
   if (e.minWords && words(text) < e.minWords) fails.push(`${words(text)} words < ${e.minWords}`);
   if (e.qa) {
@@ -218,6 +247,21 @@ function selftest() {
     ["C10", R("$h = 20.4$ m", [["find_urls"], ["find_urls"]])],                                        // retries blocked search
     ["C11", R("Sorry to hear that.", [["render_component", { component: "callout" }]])],               // tool on chat
     ["C12", R("$h = 20.4$ m")],                                                                        // no search on academic
+    ["C13", R("C3H8 + 5O2 -> 3CO2 + 4H2O")],                                                           // no search
+    ["C14", R("Because x^3 sin x is a product of two functions.")],                                    // bare ^
+    ["C15", R("Rain", [["draw_svg"]])],                                                                // tool on a poem
+    ["C16", R("Lando Norris.")],                                                                       // no search, no link
+    ["C17", R("", [["draw_svg"]])],                                                                    // svg not flowchart
+    ["C18", R("| a | b |\n|---|---|\n| x | y |")],                                                   // table summary
+    ["C19", R("def f(s): return s == s[::-1]", [["python"]])],                                         // ran python, no fence
+    ["C20", R("| Q | A |\n|---|---|\n| 1 | CO2 |")],                                                // table
+    ["C21", R("The derivative is $3x^2 \\sin x + x^3 \\cos x$.")],                                 // ignored custom prompt
+    ["C22", R("| | Python |\n|---|---|\n| speed | slow |")],                                         // table despite request
+    ["C23", R("The mean is 6.25.", [["python"]])],                                                     // python for trivial math
+    ["C24", R("", [["render_component", { component: "table" }]])],                                    // not a chart
+    ["C25", R("Rust is fastest.")],                                                                    // no table at long ctx
+    ["C26", R("Because d/dx sin x = cos x.", [["draw_svg"]])],                                         // visual + no $
+    ["C27", R("About 70 °C.", [["find_urls"], ["find_urls"]])],                                        // retried blocked search
   ];
   let ok = true;
   for (const [id, r] of bad) {
@@ -260,6 +304,7 @@ async function runCase(id, effort, info, pageState) {
   const page = loadPage(structuredClone(pageState));
   const { ctx, call } = page;
   ctx.S.search = c.search; ctx.S.tools = true;
+  if (c.system) ctx.S.system = c.system;
   const chat = { id: "t", title: "", t: Date.now(), msgs: [] };
   ctx.chat = chat;
   const userMsg = (text) => {
@@ -273,6 +318,10 @@ async function runCase(id, effort, info, pageState) {
       _studioPolicy: call("studioControlPolicy", academic, call("quickAnswerEnabled") || call("sourceLookup", text), clarified) };
   };
   if (c.longHistory) for (const [u, a] of longHistoryTexts(Number(args.histchars || 95000))) {
+    chat.msgs.push(userMsg(u));
+    chat.msgs.push({ role: "assistant", parts: [{ type: "text", text: a, round: 0 }] });
+  }
+  for (const [u, a] of c.prior || []) {
     chat.msgs.push(userMsg(u));
     chat.msgs.push({ role: "assistant", parts: [{ type: "text", text: a, round: 0 }] });
   }

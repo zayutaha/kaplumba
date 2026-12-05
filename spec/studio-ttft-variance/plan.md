@@ -17,5 +17,8 @@
 - Risk: the user may be chatting in Studio concurrently, which pollutes samples. Note timestamps; discard
   samples that overlap another request in the gateway log.
 
+- LAN tests: find the LAN IP (`ipconfig getifaddr en0`), stream the same request to http://<LAN-IP>:18821 vs 127.0.0.1, compare time to first byte/first token and inter-chunk gaps; read studio_gateway.py streaming code for buffering/flush/TCP_NODELAY. Inspect studio.html for features gated on location/host (warm-up, speculative prefill, service worker).
+- Image tests: use a real photo (e.g. 3–4 MP JPEG) through the page code path (resize/encode in studio.html, `/v1/chat/completions` with image_url), time each stage; read spec/studio-attachment-latency notes first.
+
 ## Requirement → task
-R1 → T2, T3 · R2 → T3 · R3 → T4 · R4 → T5
+R1 → T2, T3 · R2 → T3 · R3 → T4 · R4 → T5 · R5 → T6 · R6 → T7

@@ -26,9 +26,20 @@ is slow, with measurements, and rank fixes by expected TTFT gain. Diagnosis only
 4. R4 Report a ranked list of causes with measured or estimated ms impact and a proposed fix for each,
    flagging which fixes touch files owned by `spec/studio-prompt-rewrite`.
 
+5. R5 Network devices (user, 2026-12-05): TTFT is "quite slow" when Studio is opened from another device on the
+   LAN (gateway listens on 0.0.0.0:18821). Compare loopback vs the LAN address (curl from this Mac to its own
+   LAN IP, and the page served to a LAN client) and attribute any extra delay: gateway buffering / chunked
+   streaming / Nagle (TCP_NODELAY), keep-alive, compression, page-side warm-up and speculative prefill not
+   firing on remote clients, asset sizes over the network, mDNS/DNS lookups, auth/origin checks.
+6. R6 Image upload (user, 2026-12-05: "really really bad"): measure the path from picking an image to first
+   token: client-side resize/encode, base64 size on the wire, gateway parsing and limits, image warm-up
+   (spec/studio-attachment-latency), projector prefill time, and whether the warm-up is reused by the real send.
+   Record any error or failure mode, not only time.
+
 ## Acceptance criteria
 - `implementation_notes.md` contains the raw sample table, the attribution, the ranked causes, and the
   exact commands used, reproducible by another agent.
 
 ## Open questions
-- none
+- Q1 "Image upload is really bad": slow, failing, or poor results? Measure all three until the user answers.
+- Q2 Which network devices (phone over Wi-Fi? another Mac?) and how slow? Use a LAN-address loopback test meanwhile.
