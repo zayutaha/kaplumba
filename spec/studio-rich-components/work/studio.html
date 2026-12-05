@@ -481,6 +481,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #bootCover b{font-weight:500}
 #bootCover .bc-bar{width:200px;height:4px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}
 #bootCover .bc-bar i{display:block;height:100%;width:0;background:#7c5cff;transition:width .2s}
+.mi.md{display:block;text-align:center;margin:.45em 0;overflow-x:auto;overflow-y:hidden}
 </style>
 </head>
 <body class="welcome-mode">
@@ -985,11 +986,14 @@ function hl(code, lang) {
   return out + esc(code.slice(last));
 }
 const INLINE_MATH = new RegExp("\\\\\\((.+?)\\\\\\)|\\$(?![\\s$])([^$\\n]+?)(?<![\\s\\\\])\\$(?![\\w$])", "g");
+const INLINE_MATH_P = new RegExp("(?:" + INLINE_MATH.source + ")([,.;:](?=\\s|$))?", "g");
 function inline(s) {
   const keep = [];
   const hold = (h) => (keep.push(h), "\0" + (keep.length - 1) + "\0");
   s = s.replace(/`+([^`]+?)`+/g, (_, c) => hold(`<code>${esc(c)}</code>`));
-  s = s.replace(INLINE_MATH, (_, a, b) => hold(`<span class="mi" data-tex="${esc(a != null ? a : b)}">${esc(a != null ? a : b)}</span>`));
+  // spec/studio-prompt-rewrite (user: no inline equations): inline math that is an equation (=, ≈) is shown as display math on its own line.
+  // Trailing , . ; : after a promoted equation moves inside it, so no stray punctuation line is left behind.
+  s = s.replace(INLINE_MATH_P, (_, a, b, p) => { const t = a != null ? a : b, eq = /=|\\approx|\\equiv/.test(t), tex = eq && p ? t + p : t; return hold(`<span class="mi${eq ? " md" : ""}" data-tex="${esc(tex)}">${esc(tex)}</span>`) + (!eq && p ? p : ""); });
   s = esc(s).replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, (_, a, u) => /^(https?:|data:image\/)/.test(u) ? `<img alt="${a}" src="${u}" style="max-width:100%;border-radius:12px">` : a).replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (_, t, u) => /^(https?:|mailto:|#|\/)/.test(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>` : t).replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?'"])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>').replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, "$1<em>$2</em>").replace(/(^|[^_\w])_(?!\s)(.+?)_(?!\w)/g, "$1<em>$2</em>").replace(/~~(.+?)~~/g, "<del>$1</del>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
 }
@@ -1139,7 +1143,7 @@ function typeset(root) {
     for (const e of els) {
       if (e.dataset.done) continue;
       try {
-        window.katex.render(e.dataset.tex, e, { displayMode: e.classList.contains("math"), throwOnError: false, strict: "ignore", trust: false });
+        window.katex.render(e.dataset.tex, e, { displayMode: e.classList.contains("math") || e.classList.contains("md"), throwOnError: false, strict: "ignore", trust: false });
       } catch (e2) {
       }
       e.dataset.done = "1";
@@ -1597,13 +1601,13 @@ function toolContent(t) {
 const STUDIO_STYLE = ["Chat assistant for one person.",
   "Length: quick question → direct, 1–2 sentences. Explain/teach → thorough but simple: step by step, define terms, one short example. Answer keys and solutions: every answer is a simple explanation in full sentences (what the idea is, why, each step), never just the result; never shorten answers to fit more; if it can't all fit, finish whole answers in order and say where to continue.",
   "Intent: if there is an obvious reading, assume it and answer (name the assumption in a few words if it matters). Ask one short question first, with no tools or long deliberation, only when you would truly be guessing.",
-  "Format: Markdown; structure fits content: prose to explain, numbered steps for procedures and solutions, bullets for lists, a Markdown table only to compare options on shared attributes. Questions with answers (extracting, answer keys, practice sets) → numbered pairs: the question copied word for word from the source (never reworded, shortened or merged; quoting it is fine), then its answer; never a table. Headings only when long. A format the user asks for wins.",
-  "Math: ALL math in LaTeX, including math copied from sources. Every equation or calculation step → display $$...$$ on its own line, one step per line; inline $...$ only for a lone symbol or value in a sentence, never an equation. Units and chemical formulas inside math: \\text{}, \\mathrm{}. Never Markdown (**) inside math; mark a final result with \\boxed{}. Never plain-text math like x², x^2, 1/f or sqrt(x). No math in code blocks."].join("\n");
+  "Format: Markdown; structure fits content: prose to explain, numbered steps for procedures and solutions, bullets for lists, a Markdown table only to compare options on shared attributes. Questions with answers (extracting, answer keys, practice sets) → numbered pairs: the question copied word for word from the source (never reworded, shortened or merged; quoting it is fine; write its math in LaTeX), then its answer; never a table. Headings only when long. A format the user asks for wins.",
+  "Math: ALL math in LaTeX, including math copied from sources. Every equation or calculation, even a short one like a + b = c, goes on its own line as display $$...$$: write the words, then the equation below them. Inline $...$ only for a lone symbol or value, never anything containing =. Units and chemical formulas inside math: \\text{}, \\mathrm{}. Never Markdown (**) inside math; mark a final result with \\boxed{}. Never plain-text math like x², x^2, 1/f or sqrt(x). No math in code blocks."].join("\n");
 const STUDIO_TOOLS_SEARCH = "Search: find_urls → read_page on the best hit → cite pages read as Markdown links. ALWAYS search first for homework, exam or textbook problems in any subject, even ones you can solve, and for recent or uncertain facts. Never for chat, writing or things you know. Thorough research: find_urls mode deep with 3–4 queries, or one clarification if scope is unclear; otherwise mode quick.";
 const STUDIO_TOOLS_DISPLAY = "Visuals (draw_svg, render_component): ONLY when the user explicitly asks for a drawing, chart, graph, plot or diagram; read_skill first (svg-drawing, charts, diagrams). Otherwise text.";
 const STUDIO_TOOLS_CODE = "python/terminal: when asked, or for math or data too long by hand. User files only when asked.";
 const STUDIO_TOOL_OFF = "Tool says it is turned off → don't retry; answer from own knowledge.";
-const STUDIO_REMINDER = "Markdown; equations as display $$…$$, never inline or plain text; questions word for word, answers explained; tables only to compare; homework → search first; no visuals unless asked.";
+const STUDIO_REMINDER = "Markdown; anything with = goes on its own $$…$$ line, never inline or plain text; questions word for word, answers explained; tables only to compare; homework → search first; no visuals unless asked.";
 function studioSystemPrompt(custom) {
   const groups = new Set(TOOLS.map((t) => t.group));
   const parts = [STUDIO_STYLE];

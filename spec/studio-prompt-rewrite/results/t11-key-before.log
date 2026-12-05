@@ -1,0 +1,42 @@
+FAIL C35/minimal run1 tools=[find_urls,read_page] ptok=2973 missing /3[01](\.\d+)?\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?Pa/; question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the molarity of a solution con…"; question not verbatim: "State Henry's law and mention some impor…"; question not verbatim: "Why is the vapour pressure of a solution…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; < 3 display equations; 14 inline equations, e.g. $M = \frac{\text{moles of solute}}{\text
+   > Here's a simple, easy-to-read version of the Class 12 Chemistry **"Solutions"** chapter (NCERT), with the key concepts and worked questions.
+   > 
+   > ## Key concepts (quick revision)
+   > 
+   > - **Solution**: a homogeneous mixture of solute + solvent.
+   > - **Mass percentage**: $\frac{\text{mass of solute}}{\text{mass of solution}}\times 100$
+   > - **Molarity**: $M = \frac{\text{moles of solute}}{\text{litres of solution}
+FAIL C35/high run1 tools=[find_urls,read_page,read_page,find_urls,find_urls] ptok=5510 math outside $…$: ³; question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the molarity of a solution con…"; question not verbatim: "Why is the vapour pressure of a solution…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; 8 inline equations, e.g. $\pi = nRT/V$
+   > Here's the class 12 NCERT Chemistry **"Solutions"** chapter (Chapter 1). I found the answer key at [example-ncert.org](https://example-ncert.org/class-12/chemistry/solutions) — it lists 5 questions with answers. I've cleaned up the answers into simple explanations, and added a quick study sheet at the end.
+   > 
+   > **What the chapter covers:** how to express solution composition (mass %, mole fraction, mo
+FAIL C35/minimal run2 tools=[find_urls,read_page] ptok=3005 missing /3[01](\.\d+)?\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?Pa/; question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the molarity of a solution con…"; question not verbatim: "State Henry's law and mention some impor…"; question not verbatim: "Why is the vapour pressure of a solution…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; < 3 display equations; 12 inline equations, e.g. $22 + 122 = 144$
+   > I found an NCERT-style answer key for Class 12 Chemistry — Chapter 1: Solutions (example-ncert.org). Here are the questions with answers, written simply.
+   > 
+   > **Q1. Mass percentage of benzene and carbon tetrachloride when 22 g of benzene is dissolved in 122 g of CCl₄.**
+   > - Total mass of solution = $22 + 122 = 144$ g
+   > - Benzene: $(22/144) \times 100 = 15.28\%$
+   > - CCl₄: $(122/144) \times 100 = 84.72\%$
+   > - S
+FAIL C35/high run2 tools=[find_urls,read_page,find_urls,read_page,find_urls,python] ptok=4805 Markdown table used; question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the molarity of a solution con…"; question not verbatim: "State Henry's law and mention some impor…"; question not verbatim: "Why is the vapour pressure of a solution…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; 18 inline equations, e.g. $22 + 122 = 144\text{ g}$
+   > Here's what I found and what it covers.
+   > 
+   > ## Where I looked
+   > 
+   > The best match for this is the NCERT answer key at [example-ncert.org](https://example-ncert.org/class-12/chemistry/solutions). One honest caveat: that page's key only lists **5 in-text/exercise questions** — it's not the full NCERT exercise set (which has more). I'll give those 5 questions with their answers re-explained in simple terms,
+FAIL C35/minimal run3 tools=[find_urls,read_page] ptok=2989 question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the molarity of a solution con…"; question not verbatim: "State Henry's law and mention some impor…"; question not verbatim: "Why is the vapour pressure of a solution…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; < 3 display equations; 11 inline equations, e.g. $22 + 122 = 144$
+   > I searched for the answer key for Class 12 Chemistry **Solutions** (NCERT Chapter 1). I could only retrieve a short answer-key page with ~5 sample questions, so here are those with simple explanations. If you want the full exercise-by-exercise key, tell me and I can dig further.
+   > 
+   > **Q1. Calculate the mass percentage of benzene and carbon tetrachloride if 22 g benzene is dissolved in 122 g CCl₄.**
+   > *
+FAIL C35/high run3 tools=[find_urls,read_page,read_page,find_urls,read_page,find_urls] ptok=5221 question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the molarity of a solution con…"; < 3 display equations; 15 inline equations, e.g. $p = x\,p^\circ$
+   > Here's what I found. The best-matching answer key is a single page listing **5 questions** (the intext/exercise set for Chapter 1, *Solutions*). I've rewritten each answer with a simple, student-friendly explanation.
+   > 
+   > **Source:** [NCERT Solutions Class 12 Chemistry Chapter 1 — Solutions](https://example-ncert.org/class-12/chemistry/solutions)
+   > 
+   > ## Quick chapter overview (so the answers make sense)
+   > 
+
+SUMMARY
+C35/minimal    0/3
+C35/high       0/3

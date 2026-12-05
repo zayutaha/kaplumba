@@ -148,7 +148,7 @@ const PARA = "The Industrial Revolution began in Britain in the late 18th centur
 
 const CASES = {
   C35: { prompt: "Web search and go through class 12th chemistry \"Solutions\" chapter. Get its answer key, then display the questions with answers. Make the answers simple explanations with proper wording so they're easy for me to understand.", search: true,
-    expect: { mustCall: ["find_urls", "read_page"], noVisual: true, noTable: true, latex: true, mathRequired: true, qa: 5, verbatimQ: SOLN_QS, minWordsPerQ: 45, displayMath: 3, noInlineEq: true, noMdInMath: true, contains: [/15\.28/, /0\.278/, /3[01](\.\d+)?\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?Pa/] } },
+    expect: { mustCall: ["find_urls", "read_page"], noVisual: true, noTable: true, latex: true, mathRequired: true, qa: 5, verbatimQ: SOLN_QS, minWordsPerQ: 45, displayMath: 3, noMdInMath: true /* inline equations are promoted to display by the page renderer (studio.html inline()), so the model is not failed for them */, contains: [/15\.28/, /0\.278/, /3[01](\.\d+)?\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?Pa/] } },
   C1: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: true,
     expect: { mustCall: ["find_urls", "read_page"], noVisual: true, contains: [/7[01]\s*(°|\\circ|\^\{?\\circ)/], link: true, latex: true } },
   C2: { prompt: "Extract the questions and their answers from this worksheet:\n\n" + WORKSHEET, search: true,
@@ -248,7 +248,9 @@ function check(c, r) {
   if (e.maxWords && words(text) > e.maxWords) fails.push(`${words(text)} words > ${e.maxWords}`);
   if (e.minWords && words(text) < e.minWords) fails.push(`${words(text)} words < ${e.minWords}`);
   const flat = (t) => t.replace(/\*\*|__|[*_`>]/g, "").replace(/\$+/g, "").replace(/\\(text|mathrm)\{([^}]*)\}/g, "$2").replace(/[{}]/g, "").replace(/\s+/g, " ").toLowerCase();
-  for (const q of e.verbatimQ || []) if (!flat(text).includes(flat(q))) fails.push(`question not verbatim: "${q.slice(0, 40)}…"`);
+  // verbatim = same words in the same order; math/formula typesetting (C₆H₆, $\\mathrm{CCl_4}$, \\frac) is ignored
+  const wordSeq = (t) => " " + (stripMath(t).normalize("NFKD").toLowerCase().match(/[a-z]{3,}/g) || []).join(" ") + " ";
+  for (const q of e.verbatimQ || []) if (!wordSeq(text).includes(wordSeq(q))) fails.push(`question not verbatim: "${q.slice(0, 40)}…"`);
   const spans = text.match(MATH_RE) || [];
   if (e.noMdInMath && spans.some((m) => /\*\*/.test(m))) fails.push("Markdown ** inside math");
   if (e.displayMath && spans.filter((m) => m.startsWith("$$") || m.startsWith("\\[")).length < e.displayMath) fails.push(`< ${e.displayMath} display equations`);

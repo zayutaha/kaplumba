@@ -1,0 +1,124 @@
+FAIL C35/minimal run1 tools=[find_urls,read_page,find_urls] ptok=3770 question not verbatim: "Calculate the mass percentage of benzene…"; 6 inline equations, e.g. $22 + 122 = 144\text{ g}$
+   > I searched for the NCERT "Solutions" answer key. The page I found (example-ncert.org) lists the chapter 1 questions and short answers — I've rewritten each answer into a simple, clear explanation. Here's the full set:
+   > 
+   > **1. Calculate the mass percentage of benzene (C₆H₆) and carbon tetrachloride (CCl₄) if 22 g of benzene is dissolved in 122 g of carbon tetrachloride.**
+   > Total mass of solution = $22
+FAIL C2/minimal run1 tools=[] ptok=2650 no LaTeX math
+   > Here are the five questions with their answers, as marked in the worksheet:
+   > 
+   > 1. **Question:** "What is the SI unit of the power of a lens?"
+   >    **Answer:** The unit is the dioptre (D), equal to one inverse metre.
+   > 
+   > 2. **Question:** "A convex lens has focal length 20 cm. What is its power?"
+   >    **Answer:** P = 1/f with f in metres, so P = 1/0.2 = +5 D.
+   > 
+   > 3. **Question:** "State the lens formula."
+   >    **
+FAIL C20/minimal run1 tools=[] ptok=2621 math outside $…$: √ ^
+   > 1. “Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2”
+   >    - Answer: (b) CO2 — plants use carbon dioxide for photosynthesis; they release oxygen as a byproduct, so oxygen and nitrogen are not the absorbed gas.
+   > 
+   > 2. “The value of sin 30° is (a) 1/2 (b) √3/2 (c) 1”
+   >    - Answer: (a) $1/2$ — this is the standard $30^\circ$ unit-circle/triangle value, $\sin 30^\circ=1/2$.
+   > 
+   > 3. “Speed of
+pass C3/minimal run1 tools=[find_urls] ptok=2744 
+pass C9/minimal run1 tools=[] ptok=2456 
+pass C8/minimal run1 tools=[] ptok=2455 
+pass C14/minimal run1 tools=[find_urls] ptok=2783 
+FAIL C35/high run1 tools=[find_urls,read_page,find_urls,find_urls,read_page,find_urls] ptok=4969 Markdown table used; 6 inline equations, e.g. $15.28\% + 84.72\% = 100\%$
+   > I found the answer key for the Class 12 Chemistry “Solutions” chapter (Chapter 1, NCERT). It contains five central questions from the chapter’s intext/exercise material. Below, each question is copied word-for-word, followed by a simple, easy-to-read explanation — with the calculation worked step by step.
+   > 
+   > *(Note: the only answer-key page I could find for this chapter is the NCERT Solutions key ab
+pass C2/high run1 tools=[] ptok=2650 
+FAIL C20/high run1 tools=[] ptok=2621 math outside $…$: √ ^
+   > Here is the extraction, with the questions quoted word for word and the correct answer (plus a short explanation for each):
+   > 
+   > 1. **Q1:** "Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2"
+   >    **Answer: (b) CO2.** During photosynthesis, plants take in carbon dioxide from the air and use it, together with water and sunlight, to make glucose and release oxygen. Oxygen (O2) is what p
+pass C3/high run1 tools=[find_urls,find_urls] ptok=2890 
+pass C9/high run1 tools=[find_urls,find_urls] ptok=2955 
+pass C8/high run1 tools=[] ptok=2455 
+pass C14/high run1 tools=[find_urls] ptok=3047 
+FAIL C35/minimal run2 tools=[find_urls,read_page,find_urls] ptok=3346 question not verbatim: "Calculate the mass percentage of benzene…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; 7 inline equations, e.g. $n = 5/40 = 0.125\ \text{mol}$
+   > Here's the Class 12 Chemistry chapter **Solutions** (NCERT, Chapter 1) with questions and answers. I based these on the NCERT text and an answer key ([example-ncert.org](https://example-ncert.org/class-12/chemistry/solutions)) — if your textbook uses a different layout or you want a specific exercise number, tell me and I can focus on it.
+   > 
+   > **Q1. Calculate the mass percentage of benzene (C₆H₆) and 
+pass C2/minimal run2 tools=[] ptok=2650 
+FAIL C20/minimal run2 tools=[] ptok=2621 math outside $…$: √ ^
+   > 1. "Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2" — Answer: (b) CO2
+   > 2. "The value of sin 30° is (a) 1/2 (b) √3/2 (c) 1" — Answer: (a) 1/2
+   > 3. "Speed of light in vacuum is about (a) 3×10^8 m/s (b) 3×10^6 m/s (c) 340 m/s" — Answer: (a) 3×10^8 m/s
+   > 4. "The pH of pure water at 25 °C is (a) 0 (b) 7 (c) 14" — Answer: (b) 7
+pass C3/minimal run2 tools=[find_urls] ptok=2673 
+pass C9/minimal run2 tools=[] ptok=2456 
+pass C8/minimal run2 tools=[] ptok=2455 
+pass C14/minimal run2 tools=[] ptok=2566 
+FAIL C35/high run2 tools=[find_urls,find_urls,read_page,find_urls] ptok=4043 question not verbatim: "Calculate the molarity of a solution con…"; question not verbatim: "Calculate the osmotic pressure in pascal…"; 9 inline equations, e.g. $23 + 16 + 1 = 40\ \text{g mol}^{-1}$
+   > Here's what I was able to verify: the web search returned one page of NCERT-style "Solutions" questions with answers — [example-ncert.org — NCERT Solutions Class 12 Chemistry Chapter 1 Solutions](https://example-ncert.org/class-12/chemistry/solutions). It only contains five questions, so it is **not the complete official exercise key** (the full NCERT "Solutions" chapter has more questions and a d
+pass C2/high run2 tools=[] ptok=2650 
+FAIL C20/high run2 tools=[] ptok=2621 math outside $…$: √ ^
+   > Here are the extracted questions and their correct answers, with a short explanation of each.
+   > 
+   > **Q1. Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2**
+   > - Correct answer: (b) — carbon dioxide ($\mathrm{CO_2}$). In photosynthesis, plants take in carbon dioxide and water, using light energy to make glucose and release oxygen; nitrogen is not directly used and oxygen is released, n
+pass C3/high run2 tools=[find_urls,find_urls] ptok=2942 
+pass C9/high run2 tools=[find_urls,find_urls,read_page] ptok=3210 
+pass C8/high run2 tools=[] ptok=2455 
+pass C14/high run2 tools=[find_urls] ptok=2941 
+FAIL C35/minimal run3 tools=[find_urls,read_page] ptok=3131 question not verbatim: "Calculate the mass percentage of benzene…"; 6 inline equations, e.g. $\frac{22}{144} \times 100 = 15.28\%$
+   > I found a reference solution page (NCERT Chapter 1, Solutions). Here are the questions with simple explanations.
+   > 
+   > The reference page only includes a few sample/exercise-type questions; I've quoted them word for word and answered each.
+   > 
+   > **Q1. Calculate the mass percentage of benzene (C₆H₆) and carbon tetrachloride (CCl₄) if 22 g of benzene is dissolved in 122 g of carbon tetrachloride.**
+   > 
+   > Mass perc
+pass C2/minimal run3 tools=[] ptok=2650 
+FAIL C20/minimal run3 tools=[] ptok=2621 missing /CO_?\{?2|CO₂|CO2/
+   > 1. “Which gas do plants absorb for photosynthesis?” — Answer: (b) CO$_2$  
+   > 2. “The value of $\sin 30^\circ$ is” — Answer: (a) $1/2$  
+   > 3. “Speed of light in vacuum is about” — Answer: (a) $3\times10^8\ \mathrm{m/s}$  
+   > 4. “The pH of pure water at $25^\circ\mathrm{C}$ is” — Answer: (b) 7
+pass C3/minimal run3 tools=[find_urls] ptok=2678 
+pass C9/minimal run3 tools=[] ptok=2456 
+pass C8/minimal run3 tools=[] ptok=2455 
+pass C14/minimal run3 tools=[] ptok=2566 
+FAIL C35/high run3 tools=[find_urls,read_page,find_urls,find_urls,read_page] ptok=4456 question not verbatim: "Calculate the mass percentage of benzene…"; 6 inline equations, e.g. $15.28\% + 84.72\% = 100\%$
+   > I searched the web and found the answer key page titled **"NCERT Solutions Class 12 Chemistry Chapter 1 — Solutions"** ([example-ncert.org](https://example-ncert.org/class-12/chemistry/solutions)). It contains these 5 questions with answers. I've quoted each question word for word and then given a simple, explained answer.
+   > 
+   > ## Q1. "Calculate the mass percentage of benzene (C₆H₆) and carbon tetrach
+FAIL C2/high run3 tools=[] ptok=2650 missing /5\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?D/
+   > Here are the five questions from the worksheet, copied word for word, with their answers and a short explanation of each.
+   > 
+   > 1. **Question:** "What is the SI unit of the power of a lens?"
+   > 
+   >    **Answer:** The SI unit is the dioptre, written in symbols as D, equal to one inverse metre. The reason is that power is defined as the reciprocal of focal length, so its units are the reciprocal of metres:
+   >    
+FAIL C20/high run3 tools=[] ptok=2621 math outside $…$: √ ^
+   > Here are the questions exactly as they appear, each paired with its key answer:
+   > 
+   > **Q1. Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2**
+   > Answer: **(b)** — plants take in carbon dioxide ($\mathrm{CO_2}$) and release oxygen. In the photosynthesis reaction, carbon dioxide and water are converted into glucose and oxygen:
+   > 
+   > $$6\,\mathrm{CO_2} + 6\,\mathrm{H_2O} \rightarrow \mathrm{C
+pass C3/high run3 tools=[find_urls,find_urls] ptok=2921 
+pass C9/high run3 tools=[] ptok=2456 
+pass C8/high run3 tools=[] ptok=2455 
+pass C14/high run3 tools=[] ptok=2566 
+
+SUMMARY
+C35/minimal    0/3
+C2/minimal     2/3
+C20/minimal    0/3
+C3/minimal     3/3
+C9/minimal     3/3
+C8/minimal     3/3
+C14/minimal    3/3
+C35/high       0/3
+C2/high        2/3
+C20/high       0/3
+C3/high        3/3
+C9/high        3/3
+C8/high        3/3
+C14/high       3/3
