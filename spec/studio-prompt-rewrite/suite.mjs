@@ -272,7 +272,7 @@ async function runCase(id, effort, info, pageState) {
       _studioQuickAnswer: call("quickAnswerEnabled"), _studioResearchClarified: clarified,
       _studioPolicy: call("studioControlPolicy", academic, call("quickAnswerEnabled") || call("sourceLookup", text), clarified) };
   };
-  if (c.longHistory) for (const [u, a] of longHistoryTexts(Number(args.histchars || 100000))) {
+  if (c.longHistory) for (const [u, a] of longHistoryTexts(Number(args.histchars || 95000))) {
     chat.msgs.push(userMsg(u));
     chat.msgs.push({ role: "assistant", parts: [{ type: "text", text: a, round: 0 }] });
   }

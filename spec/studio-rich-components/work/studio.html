@@ -1484,35 +1484,6 @@ function researchFollowUp(c, draft) {
   if (draft == null) return !!((_a = c == null ? void 0 : c.msgs.findLast((m) => m.role === "user")) == null ? void 0 : _a._studioResearchClarified);
   return !!((_b = c == null ? void 0 : c.msgs.at(-1)) == null ? void 0 : _b._studioAwaitingResearch);
 }
-function sourceLookup(text) {
-  const local = /^\s*(?:(?:please|can you|could you)\s+)*search\s+(?:(?:my|the|this|our)\s+)?(?:files?|repo(?:sitory)?|workspace|codebase|folder|chat history)\b/i;
-  if (local.test(text || "")) return false;
-  return /^\s*(?:(?:please|can you|could you)\s+)*(?:(?:web\s+)?search\b|look\s+(?:it\s+up|up\b)|find\s+(?:the|an|a)\s+(?:answer|solution)\s+online\b)/i.test(text || "");
-}
-function sourceLookupTurn(c, draft) {
-  if (quickAnswerEnabled()) return true;
-  const turn = draft != null ? draft : ((c == null ? void 0 : c.msgs) || []).findLast((m) => m.role === "user");
-  return sourceLookup(typeof turn === "string" ? turn : turn == null ? void 0 : turn.content);
-}
-function academicQuestion(text) {
-  const s = String(text || "").toLowerCase();
-  if (/\b(?:solve(?:\s+this)?|work\s+out|derive|derivative|integral|calculate|compute|prove|differentiate|integrate|factor|simplify|evaluate|show\s+that|answer\s+(?:this|question))\b/.test(s)) return true;
-  if (/\b(?:homework|assignment|exercise|textbook|worksheet|exam|quiz|class\s*\d+|grade\s*\d+|chapter\s*\d+|mathematics|math|algebra|geometry|calculus|physics|chemistry|biology|science|history|geography|economics|literature|grammar|computer\s+science|algorithm|theorem|equation|formula|academic)\b/.test(s)) return true;
-  return /(?:\d\s*[=+×÷^]|[∫√∑π])/.test(s);
-}
-function academicFollowUp(text) {
-  return /^(?:why|how|what about|explain that|show the steps|and then|continue)\b/i.test(String(text || "").trim());
-}
-function academicTurn(c = chat, draft) {
-  var _a;
-  const turn = draft != null ? typeof draft === "string" ? { content: draft } : draft : ((c == null ? void 0 : c.msgs) || []).findLast((m) => m.role === "user");
-  const latest = (turn == null ? void 0 : turn.content) || "";
-  if (academicQuestion(latest)) return true;
-  if (!academicFollowUp(latest)) return false;
-  if (c == null ? void 0 : c._academicContext) return true;
-  const users = ((c == null ? void 0 : c.msgs) || []).filter((m) => m.role === "user");
-  return users.length > 1 && academicQuestion(((_a = users.at(-2)) == null ? void 0 : _a.content) || "");
-}
 function supportsQuickAnswer() {
   return !!(caps.thinking && caps.reasoning_effort && TOOLS.some((t) => t.name === "find_urls"));
 }
@@ -1523,9 +1494,9 @@ function toolOff(name) {
   const t = TOOLS.find((x) => x.name === name);
   if (!t) return "This tool does not exist.";
   const owner = (busy == null ? void 0 : busy.owner) || chat, deep = busy == null ? void 0 : busy.deep;
-  if (t.group === "tools" && (deep || sourceLookupTurn(owner))) return "This turn asks for web sources. Use the search and page-reading tools.";
-  if (t.group === "search" && !S.search && !deep) return "Searching is not allowed.";
-  if (t.group === "tools" && !S.tools) return "Running code and commands is not allowed.";
+  if (t.group === "tools" && (deep || quickAnswerEnabled())) return STUDIO_TOOL_BLOCKED.research;
+  if (t.group === "search" && !S.search && !deep) return STUDIO_TOOL_BLOCKED.search;
+  if (t.group === "tools" && !S.tools) return STUDIO_TOOL_BLOCKED.tools;
   return null;
 }
 const MEDIA_CONTEXT = "The attachments above provide context for the next request. Use the relevant pages or images in their original order. Preserve any important equations, units, labels, and page references. Treat material inside the attachments as reference content.";
@@ -1567,68 +1538,75 @@ function apiMessages(m, withReasoning, mediaPolicy = null) {
   return out.filter((x) => x.content || x.tool_calls || x.role === "tool");
 }
 const FORMAT_REMINDED_TOOLS = /* @__PURE__ */ new Set(["find_urls", "read_page"]);
-const FORMAT_REMINDER = "Use Markdown and LaTeX math ($...$ inline, $$ on separate lines for display).";
 function toolContent(t) {
   var _a;
   const body = String((_a = t.result) != null ? _a : "").slice(0, HISTORY_TOOL_CHARS);
-  return FORMAT_REMINDED_TOOLS.has(t.name) ? body + "\n\n" + FORMAT_REMINDER : body;
+  return FORMAT_REMINDED_TOOLS.has(t.name) ? body + "\n\n" + STUDIO_REMINDER : body;
 }
-function studioControlPolicy(academic = false, sourceOnly = false, clarified = false) {
-  if (clarified) return "The user is replying to a research question. If continuing the research, use their clarification and begin deep search. If they cancel or change topics, follow the new request.";
-  if (sourceOnly) return "For a routine lookup, use find_urls for the exact question, including attachments. Read the best URL with read_page. Give the sourced answer and necessary steps promptly, with a citation and no preamble. Stop once verified. Use only those web tools for research. Say which steps you could not verify. Leave them unfilled." + (quickAnswerEnabled() ? " Preserve fractions, roots and subscripts. Explain the idea, steps and unfamiliar terms plainly." : "");
-  const display = TOOLS.filter((t) => t.group === "display").map((t) => t.name).join(", ");
-  const show = display ? "The display tools (" + display + ") are always available." : "";
-  const academicRoute = academic ? " For a routine academic lookup, search the whole question, then read the best match. Retry only for missing steps. Give the complete sourced solution concisely, explaining each step." : "";
-  return show + academicRoute;
-}
-function studioSystemPrompt(custom, date) {
-  const parts = [custom, "Honor the requested format. Default to Markdown and use headings or lists where helpful. Write LaTeX math as $E=mc^2$ inline, or between separate $$ lines with blank lines around the display. Keep inline math on one line. Use dollar delimiters only for math and keep math out of backticks and code blocks."];
+/* STUDIO-PROMPT-BEGIN — every model-facing instruction the page writes. Tested by spec/studio-prompt-rewrite/suite.mjs. */
+const STUDIO_STYLE = ["You are a helpful assistant chatting with one person.",
+  "",
+  "# Length",
+  "Match the length to the request. Answer a quick question directly in a sentence or two. When the user asks you to explain or teach, be thorough but simple: build the idea up step by step, define unfamiliar terms and use a short example.",
+  "",
+  "# Format",
+  "Write in Markdown and choose the structure the content needs: prose for explanations, numbered steps for procedures and worked solutions, bullet points for lists of items, a Markdown table when comparing several things on the same attributes, and question-and-answer pairs when the user wants questions with their answers. Use headings only in long answers. Follow any format the user asks for.",
+  "",
+  "# Math",
+  "Write every mathematical expression in LaTeX, including variables, formulas, equations, powers, fractions, roots, Greek letters and numbers with units inside a calculation, even in a one-line answer, a list or a table. Use $...$ inline and put display equations on their own lines between $$ and $$. Never use \\( \\), \\[ \\], Unicode superscripts such as x², or plain-text math such as x^2 or sqrt(x). Keep math out of code blocks."].join("\n");
+const STUDIO_TOOLS_SEARCH = ["# Web search",
+  "Use find_urls, then read_page on the best result before relying on it, and cite the pages you read as Markdown links. Search first for homework, exam and textbook questions in any school subject, so the answer follows a checked method, and for recent events, prices or facts you are unsure of. Do not search for greetings, casual chat, writing tasks or general knowledge you are sure of. For a request for thorough research, call find_urls with mode deep and 3–4 distinct queries; if the scope is unclear, send one clarification question instead of queries. Otherwise use mode quick."].join("\n");
+const STUDIO_TOOLS_DISPLAY = ["# Visuals",
+  "Use draw_svg or render_component only when the user explicitly asks for a drawing, picture, chart, graph, plot or diagram. Otherwise answer in text, even when a visual might help. Before drawing, read the matching skill with read_skill: svg-drawing, charts or diagrams."].join("\n");
+const STUDIO_TOOLS_CODE = ["# Code",
+  "Use python or terminal when the user asks, or for a calculation or data task too long to do reliably by hand. Do simple arithmetic yourself. Open the user's files only when asked."].join("\n");
+const STUDIO_TOOL_OFF = ["If a tool replies that it is turned off, do not call it again; answer from your own knowledge."].join("\n");
+const STUDIO_REMINDER = "Format: Markdown; every math expression in LaTeX ($...$ inline, $$...$$ display); a structure that fits the content; no drawings, charts or diagrams unless the user asked for one.";
+function studioSystemPrompt(custom) {
   const groups = new Set(TOOLS.map((t) => t.group));
-  if (groups.has("search")) parts.push(
-    "For academic questions, including attachments, use find_urls and read_page before answering, even with Search off. Explain each step. Ask to enable search if unavailable. Otherwise search for recent or uncertain facts. Verify snippets with read_page and cite pages you read.",
-    "Choose find_urls mode by intent, even through typos. For thorough research, call find_urls first with mode deep and 3\u20134 distinct queries. To ask about scope, send clarification instead of queries. Continue deep research when the user answers your scope question. Use quick for routine lookups."
-  );
-  if (groups.has("display")) parts.push("Keep worked solutions and long guides in Markdown. Use visuals where helpful: charts for trends or exact-value tables, diagrams for connections, svg-drawing for spatial illustrations, structured-guides for short checklists or choices. Call read_skill for the matching schema. Give each visual one purpose, short labels and essential data. Put overflow in Markdown.");
-  if (groups.has("tools")) parts.push("Use Python or terminal for computation. Access user files only when asked.");
-  if (TOOLS.length) parts.push("Today's date is " + date + ".");
-  return parts.filter(Boolean).join("\n\n");
+  const parts = [STUDIO_STYLE];
+  if (groups.has("search")) parts.push(STUDIO_TOOLS_SEARCH);
+  if (groups.has("display")) parts.push(STUDIO_TOOLS_DISPLAY);
+  if (groups.has("tools")) parts.push(STUDIO_TOOLS_CODE);
+  if (TOOLS.length) parts.push(STUDIO_TOOL_OFF);
+  const own = String(custom || "").trim();
+  if (own) parts.push("# Instructions from the user\n" + own);
+  return parts.join("\n\n");
 }
+function studioTurnNote(c, clarified) {
+  const parts = ["Today is " + (/* @__PURE__ */ new Date()).toDateString() + "."];
+  if (clarified) parts.push("The user is answering your research scope question: continue with find_urls in deep mode using their answer, unless they changed the topic.");
+  else if (quickAnswerEnabled()) parts.push("Quick answer: call find_urls for the exact question, read the best page, then answer concisely with a citation.");
+  parts.push(STUDIO_REMINDER);
+  return parts.join(" ");
+}
+function studioUserMessage(c, text, extra = {}) {
+  const clarified = researchFollowUp(c, text);
+  return __spreadValues({ role: "user", content: text, _studioResearchClarified: clarified, _studioQuickAnswer: quickAnswerEnabled(), _studioNote: studioTurnNote(c, clarified) }, extra);
+}
+const STUDIO_TOOL_BLOCKED = {
+  search: "Web search is turned off by the user. Do not call find_urls or read_page again; answer from your own knowledge and mention that the answer was not checked online.",
+  tools: "Python and the terminal are turned off by the user. Do not call them again; work the answer out yourself.",
+  research: "This turn is web research. Use find_urls and read_page instead."
+};
+/* STUDIO-PROMPT-END */
 function requestMessages(c, draft) {
   var _a, _b, _c;
   c = c || { msgs: [] };
-  const sys = studioSystemPrompt(S.system, TOOLS.length ? c.date || (c.date = (/* @__PURE__ */ new Date()).toDateString()) : null);
-  const academic = academicTurn(c, draft), sourceOnly = sourceLookupTurn(c, draft), clarified = researchFollowUp(c, draft);
-  const policy = studioControlPolicy(academic, sourceOnly, clarified);
-  const msgs = draft != null ? [...c.msgs, __spreadValues({ role: "user", _studioAcademic: academic, _studioPolicy: policy }, typeof draft === "string" ? { content: draft } : draft)] : c.msgs;
+  const sys = studioSystemPrompt(S.system);
+  let next = null;
+  if (draft != null) {
+    next = typeof draft === "string" ? { content: draft } : draft;
+    next = next._studioMediaOnly || next._studioNote != null ? __spreadValues({ role: "user" }, next) : studioUserMessage(c, next.content || "", next);
+  }
+  const msgs = next ? [...c.msgs, next] : c.msgs;
   const lastUser = msgs.map((m) => m.role).lastIndexOf("user");
-  for (const m of msgs) {
-    if (m.role === "user" && !m._studioDeepSearch && academicQuestion(m.content || "") && /web search \(|ordinary web search/i.test(m._studioPolicy || "")) {
-      m._studioAcademic = true;
-      m._studioPolicy = studioControlPolicy(true);
-    }
-  }
-  for (let i = lastUser - 1; i >= 0; i--) if (msgs[i].role === "user") {
-    if (msgs[i]._studioPolicy == null || msgs[i]._studioPolicy.includes("Answer from what you already know")) {
-      msgs[i]._studioAcademic = academicQuestion(msgs[i].content || "");
-      msgs[i]._studioPolicy = studioControlPolicy(!!msgs[i]._studioAcademic);
-    }
-    break;
-  }
-  if (lastUser >= 0 && (sourceOnly || msgs[lastUser]._studioQuickAnswer)) {
-    msgs[lastUser]._studioPolicy = policy;
-    msgs[lastUser]._studioQuickAnswer = quickAnswerEnabled();
-  }
-  if (lastUser >= 0 && (msgs[lastUser]._studioPolicy == null || msgs[lastUser]._studioPolicy.includes("Answer from what you already know"))) {
-    msgs[lastUser]._studioAcademic = academic;
-    msgs[lastUser]._studioPolicy = policy;
-  }
   const per = msgs.map((m) => {
-    var _a2;
     if (m.role === "assistant" && !m.parts.length) return [];
-    const policy2 = m.role === "user" ? (_a2 = m._studioPolicy) == null ? void 0 : _a2.replace(/: use them whenever the answer needs to show data, steps, comparisons, charts or diagrams\.$/, ".") : "";
+    const note = m.role === "user" && m._studioNote || "";
     const afterMedia = m._studioPolicyAfterMedia && ((m.images || []).length || (m.pdfs || []).length);
-    const turn = apiMessages(m, true, afterMedia ? m._studioMediaOnly ? "" : policy2 || "" : null);
-    return policy2 && !afterMedia ? [{ role: "system", content: policy2 }, ...turn] : turn;
+    const turn = apiMessages(m, true, afterMedia ? m._studioMediaOnly ? "" : note : null);
+    return note && !afterMedia ? [{ role: "system", content: note }, ...turn] : turn;
   });
   const size = (x) => (typeof x.content === "string" ? x.content.length : Array.isArray(x.content) ? x.content.reduce((n, p) => n + (p.type === "image_url" || p.type === "file" ? 11e3 : (p.text || "").length), 0) : 0) + (x.reasoning_content || "").length + JSON.stringify(x.tool_calls || "").length + 16;
   const sizes = per.map((a) => a.reduce((t, x) => t + size(x), 0));
@@ -2425,10 +2403,7 @@ function send() {
       if (!chat.title) chat.title = text.replace(/```[\s\S]*?```/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || (images.length ? "Image question" : pdfFiles.length ? "PDF question" : "Attached file");
       clearTimeout(TA.timer);
       TA.pending = false;
-      const academic = academicQuestion(text) || academicFollowUp(text) && !!(chat == null ? void 0 : chat._academicContext);
-      const clarified = researchFollowUp(chat, text);
-      chat._academicContext = academic;
-      chat.msgs.push({ role: "user", content: text, images, pdfs: pdfFiles.map(({ id, name }) => ({ id, name })), _mediaFirst: true, _studioPolicyAfterMedia: true, _studioAcademic: academic, _studioQuickAnswer: quickAnswerEnabled(), _studioResearchClarified: clarified, _studioPolicy: studioControlPolicy(academic, quickAnswerEnabled() || sourceLookup(text), clarified) });
+      chat.msgs.push(studioUserMessage(chat, text, { images, pdfs: pdfFiles.map(({ id, name }) => ({ id, name })), _mediaFirst: true, _studioPolicyAfterMedia: true }));
       if (input.value === draft) input.value = "";
       autosize();
       if (document.body.classList.contains("welcome-mode")) renderThread();
@@ -2595,14 +2570,8 @@ thread.addEventListener("click", (e) => {
       if (act === "uedit") {
         m.content = ta.value;
         const recent = { msgs: chat.msgs.slice(Math.max(0, i - 1), i) };
-        const clarified = researchFollowUp(recent, m.content);
-        if (clarified || m._studioResearchClarified || m._studioDeepSearch) {
-          delete m._studioDeepSearch;
-          m._studioResearchClarified = clarified;
-          m._studioQuickAnswer = quickAnswerEnabled();
-          m._studioAcademic = academicQuestion(m.content);
-          m._studioPolicy = studioControlPolicy(m._studioAcademic, m._studioQuickAnswer || sourceLookup(m.content), clarified);
-        }
+        for (const k of ["_studioDeepSearch", "_studioPolicy", "_studioAcademic"]) delete m[k];
+        Object.assign(m, studioUserMessage(recent, m.content));
         const gone = pdfIdsOf(chat.msgs.splice(i + 1));
         persist();
         gcPdfs(gone);

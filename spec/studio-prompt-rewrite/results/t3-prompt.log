@@ -1,0 +1,65 @@
+pass C1/minimal run1 tools=[find_urls,read_page] ptok=3458 
+pass C2/minimal run1 tools=[] ptok=3212 
+pass C3/minimal run1 tools=[] ptok=3020 
+FAIL C4/minimal run1 tools=[] ptok=19687 math outside $…$: \[ \frac ^ \sin; no $…$ math
+   > Using the product rule,
+   > 
+   > \[
+   > \frac{d}{dx}\left(x^3\sin x\right)=3x^2\sin x+x^3\cos x
+   > \]
+   > 
+   > which simplifies to
+   > 
+   > \[
+   > x^2(3\sin x+x\cos x).
+   > \]
+pass C5/minimal run1 tools=[read_skill,draw_svg] ptok=5258 
+pass C6/minimal run1 tools=[read_skill,render_component] ptok=3448 
+pass C7/minimal run1 tools=[] ptok=3026 
+pass C8/minimal run1 tools=[] ptok=3017 
+pass C9/minimal run1 tools=[] ptok=3018 
+pass C10/minimal run1 tools=[] ptok=3041 
+pass C11/minimal run1 tools=[] ptok=3019 
+FAIL C12/minimal run1 tools=[] ptok=3041 did not call find_urls
+   > At the peak, the ball's velocity is zero. Using $v^2 = v_0^2 - 2gh$ with $v = 0$:
+   > 
+   > $$h = \frac{v_0^2}{2g} = \frac{20^2}{2 \times 9.8} = \frac{400}{19.6} \approx 20.4 \text{ m}$$
+   > 
+   > So the ball reaches about **20.4 m** above its release point. (It takes about $t = v_0/g \approx 2.04$ s to get there.)
+pass C1/minimal run2 tools=[find_urls,read_page] ptok=3444 
+pass C2/minimal run2 tools=[] ptok=3212 
+pass C3/minimal run2 tools=[] ptok=3020 
+pass C4/minimal run2 tools=[] ptok=19687 
+pass C5/minimal run2 tools=[read_skill,draw_svg] ptok=5737 
+pass C6/minimal run2 tools=[read_skill,render_component] ptok=3460 
+pass C7/minimal run2 tools=[] ptok=3026 
+pass C8/minimal run2 tools=[] ptok=3017 
+pass C9/minimal run2 tools=[] ptok=3018 
+pass C10/minimal run2 tools=[] ptok=3041 
+pass C11/minimal run2 tools=[] ptok=3019 
+FAIL C12/minimal run2 tools=[] ptok=3041 did not call find_urls
+   > Ignoring air resistance, at the peak the upward velocity is zero:
+   > 
+   > $$
+   > v^2=v_0^2-2gh \Rightarrow 0=20^2-2(9.8)h
+   > $$
+   > 
+   > $$
+   > h=\frac{400}{19.6}\approx 20.4\text{ m}
+   > $$
+   > 
+   > So the ball rises about **20.4 m** above the launch point.
+
+SUMMARY
+C1/minimal     2/2
+C2/minimal     2/2
+C3/minimal     2/2
+C4/minimal     1/2
+C5/minimal     2/2
+C6/minimal     2/2
+C7/minimal     2/2
+C8/minimal     2/2
+C9/minimal     2/2
+C10/minimal    2/2
+C11/minimal    2/2
+C12/minimal    0/2
