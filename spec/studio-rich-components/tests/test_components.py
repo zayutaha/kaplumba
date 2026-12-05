@@ -209,10 +209,15 @@ class TestToolDefinition(unittest.TestCase):
         self.tool = next(t for t in T.available() if t["name"] == "render_component")["schema"]["function"]
 
     def test_enum_matches_the_schema_file(self):
-        self.assertEqual(sorted(self.tool["parameters"]["properties"]["component"]["enum"]), sorted(COMPONENTS))
+        # spec/studio-prompt-rewrite: only chart and diagram shapes are offered; the validator keeps every shape
+        offered = self.tool["parameters"]["properties"]["component"]["enum"]
+        self.assertEqual(offered, T.OFFERED_COMPONENTS)
+        self.assertTrue(set(offered) <= set(COMPONENTS), set(offered) - set(COMPONENTS))
+        for gone in ("table", "cards", "steps", "callout", "tabs", "accordion", "proscons", "links", "kv"):
+            self.assertNotIn(gone, offered)
 
     def test_description_has_one_shape_line_per_component(self):
-        for comp in COMPONENTS:
+        for comp in T.OFFERED_COMPONENTS:
             with self.subTest(component=comp):
                 self.assertRegex(self.tool["description"], rf"(?m)(^|\| ){comp} \{{")
 
@@ -232,7 +237,7 @@ class TestToolDefinition(unittest.TestCase):
             off = {t["name"] for t in T.available()}
             self.assertTrue({"render_component", "read_skill", "list_skills", "draw_svg", "find_urls", "read_page"} <= off)
             self.assertNotIn("python", off)
-            self.assertIn("read_skill", T.guidance())     # the display sentence is always in the prompt
+            self.assertEqual(T.guidance(), "")   # the page writes the whole system prompt (studio.html STUDIO-PROMPT block)
         finally:
             T.MODE = old
 

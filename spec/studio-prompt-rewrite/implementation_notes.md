@@ -23,3 +23,14 @@
 - Notes are stored on the message (`_studioNote`) at send; requestMessages never rewrites old turns. Old chats' `_studioPolicy` is not replayed (it carried the "display tools are always available" nudge); edit-and-resend recomputes the note.
 - Drafts (typing prefill, warm-up "." and the purge probe) get the same note as a real send, so speculative prefill matches (stability check).
 - 21/24 (baseline 14/24). Remaining fails: C12 homework with Search on never searched (0/2); C4 once used `\[ \]` at long context. C4 prompt was 19.7k tokens, not ~30k: requestMessages' budget (ctx 65536 − max_tokens 32768)×3.5 chars trimmed the 100k-char history to 60%. Suite default histchars lowered to 95000 so the long case stays near the page's cap.
+
+## User directives mid-T7 (2026-12-05)
+- "Extremely compressed": system prompt 2306→1345 chars, turn note ~230→106, tool descriptions and skills rewritten terse (skills total 3.2 KB).
+- "Do not sabotage my harness": no more mutation runs. Before this directive, mutations were done only on throwaway copies in the scratchpad, plus one in-place edit to work/studio_tools.py (OFFERED_COMPONENTS + "table") that was restored from a backup within the same command. Those results are recorded above; no further mutation testing in this spec.
+- Removed skills: structured-guides, code-tools (their rules live in the python/terminal descriptions). Old saved chats still render removed component shapes (renderer/validator unchanged); only the offered enum shrank.
+
+## T7 compressed prompt + tools + skills — results/t7-compressed.{log,jsonl}
+- 23/24, effort minimal. C12 (homework → search first) now 2/2 after "ALWAYS search first … even ones you can solve" + "homework → search first" in the turn note. C10 (Search off) 2/2.
+- Only fail was a checker false-fail: C4 answered `(3x^2)\sin x` (correct). C3/C4 regex now allows the parenthesis and \cdot. Selftest still OK.
+- C4 long context now ~27.8k prompt tokens with histchars 95000.
+- Side gateway restart needed for studio_tools.py (module import); skills and studio.html are read per request.

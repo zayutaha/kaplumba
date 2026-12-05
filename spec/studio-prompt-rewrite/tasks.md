@@ -6,7 +6,7 @@
 - [x] T4 Add tool-use sections (search policy, visuals only on request, code when needed). Test: C1,C5,C6,C10,C11.
 - [x] T5 Per-turn reminder stored at send time (date + format + state note); old `_studioPolicy` replay. Test: C4 + unit check that history bytes are stable across turns.
 - [x] T6 Blocked-tool results tell the model to continue. Test: C10.
-- [ ] T7 Rewrite tool descriptions (studio_tools.py) and skills; remove structured-guides, code-tools; limit render_component shapes. Test: C1,C5,C6 + component tests.
+- [x] T7 Rewrite tool descriptions (studio_tools.py) and skills; remove structured-guides, code-tools; limit render_component shapes. Test: C1,C5,C6 + component tests.
 - [x] T8 Remove keyword routing and dead policy code. Test: full suite once + deep-search routing test.
 - [ ] T9 Full suite ×5, Thinking off and on; iterate wording until acceptance.
 - [ ] T10 Deploy with backup, restart 18821 gateway only, browser smoke check, old chat renders.

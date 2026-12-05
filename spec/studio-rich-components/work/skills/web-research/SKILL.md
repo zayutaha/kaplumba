@@ -1,7 +1,6 @@
 # Web research
-
-For academic questions, search even when Search is off. For other questions, follow the Search setting and look up requested, recent or uncertain facts.
-
-Start with one focused find_urls call. find_urls only returns URLs and snippets, so use read_page on the best URL before relying on it. Read further only to fill a gap or compare sources. Cite pages you actually read with Markdown links.
-
-For academic work, show each necessary sourced step, explain why it follows and use LaTeX for math. Say which step you could not verify. If search is unavailable, ask the user to enable it.
+1. find_urls, one focused query (mode quick). Thorough research → mode deep, 3–4 distinct queries, or one clarification first if scope is unclear.
+2. read_page the best hit; snippets alone aren't enough.
+3. More pages only to fill a gap or settle a conflict.
+4. Cite pages read as Markdown links. Homework: every step, why it follows, all math in LaTeX; say which step you couldn't verify.
+Search off → answer from own knowledge, say it wasn't checked online.

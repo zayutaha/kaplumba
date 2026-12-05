@@ -1,0 +1,43 @@
+pass C1/minimal run1 tools=[find_urls,read_page] ptok=2632 
+pass C2/minimal run1 tools=[] ptok=2427 
+pass C3/minimal run1 tools=[find_urls] ptok=2422 
+FAIL C4/minimal run1 tools=[find_urls] ptok=27771 missing /3x\^2\s*\\sin\s*x|3\s*x\^\{?2\}?\s*\\sin/
+   > Using the product rule with $u = x^3$ and $v = \sin x$:
+   > 
+   > $$\frac{d}{dx}\left(x^3 \sin x\right) = (3x^2)\sin x + x^3 \cos x = x^2(3\sin x + x\cos x).$$
+   > 
+   > This is a standard calculus result; the quick search didn't return a useful worked example, so I'm answering directly from the product rule.
+pass C5/minimal run1 tools=[read_skill,draw_svg] ptok=4389 
+pass C6/minimal run1 tools=[read_skill,render_component] ptok=2750 
+pass C7/minimal run1 tools=[] ptok=2241 
+pass C8/minimal run1 tools=[] ptok=2232 
+pass C9/minimal run1 tools=[] ptok=2233 
+pass C10/minimal run1 tools=[find_urls] ptok=2459 
+pass C11/minimal run1 tools=[] ptok=2234 
+pass C12/minimal run1 tools=[find_urls] ptok=2451 
+pass C1/minimal run2 tools=[find_urls,read_page] ptok=2701 
+pass C2/minimal run2 tools=[] ptok=2427 
+pass C3/minimal run2 tools=[find_urls] ptok=2404 
+pass C4/minimal run2 tools=[] ptok=27534 
+pass C5/minimal run2 tools=[read_skill,draw_svg] ptok=4440 
+pass C6/minimal run2 tools=[read_skill,render_component] ptok=2779 
+pass C7/minimal run2 tools=[] ptok=2241 
+pass C8/minimal run2 tools=[] ptok=2232 
+pass C9/minimal run2 tools=[] ptok=2233 
+pass C10/minimal run2 tools=[find_urls] ptok=2507 
+pass C11/minimal run2 tools=[] ptok=2234 
+pass C12/minimal run2 tools=[find_urls] ptok=2496 
+
+SUMMARY
+C1/minimal     2/2
+C2/minimal     2/2
+C3/minimal     2/2
+C4/minimal     1/2
+C5/minimal     2/2
+C6/minimal     2/2
+C7/minimal     2/2
+C8/minimal     2/2
+C9/minimal     2/2
+C10/minimal    2/2
+C11/minimal    2/2
+C12/minimal    2/2

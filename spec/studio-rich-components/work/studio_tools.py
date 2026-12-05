@@ -71,6 +71,13 @@ _SKILLS_LOCK = threading.RLock()
 # ---------------------------------------------------------------------------
 # Schemas. The page reads them from GET /studio/tools; nothing is hardcoded there.
 
+_SVG_TAG_LIST = "svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan"
+_SVG_ATTR_LIST = ("viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, "
+                  "rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor")
+# Shapes offered to the model. The renderer and validator still accept the older shapes so saved chats keep rendering.
+OFFERED_COMPONENTS = ["chart", "stats", "progress", "flowchart", "sequence", "state", "tree", "architecture",
+                      "cycle", "matrix", "venn", "gantt", "timeline"]
+
 TOOLS = [
     {
         "group": "display",
@@ -79,10 +86,13 @@ TOOLS = [
             "type": "function",
             "function": {
                 "name": "draw_svg",
-                "description": "Draw one polished SVG illustration. Choose a viewBox that fits the whole subject with breathing room. Build back-to-front from clear silhouettes, simple paths and shapes; use deliberate contrast, balanced spacing and a few helpful details. On a transparent canvas, make the subject bright and clearly visible on a dark chat surface; avoid black or very dark fills for the main subject. Leave the canvas transparent unless the user requests a background color. The svg argument must contain only one complete SVG document, under 50 KB. Supported elements: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Supported attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. Do not include code fences, explanatory prose, XML comments, unsupported attributes (including role, aria-label, font-weight, fill-opacity, stroke-dasharray), styles, scripts, images, foreign objects, links, or external references.",
+                "description": "Draw one SVG in the chat. ONLY when the user explicitly asks for a drawing/picture/sketch. Read skill svg-drawing first. Once per request; explanations stay in text.",
                 "parameters": {
                     "type": "object",
-                    "properties": {"svg": {"type": "string", "description": "Only one complete SVG document, maximum 50 KB; no code fences or surrounding prose. Allowed tags: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. No comments, unsupported attributes, styles, scripts, images, foreign objects, links, or external references."}},
+                    "properties": {"svg": {"type": "string", "description": (
+                        "One complete SVG, <50 KB, no fences/prose/comments. "
+                        f"Allowed elements: {_SVG_TAG_LIST}. Allowed attributes: {_SVG_ATTR_LIST}. "
+                        "No styles, scripts, images, gradients, links.")}},
                     "required": ["svg"],
                 },
             },
@@ -93,36 +103,22 @@ TOOLS = [
         "schema": {"type": "function", "function": {
             "name": "render_component",
             "description": (
-                "Read the matching display skill first. Use the following shapes. "
-                "Data is plain text, never HTML. Shapes for data:\n"
-                "callout {tone:info|success|warning|danger,text,title?}\n"
+                "Chart or diagram in the chat. ONLY when the user explicitly asks for one. Read skill charts or diagrams first. Plain-text data; tables and lists go in Markdown. Shapes:\n"
+                "chart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?,unit?} up to 200 points\n"
                 "stats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\n"
-                "table {columns:[2-6],rows:[[cells]] up to 30,highlight?:column index}\n"
-                "cards {items:[{title,text?,badge?,facts?:[{k,v}] up to 3}] 2-6}\n"
-                "steps {steps:[{title,text?}] 2-10}\n"
-                "timeline {events:[{when,title,text?}] 2-12}\n"
-                "tabs {tabs:[{label,text,code?,language?}] 2-5}\n"
-                "accordion {items:[{title,text}] 2-8}\n"
-                "kv {items:[{k,v}] 2-14}\n"
-                "proscons {pros:[],cons:[],verdict?}\n"
-                "links {items:[{title,url,text?}] 1-6, real URLs only}\n"
                 "progress {items:[{label,value,max?,note?}] 1-8}\n"
-                "flowchart {direction?:TB|LR,nodes:[{id,label,sub?,role?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\n"
+                "flowchart {direction?:TB|LR,nodes:[{id,label,sub?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\n"
+                "sequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?} or {over,note}] 1-30}\n"
                 "state {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\n"
-                "sequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?,activate?} or {over,note}] 1-30}\n"
                 "tree {root:{label,sub?,children?:[...]}} up to 40 nodes\n"
                 "architecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\n"
                 "cycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\n"
                 "gantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\n"
-                "chart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?} up to 200 points\n"
-                "Processes and flows -> flowchart/sequence/state; numbers over categories or time -> chart; free-form art -> draw_svg."),
+                "timeline {events:[{when,title,text?}] 2-12}"),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "component": {"type": "string", "enum": [
-                        "callout", "stats", "table", "cards", "steps", "timeline", "tabs", "accordion",
-                        "kv", "proscons", "links", "progress", "flowchart", "sequence", "state", "tree", "architecture",
-                        "cycle", "matrix", "venn", "gantt", "chart"]},
+                    "component": {"type": "string", "enum": OFFERED_COMPONENTS},
                     "title": {"type": "string", "maxLength": 100},
                     "data": {"type": "object"},
                 },
@@ -133,13 +129,13 @@ TOOLS = [
     {
         "group": "display", "label": "List skills",
         "schema": {"type": "function", "function": {"name": "list_skills",
-            "description": "Discover user skills or unknown skill IDs. For built-in display skills named in the prompt, call read_skill directly.",
+            "description": "List skills (built-in and user) with ids.",
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}},
     },
     {
         "group": "display", "label": "Read skill",
         "schema": {"type": "function", "function": {"name": "read_skill",
-            "description": "Read a skill by its id from the registered skills list. Never accepts a file path.",
+            "description": "Read a skill by id: charts, diagrams, svg-drawing, web-research.",
             "parameters": {"type": "object", "properties": {"id": {"type": "string", "maxLength": 80}},
                             "required": ["id"], "additionalProperties": False}}},
     },
@@ -151,17 +147,14 @@ TOOLS = [
             "function": {
                 "name": "find_urls",
                 "description": (
-                    "Find web pages for one or more queries. Returns only a list of matching "
-                    "results, each with a title, URL and short snippet. It does NOT read the pages: "
-                    "to use what a page says, call read_page on its URL. To cover several angles at "
-                    "once, pass up to 4 different queries in queries: they run in parallel in one call."
+                    "Web search: titles, URLs, snippets only; read_page the best hit before relying on it. Up to 4 queries run in parallel."
                 ),
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "query": {"type": "string", "description": "One search query"},
                         "queries": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
-                                    "description": "Up to 4 search queries, run in parallel"},
+                                    "description": "Up to 4 different search queries, run in parallel"},
                     },
                     "required": [],
                 },
@@ -176,12 +169,7 @@ TOOLS = [
             "function": {
                 "name": "read_page",
                 "description": (
-                    "Read the main text of web pages (HTML, plain text or JSON). This is the only "
-                    "tool that returns page content. Use it on URLs from find_urls results, or on a URL "
-                    "the user gives. To compare "
-                    "sources, pass up to 4 URLs in urls: they are read in parallel and each "
-                    "comes back as a shorter excerpt. One url comes in parts of about 6,000 "
-                    "characters: pass start to continue where the previous part ended."
+                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue."
                 ),
                 "parameters": {
                     "type": "object",
@@ -204,9 +192,7 @@ TOOLS = [
             "function": {
                 "name": "python",
                 "description": (
-                    "Execute Python 3 code and return stdout/stderr. Use print() for "
-                    "results. Each call is a fresh process; files persist in the "
-                    "working directory."
+                    "Run Python 3; print() results. When asked, or for math/data too long by hand. Fresh process per call; files persist. User files only when asked."
                 ),
                 "parameters": {
                     "type": "object",
@@ -224,8 +210,7 @@ TOOLS = [
             "function": {
                 "name": "terminal",
                 "description": (
-                    "Execute a shell command (zsh on macOS) and return stdout/stderr. "
-                    "The working directory persists between calls as files, not state."
+                    "Run a short zsh command (macOS). Only when asked or needed. User files only when asked. If denied, don't retry. Files persist, shell state doesn't."
                 ),
                 "parameters": {
                     "type": "object",
@@ -250,33 +235,9 @@ def available():
     ]
 
 
-# Appended to the system prompt by the page whenever tools are offered. It is fixed text (the page adds the
-# chat's start date), so it never changes the prompt's prefix between turns.
-GUIDANCE = {
-    "search": (
-        "For academic questions, search and read sources first, even with Search off. Show each necessary"
-        " step and why it follows. If search is unavailable, ask to enable it. Otherwise search for "
-        "recent or uncertain facts. Cite sources with Markdown links."
-    ),
-    "display": (
-        "Answer directly in the requested format. Write all math in LaTeX, using $...$ inline and $$ "
-        "delimiters on separate lines for display. Keep worked solutions in Markdown. Add a visual when "
-        "it helps: charts for trends or exact-value tables, diagrams for connections, svg-drawing for "
-        "spatial illustrations. Use structured-guides only when the whole checklist or choice fits "
-        "naturally in a few short items. Explain longer guides fully in Markdown. Call read_skill with "
-        "the matching ID, then use its tool and schema. Give each visual one purpose. Use short labels "
-        "and only the data it needs. If the full answer exceeds a component limit, put the detail in "
-        "Markdown."
-    ),
-    "tools": (
-        "Use Python or terminal for computation. Access user files only when asked."
-    ),
-}
-
-
 def guidance():
-    groups = {t["group"] for t in available()}
-    return "\n\n".join(text for group, text in GUIDANCE.items() if group in groups)
+    """Kept for older callers. The page writes its own system prompt (studio.html, STUDIO-PROMPT block)."""
+    return ""
 
 
 def info():
