@@ -515,6 +515,9 @@ fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
             &backend,
             "--backend-kind",
             backend_kind,
+            "--host",
+            "0.0.0.0",
+            "--open-access",
             "--port",
             &GATEWAY_PORT.to_string(),
             "--model-name",
@@ -703,18 +706,29 @@ async fn cors(req: Request, next: Next) -> Response {
         .headers()
         .get(header::ORIGIN)
         .and_then(|value| value.to_str().ok())
-        .unwrap_or("");
+        .unwrap_or("")
+        .to_string();
     let host = req
         .headers()
         .get(header::HOST)
         .and_then(|value| value.to_str().ok())
         .unwrap_or("");
-    if origin != ALLOWED_ORIGIN || !(host == CONTROL_ADDR || host == "localhost:18822") {
+    let host_ok = host == CONTROL_ADDR || host == "localhost:18822" || host.ends_with(":18822");
+    let origin_ok = origin.is_empty()
+        || origin == ALLOWED_ORIGIN
+        || (origin.ends_with(":18821")
+            && (origin.starts_with("http://") || origin.starts_with("https://")));
+    if !host_ok || !origin_ok {
         return (StatusCode::FORBIDDEN, Json(json!({"error":"forbidden"}))).into_response();
     }
+    let allow_origin = if origin.is_empty() {
+        ALLOWED_ORIGIN
+    } else {
+        origin.as_str()
+    };
     if req.method() == Method::OPTIONS {
         let mut response = StatusCode::NO_CONTENT.into_response();
-        add_cors(response.headers_mut());
+        add_cors(response.headers_mut(), allow_origin);
         response.headers_mut().insert(
             header::ACCESS_CONTROL_ALLOW_METHODS,
             HeaderValue::from_static("GET, POST, OPTIONS"),
@@ -726,14 +740,14 @@ async fn cors(req: Request, next: Next) -> Response {
         return response;
     }
     let mut response = next.run(req).await;
-    add_cors(response.headers_mut());
+    add_cors(response.headers_mut(), allow_origin);
     response
 }
 
-fn add_cors(headers: &mut HeaderMap) {
+fn add_cors(headers: &mut HeaderMap, origin: &str) {
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_ORIGIN,
-        HeaderValue::from_static(ALLOWED_ORIGIN),
+        HeaderValue::from_str(origin).unwrap_or(HeaderValue::from_static(ALLOWED_ORIGIN)),
     );
     headers.insert(header::VARY, HeaderValue::from_static("Origin"));
 }
@@ -863,8 +877,8 @@ fn main() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     runtime.block_on(async move {
         let app = Router::new().route("/models", get(get_models)).route("/status", get(get_status)).route("/select", post(select_model)).layer(middleware::from_fn(cors)).with_state(state);
-        let listener = tokio::net::TcpListener::bind(CONTROL_ADDR).await.map_err(|e| format!("cannot bind model manager at {CONTROL_ADDR}: {e}"))?;
-        println!("Studio model manager listening at http://{CONTROL_ADDR}; page http://127.0.0.1:{GATEWAY_PORT}/",);
+        let listener = tokio::net::TcpListener::bind(("0.0.0.0", 18822)).await.map_err(|e| format!("cannot bind model manager at 0.0.0.0:18822: {e}"))?;
+        println!("Studio model manager listening at http://0.0.0.0:18822 (local: http://{CONTROL_ADDR}); page http://127.0.0.1:{GATEWAY_PORT}/",);
         if !no_open { let _ = Command::new("open").arg(format!("http://127.0.0.1:{GATEWAY_PORT}/")).spawn(); }
         let shutdown = async {
             #[cfg(unix)]
