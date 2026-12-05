@@ -1632,8 +1632,10 @@ function requestBody(tools, c = chat, draft) {
     body[f.key] = v;
   }
   if (caps.thinking) {
-    body.chat_template_kwargs = { enable_thinking: true };
-    if (caps.reasoning_effort) body.reasoning_effort = ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high";
+    const eff = caps.reasoning_effort ? ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high" : null;
+    body.chat_template_kwargs = { enable_thinking: eff !== "instant" };
+    if (eff === "instant") body.reasoning_effort = "none";
+    else if (eff) body.reasoning_effort = eff;
     else if (!S.think) body.reasoning_effort = "none";
   }
   if (quick) {
