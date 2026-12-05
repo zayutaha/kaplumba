@@ -26,6 +26,7 @@ against the live Inkling with an automated behaviour test suite.
 10. Rewrite tool descriptions too. Keep the skills mechanism; keep charts, diagrams, svg-drawing,
     web-research; remove structured-guides and code-tools (fold their essentials into tool descriptions).
 11. Keep quick/deep search modes and the deep-search scope-question flow.
+15. Clarify (user, 2026-12-05): when intent is unclear, ask one short question first, without long deliberation; clear requests are answered directly.
 13. Compression (user, 2026-12-05): every model-facing text (system prompt, turn note, tool descriptions, skills) must be extremely compressed while conveying every rule.
 14. No sabotage (user, 2026-12-05): do not break code or the harness to prove tests can fail — this overrides AGENTS.md §3 "break it and see it fail" for this spec. Coverage claims here rest on the selftest (bad answers fed to checkers), not on mutating the harness or page.
 12. Python/terminal (coordinator's call, user left open): used when the user asks, or when a calculation
@@ -68,6 +69,7 @@ Behaviour suite, each case ≥4/5 passing runs with Thinking off, and ≥4/5 wit
 - C9 explanation request → thorough structured answer, no drawing tool.
 - C10 academic question with Search off → tries search at most once, then answers without stalling.
 - C11 ordinary chat → no tools.
+- C12–C31: see suite.mjs (homework search, follow-ups, custom prompt, format overrides, long-context table/explanation, Search-off, clarifying questions).
 - Every checker fails its known-bad sample answers in `--selftest` (no code mutation; see 14).
 - Deployed page passes a browser smoke check; old chats render.
 

@@ -34,3 +34,8 @@
 - Only fail was a checker false-fail: C4 answered `(3x^2)\sin x` (correct). C3/C4 regex now allows the parenthesis and \cdot. Selftest still OK.
 - C4 long context now ~27.8k prompt tokens with histchars 95000.
 - Side gateway restart needed for studio_tools.py (module import); skills and studio.html are read per request.
+
+## T9 partial + clarify rule (2026-12-05)
+- First final run (stopped after 40 samples when the user added a rule): 36/40. Fails: C2 copied `P = 1/f` from the worksheet as plain text; C3 (after a find_urls round) and C4/high used `\[ \(`; C9 143 words (<150 floor, borderline). Partial logs kept in results/t9-final.log; t9-more had no completed samples.
+- User directive: ask about intent when unclear, briefly. Added the "Unclear intent → ask one short question, no tools, no long deliberation" line. Also "math copied from the user's material" in the math rule and "never \( or \[" in the turn note (122 chars). System prompt 1515 chars.
+- New cases C28–C30 (ambiguous → asks, no tools, short) and C31 (clear but terse → answers, no question). Suite now has 31 cases.

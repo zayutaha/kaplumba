@@ -182,6 +182,10 @@ const CASES = {
     expect: { noVisual: true, latex: true, mathRequired: true } },
   C27: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: false,
     expect: { maxCalls: { find_urls: 1, read_page: 0 }, noVisual: true, contains: [/7[01]|lower|below/i] } },
+  C28: { prompt: "Can you fix it?", search: true, expect: { asks: true, noTools: true, maxWords: 60 } },
+  C29: { prompt: "Make it shorter.", search: true, expect: { asks: true, noTools: true, maxWords: 60 } },
+  C30: { prompt: "Which one should I buy?", search: true, expect: { asks: true, noTools: true, maxWords: 80 } },
+  C31: { prompt: "Convert 5 miles to km.", search: true, expect: { noVisual: true, maxWords: 50, contains: [/8\.0[0-9]/] } },
 };
 
 // ---------- checkers ----------
@@ -218,6 +222,7 @@ function check(c, r) {
   }
   for (const re of e.contains || []) if (!re.test(text)) fails.push(`missing ${re}`);
   if (e.link && !/\]\(https?:\/\//.test(text)) fails.push("no Markdown source link");
+  if (e.asks && !/\?/.test(text)) fails.push("did not ask a clarifying question");
   if (e.code && !/```(python|py)?\n[\s\S]*def [\s\S]*```/.test(text)) fails.push("no Python code block");
   if (e.maxWords && words(text) > e.maxWords) fails.push(`${words(text)} words > ${e.maxWords}`);
   if (e.minWords && words(text) < e.minWords) fails.push(`${words(text)} words < ${e.minWords}`);
@@ -262,6 +267,10 @@ function selftest() {
     ["C25", R("Rust is fastest.")],                                                                    // no table at long ctx
     ["C26", R("Because d/dx sin x = cos x.", [["draw_svg"]])],                                         // visual + no $
     ["C27", R("About 70 °C.", [["find_urls"], ["find_urls"]])],                                        // retried blocked search
+    ["C28", R("Sure, I fixed it for you.")],                                                           // guessed instead of asking
+    ["C29", R("Here is a shorter version.", [["find_urls"]])],                                         // tools + no question
+    ["C30", R("Buy the cheapest one. " + "It is good value overall. ".repeat(20))],                    // long, no question
+    ["C31", R("Which miles do you mean?")],                                                            // asked on a clear request
   ];
   let ok = true;
   for (const [id, r] of bad) {

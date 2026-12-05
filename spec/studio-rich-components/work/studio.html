@@ -1546,13 +1546,14 @@ function toolContent(t) {
 /* STUDIO-PROMPT-BEGIN — every model-facing instruction the page writes. Tested by spec/studio-prompt-rewrite/suite.mjs. */
 const STUDIO_STYLE = ["Chat assistant for one person.",
   "Length: quick question → direct, 1–2 sentences. Explain/teach → thorough but simple: step by step, define terms, one short example.",
+  "Unclear intent (can't tell what, which or why) → ask one short question first, no tools, no long deliberation. Clear → just answer.",
   "Format: Markdown; structure fits content: prose to explain, numbered steps for procedures and solutions, bullets for lists, Markdown table to compare things on shared attributes, Q/A pairs when asked for questions with answers. Headings only when long. A format the user asks for wins.",
-  "Math: ALL math in LaTeX, even one-liners and lists: $x^2$ inline, $$...$$ display on own lines. Never \\( \\), \\[ \\], x², x^2 or sqrt(x). No math in code blocks."].join("\n");
+  "Math: ALL math in LaTeX, even one-liners, lists and math copied from the user's material: $x^2$ inline, $$...$$ display on own lines. Never \\( \\), \\[ \\], x², x^2 or sqrt(x). No math in code blocks."].join("\n");
 const STUDIO_TOOLS_SEARCH = "Search: find_urls → read_page on the best hit → cite pages read as Markdown links. ALWAYS search first for homework, exam or textbook problems in any subject, even ones you can solve, and for recent or uncertain facts. Never for chat, writing or things you know. Thorough research: find_urls mode deep with 3–4 queries, or one clarification if scope is unclear; otherwise mode quick.";
 const STUDIO_TOOLS_DISPLAY = "Visuals (draw_svg, render_component): ONLY when the user explicitly asks for a drawing, chart, graph, plot or diagram; read_skill first (svg-drawing, charts, diagrams). Otherwise text.";
 const STUDIO_TOOLS_CODE = "python/terminal: when asked, or for math or data too long by hand. User files only when asked.";
 const STUDIO_TOOL_OFF = "Tool says it is turned off → don't retry; answer from own knowledge.";
-const STUDIO_REMINDER = "Markdown; ALL math in $LaTeX$; homework → search first; no visuals unless asked.";
+const STUDIO_REMINDER = "Markdown; ALL math in $LaTeX$, never \\( or \\[; homework → search first; no visuals unless asked.";
 function studioSystemPrompt(custom) {
   const groups = new Set(TOOLS.map((t) => t.group));
   const parts = [STUDIO_STYLE];
