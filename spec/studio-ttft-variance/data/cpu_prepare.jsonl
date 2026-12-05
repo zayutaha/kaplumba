@@ -1,0 +1,5 @@
+{"file": "orig.jpg", "bytes": 2230239, "prepare_ms_min": 80.0, "prepare_ms_all": [120.6, 84.9, 80.0], "grid_h": 148, "grid_w": 110, "tokens": 4070, "content_hw": [2933, 2200]}
+{"file": "s2048.jpg", "bytes": 654592, "prepare_ms_min": 14.1, "prepare_ms_all": [15.0, 14.5, 14.1], "grid_h": 104, "grid_w": 78, "tokens": 2028, "content_hw": [2048, 1536]}
+{"file": "s1024.jpg", "bytes": 172877, "prepare_ms_min": 3.8, "prepare_ms_all": [4.3, 3.8, 4.0], "grid_h": 52, "grid_w": 40, "tokens": 520, "content_hw": [1024, 768]}
+{"file": "s512.jpg", "bytes": 51045, "prepare_ms_min": 0.9, "prepare_ms_all": [1.0, 0.9, 0.9], "grid_h": 26, "grid_w": 20, "tokens": 130, "content_hw": [512, 384]}
+{"file": "s256.jpg", "bytes": 15459, "prepare_ms_min": 0.3, "prepare_ms_all": [0.4, 0.3, 0.3], "grid_h": 14, "grid_w": 10, "tokens": 35, "content_hw": [256, 192]}

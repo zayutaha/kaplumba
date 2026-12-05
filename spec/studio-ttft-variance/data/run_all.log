@@ -1,0 +1,98 @@
+=== first_turn-0 08:38:04
+{"batch": "first_turn", "step": 0, "label": "first turn of new chat", "first_byte_ms": 4.8, "first_reasoning_ms": 4893.7, "first_visible_ms": null, "done_ms": 11688.3, "usage": {"prompt_tokens": 2766, "completion_tokens": 384, "total_tokens": 3150, "prompt_tokens_details": {"cached_tokens": 0, "prefix_tokens": 2720, "state_source": null, "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 382}}, "splash_delta": {"splash_prefill_input_tokens_total": 2766.0, "splash_cache_reused_tokens_total": 0.0, "splash_prefill_wall_milliseconds_total": 4545.8, "splash_decode_output_tokens
+rc=0 first_turn-0
+=== first_turn-1 08:38:16
+{"batch": "first_turn", "step": 1, "label": "first turn of new chat", "first_byte_ms": 4.5, "first_reasoning_ms": 239.9, "first_visible_ms": 3880.0, "done_ms": 7181.9, "usage": {"prompt_tokens": 2771, "completion_tokens": 363, "total_tokens": 3134, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 192}}, "splash_delta": {"splash_prefill_input_tokens_total": 19.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 166.7, "splash_decode_output
+rc=0 first_turn-1
+=== first_turn-2 08:38:23
+{"batch": "first_turn", "step": 2, "label": "first turn of new chat", "first_byte_ms": 4.5, "first_reasoning_ms": 249.6, "first_visible_ms": 3522.7, "done_ms": 5816.1, "usage": {"prompt_tokens": 2770, "completion_tokens": 339, "total_tokens": 3109, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 195}}, "splash_delta": {"splash_prefill_input_tokens_total": 18.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 168.7, "splash_decode_output
+rc=0 first_turn-2
+=== followup-0 08:38:29
+{"batch": "followup", "step": 0, "label": "turn 1 (setup)", "first_byte_ms": 3.8, "first_reasoning_ms": 200.6, "first_visible_ms": 5478.7, "done_ms": 6707.0, "usage": {"prompt_tokens": 2766, "completion_tokens": 380, "total_tokens": 3146, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 289}}, "splash_delta": {"splash_prefill_input_tokens_total": 14.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 126.8, "splash_decode_output_tokens_to
+{"batch": "followup", "step": 0, "label": "follow-up same chat", "first_byte_ms": 4.4, "first_reasoning_ms": 493.1, "first_visible_ms": 4227.6, "done_ms": 4813.6, "usage": {"prompt_tokens": 3190, "completion_tokens": 298, "total_tokens": 3488, "prompt_tokens_details": {"cached_tokens": 3136, "prefix_tokens": 3136, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 217}}, "splash_delta": {"splash_prefill_input_tokens_total": 54.0, "splash_cache_reused_tokens_total": 3136.0, "splash_prefill_wall_milliseconds_total": 386.3, "splash_decode_output_toke
+rc=0 followup-0
+=== followup-1 08:38:41
+{"batch": "followup", "step": 1, "label": "turn 1 (setup)", "first_byte_ms": 3.7, "first_reasoning_ms": 220.7, "first_visible_ms": 1748.7, "done_ms": 2940.7, "usage": {"prompt_tokens": 2771, "completion_tokens": 142, "total_tokens": 2913, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 74}}, "splash_delta": {"splash_prefill_input_tokens_total": 19.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 156.1, "splash_decode_output_tokens_tot
+{"batch": "followup", "step": 1, "label": "follow-up same chat", "first_byte_ms": 4.8, "first_reasoning_ms": 378.9, "first_visible_ms": 5480.1, "done_ms": 6820.6, "usage": {"prompt_tokens": 2957, "completion_tokens": 355, "total_tokens": 3312, "prompt_tokens_details": {"cached_tokens": 2912, "prefix_tokens": 2912, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 263}}, "splash_delta": {"splash_prefill_input_tokens_total": 45.0, "splash_cache_reused_tokens_total": 2912.0, "splash_prefill_wall_milliseconds_total": 316.1, "splash_decode_output_toke
+rc=0 followup-1
+=== followup-2 08:38:51
+{"batch": "followup", "step": 2, "label": "turn 1 (setup)", "first_byte_ms": 3.8, "first_reasoning_ms": 263.3, "first_visible_ms": null, "done_ms": 6805.7, "usage": {"prompt_tokens": 2770, "completion_tokens": 384, "total_tokens": 3154, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 382}}, "splash_delta": {"splash_prefill_input_tokens_total": 18.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 185.7, "splash_decode_output_tokens_tota
+{"batch": "followup", "step": 2, "label": "follow-up same chat", "first_byte_ms": 4.0, "first_reasoning_ms": 528.5, "first_visible_ms": 6139.6, "done_ms": 7419.3, "usage": {"prompt_tokens": 3200, "completion_tokens": 362, "total_tokens": 3562, "prompt_tokens_details": {"cached_tokens": 3136, "prefix_tokens": 3136, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 281}}, "splash_delta": {"splash_prefill_input_tokens_total": 64.0, "splash_cache_reused_tokens_total": 3136.0, "splash_prefill_wall_milliseconds_total": 446.1, "splash_decode_output_toke
+rc=0 followup-2
+=== switch-0 08:39:05
+{"batch": "switch", "step": 0, "label": "chat X turn 1 (setup)", "first_byte_ms": 4.0, "first_reasoning_ms": 203.5, "first_visible_ms": null, "done_ms": 6335.6, "usage": {"prompt_tokens": 2766, "completion_tokens": 384, "total_tokens": 3150, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 382}}, "splash_delta": {"splash_prefill_input_tokens_total": 14.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 131.4, "splash_decode_output_tokens
+{"batch": "switch", "step": 0, "label": "switch: other chat Y turn 1", "first_byte_ms": 3.2, "first_reasoning_ms": 232.0, "first_visible_ms": 2846.1, "done_ms": 2910.0, "usage": {"prompt_tokens": 2767, "completion_tokens": 192, "total_tokens": 2959, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 175}}, "splash_delta": {"splash_prefill_input_tokens_total": 15.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 164.2, "splash_decode_outpu
+{"batch": "switch", "step": 0, "label": "switch back to chat X (measured)", "first_byte_ms": 4.5, "first_reasoning_ms": 564.4, "first_visible_ms": 2027.3, "done_ms": 2962.6, "usage": {"prompt_tokens": 3196, "completion_tokens": 136, "total_tokens": 3332, "prompt_tokens_details": {"cached_tokens": 3136, "prefix_tokens": 3136, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 70}}, "splash_delta": {"splash_prefill_input_tokens_total": 60.0, "splash_cache_reused_tokens_total": 3136.0, "splash_prefill_wall_milliseconds_total": 473.7, "splash_decode_o
+rc=0 switch-0
+=== switch-1 08:39:17
+{"batch": "switch", "step": 1, "label": "chat X turn 1 (setup)", "first_byte_ms": 4.2, "first_reasoning_ms": 258.0, "first_visible_ms": 4069.3, "done_ms": 7203.9, "usage": {"prompt_tokens": 2771, "completion_tokens": 356, "total_tokens": 3127, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 204}}, "splash_delta": {"splash_prefill_input_tokens_total": 19.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 179.5, "splash_decode_output_toke
+{"batch": "switch", "step": 1, "label": "switch: other chat Y turn 1", "first_byte_ms": 3.9, "first_reasoning_ms": 263.5, "first_visible_ms": 2820.4, "done_ms": 4194.4, "usage": {"prompt_tokens": 2767, "completion_tokens": 254, "total_tokens": 3021, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 155}}, "splash_delta": {"splash_prefill_input_tokens_total": 15.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 155.9, "splash_decode_outpu
+{"batch": "switch", "step": 1, "label": "switch back to chat X (measured)", "first_byte_ms": 4.8, "first_reasoning_ms": 1400.9, "first_visible_ms": null, "done_ms": 9329.2, "usage": {"prompt_tokens": 3171, "completion_tokens": 384, "total_tokens": 3555, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 3104, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 380}}, "splash_delta": {"splash_prefill_input_tokens_total": 419.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 1145.8, "splash_decode
+rc=0 switch-1
+=== switch-2 08:39:38
+{"batch": "switch", "step": 2, "label": "chat X turn 1 (setup)", "first_byte_ms": 4.1, "first_reasoning_ms": 242.0, "first_visible_ms": 4452.3, "done_ms": 6043.5, "usage": {"prompt_tokens": 2770, "completion_tokens": 323, "total_tokens": 3093, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 226}}, "splash_delta": {"splash_prefill_input_tokens_total": 18.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 163.4, "splash_decode_output_toke
+{"batch": "switch", "step": 2, "label": "switch: other chat Y turn 1", "first_byte_ms": 3.7, "first_reasoning_ms": 214.9, "first_visible_ms": 2696.9, "done_ms": 2835.1, "usage": {"prompt_tokens": 2767, "completion_tokens": 197, "total_tokens": 2964, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 180}}, "splash_delta": {"splash_prefill_input_tokens_total": 15.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 134.7, "splash_decode_outpu
+{"batch": "switch", "step": 2, "label": "switch back to chat X (measured)", "first_byte_ms": 4.9, "first_reasoning_ms": 606.5, "first_visible_ms": 6739.2, "done_ms": 7079.0, "usage": {"prompt_tokens": 3137, "completion_tokens": 384, "total_tokens": 3521, "prompt_tokens_details": {"cached_tokens": 3072, "prefix_tokens": 3072, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 338}}, "splash_delta": {"splash_prefill_input_tokens_total": 65.0, "splash_cache_reused_tokens_total": 3072.0, "splash_prefill_wall_milliseconds_total": 500.8, "splash_decode_
+rc=0 switch-2
+=== tool_round-0 08:39:54
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/studio-ttft-variance/harness.py", line 296, in <module>
+    fn, i = BATCHES[name]
+            ~~~~~~~^^^^^^
+KeyError: 'tool_round-0'
+rc=0 tool_round-0
+=== tool_round-1 08:39:54
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/studio-ttft-variance/harness.py", line 296, in <module>
+    fn, i = BATCHES[name]
+            ~~~~~~~^^^^^^
+KeyError: 'tool_round-1'
+rc=0 tool_round-1
+=== tool_round-2 08:39:54
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/studio-ttft-variance/harness.py", line 296, in <module>
+    fn, i = BATCHES[name]
+            ~~~~~~~^^^^^^
+KeyError: 'tool_round-2'
+rc=0 tool_round-2
+=== thinking_toggle-0 08:39:54
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/studio-ttft-variance/harness.py", line 296, in <module>
+    fn, i = BATCHES[name]
+            ~~~~~~~^^^^^^
+KeyError: 'thinking_toggle-0'
+rc=0 thinking_toggle-0
+=== thinking_toggle-1 08:39:54
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/studio-ttft-variance/harness.py", line 296, in <module>
+    fn, i = BATCHES[name]
+            ~~~~~~~^^^^^^
+KeyError: 'thinking_toggle-1'
+rc=0 thinking_toggle-1
+=== thinking_toggle-2 08:39:54
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/studio-ttft-variance/harness.py", line 296, in <module>
+    fn, i = BATCHES[name]
+            ~~~~~~~^^^^^^
+KeyError: 'thinking_toggle-2'
+rc=0 thinking_toggle-2
+=== image-0 08:39:54
+{"batch": "image", "step": 0, "label": "image turn 1", "first_byte_ms": 180.8, "first_reasoning_ms": 469.2, "first_visible_ms": 4300.2, "done_ms": 4822.0, "usage": {"prompt_tokens": 2772, "completion_tokens": 269, "total_tokens": 3041, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 215}}, "splash_delta": {"splash_prefill_input_tokens_total": 20.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 206.0, "splash_decode_output_tokens_total
+rc=0 image-0
+=== image-1 08:39:59
+{"batch": "image", "step": 1, "label": "image turn 1", "first_byte_ms": 4.3, "first_reasoning_ms": 239.6, "first_visible_ms": 4691.5, "done_ms": 5127.2, "usage": {"prompt_tokens": 2772, "completion_tokens": 297, "total_tokens": 3069, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 251}}, "splash_delta": {"splash_prefill_input_tokens_total": 20.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 166.1, "splash_decode_output_tokens_total":
+rc=0 image-1
+=== image-2 08:40:04
+{"batch": "image", "step": 2, "label": "image turn 1", "first_byte_ms": 90.8, "first_reasoning_ms": 324.5, "first_visible_ms": null, "done_ms": 6849.8, "usage": {"prompt_tokens": 2772, "completion_tokens": 384, "total_tokens": 3156, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 382}}, "splash_delta": {"splash_prefill_input_tokens_total": 20.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 169.3, "splash_decode_output_tokens_total": 
+rc=0 image-2
+=== gateway_overhead-1 08:40:11
+{"batch": "gateway_overhead", "step": 1, "label": "tiny request via port 9321", "first_byte_ms": 5.1, "first_reasoning_ms": 250.0, "first_visible_ms": null, "done_ms": 293.5, "usage": {"prompt_tokens": 2763, "completion_tokens": 8, "total_tokens": 2771, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "disk", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 6}}, "splash_delta": {"splash_prefill_input_tokens_total": 11.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 158.7, "splash_decode_outpu
+{"batch": "gateway_overhead", "step": 1, "label": "tiny request via port 18821", "first_byte_ms": 3.4, "first_reasoning_ms": 173.6, "first_visible_ms": null, "done_ms": 216.1, "usage": {"prompt_tokens": 2763, "completion_tokens": 8, "total_tokens": 2771, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 6}}, "splash_delta": {"splash_prefill_input_tokens_total": 11.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 124.0, "splash_decode_ou
+{"batch": "gateway_overhead", "step": 1, "label": "tiny request via port 9321", "first_byte_ms": 1.6, "first_reasoning_ms": 173.8, "first_visible_ms": null, "done_ms": 241.9, "usage": {"prompt_tokens": 2763, "completion_tokens": 8, "total_tokens": 2771, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 6}}, "splash_delta": {"splash_prefill_input_tokens_total": 11.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 123.6, "splash_decode_out
+rc=0 gateway_overhead-1
+=== gateway_overhead-2 08:40:12
+{"batch": "gateway_overhead", "step": 2, "label": "tiny request via port 18821", "first_byte_ms": 4.5, "first_reasoning_ms": 176.7, "first_visible_ms": null, "done_ms": 226.9, "usage": {"prompt_tokens": 2763, "completion_tokens": 8, "total_tokens": 2771, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 6}}, "splash_delta": {"splash_prefill_input_tokens_total": 11.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 123.9, "splash_decode_ou
+{"batch": "gateway_overhead", "step": 2, "label": "tiny request via port 9321", "first_byte_ms": 1.9, "first_reasoning_ms": 171.5, "first_visible_ms": null, "done_ms": 246.4, "usage": {"prompt_tokens": 2763, "completion_tokens": 8, "total_tokens": 2771, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 6}}, "splash_delta": {"splash_prefill_input_tokens_total": 11.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 124.1, "splash_decode_out
+{"batch": "gateway_overhead", "step": 2, "label": "tiny request via port 18821", "first_byte_ms": 4.6, "first_reasoning_ms": 177.7, "first_visible_ms": null, "done_ms": 218.6, "usage": {"prompt_tokens": 2763, "completion_tokens": 8, "total_tokens": 2771, "prompt_tokens_details": {"cached_tokens": 2752, "prefix_tokens": 2752, "state_source": "memory", "lost_state": false}, "completion_tokens_details": {"reasoning_tokens": 6}}, "splash_delta": {"splash_prefill_input_tokens_total": 11.0, "splash_cache_reused_tokens_total": 2752.0, "splash_prefill_wall_milliseconds_total": 124.1, "splash_decode_ou
+rc=0 gateway_overhead-2
+ALLDONE
