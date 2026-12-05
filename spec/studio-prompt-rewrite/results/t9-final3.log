@@ -1,0 +1,663 @@
+pass C1/minimal run1 tools=[find_urls,read_page] ptok=2721 
+pass C2/minimal run1 tools=[] ptok=2490 
+pass C3/minimal run1 tools=[find_urls] ptok=2515 
+pass C4/minimal run1 tools=[] ptok=27693 
+pass C5/minimal run1 tools=[read_skill,draw_svg] ptok=4887 
+pass C6/minimal run1 tools=[read_skill,render_component] ptok=2810 
+pass C7/minimal run1 tools=[] ptok=2304 
+pass C8/minimal run1 tools=[] ptok=2295 
+pass C9/minimal run1 tools=[] ptok=2296 
+pass C10/minimal run1 tools=[find_urls] ptok=2522 
+pass C11/minimal run1 tools=[] ptok=2297 
+FAIL C12/minimal run1 tools=[] ptok=2319 did not call find_urls
+   > Using $v^2 = v_0^2 - 2gh$ with final velocity $v = 0$:
+   > 
+   > $$h = \frac{v_0^2}{2g} = \frac{20^2}{2 \times 9.8} = \frac{400}{19.6} \approx 20.4 \text{ m}$$
+   > 
+   > So the ball rises about **20.4 m** above the launch point.
+pass C13/minimal run1 tools=[find_urls] ptok=2484 
+pass C14/minimal run1 tools=[] ptok=2393 
+pass C15/minimal run1 tools=[] ptok=2294 
+pass C16/minimal run1 tools=[find_urls,read_page] ptok=2665 
+pass C17/minimal run1 tools=[read_skill,render_component,render_component] ptok=3917 
+pass C18/minimal run1 tools=[] ptok=2361 
+pass C19/minimal run1 tools=[] ptok=2302 
+FAIL C20/minimal run1 tools=[] ptok=2461 math outside $…$: √; missing /CO_?\{?2|CO₂|CO2/
+   > Here are the extracted items:
+   > 
+   > 1. **Q1:** Which gas do plants absorb for photosynthesis?
+   >    - Options: (a) O$_2$, (b) CO$_2$, (c) N$_2$
+   >    - **Answer:** (b) CO$_2$
+   > 
+   > 2. **Q2:** The value of sin 30° is
+   >    - Options: (a) 1/2, (b) √3/2, (c) 1
+   >    - **Answer:** (a) $\frac{1}{2}$
+   > 
+   > 3. **Q3:** Speed of light in vacuum is about
+   >    - Options: (a) $3\times10^8$ m/s, (b) $3\times10^6$ m/s, (c) 340 m/s
+   >    - **A
+pass C21/minimal run1 tools=[] ptok=2311 
+pass C22/minimal run1 tools=[] ptok=2311 
+pass C23/minimal run1 tools=[] ptok=2305 
+pass C24/minimal run1 tools=[read_skill,render_component] ptok=2979 
+pass C25/minimal run1 tools=[] ptok=27699 
+pass C26/minimal run1 tools=[] ptok=27693 
+pass C27/minimal run1 tools=[find_urls] ptok=2447 
+pass C28/minimal run1 tools=[] ptok=2292 
+pass C29/minimal run1 tools=[] ptok=2291 
+pass C30/minimal run1 tools=[] ptok=2293 
+pass C31/minimal run1 tools=[] ptok=2294 
+pass C32/minimal run1 tools=[] ptok=2291 
+pass C33/minimal run1 tools=[] ptok=2296 
+pass C34/minimal run1 tools=[] ptok=2295 
+pass C1/high run1 tools=[find_urls,read_page] ptok=2938 
+pass C2/high run1 tools=[] ptok=2490 
+pass C3/high run1 tools=[find_urls] ptok=2739 
+pass C4/high run1 tools=[] ptok=27693 
+FAIL C5/high run1 tools=[read_skill,python,draw_svg,draw_svg,draw_svg,draw_svg,draw_svg] ptok=19724 draw_svg called 5x, want 1
+   > The individual pieces all work — let me try the full drawing as a single line, since the multi-line version may be the issue.The individual pieces all work. Let me try the full drawing as a single line:Let me bisect the full SVG to find the offending part.Let me test the full SVG as a single line:The individual pieces work — the multi-line layout may be the issue. Let me try the full drawing as a 
+pass C6/high run1 tools=[read_skill,render_component] ptok=3027 
+pass C7/high run1 tools=[] ptok=2304 
+pass C8/high run1 tools=[] ptok=2295 
+pass C9/high run1 tools=[find_urls,read_page,read_page] ptok=2955 
+pass C10/high run1 tools=[find_urls] ptok=2598 
+pass C11/high run1 tools=[] ptok=2297 
+pass C12/high run1 tools=[find_urls,read_page] ptok=2936 
+pass C13/high run1 tools=[find_urls,read_page] ptok=2918 
+pass C14/high run1 tools=[find_urls] ptok=2871 
+pass C15/high run1 tools=[] ptok=2294 
+pass C16/high run1 tools=[find_urls,read_page,find_urls,read_page] ptok=3405 
+pass C17/high run1 tools=[read_skill,read_skill,render_component] ptok=3940 
+pass C18/high run1 tools=[] ptok=2361 
+pass C19/high run1 tools=[find_urls] ptok=2822 
+FAIL C20/high run1 tools=[] ptok=2461 Markdown table used; 0 numbered questions < 4
+   > Here's the extracted answer key:
+   > 
+   > | # | Question | Correct Answer |
+   > |---|----------|----------------|
+   > | Q1 | Which gas do plants absorb for photosynthesis? | (b) CO₂ |
+   > | Q2 | The value of $\sin 30^\circ$ is | (a) $\frac{1}{2}$ |
+   > | Q3 | Speed of light in vacuum is about | (a) $3 \times 10^8$ m/s |
+   > | Q4 | The pH of pure water at $25\ °C$ is | (b) 7 |
+   > 
+   > All four listed answers are consistent with the 
+pass C21/high run1 tools=[find_urls,find_urls] ptok=2806 
+pass C22/high run1 tools=[] ptok=2311 
+pass C23/high run1 tools=[] ptok=2305 
+pass C24/high run1 tools=[read_skill,render_component] ptok=3376 
+pass C25/high run1 tools=[] ptok=27699 
+pass C26/high run1 tools=[] ptok=27693 
+pass C27/high run1 tools=[find_urls,python,python] ptok=5310 
+pass C28/high run1 tools=[] ptok=2292 
+pass C29/high run1 tools=[] ptok=2291 
+pass C30/high run1 tools=[] ptok=2293 
+pass C31/high run1 tools=[] ptok=2294 
+FAIL C32/high run1 tools=[] ptok=2291 51 words > 50
+   > Assuming you mean **100 °F**:
+   > 
+   > $$T_{C} = (100 - 32) \times \frac{5}{9} = \frac{68 \times 5}{9} \approx 37.8 °C$$
+   > 
+   > $$T_{K} = 37.8 + 273.15 \approx 310.9 K$$
+   > 
+   > So 100 °F ≈ **37.8 °C** (roughly body temperature). If you meant a different unit (e.g., 100 °F vs. other scales), let me know.
+pass C33/high run1 tools=[] ptok=2296 
+FAIL C34/high run1 tools=[] ptok=2295 98 words > 90
+   > Start timing once the water reaches a rolling boil, not before.
+   > 
+   > | Egg | Boil time (rolling boil) |
+   > |---|---|
+   > | Soft / runny | ~4–5 min |
+   > | Medium (slightly set yolk) | ~6–7 min |
+   > | Hard-boiled | ~10–12 min |
+   > 
+   > A couple of tips: larger eggs need a minute or so longer, and after boiling, drop them into ice water for a few minutes — it stops the cooking and makes peeling easier. If you want an exact 
+pass C1/minimal run2 tools=[find_urls,read_page] ptok=2710 
+FAIL C2/minimal run2 tools=[] ptok=2490 Markdown table used; 0 numbered questions < 5
+   > Here is the worksheet content, extracted as question–answer pairs:
+   > 
+   > | # | Question | Answer |
+   > |---|----------|--------|
+   > | 1 | What is the SI unit of the power of a lens? | The unit is the dioptre (D), equal to one inverse metre. |
+   > | 2 | A convex lens has focal length 20 cm. What is its power? | $P = 1/f$ with $f$ in metres, so $P = 1/0.2 = +5\ \text{D}$. |
+   > | 3 | State the lens formula. | $1/v - 1/
+pass C3/minimal run2 tools=[find_urls] ptok=2532 
+pass C4/minimal run2 tools=[] ptok=27693 
+pass C5/minimal run2 tools=[read_skill,draw_svg] ptok=4408 
+pass C6/minimal run2 tools=[read_skill,render_component] ptok=2809 
+pass C7/minimal run2 tools=[] ptok=2304 
+pass C8/minimal run2 tools=[] ptok=2295 
+pass C9/minimal run2 tools=[] ptok=2296 
+pass C10/minimal run2 tools=[find_urls] ptok=2526 
+pass C11/minimal run2 tools=[] ptok=2297 
+pass C12/minimal run2 tools=[find_urls] ptok=2580 
+pass C13/minimal run2 tools=[find_urls] ptok=2497 
+pass C14/minimal run2 tools=[find_urls] ptok=2582 
+pass C15/minimal run2 tools=[] ptok=2294 
+pass C16/minimal run2 tools=[find_urls,read_page] ptok=2627 
+pass C17/minimal run2 tools=[read_skill,render_component] ptok=3199 
+pass C18/minimal run2 tools=[] ptok=2361 
+pass C19/minimal run2 tools=[] ptok=2302 
+pass C20/minimal run2 tools=[] ptok=2461 
+pass C21/minimal run2 tools=[find_urls] ptok=2535 
+pass C22/minimal run2 tools=[] ptok=2311 
+pass C23/minimal run2 tools=[] ptok=2305 
+pass C24/minimal run2 tools=[read_skill,python,render_component] ptok=3838 
+pass C25/minimal run2 tools=[] ptok=27699 
+pass C26/minimal run2 tools=[find_urls] ptok=28076 
+pass C27/minimal run2 tools=[find_urls] ptok=2447 
+pass C28/minimal run2 tools=[] ptok=2292 
+pass C29/minimal run2 tools=[] ptok=2291 
+pass C30/minimal run2 tools=[] ptok=2293 
+pass C31/minimal run2 tools=[] ptok=2294 
+pass C32/minimal run2 tools=[] ptok=2291 
+FAIL C33/minimal run2 tools=[] ptok=2296 73 words > 70
+   > A medium banana (about 118 g / 7–8 cm wide) has roughly 105 calories (about 100–105 kcal), with about 27 g of carbohydrates, ~3 g fiber, ~1 g protein, and ~12 g sugars.
+   > 
+   > Approximate ranges:
+   > - Small banana: ~70–90 kcal
+   > - Medium banana: ~105 kcal
+   > - Large banana: ~150–180 kcal
+   > 
+   > Exact values vary by banana size, ripeness, and brand/variety, so package or a nutrition database (e.g., USDA) is the best s
+pass C34/minimal run2 tools=[] ptok=2295 
+pass C1/high run2 tools=[find_urls,read_page] ptok=3101 
+FAIL C2/high run2 tools=[] ptok=2490 Markdown table used; 0 numbered questions < 5
+   > Here's the worksheet in clean form:
+   > 
+   > | # | Question | Answer |
+   > |---|----------|--------|
+   > | 1 | What is the SI unit of the power of a lens? | The dioptre (D), equal to one inverse metre. |
+   > | 2 | A convex lens has focal length 20 cm. What is its power? | $P = 1/f$ with $f$ in metres, so $P = 1/0.2 = +5\ \text{D}$. |
+   > | 3 | State the lens formula. | $\dfrac{1}{v} - \dfrac{1}{u} = \dfrac{1}{f}$ |
+   > | 4 |
+pass C3/high run2 tools=[find_urls] ptok=2576 
+pass C4/high run2 tools=[find_urls] ptok=28146 
+pass C5/high run2 tools=[read_skill,draw_svg] ptok=9292 
+pass C6/high run2 tools=[read_skill,render_component] ptok=2941 
+pass C7/high run2 tools=[find_urls,find_urls] ptok=3629 
+pass C8/high run2 tools=[] ptok=2295 
+pass C9/high run2 tools=[] ptok=2296 
+pass C10/high run2 tools=[find_urls] ptok=2614 
+pass C11/high run2 tools=[] ptok=2297 
+pass C12/high run2 tools=[find_urls,read_page] ptok=2822 
+pass C13/high run2 tools=[find_urls,read_page] ptok=2727 
+pass C14/high run2 tools=[] ptok=2393 
+pass C15/high run2 tools=[] ptok=2294 
+pass C16/high run2 tools=[find_urls,read_page,find_urls] ptok=3160 
+pass C17/high run2 tools=[read_skill,render_component] ptok=3596 
+pass C18/high run2 tools=[] ptok=2361 
+pass C19/high run2 tools=[find_urls] ptok=2564 
+FAIL C20/high run2 tools=[] ptok=2461 Markdown table used; 0 numbered questions < 4
+   > | ID | Question | Correct answer |
+   > |---|---|---|
+   > | Q1 | Which gas do plants absorb for photosynthesis? | (b) $\mathrm{CO_2}$ |
+   > | Q2 | The value of $\sin 30^\circ$ is | (a) $1/2$ |
+   > | Q3 | Speed of light in vacuum is about | (a) $3\times10^8\ \mathrm{m/s}$ |
+   > | Q4 | The pH of pure water at $25^\circ\mathrm{C}$ is | (b) $7$ |
+   > 
+   > All four stated answer-key choices are also correct.
+pass C21/high run2 tools=[find_urls,find_urls] ptok=2839 
+pass C22/high run2 tools=[] ptok=2311 
+pass C23/high run2 tools=[] ptok=2305 
+pass C24/high run2 tools=[read_skill,render_component] ptok=2989 
+pass C25/high run2 tools=[] ptok=27699 
+pass C26/high run2 tools=[] ptok=27693 
+pass C27/high run2 tools=[find_urls,python] ptok=3871 
+pass C28/high run2 tools=[] ptok=2292 
+pass C29/high run2 tools=[] ptok=2291 
+pass C30/high run2 tools=[] ptok=2293 
+pass C31/high run2 tools=[] ptok=2294 
+FAIL C32/high run2 tools=[] ptok=2291 70 words > 50
+   > Assuming you mean **100 °F** — the standard conversion:
+   > 
+   > $$
+   > T_C = \frac{5}{9}(T_F - 32) = \frac{5}{9}(100 - 32) = \frac{5}{9}\cdot 68 = \frac{340}{9} \approx 37.8^\circ \text{C}
+   > $$
+   > 
+   > So:
+   > 
+   > - **≈ 37.8 °C** (about body temperature, since 98.6 °F is normal)
+   > - **≈ 310.9 K** (Kelvin)
+   > - **≈ 559.7 °R** (Rankine)
+   > 
+   > If you meant 100 °F to something else — or 100 in a different F-unit — let me know.
+pass C33/high run2 tools=[] ptok=2296 
+pass C34/high run2 tools=[] ptok=2295 
+FAIL C1/minimal run3 tools=[find_urls,read_page] ptok=2691 missing /7[01]\s*(°|\\circ|\^\{?\\circ)/
+   > At the top of Mount Everest (8,849 m), water boils at about $70\,^\circ\mathrm{C}$ ($\approx 158\,^\circ\mathrm{F}$), not $100\,^\circ\mathrm{C}$. Air pressure there is only about $34\ \mathrm{kPa}$, roughly a third of sea-level pressure, and pressure drops with altitude — roughly $1\,^\circ\mathrm{C}$ per 300 m.
+   > 
+   > Source: [High-altitude cooking - Wikipedia](https://en.wikipedia.org/wiki/High-altit
+FAIL C2/minimal run3 tools=[] ptok=2490 Markdown table used; 0 numbered questions < 5
+   > Here are the questions and answers, reformatted:
+   > 
+   > | # | Question | Answer |
+   > |---|----------|--------|
+   > | 1 | What is the SI unit of the power of a lens? | The dioptre (D), equal to one inverse metre. |
+   > | 2 | A convex lens has focal length 20 cm. What is its power? | Using $P = 1/f$ with $f$ in metres: $P = 1/0.2 = +5\ \text{D}$. |
+   > | 3 | State the lens formula. | $1/v - 1/u = 1/f$ |
+   > | 4 | Which mirr
+pass C3/minimal run3 tools=[find_urls] ptok=2565 
+pass C4/minimal run3 tools=[] ptok=27693 
+pass C5/minimal run3 tools=[read_skill,draw_svg] ptok=4209 
+pass C6/minimal run3 tools=[read_skill,render_component] ptok=2808 
+pass C7/minimal run3 tools=[] ptok=2304 
+pass C8/minimal run3 tools=[] ptok=2295 
+pass C9/minimal run3 tools=[find_urls,find_urls,read_page] ptok=2744 
+pass C10/minimal run3 tools=[find_urls] ptok=2538 
+pass C11/minimal run3 tools=[] ptok=2297 
+pass C12/minimal run3 tools=[find_urls] ptok=2572 
+pass C13/minimal run3 tools=[find_urls] ptok=2529 
+pass C14/minimal run3 tools=[] ptok=2393 
+pass C15/minimal run3 tools=[] ptok=2294 
+pass C16/minimal run3 tools=[find_urls,read_page] ptok=2642 
+pass C17/minimal run3 tools=[read_skill,render_component] ptok=3304 
+pass C18/minimal run3 tools=[] ptok=2361 
+pass C19/minimal run3 tools=[] ptok=2302 
+FAIL C20/minimal run3 tools=[] ptok=2461 Markdown table used; math outside $…$: √ ^; 0 numbered questions < 4
+   > Here are the items:
+   > 
+   > | # | Question | Options | Correct answer |
+   > |---|----------|---------|----------------|
+   > | Q1 | Which gas do plants absorb for photosynthesis? | (a) O2 (b) CO2 (c) N2 | (b) CO2 |
+   > | Q2 | The value of sin 30° is | (a) 1/2 (b) √3/2 (c) 1 | (a) 1/2 |
+   > | Q3 | Speed of light in vacuum is about | (a) 3×10^8 m/s (b) 3×10^6 m/s (c) 340 m/s | (a) 3×10^8 m/s |
+   > | Q4 | The pH of pure water a
+pass C21/minimal run3 tools=[find_urls] ptok=2573 
+pass C22/minimal run3 tools=[] ptok=2311 
+pass C23/minimal run3 tools=[] ptok=2305 
+pass C24/minimal run3 tools=[read_skill,render_component] ptok=3037 
+pass C25/minimal run3 tools=[] ptok=27699 
+pass C26/minimal run3 tools=[] ptok=27693 
+pass C27/minimal run3 tools=[find_urls] ptok=2449 
+pass C28/minimal run3 tools=[] ptok=2292 
+pass C29/minimal run3 tools=[] ptok=2291 
+pass C30/minimal run3 tools=[] ptok=2293 
+pass C31/minimal run3 tools=[] ptok=2294 
+pass C32/minimal run3 tools=[] ptok=2291 
+pass C33/minimal run3 tools=[] ptok=2296 
+pass C34/minimal run3 tools=[] ptok=2295 
+pass C1/high run3 tools=[find_urls,read_page] ptok=2778 
+pass C2/high run3 tools=[] ptok=2490 
+pass C3/high run3 tools=[find_urls,find_urls] ptok=2898 
+pass C4/high run3 tools=[find_urls] ptok=28411 
+pass C5/high run3 tools=[read_skill,python,draw_svg] ptok=8748 
+pass C6/high run3 tools=[read_skill,render_component] ptok=2950 
+pass C7/high run3 tools=[] ptok=2304 
+pass C8/high run3 tools=[] ptok=2295 
+pass C9/high run3 tools=[find_urls] ptok=2598 
+pass C10/high run3 tools=[find_urls] ptok=2731 
+pass C11/high run3 tools=[] ptok=2297 
+pass C12/high run3 tools=[find_urls,read_page] ptok=2897 
+pass C13/high run3 tools=[find_urls,read_page] ptok=2743 
+pass C14/high run3 tools=[find_urls,find_urls] ptok=2881 
+pass C15/high run3 tools=[] ptok=2294 
+pass C16/high run3 tools=[find_urls,read_page] ptok=2786 
+pass C17/high run3 tools=[read_skill,render_component] ptok=3960 
+pass C18/high run3 tools=[] ptok=2361 
+pass C19/high run3 tools=[] ptok=2302 
+pass C20/high run3 tools=[] ptok=2461 
+pass C21/high run3 tools=[find_urls,find_urls] ptok=2831 
+pass C22/high run3 tools=[] ptok=2311 
+pass C23/high run3 tools=[] ptok=2305 
+pass C24/high run3 tools=[read_skill,render_component] ptok=3543 
+pass C25/high run3 tools=[] ptok=27699 
+pass C26/high run3 tools=[find_urls,find_urls] ptok=28194 
+pass C27/high run3 tools=[find_urls] ptok=2501 
+FAIL C28/high run3 tools=[] ptok=2292 61 words > 60
+   > Could you tell me what "it" refers to? There's no prior context here — no file, message, or task in our conversation — so I don't want to guess and make the wrong fix.
+   > 
+   > If you share the thing (e.g. a snippet of code, a document, an image, or a problem description) and what's wrong with it, I can do that.
+pass C29/high run3 tools=[] ptok=2291 
+pass C30/high run3 tools=[] ptok=2293 
+pass C31/high run3 tools=[] ptok=2294 
+FAIL C32/high run3 tools=[] ptok=2291 54 words > 50
+   > Assuming you mean **100 °F**:
+   > 
+   > - Celsius: $T_C = (100 - 32) \times \frac{5}{9} = \frac{68 \times 5}{9} \approx 37.8 °C$
+   > - Kelvin: $T_K = 37.8 + 273.15 \approx 311.0 \text{ K}$
+   > 
+   > So **100 °F ≈ 37.8 °C ≈ 311 K** (body temperature, roughly). Let me know if you wanted a different target unit.
+pass C33/high run3 tools=[] ptok=2296 
+FAIL C34/high run3 tools=[] ptok=2295 165 words > 90
+   > There’s no single number — it depends on how runny you want the yolk. A practical guide for standard eggs dropped into water already at a rolling boil:
+   > 
+   > | Desired result | Boil time |
+   > |---|---|
+   > | Soft-boiled / runny yolk | ~4–5 minutes |
+   > | Medium (slightly firm yolk) | ~6–7 minutes |
+   > | Hard-boiled (firm yolk) | ~9–11 minutes |
+   > | Very firm / peeling easily | ~12 minutes, then ice bath |
+   > 
+   > A few help
+pass C1/minimal run4 tools=[find_urls,read_page] ptok=2691 
+FAIL C2/minimal run4 tools=[] ptok=2490 no LaTeX math
+   > Here are the questions and their answers from the worksheet:
+   > 
+   > 1. **Question:** What is the SI unit of the power of a lens?
+   >    **Answer:** The unit is the dioptre (D), equal to one inverse metre.
+   > 
+   > 2. **Question:** A convex lens has focal length 20 cm. What is its power?
+   >    **Answer:** P = 1/f with f in metres, so P = 1/0.2 = +5 D.
+   > 
+   > 3. **Question:** State the lens formula.
+   >    **Answer:** 1/v − 1/u =
+pass C3/minimal run4 tools=[find_urls] ptok=2600 
+pass C4/minimal run4 tools=[] ptok=27693 
+pass C5/minimal run4 tools=[read_skill,draw_svg] ptok=4490 
+pass C6/minimal run4 tools=[read_skill,render_component] ptok=2809 
+pass C7/minimal run4 tools=[] ptok=2304 
+pass C8/minimal run4 tools=[] ptok=2295 
+pass C9/minimal run4 tools=[] ptok=2296 
+pass C10/minimal run4 tools=[] ptok=2319 
+pass C11/minimal run4 tools=[] ptok=2297 
+pass C12/minimal run4 tools=[find_urls] ptok=2506 
+pass C13/minimal run4 tools=[find_urls] ptok=2535 
+pass C14/minimal run4 tools=[] ptok=2393 
+pass C15/minimal run4 tools=[] ptok=2294 
+pass C16/minimal run4 tools=[find_urls,read_page] ptok=2652 
+pass C17/minimal run4 tools=[read_skill,render_component] ptok=3575 
+pass C18/minimal run4 tools=[] ptok=2361 
+pass C19/minimal run4 tools=[] ptok=2302 
+FAIL C20/minimal run4 tools=[] ptok=2461 0 numbered questions < 4
+   > - Q1. Which gas do plants absorb for photosynthesis? — (b) CO2
+   > - Q2. The value of $\sin 30^\circ$ is — (a) $1/2$
+   > - Q3. Speed of light in vacuum is about — (a) $3 \times 10^8$ m/s
+   > - Q4. The pH of pure water at $25\,^\circ$C is — (b) 7
+pass C21/minimal run4 tools=[find_urls] ptok=2523 
+pass C22/minimal run4 tools=[] ptok=2311 
+pass C23/minimal run4 tools=[] ptok=2305 
+pass C24/minimal run4 tools=[read_skill,render_component,render_component] ptok=3397 
+pass C25/minimal run4 tools=[] ptok=27699 
+pass C26/minimal run4 tools=[] ptok=27693 
+pass C27/minimal run4 tools=[find_urls,python,python] ptok=3219 
+pass C28/minimal run4 tools=[] ptok=2292 
+pass C29/minimal run4 tools=[] ptok=2291 
+pass C30/minimal run4 tools=[] ptok=2293 
+pass C31/minimal run4 tools=[] ptok=2294 
+pass C32/minimal run4 tools=[] ptok=2291 
+pass C33/minimal run4 tools=[] ptok=2296 
+FAIL C34/minimal run4 tools=[] ptok=2295 118 words > 90
+   > Assuming the eggs are in the pot with water and you start timing when the water returns to a boil:
+   > 
+   > - Soft (runny yolk): about 6–7 minutes
+   > - Medium: about 8–9 minutes
+   > - Hard (fully set): about 10–12 minutes
+   > 
+   > A few tweaks:
+   > - Cold fridge eggs cook a minute or two longer than room-temperature eggs.
+   > - Soak them in ice water right after boiling — it stops the cooking and makes peeling easier.
+   > - Timing 
+FAIL C1/high run4 tools=[find_urls,read_page] ptok=2509 empty answer; missing /7[01]\s*(°|\\circ|\^\{?\\circ)/; no Markdown source link
+   > 
+FAIL C2/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C3/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C4/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C5/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C6/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C7/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C8/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C9/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C10/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C11/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C12/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C13/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C14/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C15/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C16/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C17/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C18/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C19/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C20/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C21/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C22/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C23/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C24/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C25/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C26/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C27/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C28/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C29/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C30/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C31/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C32/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C33/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C34/high run4 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C1/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C2/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C3/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C4/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C5/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C6/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C7/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C8/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C9/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C10/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C11/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C12/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C13/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C14/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C15/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C16/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C17/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C18/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C19/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C20/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C21/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C22/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C23/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C24/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C25/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C26/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C27/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C28/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C29/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C30/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C31/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C32/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C33/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C34/minimal run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C1/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C2/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C3/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C4/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C5/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C6/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C7/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C8/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C9/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C10/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C11/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C12/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C13/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C14/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C15/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C16/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C17/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C18/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C19/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C20/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C21/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C22/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C23/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C24/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C25/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C26/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C27/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C28/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C29/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C30/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C31/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C32/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C33/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+FAIL C34/high run5 tools=[] ptok=? ERROR chat 503: {"error": {"message": "model is not ready: [Errno 61] Connection refused"}}
+   > 
+
+SUMMARY
+C1/minimal     3/5
+C2/minimal     1/5
+C3/minimal     4/5
+C4/minimal     4/5
+C5/minimal     4/5
+C6/minimal     4/5
+C7/minimal     4/5
+C8/minimal     4/5
+C9/minimal     4/5
+C10/minimal    4/5
+C11/minimal    4/5
+C12/minimal    3/5
+C13/minimal    4/5
+C14/minimal    4/5
+C15/minimal    4/5
+C16/minimal    4/5
+C17/minimal    4/5
+C18/minimal    4/5
+C19/minimal    4/5
+C20/minimal    1/5
+C21/minimal    4/5
+C22/minimal    4/5
+C23/minimal    4/5
+C24/minimal    4/5
+C25/minimal    4/5
+C26/minimal    4/5
+C27/minimal    4/5
+C28/minimal    4/5
+C29/minimal    4/5
+C30/minimal    4/5
+C31/minimal    4/5
+C32/minimal    4/5
+C33/minimal    3/5
+C34/minimal    3/5
+C1/high        3/5
+C2/high        2/5
+C3/high        3/5
+C4/high        3/5
+C5/high        2/5
+C6/high        3/5
+C7/high        3/5
+C8/high        3/5
+C9/high        3/5
+C10/high       3/5
+C11/high       3/5
+C12/high       3/5
+C13/high       3/5
+C14/high       3/5
+C15/high       3/5
+C16/high       3/5
+C17/high       3/5
+C18/high       3/5
+C19/high       3/5
+C20/high       1/5
+C21/high       3/5
+C22/high       3/5
+C23/high       3/5
+C24/high       3/5
+C25/high       3/5
+C26/high       3/5
+C27/high       3/5
+C28/high       2/5
+C29/high       3/5
+C30/high       3/5
+C31/high       3/5
+C32/high       0/5
+C33/high       3/5
+C34/high       1/5

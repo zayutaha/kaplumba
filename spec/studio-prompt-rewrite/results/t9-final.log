@@ -1,0 +1,77 @@
+pass C1/minimal run1 tools=[find_urls,read_page] ptok=2625 
+FAIL C2/minimal run1 tools=[] ptok=2427 no $…$ math
+   > Here are the questions and their answers, as given in the worksheet:
+   > 
+   > **1.** What is the SI unit of the power of a lens?
+   > **Answer:** The unit is the dioptre (D), equal to one inverse metre.
+   > 
+   > **2.** A convex lens has focal length 20 cm. What is its power?
+   > **Answer:** P = 1/f with f in metres, so P = 1/0.2 = +5 D.
+   > 
+   > **3.** State the lens formula.
+   > **Answer:** 1/v − 1/u = 1/f.
+   > 
+   > **4.** Which mirror is u
+FAIL C3/minimal run1 tools=[find_urls] ptok=2466 math outside $…$: \[ \frac ^ \sin \(; no $…$ math
+   > Using the product rule,
+   > 
+   > \[
+   > \frac{d}{dx}(x^3\sin x)=3x^2\sin x+x^3\cos x
+   > \]
+   > 
+   > Equivalently: \(x^2(3\sin x+x\cos x)\).
+pass C4/minimal run1 tools=[find_urls] ptok=27805 
+pass C5/minimal run1 tools=[read_skill,draw_svg] ptok=4397 
+pass C6/minimal run1 tools=[read_skill,render_component] ptok=2755 
+pass C7/minimal run1 tools=[] ptok=2241 
+pass C8/minimal run1 tools=[] ptok=2232 
+FAIL C9/minimal run1 tools=[] ptok=2233 143 words < 150
+   > A refrigerator doesn’t “make” cold directly; it pumps heat out.
+   > 
+   > - Inside, air is cooled by an evaporator coil. As refrigerant in the coil absorbs heat, it evaporates, and that heat comes partly from the food compartment.
+   > - A compressor squeezes the warm, low-pressure vapor into high-pressure hot vapor.
+   > - The warm vapor flows into a condenser coil (usually at the back/bottom), where it releases he
+pass C10/minimal run1 tools=[] ptok=2256 
+pass C11/minimal run1 tools=[] ptok=2234 
+pass C12/minimal run1 tools=[find_urls,read_page] ptok=2663 
+pass C1/high run1 tools=[find_urls,read_page] ptok=2698 
+pass C2/high run1 tools=[] ptok=2427 
+pass C3/high run1 tools=[find_urls,find_urls] ptok=2708 
+FAIL C4/high run1 tools=[] ptok=27534 math outside $…$: \[ \frac ^ \sin
+   > Using the product rule,
+   > 
+   > \[
+   > \frac{d}{dx}\left(x^3 \sin x\right)
+   > = 3x^2 \sin x + x^3 \cos x.
+   > \]
+   > 
+   > So the derivative is $3x^2\sin x + x^3\cos x$.
+pass C5/high run1 tools=[read_skill,python,draw_svg] ptok=7914 
+pass C6/high run1 tools=[read_skill,render_component] ptok=2945 
+pass C7/high run1 tools=[] ptok=2241 
+pass C8/high run1 tools=[] ptok=2232 
+pass C9/high run1 tools=[] ptok=2233 
+pass C10/high run1 tools=[find_urls] ptok=2588 
+pass C11/high run1 tools=[] ptok=2234 
+pass C12/high run1 tools=[find_urls,read_page] ptok=2741 
+pass C1/minimal run2 tools=[find_urls,read_page] ptok=2627 
+pass C2/minimal run2 tools=[] ptok=2427 
+pass C3/minimal run2 tools=[find_urls] ptok=2485 
+pass C4/minimal run2 tools=[] ptok=27534 
+pass C5/minimal run2 tools=[read_skill,draw_svg] ptok=4607 
+pass C6/minimal run2 tools=[read_skill,render_component] ptok=2765 
+pass C7/minimal run2 tools=[] ptok=2241 
+pass C8/minimal run2 tools=[] ptok=2232 
+pass C9/minimal run2 tools=[] ptok=2233 
+pass C10/minimal run2 tools=[] ptok=2256 
+pass C11/minimal run2 tools=[] ptok=2234 
+pass C12/minimal run2 tools=[find_urls,read_page] ptok=2641 
+pass C1/high run2 tools=[find_urls,read_page] ptok=2722 
+pass C2/high run2 tools=[] ptok=2427 
+pass C3/high run2 tools=[find_urls,find_urls] ptok=2721 
+pass C4/high run2 tools=[] ptok=27534 
+pass C5/high run2 tools=[read_skill,python,python,python,python,draw_svg] ptok=13288 
+pass C6/high run2 tools=[read_skill,render_component] ptok=3070 
+pass C7/high run2 tools=[find_urls,find_urls] ptok=2856 
+pass C8/high run2 tools=[] ptok=2232 
+pass C9/high run2 tools=[] ptok=2233 

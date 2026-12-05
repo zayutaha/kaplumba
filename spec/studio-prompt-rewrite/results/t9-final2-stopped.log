@@ -1,0 +1,64 @@
+pass C1/minimal run1 tools=[find_urls,read_page] ptok=2686 
+pass C2/minimal run1 tools=[] ptok=2478 
+FAIL C3/minimal run1 tools=[find_urls] ptok=2480 math outside $…$: \[ \frac ^ \sin; no $…$ math
+   > Using the product rule:
+   > 
+   > \[
+   > \frac{d}{dx}\left(x^3\sin x\right)=3x^2\sin x+x^3\cos x.
+   > \]
+FAIL C4/minimal run1 tools=[] ptok=27753 math outside $…$: \[ \frac ^ \sin; no $…$ math
+   > Using the product rule,
+   > 
+   > \[
+   > \frac{d}{dx}\left(x^3\sin x\right)=3x^2\sin x+x^3\cos x.
+   > \]
+pass C5/minimal run1 tools=[read_skill,draw_svg] ptok=4467 
+pass C6/minimal run1 tools=[read_skill,render_component] ptok=2798 
+pass C7/minimal run1 tools=[] ptok=2292 
+pass C8/minimal run1 tools=[] ptok=2283 
+pass C9/minimal run1 tools=[] ptok=2284 
+FAIL C10/minimal run1 tools=[] ptok=2307 math outside $…$: \( ^ \[ \frac; no $…$ math
+   > At the top, velocity is zero. Using \(v^2 = v_0^2 - 2gh\):
+   > 
+   > \[
+   > 0 = 20^2 - 2(9.8)h
+   > \]
+   > 
+   > \[
+   > h = \frac{400}{19.6} \approx 20.4\text{ m}
+   > \]
+   > 
+   > So the ball rises about **20.4 m** above the launch point.
+pass C11/minimal run1 tools=[] ptok=2285 
+FAIL C12/minimal run1 tools=[] ptok=2307 did not call find_urls
+   > At the top, velocity is 0:
+   > 
+   > $$0 = 20^2 - 2(9.8)h$$
+   > 
+   > $$h=\frac{400}{19.6}\approx 20.4\text{ m}$$
+   > 
+   > So the ball rises about **20.4 m** above the launch point.
+pass C13/minimal run1 tools=[find_urls] ptok=2480 
+pass C14/minimal run1 tools=[find_urls] ptok=2653 
+pass C15/minimal run1 tools=[] ptok=2282 
+pass C16/minimal run1 tools=[find_urls,read_page] ptok=2667 
+pass C17/minimal run1 tools=[read_skill,render_component] ptok=3237 
+pass C18/minimal run1 tools=[] ptok=2349 
+pass C19/minimal run1 tools=[] ptok=2290 
+FAIL C20/minimal run1 tools=[] ptok=2449 Markdown table used; math outside $…$: √; 0 numbered questions < 4
+   > Here is the extracted answer key:
+   > 
+   > | Q | Question | Correct answer |
+   > |---|----------|----------------|
+   > | Q1 | Which gas do plants absorb for photosynthesis? | (b) CO₂ |
+   > | Q2 | The value of sin 30° is | (a) 1/2 |
+   > | Q3 | Speed of light in vacuum is about | (a) 3×10⁸ m/s |
+   > | Q4 | The pH of pure water at 25 °C is | (b) 7 |
+   > 
+   > Full options for reference:
+   > - Q1: (a) O₂, (b) CO₂, (c) N₂ → answer (b) CO₂
+   > - Q
+pass C21/minimal run1 tools=[] ptok=2299 
+pass C22/minimal run1 tools=[] ptok=2299 
+pass C23/minimal run1 tools=[] ptok=2293 
+pass C24/minimal run1 tools=[read_skill,render_component] ptok=2917 
