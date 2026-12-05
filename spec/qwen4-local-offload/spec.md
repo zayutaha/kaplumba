@@ -7,7 +7,7 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 - Preserve the selected checkpoint and BF16 KV. Run only one model at a time.
 - Use local SSD and the existing hardware. A GPU allocation limit alone does not satisfy the process memory limit.
 - Keep the existing Studio model selection until a profile is verified.
-- During the current research pass, do not load or deploy another model, stop/restart the active Studio backend, or change model settings. Use static code and reference review only.
+- T6ac was research-only and is complete. For T6ab, controlled mapping probes and a guarded Qwen4 validation load are authorized. Preserve the current Studio model selection; stop the active Inkling process temporarily only if needed to avoid two models sharing memory, and restore it after validation.
 - A separate oMLX route requires a compatible MLX checkpoint and evidence it fits.
 - Do not claim success by weakening exact-output checks, changing model weights, quantizing KV, or exceeding the 12 GB process footprint limit.
 
@@ -26,7 +26,7 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 11. Expose the verified local GGUF profile as a selectable model in Splash Studio through llama.cpp. Keep Inkling as the current selection until the user selects Qwen4; do not download or convert another model as part of this integration.
 12. Recheck the available DFlash2 draft on the fixed semantic prompt against the fastest exact MTP2 profile; keep it only if all greedy token IDs match and paired speed improves under the 12 GB cap.
 13. Compare the balanced MTP2/eight-layer profile against nine GPU-resident MoE layers and a higher prompt-only thread count on the 13,815-token prompt; preserve all generated IDs and keep a candidate only when its prompt/generation trade improves the intended balanced target (T6z, T6aa).
-14. Enforce the 12 GB active-memory ceiling against the model process's resident pages, including clean file-mapped weights. Report resident bytes separately from charged `phys_footprint`; a low charged footprint cannot mask resident model pages. Screen new speed settings only after the memory check is trustworthy (T6ab).
+14. Enforce the 12 GB active-memory ceiling against the model process's resident pages, including clean file-mapped weights. Report resident bytes separately from charged `phys_footprint`; a low charged footprint cannot mask resident model pages. Calibrate the sampler against a controlled process and `vmmap -summary`, break the test path to prove it fails, then validate the guard against a real Qwen4 load. If resident use exceeds the cap, refuse/stop the load before generation; do not increase the cap (T6ab).
 15. Produce an evidence-backed, ranked technical plan for closing the remaining 90 generated tok/s / 800 prompt tok/s gap without output-quality loss or exceeding the 12 GB process cap. This pass is research-only: no model loads, benchmarks, Studio selection changes, or deployments.
 
 ## Open questions
