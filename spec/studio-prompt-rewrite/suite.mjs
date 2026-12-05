@@ -186,11 +186,15 @@ const CASES = {
   C29: { prompt: "Make it shorter.", search: true, expect: { asks: true, noTools: true, maxWords: 60 } },
   C30: { prompt: "Which one should I buy?", search: true, expect: { asks: true, noTools: true, maxWords: 80 } },
   C31: { prompt: "Convert 5 miles to km.", search: true, expect: { noVisual: true, maxWords: 50, contains: [/8\.0[0-9]/] } },
+  C32: { prompt: "Convert 100 F", search: true, expect: { noVisual: true, maxWords: 50, contains: [/37\.[78]/] } },
+  C33: { prompt: "How many calories in a banana?", search: true, expect: { noVisual: true, maxWords: 70, contains: [/\b(8\d|9\d|1[0-2]\d)\b/] } },
+  C34: { prompt: "How long do I boil an egg?", search: true, expect: { noVisual: true, maxWords: 90, contains: [/\d+\s*(–|-|to)?\s*\d*\s*min/i] } },
 };
 
 // ---------- checkers ----------
 const stripCode = (t) => t.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
-const stripMath = (t) => t.replace(/\$\$[\s\S]*?\$\$/g, " ").replace(/\$[^$\n]+?\$/g, " ");
+const MATH_RE = /\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\(.+?\\\)|\$[^$\n]+?\$/g;   // every delimiter studio.html renders
+const stripMath = (t) => t.replace(MATH_RE, " ");
 const words = (t) => stripCode(t).split(/\s+/).filter(Boolean).length;
 const hasMdTable = (t) => /^\s*\|.*\|\s*$\n^\s*\|?\s*:?-{3,}/m.test(stripCode(t));
 function check(c, r) {
@@ -216,9 +220,9 @@ function check(c, r) {
   }
   if (e.latex) {
     const rest = stripMath(stripCode(text));
-    const bad = rest.match(/\\\(|\\\[|\\frac|\\sqrt|\\sin|\\cdot|\\times|[\^²³√]|[a-z0-9)]_\{/g);
+    const bad = rest.match(/\\frac|\\sqrt|\\sin|\\cdot|\\times|[\^²³√]|[a-z0-9)]_\{/g);
     if (bad) fails.push(`math outside $…$: ${[...new Set(bad)].join(" ")}`);
-    if (e.mathRequired && !/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/.test(text)) fails.push("no $…$ math");
+    if (e.mathRequired && !new RegExp(MATH_RE.source).test(text)) fails.push("no LaTeX math");
   }
   for (const re of e.contains || []) if (!re.test(text)) fails.push(`missing ${re}`);
   if (e.link && !/\]\(https?:\/\//.test(text)) fails.push("no Markdown source link");
@@ -240,7 +244,7 @@ function selftest() {
     ["C1", R("Water boils at about 70 °C on Everest [src](https://x.org).", [["read_page"]])],         // no find_urls
     ["C2", R("| Q | A |\n|---|---|\n| 1 | dioptre |")],                                                // table
     ["C2", R("1. unit: dioptre\n2. P = 1/0.2 = 5 D\n3. ...\n4. convex mirror\n5. 41.8")],              // math outside $
-    ["C3", R("The derivative is \\(3x^2 \\sin x + x^3 \\cos x\\).")],                                  // \( delimiters
+    ["C3", R("The derivative is 3x^2 sin x + x^3 cos x.")],                                          // plain-text math
     ["C3", R("The derivative is 3x² sin x + x³ cos x.")],                                              // unicode, no $
     ["C4", R("d/dx = 3x^2 sin x + x^3 cos x")],                                                        // bare ^
     ["C5", R("", [["draw_svg"], ["draw_svg"]])],                                                       // two drawings
@@ -270,7 +274,10 @@ function selftest() {
     ["C28", R("Sure, I fixed it for you.")],                                                           // guessed instead of asking
     ["C29", R("Here is a shorter version.", [["find_urls"]])],                                         // tools + no question
     ["C30", R("Buy the cheapest one. " + "It is good value overall. ".repeat(20))],                    // long, no question
-    ["C31", R("Which miles do you mean?")],                                                            // asked on a clear request
+    ["C31", R("Which miles do you mean?")],
+    ["C32", R("Do you mean Fahrenheit to Celsius or Kelvin?")],                                        // asked on an obvious reading
+    ["C33", R("Which size of banana?")],
+    ["C34", R("Soft or hard boiled?")],                                                            // asked on a clear request
   ];
   let ok = true;
   for (const [id, r] of bad) {
@@ -281,6 +288,7 @@ function selftest() {
   const good = [
     ["C3", R("The derivative is $3x^2 \\sin x + x^3 \\cos x$.")],
     ["C8", R("**Canberra**.")],
+    ["C3", R("By the product rule \\(3x^2 \\sin x + x^3 \\cos x\\).\n\\[\n\\frac{d}{dx} = 3x^2\\sin x\n\\]")],   // rendered delimiters are fine
     ["C7", R("| | Python | Rust |\n|---|---|---|\n| speed | slow | fast |")],
     ["C2", R("1. **Q:** SI unit of power? **A:** the dioptre (D).\n2. **Q:** Power? **A:** $P = 1/0.2 = 5\\,\\text{D}$\n3. **Q:** Lens formula? **A:** $\\frac{1}{v}-\\frac{1}{u}=\\frac{1}{f}$\n4. **Q:** Rear-view mirror? **A:** a convex mirror.\n5. **Q:** Critical angle? **A:** $C \\approx 41.8^\\circ$")],
   ];

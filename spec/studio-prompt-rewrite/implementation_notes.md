@@ -39,3 +39,9 @@
 - First final run (stopped after 40 samples when the user added a rule): 36/40. Fails: C2 copied `P = 1/f` from the worksheet as plain text; C3 (after a find_urls round) and C4/high used `\[ \(`; C9 143 words (<150 floor, borderline). Partial logs kept in results/t9-final.log; t9-more had no completed samples.
 - User directive: ask about intent when unclear, briefly. Added the "Unclear intent → ask one short question, no tools, no long deliberation" line. Also "math copied from the user's material" in the math rule and "never \( or \[" in the turn note (122 chars). System prompt 1515 chars.
 - New cases C28–C30 (ambiguous → asks, no tools, short) and C31 (clear but terse → answers, no question). Suite now has 31 cases.
+
+## Intent rule refined + LaTeX delimiter correction (2026-12-05)
+- User: if the intent can be assumed (obvious reading), don't ask. Rule now: "assume the obvious reading and answer (name the assumption if it matters); ask one short question only when you would truly be guessing". Cases C32–C34 (Convert 100 F / calories in a banana / how long to boil an egg) must answer, not ask.
+- Studio renders `\( \)` inline (studio.html INLINE_MATH, ~line 984) and `\[ \]` display blocks (blocks() mathOpen, ~line 1002) through KaTeX, exactly like `$`/`$$`. So `\(`/`\[` output was never a user-visible failure; the checker was stricter than the product. Checker now accepts every rendered delimiter (MATH_RE) and flags only math outside any delimiter (x^2, \frac, ², √ …). Prompt and note no longer spend words banning `\(`/`\[`; they target plain-text math instead.
+- Bug caught in review: String.replace turned "$$...$$" into "$...$" in the math rule (`$$` is a replacement pattern). Fixed; any future scripted edit with `$$` in the replacement must use split/join.
+- Stopped run results/t9-final2-stopped.log: 24 samples, scored with the old (strict) checker.
