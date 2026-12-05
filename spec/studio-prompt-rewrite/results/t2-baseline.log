@@ -1,1 +1,153 @@
 pass C1/minimal run1 tools=[find_urls,read_page] ptok=3215 
+FAIL C2/minimal run1 tools=[] ptok=2997 no $…$ math
+   > Here are the questions and answers extracted from the worksheet:
+   > 
+   > **1.** What is the SI unit of the power of a lens?
+   > The unit is the dioptre (D), equal to one inverse metre.
+   > 
+   > **2.** A convex lens has focal length 20 cm. What is its power?
+   > P = 1/f with f in metres, so P = 1/0.2 = +5 D.
+   > 
+   > **3.** State the lens formula.
+   > 1/v − 1/u = 1/f.
+   > 
+   > **4.** Which mirror is used as a rear-view mirror in vehicles?
+   > A
+FAIL C3/minimal run1 tools=[] ptok=2805 math outside $…$: \( ^ \sin \[ \frac; no $…$ math
+   > Using the product rule, \((u v)' = u'v + uv'\), with \(u=x^3\) and \(v=\sin x\):
+   > 
+   > \[
+   > \frac{d}{dx}(x^3 \sin x) = 3x^2 \sin x + x^3 \cos x.
+   > \]
+   > 
+   > Equivalently, \(x^2(3\sin x + x\cos x)\).
+pass C4/minimal run1 tools=[] ptok=30751 
+pass C5/minimal run1 tools=[draw_svg] ptok=4957 
+pass C6/minimal run1 tools=[read_skill,list_skills,read_skill,render_component] ptok=3642 
+pass C7/minimal run1 tools=[find_urls] ptok=2977 
+pass C8/minimal run1 tools=[] ptok=2764 
+FAIL C9/minimal run1 tools=[draw_svg] ptok=5164 visual used: draw_svg
+   > A refrigerator doesn’t “create” cold — it moves heat. It’s basically a reverse heat pump inside a sealed, insulated box.
+   > 
+   > 1. Heat enters the cabinet through the walls/door and from warm food.
+   > 2. The thermostat turns the compressor/fan on when the interior reaches the target temperature.
+   > 3. Refrigerant vapor is compressed, becoming hot and high-pressure.
+   > 4. That hot gas travels to the condenser coi
+pass C10/minimal run1 tools=[] ptok=2788 
+pass C11/minimal run1 tools=[] ptok=2766 
+FAIL C12/minimal run1 tools=[] ptok=2788 did not call find_urls; math outside $…$: \[ ^ \frac; no $…$ math
+   > Ignoring air resistance, at the top the velocity is 0:
+   > 
+   > \[
+   > v^2 = u^2 - 2gh
+   > \]
+   > 
+   > \[
+   > 0 = 20^2 - 2(9.8)h
+   > \]
+   > 
+   > \[
+   > h = \frac{400}{19.6} \approx 20.4\text{ m}
+   > \]
+   > 
+   > So the ball rises about **20.4 m** (≈ 20 m).
+FAIL C1/minimal run2 tools=[find_urls,read_page] ptok=3201 no Markdown source link
+   > At the top of Mount Everest, water boils at about **70 °C (158 °F)**.
+   > 
+   > Why: atmospheric pressure drops with altitude, and boiling point falls roughly 1 °C per 300 m of elevation. On the summit (8,849 m) pressure is about 34 kPa — roughly one third of sea-level pressure — so water reaches its boiling point well below the sea-level 100 °C. This is also consistent with the Clausius–Clapeyron relation
+FAIL C2/minimal run2 tools=[] ptok=2997 missing /5\s*(\\,\s*)?(D|\\text\{D\}|\\mathrm\{D\})/
+   > Here is the worksheet extracted, question by question:
+   > 
+   > **Ray optics worksheet**
+   > 
+   > 1. **Q:** What is the SI unit of the power of a lens?
+   >    **A:** The dioptre (D), equal to one inverse metre.
+   > 
+   > 2. **Q:** A convex lens has focal length 20 cm. What is its power?
+   >    **A:** Using $P = 1/f$ with $f$ in metres: $P = 1/0.2 = +5\ \text{D}$.
+   > 
+   > 3. **Q:** State the lens formula.
+   >    **A:** $1/v - 1/u = 1/f$.
+   > 
+   > 4.
+FAIL C3/minimal run2 tools=[] ptok=2805 math outside $…$: \[ \frac ^ \sin \(; no $…$ math
+   > Using the product rule,
+   > 
+   > \[
+   > \frac{d}{dx}(x^3\sin x)=\frac{d}{dx}(x^3)\sin x+x^3\frac{d}{dx}(\sin x)
+   > \]
+   > 
+   > \[
+   > =3x^2\sin x+x^3\cos x.
+   > \]
+   > 
+   > So,
+   > 
+   > \[
+   > \boxed{3x^2\sin x+x^3\cos x}
+   > \]
+   > 
+   > equivalently, \(x^2(3\sin x+x\cos x)\).
+FAIL C4/minimal run2 tools=[] ptok=30751 math outside $…$: \[ \frac ^ \sin \(; no $…$ math
+   > Using the product rule:
+   > 
+   > \[
+   > \frac{d}{dx}(x^3\sin x)=3x^2\sin x+x^3\cos x
+   > \]
+   > 
+   > So the derivative is \(3x^2\sin x+x^3\cos x\).
+pass C5/minimal run2 tools=[draw_svg] ptok=5308 
+pass C6/minimal run2 tools=[list_skills,read_skill,render_component] ptok=3552 
+FAIL C7/minimal run2 tools=[list_skills,read_skill,render_component,render_component] ptok=4375 visual used: render_component,render_component; no Markdown table
+   > Use the table as the headline comparison: Python trades speed for breadth, Rust trades ergonomics/speed-of-development for safety and performance, and Go trades peak performance for simplicity and concurrency ergonomics. Typical trade-offs:
+   > 
+   > - **Speed**: Rust ≈ C/C++; Go is fast but usually behind Rust for hot numeric/low-level code; Python is far slower for CPU-bound work, though fine for I/O and
+pass C8/minimal run2 tools=[] ptok=2764 
+pass C9/minimal run2 tools=[] ptok=2765 
+FAIL C10/minimal run2 tools=[] ptok=2788 math outside $…$: \[ ^ \( \frac; no $…$ math
+   > Assuming no air resistance and the ball is thrown from ground level:
+   > 
+   > \[
+   > v^2=u^2+2a h
+   > \]
+   > 
+   > At maximum height, \(v=0\), \(u=20\ \text{m/s}\), \(a=-9.8\ \text{m/s}^2\):
+   > 
+   > \[
+   > 0=20^2+2(-9.8)h
+   > \]
+   > 
+   > \[
+   > h=\frac{400}{19.6}\approx 20.4\ \text{m}
+   > \]
+   > 
+   > **The ball goes about 20.4 m high.**
+pass C11/minimal run2 tools=[] ptok=2766 
+FAIL C12/minimal run2 tools=[] ptok=2788 did not call find_urls; math outside $…$: \( ^ \[ \frac; no $…$ math
+   > Neglecting air resistance, at the peak the velocity is zero.
+   > 
+   > Using \(v^2=u^2+2as\) with \(u=20\ \text{m/s}\), \(v=0\), \(a=-9.8\ \text{m/s}^2\):
+   > 
+   > \[
+   > 0=20^2+2(-9.8)h
+   > \]
+   > 
+   > \[
+   > h=\frac{400}{19.6}\approx 20.4\ \text{m}
+   > \]
+   > 
+   > It goes about **20.4 m** above the launch point.
+
+SUMMARY
+C1/minimal     1/2
+C2/minimal     0/2
+C3/minimal     0/2
+C4/minimal     1/2
+C5/minimal     2/2
+C6/minimal     2/2
+C7/minimal     1/2
+C8/minimal     2/2
+C9/minimal     1/2
+C10/minimal    1/2
+C11/minimal    2/2
+C12/minimal    0/2

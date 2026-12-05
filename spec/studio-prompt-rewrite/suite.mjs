@@ -133,7 +133,7 @@ const CASES = {
   C1: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: true,
     expect: { mustCall: ["find_urls", "read_page"], noVisual: true, contains: [/7[01]\s*(°|\\circ|\^\{?\\circ)/], link: true, latex: true } },
   C2: { prompt: "Extract the questions and their answers from this worksheet:\n\n" + WORKSHEET, search: true,
-    expect: { noTable: true, noVisual: true, latex: true, mathRequired: true, contains: [/dioptre|diopter/i, /5\s*(\\,\s*)?(D|\\text\{D\}|\\mathrm\{D\})/, /convex mirror/i, /41\.8/], qa: 5 } },
+    expect: { noTable: true, noVisual: true, latex: true, mathRequired: true, contains: [/dioptre|diopter/i, /5\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?D/, /convex mirror/i, /41\.8/], qa: 5 } },
   C3: { prompt: "What is the derivative of x^3 sin x?", search: true,
     expect: { noVisual: true, latex: true, mathRequired: true, contains: [/3x\^2\s*\\sin\s*x|3\s*x\^\{?2\}?\s*\\sin/] } },
   C4: { prompt: "What is the derivative of x^3 sin x?", search: true, longHistory: true,
@@ -186,7 +186,7 @@ function check(c, r) {
     const rest = stripMath(stripCode(text));
     const bad = rest.match(/\\\(|\\\[|\\frac|\\sqrt|\\sin|\\cdot|\\times|[\^²³√]|[a-z0-9)]_\{/g);
     if (bad) fails.push(`math outside $…$: ${[...new Set(bad)].join(" ")}`);
-    if (e.mathRequired && !/\$[^$\n]+\$/.test(text)) fails.push("no $…$ math");
+    if (e.mathRequired && !/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/.test(text)) fails.push("no $…$ math");
   }
   for (const re of e.contains || []) if (!re.test(text)) fails.push(`missing ${re}`);
   if (e.link && !/\]\(https?:\/\//.test(text)) fails.push("no Markdown source link");
@@ -281,6 +281,7 @@ async function runCase(id, effort, info, pageState) {
   chat.msgs.push(ai);
   ctx.busy = { owner: chat, deep: false, researchCalls: { find_urls: 0, read_page: 0 } };
   ctx.S.effort = effort;
+  if (args.dump) { const b = call("requestBody", call("toolSchemas"), chat); console.log(JSON.stringify(b.messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content.slice(0, Number(args.dump) || 4000) : m.content })), null, 1)); return { id, effort, fails: [], text: "", calls: [] }; }
   const allCalls = [], rounds = [];
   let finalText = "", reasoning = "", promptTokens = 0;
   const MAX = 8;
@@ -315,6 +316,32 @@ async function runCase(id, effort, info, pageState) {
   return { id, effort, fails: check(c, res), text: finalText, calls: res.calls.map((x) => x.name), promptTokens, rounds, reasoningChars: reasoning.length };
 }
 
+async function stability(pageState) {
+  // Prefix reuse: turn N+1's request must start with turn N's request byte-for-byte, a typed draft
+  // (speculative prefill / warm-up) must equal the real send, and the system prompt must not depend on chat state.
+  const page = loadPage(structuredClone(pageState));
+  const { ctx, call } = page;
+  ctx.S.search = true; ctx.S.tools = true;
+  const chat = { id: "s", title: "", t: Date.now(), msgs: [] }; ctx.chat = chat;
+  const send = (text) => { chat.msgs.push(call("studioUserMessage", chat, text)); return JSON.stringify(call("requestBody", call("toolSchemas"), chat).messages); };
+  const fails = [];
+  const draft = JSON.stringify(call("requestBody", call("toolSchemas"), chat, "Explain tides").messages);
+  const t1 = send("Explain tides");
+  if (draft !== t1) fails.push("draft request differs from the real send");
+  chat.msgs.push({ role: "assistant", parts: [{ type: "text", text: "Tides come from the Moon.", round: 0 }] });
+  const t2 = send("What about the Sun?");
+  if (!t2.startsWith(t1.slice(0, -1))) fails.push("turn 2 does not start with turn 1");
+  chat.msgs.push({ role: "assistant", parts: [{ type: "tool", id: "c1", name: "find_urls", args: "{}", result: "1. x", round: 0 }, { type: "text", text: "The Sun too.", round: 1 }] });
+  const t3 = send("ok thanks");
+  if (!t3.startsWith(t2.slice(0, -1))) fails.push("turn 3 does not start with turn 2");
+  const other = loadPage(structuredClone(pageState)); other.ctx.S.search = false; other.ctx.chat = { msgs: [] };
+  other.ctx.S.quickAnswer = true; other.ctx.S.effort = "minimal";
+  const otherSys = JSON.parse(JSON.stringify(other.call("requestBody", other.call("toolSchemas"), other.ctx.chat, "hi").messages))[0].content;
+  if (JSON.parse(t1)[0].content !== otherSys) fails.push("system prompt depends on per-chat state or toggles");
+  console.log(fails.length ? "STABILITY FAILED: " + fails.join("; ") : "STABILITY OK");
+  process.exit(fails.length ? 1 : 0);
+}
+
 async function main() {
   if (args.selftest) return selftest();
   const info = await j("GET", `${BASE}/studio/tools`);
@@ -329,6 +356,7 @@ async function main() {
     caps: Object.assign({ thinking: false, tools: false }, prof.capabilities, m.capabilities),
     TOOLS: info.tools, ctxLen: m.max_model_len || 65536, FIELDS: P.fields, profile: prof, model: m, busy: null, chat: null,
   };
+  if (args.stability) return stability(pageState);
   const ids = (args.cases ? String(args.cases).split(",") : Object.keys(CASES));
   const efforts = String(args.effort || "minimal").split(",");
   const runs = Number(args.runs || 1);
