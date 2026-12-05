@@ -344,7 +344,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .ps .btn{margin-top:10px}
 
 /* ---------- popovers ---------- */
-.pop{position:fixed;z-index:20;min-width:220px;background:var(--popover);border-radius:16px;box-shadow:var(--popup-shadow),0 0 0 1px var(--wash);padding:6px;font:400 13.125px/18.75px var(--sans)}
+.pop{position:fixed;z-index:20;min-width:220px;max-height:calc(100vh - 16px);overflow-y:auto;background:var(--popover);border-radius:16px;box-shadow:var(--popup-shadow),0 0 0 1px var(--wash);padding:6px;font:400 13.125px/18.75px var(--sans)}
 .pop .it{display:flex;width:100%;justify-content:flex-start;gap:10px;height:34px;padding:0 10px;border-radius:10px;text-align:left;white-space:nowrap}
 .pop .it:hover,.pop .it.on{background:var(--accent)}
 .pop .it svg.i{width:15px;height:15px}
@@ -748,7 +748,7 @@ function gcPdfs(ids) {
     }
   });
 }
-const MAX_ROUNDS = 8, HISTORY_TOOL_CHARS = 12e3;
+const MAX_ROUNDS = 8, HISTORY_TOOL_CHARS = 64e3;
 const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, tools: false, quickAnswer: false, speculate: false, vals: {} }, store.get("settings", {}));
 if (S.vals.max_tokens === 4096 && !S.maxTokens32k) {
   delete S.vals.max_tokens;
@@ -985,15 +985,17 @@ function hl(code, lang) {
   }
   return out + esc(code.slice(last));
 }
+const INLINE_DISPLAY_MATH = new RegExp("(?:\\$\\$([^$\\n]+?)\\$\\$|\\\\\\[([^\\n]+?)\\\\\\])([,.;:](?=\\s|$))?", "g");
 const INLINE_MATH = new RegExp("\\\\\\((.+?)\\\\\\)|\\$(?![\\s$])([^$\\n]+?)(?<![\\s\\\\])\\$(?![\\w$])", "g");
 const INLINE_MATH_P = new RegExp("(?:" + INLINE_MATH.source + ")([,.;:](?=\\s|$))?", "g");
 function inline(s) {
   const keep = [];
   const hold = (h) => (keep.push(h), "\0" + (keep.length - 1) + "\0");
   s = s.replace(/`+([^`]+?)`+/g, (_, c) => hold(`<code>${esc(c)}</code>`));
+  s = s.replace(INLINE_DISPLAY_MATH, (_, a, b, p) => { const t = (a != null ? a : b).trim(), tex = p ? t + p : t; return hold(`<span class="mi md" data-tex="${esc(tex)}">${esc(tex)}</span>`); });
   // spec/studio-prompt-rewrite (user: no inline equations): inline math that is an equation (=, ≈) is shown as display math on its own line.
   // Trailing , . ; : after a promoted equation moves inside it, so no stray punctuation line is left behind.
-  s = s.replace(INLINE_MATH_P, (_, a, b, p) => { const t = a != null ? a : b, eq = /=|\\approx|\\equiv/.test(t), tex = eq && p ? t + p : t; return hold(`<span class="mi${eq ? " md" : ""}" data-tex="${esc(tex)}">${esc(tex)}</span>`) + (!eq && p ? p : ""); });
+  s = s.replace(INLINE_MATH_P, (fullMatch, a, b, p, off, whole) => { const t = a != null ? a : b, inParen = whole[off - 1] === "(" || whole[off + fullMatch.length] === ")", stripped = t.replace(/\(=O\)|\b[CNOS]\s*(?:=|\\equiv)\s*[CNOS]\b/g, ""), eq = !inParen && !/\\ce\b/.test(t) && /=|\\approx|\\equiv/.test(stripped), tex = eq && p ? t + p : t; return hold(`<span class="mi${eq ? " md" : ""}" data-tex="${esc(tex)}">${esc(tex)}</span>`) + (!eq && p ? p : ""); });
   s = esc(s).replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, (_, a, u) => /^(https?:|data:image\/)/.test(u) ? `<img alt="${a}" src="${u}" style="max-width:100%;border-radius:12px">` : a).replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (_, t, u) => /^(https?:|mailto:|#|\/)/.test(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>` : t).replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?'"])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>').replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, "$1<em>$2</em>").replace(/(^|[^_\w])_(?!\s)(.+?)_(?!\w)/g, "$1<em>$2</em>").replace(/~~(.+?)~~/g, "<del>$1</del>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
 }
@@ -1130,7 +1132,13 @@ function loadKatex() {
     document.head.append(l);
     const s = el("script");
     s.src = "/studio-assets/katex/katex.min.js";
-    s.onload = ok;
+    s.onload = () => {
+      const m = el("script");
+      m.src = "/studio-assets/katex/mhchem.min.js";
+      m.onload = ok;
+      m.onerror = ok;
+      document.head.append(m);
+    };
     s.onerror = fail;
     document.head.append(s);
   });
@@ -1527,7 +1535,7 @@ function toolSchemas() {
     if (t.name !== "find_urls") return t.schema;
     const fn = t.schema.function;
     const parameters = __spreadProps(__spreadValues({}, fn.parameters), { properties: __spreadProps(__spreadValues({}, fn.parameters.properties), {
-      mode: { type: "string", enum: ["quick", "deep"], description: "Choose quick for a lookup or deep for thorough web research. Set the mode in your first tool round." },
+      mode: { type: "string", enum: ["quick", "deep"], description: "Use quick for straightforward lookups; use deep (with 3-4 distinct queries) when the user asks for deep search, the query is complex/multi-part, or info is likely partial/scattered across sites. You can start with quick and escalate to deep on a later round if initial results fall short." },
       clarification: { type: "string", description: "For deep mode, send one scope question here instead of queries if you need an answer before researching." }
     }) });
     return __spreadProps(__spreadValues({}, t.schema), { function: __spreadProps(__spreadValues({}, fn), { parameters }) });
@@ -1595,19 +1603,22 @@ const FORMAT_REMINDED_TOOLS = /* @__PURE__ */ new Set(["find_urls", "read_page"]
 function toolContent(t) {
   var _a;
   const body = String((_a = t.result) != null ? _a : "").slice(0, HISTORY_TOOL_CHARS);
-  return FORMAT_REMINDED_TOOLS.has(t.name) ? body + "\n\n" + STUDIO_REMINDER : body;
+  return FORMAT_REMINDED_TOOLS.has(t.name) ? body + "\n\n" + STUDIO_TOOL_REMINDER : body;
 }
 /* STUDIO-PROMPT-BEGIN — every model-facing instruction the page writes. Tested by spec/studio-prompt-rewrite/suite.mjs. */
-const STUDIO_STYLE = ["Chat assistant for one person.",
-  "Length: quick question → direct, 1–2 sentences. Explain/teach → thorough but simple: step by step, define terms, one short example. Answer keys and solutions: every answer is a simple explanation in full sentences (what the idea is, why, each step), never just the result; never shorten answers to fit more. Whole sets (a chapter, worksheet, \"all questions\"): read the source with read_page whole: true, then do every question in order; never summarise instead, never ask which one, never refuse — quoting a source's questions is fine and the answers are your own explanations. At least 10 full Q/A pairs per reply (all of them if fewer), then, if any are left, end with \"Say **continue** for the next questions.\"",
-  "Intent: if there is an obvious reading, assume it and answer (name the assumption in a few words if it matters). Ask one short question first, with no tools or long deliberation, only when you would truly be guessing.",
-  "Format: Markdown; structure fits content: prose to explain, numbered steps for procedures and solutions, bullets for lists, a Markdown table only to compare options on shared attributes. Questions with answers (extracting, answer keys, practice sets) → numbered pairs: the question copied word for word from the source (never reworded, shortened or merged; quoting it is fine; write its math in LaTeX), then its answer; never a table. Headings only when long. A format the user asks for wins.",
-  "Math: ALL math in LaTeX, including math copied from sources. Every equation or calculation, even a short one like a + b = c, goes on its own line as display $$...$$: write the words, then the equation below them. Inline $...$ only for a lone symbol or value, never anything containing =. Units and chemical formulas inside math: \\text{}, \\mathrm{}. Never Markdown (**) inside math; mark a final result with \\boxed{}. Never plain-text math like x², x^2, 1/f or sqrt(x). No math in code blocks."].join("\n");
-const STUDIO_TOOLS_SEARCH = "Search: find_urls → read_page on the best hit → cite pages read as Markdown links. ALWAYS search first for homework, exam or textbook problems in any subject, even ones you can solve, and for recent or uncertain facts. Never for chat, writing or things you know. Thorough research: find_urls mode deep with 3–4 queries, or one clarification if scope is unclear; otherwise mode quick.";
-const STUDIO_TOOLS_DISPLAY = "Visuals (draw_svg, render_component): ONLY when the user explicitly asks for a drawing, chart, graph, plot or diagram; read_skill first (svg-drawing, charts, diagrams). Otherwise text.";
-const STUDIO_TOOLS_CODE = "python/terminal: when asked, or for math or data too long by hand. User files only when asked.";
-const STUDIO_TOOL_OFF = "Tool says it is turned off → don't retry; answer from own knowledge.";
-const STUDIO_REMINDER = "Markdown; anything with = goes on its own $$…$$ line, never inline or plain text; questions word for word, answers explained, whole sets ≥10 per reply then offer continue; tables only to compare; homework → search first; no visuals unless asked.";
+const STUDIO_STYLE = [
+  "Direct, thorough personal assistant. Lead with the answer; skip preamble and filler.",
+  "Intent: Ignore typos, spelling, and grammar; infer intent and answer. Assume the obvious reading (note it briefly if it matters). Ask one short clarifying question, without tools, only when genuinely ambiguous.",
+  "Fidelity & Pacing: Never rewrite, abbreviate, or compress source questions, prompts, or items into short summaries or one-line stubs. Copy source prompts/items verbatim (converting any math inside them to LaTeX) and give complete, step-by-step explanations in full sentences. Never shrink items to squeeze a large multi-item set into one reply: when a request spans many items (more than ~10), deliver the first ~10 at full quality and end with \"Say **continue** for the rest.\"",
+  "Format: Clean Markdown matching content (1-2 sentences for quick factual lookups; prose, numbered steps, or bullets for explanations and multi-item sets; tables ONLY to compare options on shared attributes; headings only when long; user format wins).",
+  "Math: Write ALL math, equations, units, exponents, and chemical formulas in LaTeX (including math copied from sources). Put every equation or calculation step containing = on its own $$...$$ line; use inline $...$ only for single symbols, values, or formulas. Use \\text{}/\\mathrm{} for units and formulas, \\boxed{} for final results, never ** inside math, never plain-text or Unicode math (x², x^2, 10⁻³, 1/f, sqrt(x), H₂O), and never math in code blocks."
+].join("\n");
+const STUDIO_TOOLS_SEARCH = "Search: Use find_urls then read_page when external sources improve accuracy (recent/uncertain facts, references, docs, or multi-item sets); skip for chat, writing, or known basics. Match search mode to the query: use mode=quick for simple lookups; start directly with mode=deep (3-4 distinct queries, or 1 scope question if unclear) when the user asks for deep search, the query is complex/multi-part, or complete info is likely scattered across partial sites. Inspect every fetched page: if results are weak, truncated, show [image omitted], or miss needed details, never improvise from memory: read the full page (whole: true or start), open other hits, or escalate from mode=quick to mode=deep with sharper queries. Cite read pages as Markdown links.";
+const STUDIO_TOOLS_DISPLAY = "Visuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.";
+const STUDIO_TOOLS_CODE = "python/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.";
+const STUDIO_TOOL_OFF = "If a tool says it is turned off, don't retry; answer from own knowledge.";
+const STUDIO_REMINDER = "LaTeX for ALL math, units, exponents, and formulas ($$...$$ on its own line for =; inline $...$ for symbols/values; NEVER plain text/Unicode like x^2, x², 10⁻³, 1/f, H₂O). Ignore typos. Never rephrase/abbreviate source prompts or cram many items into 1-line stubs: copy verbatim, explain fully, batch ~10 per reply then offer continue. Tables only for comparisons.";
+const STUDIO_TOOL_REMINDER = "Check this source before answering: if truncated, weak, missing details/tables, or showing [image omitted] where content belongs, do NOT improvise or skip items: call read_page(whole:true or start), open another result, or escalate to find_urls(mode=deep) with sharper queries. Copy source prompts/items verbatim (never rephrase or compress into 1-line stubs), give full step-by-step explanations (~10 items per reply if large, then offer continue), and convert ALL math/units/formulas to LaTeX ($$...$$ for =; NEVER x^2, x², 10⁻³, H₂O).";
 function studioSystemPrompt(custom) {
   const groups = new Set(TOOLS.map((t) => t.group));
   const parts = [STUDIO_STYLE];
@@ -1621,8 +1632,8 @@ function studioSystemPrompt(custom) {
 }
 function studioTurnNote(c, clarified) {
   const parts = ["Today is " + (/* @__PURE__ */ new Date()).toDateString() + "."];
-  if (clarified) parts.push("User is answering your scope question → continue deep research with it, unless the topic changed.");
-  else if (quickAnswerEnabled()) parts.push("Quick answer: find_urls the exact question, read the best page, answer concisely with a citation.");
+  if (clarified) parts.push("User answered your scope question; continue deep research unless the topic changed.");
+  else if (quickAnswerEnabled()) parts.push("Quick answer: find_urls, read a page that fully answers (retry or open another hit if incomplete), answer concisely with a citation.");
   parts.push(STUDIO_REMINDER);
   return parts.join(" ");
 }
@@ -2130,14 +2141,16 @@ function generate() {
         gen += r.gen;
         if (ttft == null) ttft = r.ttft;
         if (!r.calls.length) break;
-        if (round === 0) {
+        if (!busy.deep) {
           const decision = searchDecision(r.calls);
-          busy.deep = decision.deep;
-          if (decision.question && !((_b = owner.msgs.at(-2)) == null ? void 0 : _b._studioResearchClarified)) {
-            ai.parts = ai.parts.filter((p) => p.type !== "tool");
-            ai.parts.push({ type: "text", text: decision.question, round });
-            ai._studioAwaitingResearch = true;
-            break;
+          if (decision.deep && (round === 0 || !decision.question)) {
+            busy.deep = true;
+            if (round === 0 && decision.question && !((_b = owner.msgs.at(-2)) == null ? void 0 : _b._studioResearchClarified)) {
+              ai.parts = ai.parts.filter((p) => p.type !== "tool");
+              ai.parts.push({ type: "text", text: decision.question, round });
+              ai._studioAwaitingResearch = true;
+              break;
+            }
           }
         }
         yield Promise.all(r.calls.map((p) => runCall(p, node, ctl)));
@@ -3517,8 +3530,28 @@ try {
 const MODEL_MANAGER = location.protocol === "file:" ? "http://127.0.0.1:18822" : location.protocol + "//" + location.hostname + ":18822";
 function openModelPicker(button) {
   return __async(this, null, function* () {
+    const place = () => {
+      if (pop !== p) return;
+      p.style.width = "min(360px,calc(100vw - 16px))";
+      p.style.maxHeight = "";
+      const br = button.getBoundingClientRect();
+      const pr = p.getBoundingClientRect();
+      const above = Math.max(120, br.top - 16);
+      const below = Math.max(120, innerHeight - br.bottom - 16);
+      p.style.left = Math.max(8, Math.min(innerWidth - pr.width - 8, br.left + br.width / 2 - pr.width / 2)) + "px";
+      if (pr.height <= above || above >= below) {
+        p.style.maxHeight = above + "px";
+        const h = Math.min(pr.height, above);
+        p.style.top = Math.max(8, br.top - h - 8) + "px";
+      } else {
+        p.style.maxHeight = below + "px";
+        p.style.top = Math.min(innerHeight - 16, br.bottom + 8) + "px";
+      }
+    };
     const r = button.getBoundingClientRect();
-    const p = popup('<div class="meta">Loading local models\u2026</div>', r.left, r.bottom + 6);
+    const p = popup('<div class="meta">Loading local models\u2026</div>', r.left, r.top);
+    p.dataset.kind = "model";
+    place();
     try {
       const response = yield fetch(MODEL_MANAGER + "/models");
       const catalog = yield response.json();
@@ -3530,7 +3563,7 @@ function openModelPicker(button) {
         return `<button class="model-option${current ? " on" : ""}" data-model-id="${esc(item.id)}" ${item.enabled && !catalog.switching && !current && !busy ? "" : "disabled"}><b>${esc(item.name)}${current ? " \u2713" : ""}</b><small>${esc(info || "Local model")}</small></button>`;
       }).join("");
       p.innerHTML = `<div class="meta">Choose a local model${catalog.switching ? " \xB7 switching\u2026" : ""}</div>${rows || '<div class="meta">No supported models found</div>'}`;
-      p.style.width = "min(360px,calc(100vw - 16px))";
+      place();
       p.onclick = (event) => __async(null, null, function* () {
         var _a;
         const choice = event.target.closest("[data-model-id]");
@@ -3541,11 +3574,13 @@ function openModelPicker(button) {
         }
         const id = choice.dataset.modelId;
         p.innerHTML = '<div class="meta">Stopping the current model\u2026</div>';
+        place();
         try {
           const switched = yield fetch(MODEL_MANAGER + "/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
           const payload = yield switched.json().catch(() => ({}));
           if (!switched.ok) throw Error(payload.error || `Switch failed (${switched.status})`);
           p.innerHTML = '<div class="meta">Loading selected model\u2026 Studio will stay open.</div>';
+          place();
           for (let i = 0; i < 900; i++) {
             yield new Promise((resolve) => setTimeout(resolve, 1e3));
             const stateResponse = yield fetch(MODEL_MANAGER + "/status");
@@ -3564,6 +3599,7 @@ function openModelPicker(button) {
               throw Error(state.error || "The model could not start");
             }
             p.innerHTML = `<div class="meta">Loading ${esc(state.target_name || "model")}\u2026<br>The Studio page will stay open.</div>`;
+            place();
           }
           throw Error("Model startup is taking too long; check the Studio model log");
         } catch (error) {
@@ -3573,12 +3609,16 @@ function openModelPicker(button) {
       });
     } catch (error) {
       const down = error instanceof TypeError;
-      if (pop === p) p.innerHTML = `<div class="meta">${down ? "The model manager is not running, so models cannot be listed or switched." : "Model picker unavailable"}${down ? "" : "<br>" + esc(error.message || error)}</div>`;
+      if (pop === p) {
+        p.innerHTML = `<div class="meta">${down ? "The model manager is not running, so models cannot be listed or switched." : "Model picker unavailable"}${down ? "" : "<br>" + esc(error.message || error)}</div>`;
+        place();
+      }
     }
   });
 }
 $("#modelBtn").onclick = (e) => {
-  if (pop) {
+  e.stopPropagation();
+  if (pop && pop.dataset.kind === "model") {
     closePop();
     return;
   }

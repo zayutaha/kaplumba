@@ -169,7 +169,7 @@ TOOLS = [
             "function": {
                 "name": "read_page",
                 "description": (
-                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue. whole: true reads one page up to 60,000 chars in one call: use it when the user wants a whole chapter, answer key or every question from a page."
+                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue. whole: true reads one page up to 60,000 chars in one call: use it whenever a page is truncated or you need the complete text of a long reference page or multi-item set."
                 ),
                 "parameters": {
                     "type": "object",
@@ -178,7 +178,7 @@ TOOLS = [
                         "urls": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
                                  "description": "Up to 4 page URLs, read in parallel"},
                         "start": {"type": "integer", "description": "Character offset to read from, for one url (default 0)"},
-                        "whole": {"type": "boolean", "description": "Read up to 60,000 chars of one page at once (whole chapters, answer keys)"},
+                        "whole": {"type": "boolean", "description": "Read up to 60,000 chars of one page at once for long or complete reference pages"},
                     },
                     "required": [],
                 },
@@ -1049,25 +1049,46 @@ class _Text(HTMLParser):
 
     SKIP = {"script", "style", "noscript", "svg", "nav", "footer", "header", "form", "iframe", "template"}
     BLOCK = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article", "pre", "blockquote"}
+    _DECOR_IMG = re.compile(r"(logo|icon|avatar|emoji|spinner|badge|pixel|spacer|blank|banner|ad[-_/])", re.I)
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.out, self.skip, self.title, self._in_title = [], 0, "", False
+        self._row_cells = 0
+        self.omitted_images = 0
 
     def handle_starttag(self, tag, attrs):
         if tag in self.SKIP:
             self.skip += 1
         elif tag == "title":
             self._in_title = True
-        elif tag in self.BLOCK:
-            self.out.append("\n")
+        elif not self.skip:
+            if tag == "tr":
+                self._row_cells = 0
+                self.out.append("\n")
+            elif tag in ("td", "th"):
+                if self._row_cells:
+                    self.out.append(" | ")
+                self._row_cells += 1
+            elif tag == "img":
+                attr = dict(attrs)
+                src = (attr.get("src") or attr.get("data-src") or "").strip()
+                alt = re.sub(r"\s+", " ", (attr.get("alt") or "").strip())
+                w = re.sub(r"\D", "", attr.get("width") or "")
+                h = re.sub(r"\D", "", attr.get("height") or "")
+                tiny = (w and int(w) <= 32) or (h and int(h) <= 32)
+                if not tiny and not src.startswith("data:") and not self._DECOR_IMG.search(src + " " + alt):
+                    self.omitted_images += 1
+                    self.out.append("\n[image omitted]\n")
+            elif tag in self.BLOCK:
+                self.out.append("\n")
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self.skip:
             self.skip -= 1
         elif tag == "title":
             self._in_title = False
-        elif tag in self.BLOCK:
+        elif not self.skip and tag in self.BLOCK:
             self.out.append("\n")
 
     def handle_data(self, data):
@@ -1079,7 +1100,10 @@ class _Text(HTMLParser):
     def text(self):
         raw = "".join(self.out)
         lines = (re.sub(r"[ \t ]+", " ", line).strip() for line in raw.splitlines())
-        return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+        text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+        if self.omitted_images >= 5:
+            text = f"[Note: {self.omitted_images} content images on this page are omitted as text; if tables, equations, or answers are missing, read another search result.]\n\n" + text
+        return text
 
 
 def _public_host(host):
@@ -1269,7 +1293,7 @@ def fetch(url, start=0, limit=None):
     end = min(total, start + limit)
     part = text[start:end]
     if start or end < total:
-        more = f" Call read_page again with start={end} for the next part." if end < total else " This is the end of the page."
+        more = (f" Page truncated: call read_page with whole=true for the full page, or start={end} for the next part." if start == 0 else f" Call read_page again with start={end} for the next part.") if end < total else " This is the end of the page."
         part = f"[Characters {start:,}–{end:,} of {total:,}.{more}]\n\n{part}"
     return {"ok": True, "output": f"{title}\n{final}\n{note}\n\n{part}".replace("\n\n\n", "\n\n").strip(),
             "sources": [{"title": title or final, "url": final, "snippet": ""}]}
