@@ -438,7 +438,7 @@ async function runCase(id, effort, info, pageState) {
   for (let round = 0; round < MAX; round++) {
     const tools = call("toolSchemas");
     const body = call("requestBody", tools, chat);
-    if (round === MAX - 1 && tools.length) body.tool_choice = "none";
+    if (round === MAX - 1 && tools.length) call("lastRound", body);
     const r = await withLock(() => stream(body));
     rounds.push({ ttft: r.ttft, ms: r.ms, usage: r.usage });
     promptTokens = r.usage?.prompt_tokens || promptTokens;

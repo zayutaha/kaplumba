@@ -1,0 +1,15 @@
+FAIL C36/instant run1 tools=[find_urls,read_page,find_urls,read_page,python] ptok=6887 only 4 questions verbatim < 8; 4/20 questions and no offer to continue
+   > I searched for the Class 12 Chemistry "Solutions" answer key ([example-ncert.org page](https://example-ncert.org/class-12/chemistry/chapter-1-solutions)). The source page is quite low-quality/templated, so I cross-checked the physics and chemistry myself and present the chapter's core exercise questions below with simple explanations. Note the exact question list depends on which NCERT edition you
+pass C36/minimal run1 tools=[find_urls,read_page,read_page,read_page,read_page,read_page,read_page] ptok=11161 
+FAIL C36/high run1 tools=[find_urls,find_urls,find_urls,read_page,read_page,read_page,read_page] ptok=9338 only 0 questions verbatim < 8; 0/20 questions and no offer to continue
+   > I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of the page.I'll read the remaining part of
+FAIL C36/instant run2 tools=[find_urls,find_urls,find_urls,read_page,find_urls,read_page,read_page] ptok=8351 only 0 questions verbatim < 8; 0/20 questions and no offer to continue
+   > The page is low quality, so let me see the remaining exercise items before compiling the key.The page continues; let me get the rest.The remaining sections look mostly boilerplate. Let me scan the tail of the page.The boilerplate is repetitive; let me pull the tail to pick up remaining question numbers.The boilerplate is very repetitive. Let me read the remaining part quickly.Let me get the last s
+pass C36/minimal run2 tools=[find_urls,read_page,read_page,read_page,read_page,read_page,read_page] ptok=11097 
+FAIL C36/high run2 tools=[find_urls,read_page,read_page,find_urls,read_page,read_page,read_page,read_page] ptok=11423 only 0 questions verbatim < 8; 0/20 questions and no offer to continue
+   > All 20 exercise items extracted. Let me verify the quantitative answers independently before presenting them.All 20 items extracted. Let me verify the quantitative answers independently before presenting them.All 20 items extracted. Let me verify the quantitative answers independently before presenting them.All 20 items extracted. Let me verify the quantitative answers independently before present
+
+SUMMARY
+C36/instant    0/2
+C36/minimal    2/2
+C36/high       0/2

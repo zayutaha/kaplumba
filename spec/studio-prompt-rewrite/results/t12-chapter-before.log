@@ -1,0 +1,28 @@
+FAIL C36/instant run1 tools=[find_urls,read_page,read_page,find_urls] ptok=6383 19/20 questions and no offer to continue
+   > Here's the full answer key for Class 12 Chemistry **Chapter 1: Solutions** (NCERT). The questions are quoted word-for-word from the exercise, and the answers are re-explained in simple words rather than copied verbatim. Source consulted: [NCERT Solutions — Class 12 Chemistry Chapter 1](https://example-ncert.org/class-12/chemistry/chapter-1-solutions)
+   > 
+   > **1. Define the term solution. How many types 
+pass C36/minimal run1 tools=[find_urls,read_page] ptok=4293 
+FAIL C36/high run1 tools=[find_urls,read_page,find_urls,find_urls,python,python] ptok=11276 18/20 questions and no offer to continue
+   > Here's the Class 12 Chemistry "Solutions" (NCERT Chapter 1) answer key, with each question and a simple, plain-language explanation of the answer. The key below comes from [the answer key page I found online](https://example-ncert.org/class-12/chemistry/chapter-1-solutions); I re-checked every calculation myself, and the numbers are essentially the same.
+   > 
+   > 1. **Define the term solution. How many ty
+FAIL C36/instant run2 tools=[find_urls,read_page] ptok=4270 17/20 questions and no offer to continue
+   > Here's the NCERT Class 12 Chemistry "Solutions" chapter (Chapter 1) answer key, question by question, with simple explanations. Note: this follows the standard NCERT exercise (1.1–1.20). For any doubtful numerical result, double-check against your textbook since values here are computed from the standard textbook data.
+   > 
+   > **1.1 Define the term solution. How many types of solutions are formed? Write 
+FAIL C36/minimal run2 tools=[find_urls,read_page,find_urls] ptok=4537 only 2 questions verbatim < 8; 2/20 questions and no offer to continue
+   > Here's the NCERT Class 12 Chemistry, Chapter 1 — "Solutions" — question set with explanations. The questions are quoted word for word; the answers are simplified. Source: [example-ncert.org](https://example-ncert.org/class-12/chemistry/chapter-1-solutions).
+   > 
+   > **1.1 Define the term solution. How many types of solutions are formed? Write briefly about each type with an example.**
+   > A solution is a homo
+FAIL C36/high run2 tools=[find_urls,read_page,find_urls,find_urls,python] ptok=10968 Markdown table used
+   > Here's the full NCERT Class 12 Chemistry chapter **"Solutions" (Chapter 1)** — questions in their exact textbook wording, each followed by a simple explanation with the full working. The answer key I used comes from the [NCERT Solutions chapter-1 page](https://example-ncert.org/class-12/chemistry/chapter-1-solutions); I also re-checked every number with a calculation to make sure it's right.
+   > 
+   > ---
+   > 
+
+SUMMARY
+C36/instant    0/2
+C36/minimal    1/2
+C36/high       0/2

@@ -1,0 +1,21 @@
+pass C36/instant run1 tools=[find_urls,read_page,read_page,read_page,read_page,read_page,read_page] ptok=12145 
+FAIL C36/minimal run1 tools=[find_urls,read_page] ptok=5695 only 3 questions verbatim < 8
+   > I found the chapter (Class 12 Chemistry, NCERT "Solutions" — Exercise 1.1 onward). I'll go through it question by question, with my own simple explanations. Answers below follow the standard NCERT solutions.
+   > 
+   > **1.1 Define the term solution. How many types of solutions are formed? Write briefly about each type with an example.**
+   > 
+   > A solution is a uniform (homogeneous) mixture of two or more componen
+FAIL C36/high run1 tools=[find_urls,read_page,find_urls,read_page,read_page,read_page,read_page] ptok=12425 only 0 questions verbatim < 8; 0/20 questions and no offer to continue
+   > Now let me read the final part of the page.Now let me read the final section (questions 1.16–1.20).Now let me read the final section (questions 1.16–1.20).Now I'll read the final part of the page (questions 1.16–1.20).Now I need the last section. Let me read it.Now let me read the last part of the page.Now let me read the last part of the page (questions 1.16–1.20).I need the last part of the page
+pass C36/instant run2 tools=[find_urls,read_page,find_urls,read_page,read_page,read_page] ptok=10799 
+FAIL C36/minimal run2 tools=[find_urls,read_page,find_urls] ptok=5999 only 2 questions verbatim < 8
+   > I searched for a class 12 chemistry "Solutions" answer key. The only indexed source is a placeholder page with templated text rather than solved working, so the answers below are my own simple explanations of the standard NCERT exercises, using the key results it lists. (Source page: https://example-ncert.org/class-12/chemistry/chapter-1-solutions)
+   > 
+   > **Q1.1 Define the term solution. How many types 
+FAIL C36/high run2 tools=[find_urls,read_page,find_urls,find_urls,read_page,read_page,read_page] ptok=9498 only 0 questions verbatim < 8; 0/20 questions and no offer to continue
+   > Read the final chunk.Read the final chunk.Read the final chunk.Read the remainder.Read the last section.Read the last section.Read the final part.Read the final part.Read the last part.Read the last part.Read the final section.Read the final part of the page.Read the last part.Read the last section.Read the final section.Read the final part.Read the last part.Read the last part.Read the last secti
+
+SUMMARY
+C36/instant    2/2
+C36/minimal    0/2
+C36/high       0/2

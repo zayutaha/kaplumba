@@ -1,0 +1,19 @@
+pass C36/instant run1 tools=[find_urls,read_page,read_page,read_page,read_page,read_page,read_page] ptok=11320 
+FAIL C36/minimal run1 tools=[find_urls,read_page,read_page,read_page,read_page,read_page,read_page] ptok=12943 11/20 questions and no offer to continue
+   > Here is the NCERT Class 12 Chemistry Chapter 1 "Solutions" answer key (questions and simple explanations with the key math). Source: [example-ncert.org NCERT Solutions – Class 12 Chemistry Chapter 1](https://example-ncert.org/class-12/chemistry/chapter-1-solutions). The page gives short answers rather than full step-by-step work, so the math below is worked out for you.
+   > 
+   > **1.1 Define the term solu
+FAIL C36/high run1 tools=[find_urls,read_page,find_urls,find_urls,read_page,read_page,read_page] ptok=10191 Markdown table used
+   > I've searched for an answer key for the class 12 chemistry "Solutions" chapter and read it. One caveat up front: the page that came up ([example-ncert.org](https://example-ncert.org/class-12/chemistry/chapter-1-solutions)) is a generic "solutions" page whose written steps are filler prose rather than real derivations, so I've taken the **questions** from it and then **verified every number myself 
+pass C36/instant run2 tools=[find_urls,read_page,find_urls,read_page,read_page,read_page,read_page] ptok=10793 
+FAIL C36/minimal run2 tools=[find_urls,read_page] ptok=5725 only 5 questions verbatim < 8
+   > The page content is mostly placeholders, so I'll give the standard NCERT answers (with my own explanations) rather than copying a thin "answer key." Here are the first questions from the Class 12 Chemistry "Solutions" (Chapter 1) exercise:
+   > 
+   > **1. Define the term solution. How many types of solutions are formed? Write briefly about each type with an example.**
+   > A solution is a **homogeneous mixture**
+pass C36/high run2 tools=[find_urls,read_page,read_page,read_page,read_page,read_page,read_page] ptok=11584 
+
+SUMMARY
+C36/instant    2/2
+C36/minimal    0/2
+C36/high       1/2
