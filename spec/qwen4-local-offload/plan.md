@@ -49,3 +49,4 @@ The tuning loop separates storage/cache policy, prefill batching, and verified s
 - Studio integration must select backend by model entry and preserve existing model-manager lifecycle, single-model lock, memory guard and gateway behavior; do not change unrelated access-control or CORS settings.
 - The 90/800 targets may exceed this hardware/model/storage envelope; never hide a shortfall with a different quant, KV type, or memory cap.
 8. Recheck DFlash2 on the fixed semantic prompt against exact MTP2, including 256 greedy token IDs, acceptance length, active footprint, PP, TG and TTFT; retain only an exact, repeatable improvement (R12 → T8c).
+12. Test whether raising both decode and batch CPU threads from the current default of 10 to all 14 M4 Pro CPU cores helps the balanced long-prompt profile; retain only an exact, repeatable improvement with no meaningful regression in the other speed metrics (R9 → T9).
