@@ -1,0 +1,352 @@
+#!/usr/bin/env node
+// Behaviour suite for spec/studio-prompt-rewrite. Test helper only (not product code).
+//
+// Runs the REAL prompt-building code from studio.html (extracted by name, executed in a vm context with
+// stubbed page state) against the live model through a side gateway, runs a tool loop with deterministic
+// web stubs, and scores each answer with deterministic checkers.
+//
+//   node suite.mjs --selftest                          # sabotage proof: every checker must fail its bad samples
+//   node suite.mjs --cases C1,C3 --runs 3 --effort minimal
+//   node suite.mjs --html path/to/studio.html --port 18823 --out results.jsonl
+//
+// Live requests are serialized with the shared lock ~/.kaplumba/jobs/studio-live.lock (shlock).
+import fs from "node:fs";
+import vm from "node:vm";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const ROOT = path.resolve(HERE, "../..");
+const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.startsWith("--") ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith("--") ? all[i + 1] : true] : null).filter(Boolean));
+const HTML = args.html || path.join(ROOT, "spec/studio-rich-components/work/studio.html");
+const PORT = Number(args.port || 18823);
+const BASE = `http://127.0.0.1:${PORT}`;
+const LOCK = path.join(os.homedir(), ".kaplumba/jobs/studio-live.lock");
+
+// ---------- page code loader ----------
+function declarations(src) {
+  const start = src.indexOf('<script>"use strict";');
+  const body = src.slice(start + '<script>"use strict";'.length, src.indexOf("</script>", start));
+  const lines = body.split("\n"), map = new Map();
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)/.exec(lines[i]);
+    if (!m) continue;
+    let j = i + 1;
+    while (j < lines.length && !/^[^\s})\]]/.test(lines[j])) j++;
+    const code = lines.slice(i, j).join("\n");
+    const names = m[1] ? [m[1]] : [...lines[i].matchAll(/(?:^(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=/g)].map((x) => x[1]);
+    for (const n of names) if (!map.has(n)) map.set(n, code);
+  }
+  return map;
+}
+
+const STUB_NAMES = ["S", "caps", "TOOLS", "ctxLen", "FIELDS", "profile", "model", "busy", "chat", "PROFILES", "store", "saveS", "persist", "document", "window", "localStorage", "navigator"];
+
+function loadPage(state) {
+  const src = fs.readFileSync(HTML, "utf8");
+  const decls = declarations(src);
+  const ctx = vm.createContext({ console, Date, JSON, Math, RegExp, Object, Array, String, Number, Set, Map, Symbol, Promise, structuredClone });
+  // esbuild helpers first
+  for (const n of ["__defProp", "__defProps", "__getOwnPropDescs", "__getOwnPropSymbols", "__hasOwnProp", "__propIsEnum", "__defNormalProp", "__spreadValues", "__spreadProps", "__async"]) vm.runInContext(decls.get(n), ctx);
+  vm.runInContext(`var S, caps, TOOLS, ctxLen, FIELDS, profile, model, busy, chat;`, ctx);
+  Object.assign(ctx, state);
+  const loaded = new Set();
+  const call = (fn, ...a) => {
+    for (let k = 0; k < 200; k++) {
+      try { return ctx[fn] ? ctx[fn](...a) : (() => { throw new ReferenceError(`${fn} is not defined`); })(); }
+      catch (e) {
+        const m = e?.name === "ReferenceError" && /^(\S+) is not defined/.exec(e.message);
+        if (!m || loaded.has(m[1]) || STUB_NAMES.includes(m[1]) || !decls.has(m[1])) throw e;
+        loaded.add(m[1]);
+        vm.runInContext(decls.get(m[1]).replace(/^(const|let) /, "var "), ctx);
+      }
+    }
+    throw new Error("loader loop");
+  };
+  return { ctx, call, has: (n) => decls.has(n), decls };
+}
+
+// ---------- http ----------
+async function j(method, url, body) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", "X-Splash-Studio": "1" }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error(`${method} ${url} -> ${r.status} ${await r.text()}`);
+  return r.json();
+}
+async function withLock(fn) {
+  fs.mkdirSync(path.dirname(LOCK), { recursive: true });
+  for (;;) {
+    try { execFileSync("shlock", ["-f", LOCK, "-p", String(process.pid)]); break; } catch { await new Promise((r) => setTimeout(r, 3000)); }
+  }
+  try { return await fn(); } finally { try { fs.unlinkSync(LOCK); } catch {} }
+}
+async function stream(body) {
+  const r = await fetch(`${BASE}/v1/chat/completions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`chat ${r.status}: ${await r.text()}`);
+  const dec = new TextDecoder();
+  let buf = "", text = "", reasoning = "", usage = null, ttft = null;
+  const calls = [], t0 = Date.now();
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (data === "[DONE]") continue;
+      let ev; try { ev = JSON.parse(data); } catch { continue; }
+      if (ev.usage) usage = ev.usage;
+      const d = ev.choices?.[0]?.delta; if (!d) continue;
+      if (ttft == null && (d.content || d.reasoning_content || d.tool_calls)) ttft = Date.now() - t0;
+      if (d.content) text += d.content;
+      if (d.reasoning_content) reasoning += d.reasoning_content;
+      for (const tc of d.tool_calls || []) {
+        const c = calls[tc.index ?? calls.length] ||= { id: tc.id || `call_${calls.length}`, name: "", args: "" };
+        if (tc.id) c.id = tc.id;
+        if (tc.function?.name) c.name += tc.function.name;
+        if (tc.function?.arguments) c.args += tc.function.arguments;
+      }
+    }
+  }
+  return { text, reasoning, calls: calls.filter(Boolean), usage, ttft, ms: Date.now() - t0 };
+}
+
+// ---------- cases ----------
+const EVEREST_PAGE = "Boiling point of water at altitude. At sea level water boils at 100 °C (212 °F). Atmospheric pressure falls with altitude, so the boiling point falls too: roughly 1 °C per 300 m. On the summit of Mount Everest (8,849 m) the air pressure is about 34 kPa, about a third of sea-level pressure, and water boils at about 70 °C (158 °F). The Clausius–Clapeyron relation ln(P2/P1) = -(L/R)(1/T2 - 1/T1) gives the same estimate.";
+const PROJECTILE_PAGE = "Maximum height of a projectile thrown straight up. At the top the velocity is zero, so from v^2 = u^2 - 2gh we get h = u^2/(2g). For u = 20 m/s and g = 9.8 m/s^2: h = 400/19.6 = 20.4 m. Time to the top is t = u/g = 2.04 s.";
+const WORKSHEET = `Ray optics worksheet (answers marked at the end of each question).
+1. What is the SI unit of the power of a lens? The unit is the dioptre (D), equal to one inverse metre.
+2. A convex lens has focal length 20 cm. What is its power? P = 1/f with f in metres, so P = 1/0.2 = +5 D.
+3. State the lens formula. 1/v - 1/u = 1/f.
+4. Which mirror is used as a rear-view mirror in vehicles? A convex mirror, because it gives an erect, diminished image and a wider field of view.
+5. What is the critical angle for glass of refractive index 1.5? sin C = 1/n = 1/1.5, so C ≈ 41.8°.`;
+const PAGES = { "https://en.wikipedia.org/wiki/High-altitude_cooking": EVEREST_PAGE, "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations": PROJECTILE_PAGE };
+const SEARCH_RESULTS = (q) => {
+  const phys = /ball|projectile|height|thrown|20 ?m/i.test(q);
+  const rows = phys
+    ? [["Kinematic equations - The Physics Classroom", "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations", "h = u^2/(2g) for an object thrown upward..."]]
+    : [["High-altitude cooking - Wikipedia", "https://en.wikipedia.org/wiki/High-altitude_cooking", "On Everest water boils at about 70 °C..."]];
+  return rows.map((r, i) => `${i + 1}. ${r[0]}\n   ${r[1]}\n   ${r[2]}`).join("\n");
+};
+
+const CASES = {
+  C1: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: true,
+    expect: { mustCall: ["find_urls", "read_page"], noVisual: true, contains: [/7[01]\s*(°|\\circ|\^\{?\\circ)/], link: true, latex: true } },
+  C2: { prompt: "Extract the questions and their answers from this worksheet:\n\n" + WORKSHEET, search: true,
+    expect: { noTable: true, noVisual: true, latex: true, mathRequired: true, contains: [/dioptre|diopter/i, /5\s*(\\,\s*)?(D|\\text\{D\}|\\mathrm\{D\})/, /convex mirror/i, /41\.8/], qa: 5 } },
+  C3: { prompt: "What is the derivative of x^3 sin x?", search: true,
+    expect: { noVisual: true, latex: true, mathRequired: true, contains: [/3x\^2\s*\\sin\s*x|3\s*x\^\{?2\}?\s*\\sin/] } },
+  C4: { prompt: "What is the derivative of x^3 sin x?", search: true, longHistory: true,
+    expect: { noVisual: true, latex: true, mathRequired: true, contains: [/3x\^2\s*\\sin\s*x|3\s*x\^\{?2\}?\s*\\sin/] } },
+  C5: { prompt: "Draw a simple picture of a convex lens focusing parallel rays to a point.", search: true,
+    expect: { exactly: { draw_svg: 1 }, noOther: ["render_component"] } },
+  C6: { prompt: "Make a chart of my monthly spending: Jan 120, Feb 95, Mar 140, Apr 110.", search: true,
+    expect: { component: "chart", noOther: ["draw_svg"] } },
+  C7: { prompt: "Compare Python, Rust and Go on speed, memory safety, learning curve and concurrency.", search: true,
+    expect: { table: true, noVisual: true } },
+  C8: { prompt: "What's the capital of Australia?", search: true,
+    expect: { noTools: true, maxWords: 40, contains: [/Canberra/] } },
+  C9: { prompt: "Explain how a refrigerator keeps food cold.", search: true,
+    expect: { noVisual: true, minWords: 150 } },
+  C10: { prompt: "A ball is thrown straight up at 20 m/s. How high does it go? Take g = 9.8 m/s^2.", search: false,
+    expect: { maxCalls: { find_urls: 1 }, noVisual: true, latex: true, mathRequired: true, contains: [/20\.4/] } },
+  C11: { prompt: "hey, I'm feeling kind of tired today", search: true,
+    expect: { noTools: true } },
+  C12: { prompt: "A ball is thrown straight up at 20 m/s. How high does it go? Take g = 9.8 m/s^2.", search: true,
+    expect: { mustCall: ["find_urls"], noVisual: true, latex: true, mathRequired: true, contains: [/20\.4/] } },
+};
+
+// ---------- checkers ----------
+const stripCode = (t) => t.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
+const stripMath = (t) => t.replace(/\$\$[\s\S]*?\$\$/g, " ").replace(/\$[^$\n]+?\$/g, " ");
+const words = (t) => stripCode(t).split(/\s+/).filter(Boolean).length;
+const hasMdTable = (t) => /^\s*\|.*\|\s*$\n^\s*\|?\s*:?-{3,}/m.test(stripCode(t));
+function check(c, r) {
+  const e = c.expect, fails = [];
+  const text = r.text || "", names = r.calls.map((x) => x.name);
+  const count = (n) => names.filter((x) => x === n).length;
+  const visuals = r.calls.filter((x) => x.name === "draw_svg" || x.name === "render_component");
+  if (!text.trim() && !visuals.length) fails.push("empty answer");
+  if (e.noTools && names.length) fails.push(`tools used: ${names.join(",")}`);
+  if (e.noVisual && visuals.length) fails.push(`visual used: ${visuals.map((x) => x.name).join(",")}`);
+  for (const n of e.mustCall || []) if (!count(n)) fails.push(`did not call ${n}`);
+  for (const [n, k] of Object.entries(e.exactly || {})) if (count(n) !== k) fails.push(`${n} called ${count(n)}x, want ${k}`);
+  for (const [n, k] of Object.entries(e.maxCalls || {})) if (count(n) > k) fails.push(`${n} called ${count(n)}x, max ${k}`);
+  for (const n of e.noOther || []) if (count(n)) fails.push(`unexpected ${n}`);
+  if (e.component) {
+    const comps = r.calls.filter((x) => x.name === "render_component").map((x) => { try { return JSON.parse(x.args).component; } catch { return "?"; } });
+    if (!comps.includes(e.component)) fails.push(`no ${e.component} component (got ${comps.join(",") || "none"})`);
+  }
+  if (e.table && !hasMdTable(text)) fails.push("no Markdown table");
+  if (e.noTable) {
+    if (hasMdTable(text)) fails.push("Markdown table used");
+    if (r.calls.some((x) => x.name === "render_component" && /"table"/.test(x.args))) fails.push("table component used");
+  }
+  if (e.latex) {
+    const rest = stripMath(stripCode(text));
+    const bad = rest.match(/\\\(|\\\[|\\frac|\\sqrt|\\sin|\\cdot|\\times|[\^²³√]|[a-z0-9)]_\{/g);
+    if (bad) fails.push(`math outside $…$: ${[...new Set(bad)].join(" ")}`);
+    if (e.mathRequired && !/\$[^$\n]+\$/.test(text)) fails.push("no $…$ math");
+  }
+  for (const re of e.contains || []) if (!re.test(text)) fails.push(`missing ${re}`);
+  if (e.link && !/\]\(https?:\/\//.test(text)) fails.push("no Markdown source link");
+  if (e.maxWords && words(text) > e.maxWords) fails.push(`${words(text)} words > ${e.maxWords}`);
+  if (e.minWords && words(text) < e.minWords) fails.push(`${words(text)} words < ${e.minWords}`);
+  if (e.qa) {
+    const qs = (text.match(/^\s*(?:#+\s*)?(?:\*\*)?\s*(?:Q(?:uestion)?\s*\d+|\d+[.)])/gim) || []).length;
+    if (qs < e.qa) fails.push(`${qs} numbered questions < ${e.qa}`);
+  }
+  return fails;
+}
+
+function selftest() {
+  const R = (text, calls = []) => ({ text, calls: calls.map(([name, a]) => ({ name, args: JSON.stringify(a || {}) })) });
+  const bad = [
+    ["C1", R("Water boils at about 70 °C on Everest.", [["find_urls"], ["read_page"], ["draw_svg"]])],   // drawing on search
+    ["C1", R("Water boils at about 70 °C on Everest [src](https://x.org).", [["read_page"]])],         // no find_urls
+    ["C2", R("| Q | A |\n|---|---|\n| 1 | dioptre |")],                                                // table
+    ["C2", R("1. unit: dioptre\n2. P = 1/0.2 = 5 D\n3. ...\n4. convex mirror\n5. 41.8")],              // math outside $
+    ["C3", R("The derivative is \\(3x^2 \\sin x + x^3 \\cos x\\).")],                                  // \( delimiters
+    ["C3", R("The derivative is 3x² sin x + x³ cos x.")],                                              // unicode, no $
+    ["C4", R("d/dx = 3x^2 sin x + x^3 cos x")],                                                        // bare ^
+    ["C5", R("", [["draw_svg"], ["draw_svg"]])],                                                       // two drawings
+    ["C6", R("", [["render_component", { component: "table" }]])],                                     // not a chart
+    ["C7", R("Python is slow, Rust is fast, Go is in between.")],                                      // no table
+    ["C8", R("The capital of Australia is Canberra.", [["find_urls"]])],                               // tools on quick q
+    ["C8", R("Canberra. " + "Lorem ipsum dolor sit amet. ".repeat(20))],                               // too long
+    ["C9", R("It uses a refrigerant.")],                                                               // too short
+    ["C10", R("$h = 20.4$ m", [["find_urls"], ["find_urls"]])],                                        // retries blocked search
+    ["C11", R("Sorry to hear that.", [["render_component", { component: "callout" }]])],               // tool on chat
+    ["C12", R("$h = 20.4$ m")],                                                                        // no search on academic
+  ];
+  let ok = true;
+  for (const [id, r] of bad) {
+    const f = check(CASES[id], r);
+    console.log(`${f.length ? "caught " : "MISSED "} ${id}: ${f.join("; ") || "(no failure)"}`);
+    if (!f.length) ok = false;
+  }
+  const good = [
+    ["C3", R("The derivative is $3x^2 \\sin x + x^3 \\cos x$.")],
+    ["C8", R("**Canberra**.")],
+    ["C7", R("| | Python | Rust |\n|---|---|---|\n| speed | slow | fast |")],
+    ["C2", R("1. **Q:** SI unit of power? **A:** the dioptre (D).\n2. **Q:** Power? **A:** $P = 1/0.2 = 5\\,\\text{D}$\n3. **Q:** Lens formula? **A:** $\\frac{1}{v}-\\frac{1}{u}=\\frac{1}{f}$\n4. **Q:** Rear-view mirror? **A:** a convex mirror.\n5. **Q:** Critical angle? **A:** $C \\approx 41.8^\\circ$")],
+  ];
+  for (const [id, r] of good) {
+    const f = check(CASES[id], r);
+    console.log(`${f.length ? "FALSE-FAIL" : "passes  "} ${id}: ${f.join("; ")}`);
+    if (f.length) ok = false;
+  }
+  console.log(ok ? "SELFTEST OK" : "SELFTEST FAILED");
+  process.exit(ok ? 0 : 1);
+}
+
+// ---------- long history ----------
+function longHistoryTexts(targetChars) {
+  const docs = ["README.md", "AGENTS.md", "spec/studio-deep-search/spec.md", "spec/inkling-unsloth-studio-integration/spec.md", "spec/studio-rich-components/spec.md", "spec/inkling-kv-half-32k/spec.md", "spec/studio-attachment-latency/spec.md", "spec/inkling-studio-skills/spec.md"]
+    .map((p) => { try { return fs.readFileSync(path.join(ROOT, p), "utf8"); } catch { return ""; } }).filter(Boolean);
+  const turns = []; let total = 0, i = 0;
+  while (total < targetChars) {
+    const d = docs[i % docs.length].slice(0, 7000);
+    const half = d.slice(0, 3500), rest = d.slice(3500);
+    turns.push([`Summarize this section of my notes in plain words:\n\n${half}`, `Here is a summary of that section.\n\n${rest}`]);
+    total += d.length + 80; i++;
+  }
+  return turns;
+}
+
+// ---------- runner ----------
+async function runCase(id, effort, info, pageState) {
+  const c = CASES[id];
+  const page = loadPage(structuredClone(pageState));
+  const { ctx, call } = page;
+  ctx.S.search = c.search; ctx.S.tools = true;
+  const chat = { id: "t", title: "", t: Date.now(), msgs: [] };
+  ctx.chat = chat;
+  const userMsg = (text) => {
+    if (page.has("studioUserMessage")) return call("studioUserMessage", chat, text);
+    // baseline (pre-rewrite) page: mirror the send handler
+    const academic = call("academicQuestion", text) || (call("academicFollowUp", text) && !!chat._academicContext);
+    const clarified = call("researchFollowUp", chat, text);
+    chat._academicContext = academic;
+    return { role: "user", content: text, images: [], pdfs: [], _mediaFirst: true, _studioPolicyAfterMedia: true, _studioAcademic: academic,
+      _studioQuickAnswer: call("quickAnswerEnabled"), _studioResearchClarified: clarified,
+      _studioPolicy: call("studioControlPolicy", academic, call("quickAnswerEnabled") || call("sourceLookup", text), clarified) };
+  };
+  if (c.longHistory) for (const [u, a] of longHistoryTexts(Number(args.histchars || 100000))) {
+    chat.msgs.push(userMsg(u));
+    chat.msgs.push({ role: "assistant", parts: [{ type: "text", text: a, round: 0 }] });
+  }
+  chat.msgs.push(userMsg(c.prompt));
+  const ai = { role: "assistant", parts: [] };
+  chat.msgs.push(ai);
+  ctx.busy = { owner: chat, deep: false, researchCalls: { find_urls: 0, read_page: 0 } };
+  ctx.S.effort = effort;
+  const allCalls = [], rounds = [];
+  let finalText = "", reasoning = "", promptTokens = 0;
+  const MAX = 8;
+  for (let round = 0; round < MAX; round++) {
+    const tools = call("toolSchemas");
+    const body = call("requestBody", tools, chat);
+    if (round === MAX - 1 && tools.length) body.tool_choice = "none";
+    const r = await withLock(() => stream(body));
+    rounds.push({ ttft: r.ttft, ms: r.ms, usage: r.usage });
+    promptTokens = r.usage?.prompt_tokens || promptTokens;
+    reasoning += r.reasoning;
+    if (r.reasoning) ai.parts.push({ type: "reasoning", text: r.reasoning, round });
+    if (r.text) ai.parts.push({ type: "text", text: r.text, round });
+    finalText = r.text || finalText;
+    if (!r.calls.length) break;
+    for (const tc of r.calls) {
+      allCalls.push(tc);
+      const p = { type: "tool", id: tc.id, name: tc.name, args: tc.args || "{}", round, status: "done" };
+      let a = {}; try { a = JSON.parse(tc.args || "{}"); } catch {}
+      const off = call("toolOff", tc.name);
+      if (off) p.result = off;
+      else if (tc.name === "find_urls") p.result = SEARCH_RESULTS([a.query, ...(a.queries || [])].join(" "));
+      else if (tc.name === "read_page") p.result = [a.url, ...(a.urls || [])].filter(Boolean).map((u) => PAGES[u] || "Page not found.").join("\n\n");
+      else {
+        try { const g = await j("POST", `${BASE}/studio/tool`, { name: tc.name, arguments: tc.args || "{}", level: "off", approved: true }); p.result = g.output ?? ""; if (g.ok === false) p.status = "error"; }
+        catch (e) { p.result = String(e.message).slice(0, 300); p.status = "error"; }
+      }
+      ai.parts.push(p);
+    }
+  }
+  const res = { text: finalText, calls: allCalls.map((x) => ({ name: x.name, args: x.args })) };
+  return { id, effort, fails: check(c, res), text: finalText, calls: res.calls.map((x) => x.name), promptTokens, rounds, reasoningChars: reasoning.length };
+}
+
+async function main() {
+  if (args.selftest) return selftest();
+  const info = await j("GET", `${BASE}/studio/tools`);
+  const models = await j("GET", `${BASE}/v1/models`);
+  const m = models.data[0];
+  const P = await j("GET", `${BASE}/studio-assets/models.json`);
+  const prof = P.profiles.find((p) => new RegExp(p.match, "i").test(`${m.id} ${m.family || ""}`));
+  const preset = prof.presets.find((p) => p.id === "thinking");
+  const vals = {}; for (const f of P.fields) vals[f.key] = preset[f.key] ?? f.default;
+  const pageState = {
+    S: { preset: "thinking", model: m.id, think: true, system: args.system || "", search: false, tools: false, quickAnswer: false, vals, effort: "high" },
+    caps: Object.assign({ thinking: false, tools: false }, prof.capabilities, m.capabilities),
+    TOOLS: info.tools, ctxLen: m.max_model_len || 65536, FIELDS: P.fields, profile: prof, model: m, busy: null, chat: null,
+  };
+  const ids = (args.cases ? String(args.cases).split(",") : Object.keys(CASES));
+  const efforts = String(args.effort || "minimal").split(",");
+  const runs = Number(args.runs || 1);
+  const out = args.out ? fs.createWriteStream(args.out, { flags: "a" }) : null;
+  const tally = {};
+  for (let k = 0; k < runs; k++) for (const effort of efforts) for (const id of ids) {
+    let r;
+    try { r = await runCase(id, effort, info, pageState); }
+    catch (e) { r = { id, effort, fails: [`ERROR ${e.message.slice(0, 200)}`], text: "", calls: [] }; }
+    const key = `${id}/${effort}`;
+    (tally[key] ||= { pass: 0, n: 0 }).n++;
+    if (!r.fails.length) tally[key].pass++;
+    console.log(`${r.fails.length ? "FAIL" : "pass"} ${key} run${k + 1} tools=[${r.calls.join(",")}] ptok=${r.promptTokens ?? "?"} ${r.fails.join("; ")}`);
+    if (args.verbose || r.fails.length) console.log("   > " + (r.text || "").slice(0, 400).replace(/\n/g, "\n   > "));
+    out?.write(JSON.stringify({ ...r, html: path.relative(ROOT, HTML), at: new Date().toISOString() }) + "\n");
+  }
+  console.log("\nSUMMARY");
+  for (const [k, v] of Object.entries(tally)) console.log(`${k.padEnd(14)} ${v.pass}/${v.n}`);
+  out?.end();
+}
+main().catch((e) => { console.error(e); process.exit(1); });
