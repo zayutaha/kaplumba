@@ -66,6 +66,35 @@ async function main() {
     console.log("model picker opens from its own button:", picker);
     assert.ok(picker);
     await shot("model-picker.png");
+    // R7: thinking streams visibly even when S.think is false (mocked SSE; no model request)
+    await driver.findElement({ css: "body" }).sendKeys(Key.ESCAPE);
+    await page("(() => { S.think = false; return 1; })()");
+    await js(() => {
+      const orig = window.fetch;
+      window.fetch = (url, o) => {
+        if (url === "/v1/chat/completions" && JSON.parse(o.body).stream) {
+          const enc = new TextEncoder(), ev = (d) => enc.encode("data: " + JSON.stringify(d) + "\n\n");
+          const body = new ReadableStream({ async start(c) {
+            c.enqueue(ev({ choices: [{ delta: { reasoning_content: "Let me think about tides. " } }] }));
+            await new Promise((r) => setTimeout(r, 1500));
+            c.enqueue(ev({ choices: [{ delta: { content: "Tides come from the Moon." } }] }));
+            c.enqueue(enc.encode("data: [DONE]\n\n")); c.close();
+          } });
+          return Promise.resolve(new Response(body, { headers: { "Content-Type": "text/event-stream" } }));
+        }
+        return orig(url, o);
+      };
+    });
+    const input = await driver.findElement({ css: "textarea" });
+    await input.sendKeys("Explain tides", Key.ENTER);
+    await driver.wait(() => js(() => [...document.querySelectorAll(".live")].some((n) => n.textContent.includes("Let me think about tides"))), 8000);
+    const mid = await js(() => ({ live: [...document.querySelectorAll(".live")].map((n) => n.textContent.slice(0, 60)), placeholder: [...document.querySelectorAll(".dots")].map((d) => d.textContent) }));
+    console.log("while thinking:", mid);
+    assert.ok(!mid.placeholder.some((t) => /Thinking|Preparing/.test(t)), "no placeholder while thinking streams");
+    await shot("thinking-visible.png");
+    await driver.wait(() => js(() => document.body.innerText.includes("Tides come from the Moon")), 8000);
+    const done = await js(() => document.body.textContent.includes("Let me think about tides"));
+    assert.ok(done, "thinking kept (collapsible) after the answer");
     console.log("BROWSER OK");
   } finally {
     await driver.quit();
