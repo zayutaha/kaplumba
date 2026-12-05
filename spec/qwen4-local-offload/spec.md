@@ -29,3 +29,4 @@ Serve Unsloth Qwen4-35B-A3B UD-Q4_K_XL with its bundled IQ4_NL n-gram table on t
 None for implementing and screening the 12 GB path.
 12. Recheck the available DFlash2 draft on the fixed semantic prompt against the fastest exact MTP2 profile; keep it only if all greedy token IDs match and paired speed improves under the 12 GB cap.
 13. Compare the balanced MTP2/eight-layer profile against nine GPU-resident MoE layers and a higher prompt-only thread count on the 13,815-token prompt; preserve all generated IDs and keep a candidate only when its prompt/generation trade improves the intended balanced target (T6z, T6aa).
+14. Enforce the 12 GB active-memory ceiling against the model process's resident pages, including clean file-mapped weights. Report resident bytes separately from charged `phys_footprint`; a low charged footprint cannot mask resident model pages. Screen new speed settings only after the memory check is trustworthy (T6ab).
