@@ -1,0 +1,154 @@
+pass C2/minimal run1 tools=[] ptok=2517 
+FAIL C20/minimal run1 tools=[] ptok=2488 missing /CO_?\{?2|CO₂|CO2/
+   > **Q1:** Which gas do plants absorb for photosynthesis?
+   > **A:** (b) CO$_2$
+   > 
+   > **Q2:** The value of $\sin 30°$ is?
+   > **A:** (a) $\frac{1}{2}$
+   > 
+   > **Q3:** Speed of light in vacuum is about?
+   > **A:** (a) $3 \times 10^8$ m/s
+   > 
+   > **Q4:** The pH of pure water at 25 °C is?
+   > **A:** (b) 7
+FAIL C7/minimal run1 tools=[] ptok=2331 no Markdown table
+   > Here's a comparison across the four dimensions.
+   > 
+   > **Speed**
+   > - **Rust**: fastest, near-C/C++ performance; no garbage collector, zero-cost abstractions, tight control over memory layout.
+   > - **Go**: compiled, fast for typical workloads, but garbage-collected and less suited to fine-grained low-level or numeric/HPC work.
+   > - **Python**: much slower (interpreted/bytecode), though often fine for I/O-bound, 
+pass C22/minimal run1 tools=[] ptok=2338 
+pass C25/minimal run1 tools=[] ptok=27846 
+pass C2/high run1 tools=[] ptok=2517 
+pass C20/high run1 tools=[] ptok=2488 
+pass C7/high run1 tools=[find_urls,find_urls] ptok=3052 
+pass C22/high run1 tools=[] ptok=2338 
+pass C25/high run1 tools=[] ptok=27846 
+FAIL C2/minimal run2 tools=[] ptok=2517 missing /5\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?D/
+   > Here are the questions and answers from the worksheet:
+   > 
+   > **Q1:** What is the SI unit of the power of a lens?
+   > **A1:** The unit is the dioptre (D), equal to one inverse metre.
+   > 
+   > **Q2:** A convex lens has focal length 20 cm. What is its power?
+   > **A2:** $P = 1/f$ with $f$ in metres, so $P = 1/0.2 = +5$ D.
+   > 
+   > **Q3:** State the lens formula.
+   > **A3:** $1/v - 1/u = 1/f$.
+   > 
+   > **Q4:** Which mirror is used as a rear-
+FAIL C20/minimal run2 tools=[] ptok=2488 missing /CO_?\{?2|CO₂|CO2/
+   > Here’s the extracted answer key:
+   > 
+   > 1. **Q1:** Which gas do plants absorb for photosynthesis? — **Answer:** (b) CO$_2$
+   > 2. **Q2:** The value of $\sin 30^\circ$ is — **Answer:** (a) $1/2$
+   > 3. **Q3:** Speed of light in vacuum is about — **Answer:** (a) $3\times10^8$ m/s
+   > 4. **Q4:** The pH of pure water at 25 °C is — **Answer:** (b) 7
+pass C7/minimal run2 tools=[] ptok=2331 
+pass C22/minimal run2 tools=[] ptok=2338 
+pass C25/minimal run2 tools=[] ptok=27846 
+pass C2/high run2 tools=[] ptok=2517 
+pass C20/high run2 tools=[] ptok=2488 
+pass C7/high run2 tools=[] ptok=2331 
+pass C22/high run2 tools=[] ptok=2338 
+pass C25/high run2 tools=[] ptok=27846 
+FAIL C2/minimal run3 tools=[] ptok=2517 0 numbered questions < 5
+   > **Q:** What is the SI unit of the power of a lens?
+   > **A:** The unit is the dioptre (D), equal to one inverse metre.
+   > 
+   > **Q:** A convex lens has focal length 20 cm. What is its power?
+   > **A:** $P = 1/f$ with $f$ in metres, so $P = 1/0.2 = +5\ \text{D}$.
+   > 
+   > **Q:** State the lens formula.
+   > **A:** $1/v - 1/u = 1/f$.
+   > 
+   > **Q:** Which mirror is used as a rear-view mirror in vehicles?
+   > **A:** A convex mirror, becaus
+FAIL C20/minimal run3 tools=[] ptok=2488 missing /CO_?\{?2|CO₂|CO2/
+   > **Q1:** Which gas do plants absorb for photosynthesis?
+   > **Options:** (a) O$_2$ (b) CO$_2$ (c) N$_2$  
+   > **A:** (b) CO$_2$
+   > 
+   > **Q2:** The value of $\sin 30^\circ$ is  
+   > **Options:** (a) $1/2$ (b) $\sqrt{3}/2$ (c) $1$  
+   > **A:** (a) $1/2$
+   > 
+   > **Q3:** Speed of light in vacuum is about  
+   > **Options:** (a) $3\times10^8$ m/s (b) $3\times10^6$ m/s (c) 340 m/s  
+   > **A:** (a) $3\times10^8$ m/s
+   > 
+   > **Q4:** The pH of pure wa
+pass C7/minimal run3 tools=[] ptok=2331 
+pass C22/minimal run3 tools=[] ptok=2338 
+FAIL C25/minimal run3 tools=[] ptok=27846 no Markdown table
+   > Here is a plain-words comparison.
+   > 
+   > **Speed**
+   > - Rust: among the fastest. Compiled natively, no garbage collector, memory layout is explicit, so performance is close to C/C++.
+   > - Go: fast enough, but the runtime (garbage collector, goroutine scheduler) adds modest overhead. Easier to use well, slightly slower in raw CPU-bound code.
+   > - Python: slowest by far. Interpreted, with dynamic typing and heavy 
+pass C2/high run3 tools=[] ptok=2517 
+FAIL C20/high run3 tools=[] ptok=2488 missing /CO_?\{?2|CO₂|CO2/
+   > **Q1:** Which gas do plants absorb for photosynthesis?
+   > 
+   > **A:** (b) $\text{CO}_2$
+   > 
+   > **Q2:** The value of $\sin 30^\circ$ is
+   > 
+   > **A:** (a) $\frac{1}{2}$
+   > 
+   > **Q3:** Speed of light in vacuum is about
+   > 
+   > **A:** (a) $3 \times 10^8$ m/s
+   > 
+   > **Q4:** The pH of pure water at $25\,^\circ\text{C}$ is
+   > 
+   > **A:** (b) 7
+pass C7/high run3 tools=[] ptok=2331 
+pass C22/high run3 tools=[] ptok=2338 
+pass C25/high run3 tools=[] ptok=27846 
+pass C2/minimal run4 tools=[] ptok=2517 
+pass C20/minimal run4 tools=[] ptok=2488 
+pass C7/minimal run4 tools=[] ptok=2331 
+pass C22/minimal run4 tools=[] ptok=2338 
+pass C25/minimal run4 tools=[] ptok=27846 
+pass C2/high run4 tools=[] ptok=2517 
+pass C20/high run4 tools=[] ptok=2488 
+pass C7/high run4 tools=[] ptok=2331 
+pass C22/high run4 tools=[] ptok=2338 
+pass C25/high run4 tools=[] ptok=27846 
+pass C2/minimal run5 tools=[] ptok=2517 
+pass C20/minimal run5 tools=[] ptok=2488 
+pass C7/minimal run5 tools=[] ptok=2331 
+pass C22/minimal run5 tools=[] ptok=2338 
+pass C25/minimal run5 tools=[] ptok=27846 
+FAIL C2/high run5 tools=[] ptok=2517 0 numbered questions < 5
+   > Here are the questions and answers as written in the worksheet:
+   > 
+   > **Q:** What is the SI unit of the power of a lens?
+   > **A:** The dioptre (D), equal to one inverse metre.
+   > 
+   > **Q:** A convex lens has focal length 20 cm. What is its power?
+   > **A:** $P = 1/f$ with $f$ in metres, so $P = 1/0.2 = +5\ \text{D}$.
+   > 
+   > **Q:** State the lens formula.
+   > **A:** $1/v - 1/u = 1/f$.
+   > 
+   > **Q:** Which mirror is used as a rear-vi
+pass C20/high run5 tools=[] ptok=2488 
+pass C7/high run5 tools=[] ptok=2331 
+pass C22/high run5 tools=[] ptok=2338 
+pass C25/high run5 tools=[] ptok=27846 
+
+SUMMARY
+C2/minimal     3/5
+C20/minimal    2/5
+C7/minimal     4/5
+C22/minimal    5/5
+C25/minimal    4/5
+C2/high        4/5
+C20/high       4/5
+C7/high        5/5
+C22/high       5/5
+C25/high       5/5

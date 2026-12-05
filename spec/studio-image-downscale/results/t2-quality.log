@@ -1,0 +1,21 @@
+p2 q4 options full=1.00  2048=1.00  1536=1.00
+p2 q4 tag     full=1.00  2048=1.00  1536=1.00
+p6 q15 options full=1.00  2048=1.00  1536=1.00
+p6 q15 tag     full=1.00  2048=1.00  1536=1.00
+p10 q27 options full=1.00  2048=1.00  1536=1.00
+p10 q27 tag     full=1.00  2048=1.00  1536=1.00
+p15 q40 options full=1.00  2048=1.00  1536=1.00
+p15 q40 tag     full=1.00  2048=1.00  1536=1.00
+p19 q51 options full=1.00  2048=1.00  1536=1.00
+p19 q51 tag     full=1.00  2048=1.00  1536=1.00
+p23 q61 options full=1.00  2048=1.00  1536=1.00
+p23 q61 tag     full=1.00  2048=1.00  1536=1.00
+p27 q71 options full=1.00  2048=1.00  1536=1.00
+p27 q71 tag     full=1.00  2048=1.00  1536=1.00
+p31 q84 options full=1.00  2048=1.00  1536=1.00
+p31 q84 tag     full=1.00  2048=1.00  1536=1.00
+
+size   mean-score  items-worse-than-full  mean-ms  mean-prompt-tokens
+full        1.000                       0     8541  4098
+2048        1.000                       0     7118  1972
+1536        1.000                       0     4945  1140
