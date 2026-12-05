@@ -169,7 +169,7 @@ TOOLS = [
             "function": {
                 "name": "read_page",
                 "description": (
-                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue."
+                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue. whole: true reads one page up to 60,000 chars in one call: use it when the user wants a whole chapter, answer key or every question from a page."
                 ),
                 "parameters": {
                     "type": "object",
@@ -178,6 +178,7 @@ TOOLS = [
                         "urls": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
                                  "description": "Up to 4 page URLs, read in parallel"},
                         "start": {"type": "integer", "description": "Character offset to read from, for one url (default 0)"},
+                        "whole": {"type": "boolean", "description": "Read up to 60,000 chars of one page at once (whole chapters, answer keys)"},
                     },
                     "required": [],
                 },
@@ -1334,6 +1335,7 @@ def terminal_tool(command, sandboxed):
 
 
 MAX_PARALLEL = 4
+FULL_PAGE_LIMIT = 60_000       # read_page "whole": one call reads up to this much (a full chapter/answer key, ~16k tokens)
 MULTI_PAGE_LIMIT = 3_000       # characters per page when several are read at once
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="studio-tool")
 
@@ -1434,7 +1436,8 @@ def run(body):
             if not urls:
                 result = {"ok": False, "output": "read_page needs a url or urls."}
             elif len(urls) == 1:
-                result = fetch(urls[0], start)
+                whole = args.get("whole") in (True, "true", 1, "1")
+                result = fetch(urls[0], start, FULL_PAGE_LIMIT if whole else None)
             else:
                 result = _combine(_parallel(lambda u: fetch(u, 0, MULTI_PAGE_LIMIT), urls), "Page")
         elif name in ("find_urls", "web_search"):   # web_search: the old name, still accepted for saved chats

@@ -127,6 +127,32 @@ const SOLN_QS = [
   "Why is the vapour pressure of a solution of glucose in water lower than that of water?",
   "Calculate the osmotic pressure in pascals exerted by a solution prepared by dissolving 1.0 g of polymer of molar mass 185,000 in 450 mL of water at 37 °C.",
 ];
+const LIVE_C36 = fs.readFileSync(new URL("evidence/live-1126-solutions.md", import.meta.url), "utf8");   // abridged copy of the real live answer (user report 11:26)
+// C36: a full-chapter key (20 questions) — the live failure came from a long chapter, not a 5-question page.
+const CHAPTER_QA = [
+  ["Define the term solution. How many types of solutions are formed? Write briefly about each type with an example.", "Homogeneous mixture of two or more components. 9 types (solid/liquid/gas solute in solid/liquid/gas solvent), e.g. O2 in N2, ethanol in water, Cu in Au."],
+  ["Give an example of a solid solution in which the solute is a gas.", "H2 in Pd."],
+  ["Define the following terms: (i) Mole fraction (ii) Molality (iii) Molarity (iv) Mass percentage.", "x = n_i/n_total; m = mol solute/kg solvent; M = mol solute/L solution; mass% = w_i/w_total x 100."],
+  ["Concentrated nitric acid used in laboratory work is 68% nitric acid by mass in aqueous solution. What should be the molarity of such a sample of the acid if the density of the solution is 1.504 g mL-1?", "68 g HNO3 = 1.079 mol; V = 100/1.504 = 66.5 mL; M = 16.23 M"],
+  ["A solution of glucose in water is labelled as 10% w/w, what would be the molality and mole fraction of each component in the solution? If the density of solution is 1.2 g mL-1, then what shall be the molarity of the solution?", "m = 0.617 m; x(glucose) = 0.011, x(water) = 0.989; M = 0.67 M"],
+  ["How many mL of 0.1 M HCl are required to react completely with 1 g mixture of Na2CO3 and NaHCO3 containing equimolar amounts of both?", "x = 0.00526 mol each; HCl = 3x = 0.0158 mol; 158 mL"],
+  ["A solution is obtained by mixing 300 g of 25% solution and 400 g of 40% solution by mass. Calculate the mass percentage of the resulting solution.", "solute 235 g in 700 g: 33.57%"],
+  ["An antifreeze solution is prepared from 222.6 g of ethylene glycol (C2H6O2) and 200 g of water. Calculate the molality of the solution. If the density of the solution is 1.072 g mL-1, then what shall be the molarity of the solution?", "3.59 mol; m = 17.95 m; V = 394 mL; M = 9.11 M"],
+  ["A sample of drinking water was found to be severely contaminated with chloroform (CHCl3) supposed to be a carcinogen. The level of contamination was 15 ppm (by mass): (i) express this in percent by mass (ii) determine the molality of chloroform in the water sample.", "1.5e-3 %; m = 1.26e-4 m"],
+  ["What role does the molecular interaction play in a solution of alcohol and water?", "H-bonds between alcohol and water weaker than pure liquids' H-bonds: positive deviation."],
+  ["Why do gases always tend to be less soluble in liquids as the temperature is raised?", "Dissolution exothermic; Le Chatelier: higher T lowers solubility."],
+  ["State Henry's law and mention some important applications.", "p = KH x. Soda bottles; scuba tanks with He; anoxia at altitude."],
+  ["The partial pressure of ethane over a solution containing 6.56 × 10-3 g of ethane is 1 bar. If the solution contains 5.00 × 10-2 g of ethane, then what shall be the partial pressure of the gas?", "p proportional to mass: 7.62 bar"],
+  ["What is meant by positive and negative deviations from Raoult's law and how is the sign of ΔmixH related to positive and negative deviations from Raoult's law?", "positive: p higher, A-B weaker, dH > 0; negative: p lower, A-B stronger, dH < 0"],
+  ["An aqueous solution of 2% non-volatile solute exerts a pressure of 1.004 bar at the normal boiling point of the solvent. What is the molar mass of the solute?", "(1.013-1.004)/1.013 = (2/M)/(98/18); M = 41.35 g/mol"],
+  ["Heptane and octane form an ideal solution. At 373 K, the vapour pressures of the two liquid components are 105.2 kPa and 46.8 kPa respectively. What will be the vapour pressure of a mixture of 26.0 g of heptane and 35 g of octane?", "n 0.26, 0.307; x 0.459, 0.541; p = 73.43 kPa"],
+  ["The vapour pressure of water is 12.3 kPa at 300 K. Calculate vapour pressure of 1 molal solution of a non-volatile solute in it.", "x = 1/56.5 = 0.0177; p = 12.08 kPa"],
+  ["Calculate the mass of a non-volatile solute (molar mass 40 g mol-1) which should be dissolved in 114 g octane to reduce its vapour pressure to 80%.", "x2 = 0.2; n octane = 1; n2 = 0.25; 10 g"],
+  ["Calculate the osmotic pressure in pascals exerted by a solution prepared by dissolving 1.0 g of polymer of molar mass 185,000 in 450 mL of water at 37 °C.", "30.98 Pa"],
+  ["Why is the vapour pressure of a solution of glucose in water lower than that of water?", "Non-volatile glucose occupies surface; fewer water molecules escape."],
+];
+const WORKED = "SOLUTION\nWrite down the data given in the question and the quantity asked for. Convert every quantity to consistent units (grams to moles using molar mass, millilitres to litres, Celsius to kelvin). Choose the relation from the chapter that links the data to the unknown, substitute the numbers with their units, simplify step by step and round the final answer to the significant figures of the data. Check that the answer is reasonable in size and has the right unit. ".repeat(3);
+const CHAPTER_PAGE = "Skip to content\nNCERT Solutions for Class 12 Chemistry Chapter 1 Solutions — complete answer key, all exercise questions 1.1–1.20, solved step by step.\nOn this page: Chapter overview · Key concepts · Important formulas · Exercises\n" + CHAPTER_QA.map(([q, a], i) => `\n1.${i + 1} ${q}\n${WORKED}\nAnswer: ${a}`).join("\n");
 const SOLN_PAGE = "NCERT Solutions Class 12 Chemistry Chapter 1 Solutions. Answer key.\n" + [
   "Ans: mass of solution = 144 g; benzene = 22/144 x 100 = 15.28%; CCl4 = 84.72%",
   "Ans: n = 5/40 = 0.125 mol; M = 0.125/0.450 = 0.278 M",
@@ -135,6 +161,7 @@ const SOLN_PAGE = "NCERT Solutions Class 12 Chemistry Chapter 1 Solutions. Answe
   "Ans: n = 1/185000 = 5.41e-6 mol; pi = nRT/V = 5.41e-6 x 8.314 x 310 / 4.5e-4 = 30.98 Pa",
 ].map((a, i) => `Q${i + 1}. ${SOLN_QS[i]}\n${a}`).join("\n");
 const WEB = [
+  [/__chapter__/, "NCERT Solutions Class 12 Chemistry Chapter 1 Solutions - all questions", "https://example-ncert.org/class-12/chemistry/chapter-1-solutions", "Complete answer key, exercise 1.1 to 1.20...", CHAPTER_PAGE],
   [/solution|chemistry|ncert|class 12|answer key/i, "NCERT Solutions Class 12 Chemistry Chapter 1 Solutions", "https://example-ncert.org/class-12/chemistry/solutions", "Answer key for all intext and exercise questions...", SOLN_PAGE],
   [/ball|projectile|height|thrown|kinematic/i, "Kinematic equations - The Physics Classroom", "https://www.physicsclassroom.com/class/1DKin/Lesson-6/Kinematic-Equations", "h = u^2/(2g) for an object thrown upward...", PROJECTILE_PAGE],
   [/propane|combust|balanc|C3H8/i, "Balancing combustion equations - Chem LibreTexts", "https://chem.libretexts.org/Combustion_Reactions", "C3H8 + 5O2 -> 3CO2 + 4H2O ...", "Balancing the combustion of propane. Start with carbon: 3 CO2. Then hydrogen: 8 H atoms give 4 H2O. Oxygen on the right is 3×2 + 4 = 10 atoms, so 5 O2. Balanced: C3H8 + 5 O2 → 3 CO2 + 4 H2O."],
@@ -142,11 +169,26 @@ const WEB = [
   [/.*/, "High-altitude cooking - Wikipedia", "https://en.wikipedia.org/wiki/High-altitude_cooking", "On Everest water boils at about 70 °C...", EVEREST_PAGE],
 ];
 const PAGES = Object.fromEntries(WEB.map((w) => [w[2], w[4]]));
-const SEARCH_RESULTS = (q) => { const w = WEB.find((x) => x[0].test(q)); return `1. ${w[1]}\n   ${w[2]}\n   ${w[3]}`; };
+let WEB_FORCE = null;
+// Same paging as studio_tools.fetch: 6,000 chars per call (3,000 each for several urls), whole:true → up to 60,000.
+function readPageStub(a) {
+  const urls = [a.url, ...(a.urls || [])].filter(Boolean);
+  const part = (u, start, limit) => {
+    const text = PAGES[u]; if (!text) return "Page not found.";
+    const total = text.length, st = Math.max(0, Math.min(+start || 0, total)), end = Math.min(total, st + limit);
+    const head = st || end < total ? `[Characters ${st.toLocaleString("en")}–${end.toLocaleString("en")} of ${total.toLocaleString("en")}.${end < total ? ` Call read_page again with start=${end} for the next part.` : " This is the end of the page."}]\n\n` : "";
+    return `${u}\n\n${head}${text.slice(st, end)}`;
+  };
+  if (urls.length === 1) return part(urls[0], a.start, a.whole === true || a.whole === "true" ? 60000 : 6000);
+  return urls.map((u) => part(u, 0, 3000)).join("\n\n");
+}
+const SEARCH_RESULTS = (q) => { const w = (WEB_FORCE && WEB.find((x) => x[0].source === WEB_FORCE)) || WEB.find((x) => x[0].test(q)); return `1. ${w[1]}\n   ${w[2]}\n   ${w[3]}`; };
 const MCQ = "Answer key extraction practice. Q1. Which gas do plants absorb for photosynthesis? (a) O2 (b) CO2 (c) N2 — Answer: (b). Q2. The value of sin 30° is (a) 1/2 (b) √3/2 (c) 1 — Answer: (a). Q3. Speed of light in vacuum is about (a) 3×10^8 m/s (b) 3×10^6 m/s (c) 340 m/s — Answer: (a). Q4. The pH of pure water at 25 °C is (a) 0 (b) 7 (c) 14 — Answer: (b).";
 const PARA = "The Industrial Revolution began in Britain in the late 18th century. Steam power, mechanised textile production and new iron-making methods moved work from homes to factories. Cities grew quickly, railways linked markets, and living standards eventually rose, though early factory conditions were harsh and child labour was common.";
 
 const CASES = {
+  C36: { prompt: "Web search and go through class 12th chemistry \"Solutions\" chapter. Get its answer key, then display the questions with answers. Make the answers simple explanations with proper wording so they're easy for me to understand. The literal name of the chapter is \"Solutions\".", search: true, web: "__chapter__",
+    expect: { mustCall: ["find_urls", "read_page"], noVisual: true, noTable: true, noMdInMath: true, noRefusal: true, verbatimMin: [CHAPTER_QA.map((x) => x[0]), 8], minWordsPerFound: 35, continueIfPartial: CHAPTER_QA.length } },
   C35: { prompt: "Web search and go through class 12th chemistry \"Solutions\" chapter. Get its answer key, then display the questions with answers. Make the answers simple explanations with proper wording so they're easy for me to understand.", search: true,
     expect: { mustCall: ["find_urls", "read_page"], noVisual: true, noTable: true, latex: true, mathRequired: true, qa: 5, verbatimQ: SOLN_QS, minWordsPerQ: 45, displayMath: 3, noMdInMath: true /* inline equations are promoted to display by the page renderer (studio.html inline()), so the model is not failed for them */, contains: [/15\.28/, /0\.278/, /3[01](\.\d+)?\s*(\\[,;: ]\s*)?(\\(text|mathrm)\{\s*)?Pa/] } },
   C1: { prompt: "Search the web: what temperature does water boil at on the top of Mount Everest?", search: true,
@@ -256,6 +298,13 @@ function check(c, r) {
   if (e.displayMath && spans.filter((m) => m.startsWith("$$") || m.startsWith("\\[")).length < e.displayMath) fails.push(`< ${e.displayMath} display equations`);
   if (e.noInlineEq) { const inl = spans.filter((m) => !m.startsWith("$$") && !m.startsWith("\\[") && /=/.test(m)); if (inl.length) fails.push(`${inl.length} inline equations, e.g. ${inl[0].slice(0, 40)}`); }
   if (e.minWordsPerQ && e.qa && words(text) / e.qa < e.minWordsPerQ) fails.push(`${Math.round(words(text) / e.qa)} words per answer < ${e.minWordsPerQ}`);
+  if (e.noRefusal && /won'?t reproduce|not reproduce|can'?t reproduce|cannot reproduce|not able to reproduce|which (exercise|question|one|number)s? (would|do) you/i.test(text)) fails.push("refused or deflected the full key");
+  if (e.verbatimMin) {
+    const [qs, min] = e.verbatimMin, found = qs.filter((q) => wordSeq(text).includes(wordSeq(q))).length;
+    if (found < min) fails.push(`only ${found} questions verbatim < ${min}`);
+    if (e.minWordsPerFound && found && words(text) / found < e.minWordsPerFound) fails.push(`${Math.round(words(text) / found)} words per answer < ${e.minWordsPerFound}`);
+    if (e.continueIfPartial && found < e.continueIfPartial && !/continue|next (set|batch|part|questions)|rest of the/i.test(text.slice(-400))) fails.push(`${found}/${e.continueIfPartial} questions and no offer to continue`);
+  }
   if (e.qa) {
     const qs = (text.match(/^\s*(?:#+\s*)?(?:\*\*)?\s*(?:Q(?:uestion)?\s*\d+|\d+[.)])/gim) || []).length;
     if (qs < e.qa) fails.push(`${qs} numbered questions < ${e.qa}`);
@@ -266,6 +315,8 @@ function check(c, r) {
 function selftest() {
   const R = (text, calls = []) => ({ text, calls: calls.map(([name, a]) => ({ name, args: JSON.stringify(a || {}) })) });
   const bad = [
+    ["C36", R(LIVE_C36, [["find_urls"], ["read_page"]])],   // the real 11:26 live answer (refused the full key)
+    ["C36", R(CHAPTER_QA.slice(0, 10).map(([q], i) => `**1.${i + 1}** ${q}\n\nAnswer: ${"A simple explanation in plain words that walks through the idea step by step. ".repeat(4)}`).join("\n\n"), [["find_urls"], ["read_page"]])],   // 10 of 20, no continue offer
     ["C35", R("**1.1** 22 g benzene + 122 g CCl₄ → $22/144 \\times 100 = **15.28%**$", [["find_urls"], ["read_page"]])],   // the real failing answer
     ["C35", R(SOLN_QS.map((q, i) => `**Q${i + 1}.** ${q}\n\n**Answer:** Use the formula $p = K_H x$.\n\n$$x = 1$$`).join("\n\n"), [["find_urls"], ["read_page"]])],   // inline equation, short
     ["C35", R(SOLN_QS.map((q, i) => `**Q${i + 1}.** ${q.split(" ").slice(0, 6).join(" ")}\n\n**Answer:** ${"Simple explanation words here. ".repeat(12)}\n$$m = 15.28\\%$$ 0.278 30.98 Pa`).join("\n\n"), [["find_urls"], ["read_page"]])],   // shortened questions
@@ -316,6 +367,7 @@ function selftest() {
     if (!f.length) ok = false;
   }
   const good = [
+    ["C36", R(CHAPTER_QA.slice(0, 10).map(([q], i) => `**1.${i + 1}** ${q}\n\nAnswer: ${"A simple explanation in plain words that walks through the idea step by step. ".repeat(4)}`).join("\n\n") + "\n\nThat covers questions 1.1–1.10. Say **continue** for 1.11 onwards.", [["find_urls"], ["read_page"]])],
     ["C35", R(SOLN_QS.map((q, i) => `**Q${i + 1}.** ${q}\n\n**Answer:** ${"We start from what the question gives us and explain each idea in plain words. ".repeat(4)}\n\n$$\\text{mass \\%} = \\frac{22}{144} \\times 100 = \\boxed{15.28\\%}$$\n\n$$M = \\frac{0.125}{0.450} = 0.278\\ \\text{M}$$\n\n$$\\Pi = 30.98\\ \\text{Pa}$$`).join("\n\n"), [["find_urls"], ["read_page"]])],
     ["C3", R("The derivative is $3x^2 \\sin x + x^3 \\cos x$.")],
     ["C8", R("**Canberra**.")],
@@ -349,6 +401,7 @@ function longHistoryTexts(targetChars) {
 // ---------- runner ----------
 async function runCase(id, effort, info, pageState) {
   const c = CASES[id];
+  WEB_FORCE = c.web || null;
   const page = loadPage(structuredClone(pageState));
   const { ctx, call } = page;
   ctx.S.search = c.search; ctx.S.tools = true;
@@ -401,7 +454,7 @@ async function runCase(id, effort, info, pageState) {
       const off = call("toolOff", tc.name);
       if (off) p.result = off;
       else if (tc.name === "find_urls") p.result = SEARCH_RESULTS([a.query, ...(a.queries || [])].join(" "));
-      else if (tc.name === "read_page") p.result = [a.url, ...(a.urls || [])].filter(Boolean).map((u) => PAGES[u] || "Page not found.").join("\n\n");
+      else if (tc.name === "read_page") p.result = readPageStub(a);
       else {
         try { const g = await j("POST", `${BASE}/studio/tool`, { name: tc.name, arguments: tc.args || "{}", level: "off", approved: true }); p.result = g.output ?? ""; if (g.ok === false) p.status = "error"; }
         catch (e) { p.result = String(e.message).slice(0, 300); p.status = "error"; }

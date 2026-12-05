@@ -80,5 +80,11 @@ Behaviour suite, each case ≥4/5 passing runs with Thinking off, and ≥4/5 wit
 - User hates inline LaTeX: every equation/calculation step in display $…$, one per line; inline only for a lone symbol/value. No Markdown inside math (\boxed{} for results); units and formulas in \text{}/\mathrm{}.
 - Acceptance: C35 (replay with a stub answer-key page) passes with verbatimQ, minWordsPerQ 45, displayMath ≥ 3, noInlineEq, noMdInMath.
 
+### Agreed 17 — whole chapters (user, 2026-12-05 11:26 live failure: refused the full key, asked "which exercise?")
+- Cause: read_page returns 6,000 of a 39,657-char answer-key page; exercises 1.1–1.41 were never seen. The 5-question stub (C35) could not show this.
+- read_page gains whole: true (one page, up to 60,000 chars, ~16k tokens prefill once); default stays 6,000 for speed.
+- Prompt: whole sets → read with whole: true, every question in order, never summarise/ask which/refuse; ~10 full Q/A per reply then "Say continue".
+- Acceptance: C36 (32.8k-char 20-question page, suite read_page stub pages exactly like studio_tools.fetch) at instant, minimal and high.
+
 ## Open questions
 - none
