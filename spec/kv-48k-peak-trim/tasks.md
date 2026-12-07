@@ -1,0 +1,7 @@
+# Tasks: `kv-48k-peak-trim`
+
+- [ ] **T1:** Thin superseded linear-chain ancestor states & add disk-full tail-unpin fallback in `~/.kaplumba/work/kv-opt-lossless` (`StateCache.{hpp,cpp}`, `KvCache.{hpp,cpp}`, `Cache.{hpp,cpp}`, `Engine.cpp`) + add sabotage-verified tests in `dev/tests/engine/engine_cache_test.cpp`. Run `engine-cache`, `cache-property`, and `engine`.
+- [ ] **T2:** Bump compact cached prefill scratch (`kCompactCachedPrefillRows` 128 -> 512) in `~/.kaplumba/work/kv-opt-lossless` (`QwenTarget.hpp`, verify `Runtime.cpp`/`Inkling2LoopSteps.cpp`) + update/add sabotage-verified tests in `dev/tests/engine/prefill_scratch_test.cpp`. Rebuild and run `prefill-scratch`.
+- [ ] **T3:** Back off optional disposable checkpoint reservations when host memory growth is paused or after same-epoch refusal (`Engine.hpp`, `EngineMemory.cpp`, `Engine.cpp`) + add sabotage-verified test in `dev/tests/engine/engine_memory_rules_test.cpp`. Rebuild and run `engine`.
+- [ ] **T4:** Bump `--max-cache-disk` from `4G` to `8G` in `/Users/zayaantaha/coding/kaplumba/crates/server/src/bin/studio_model_manager.rs` + update/run `cargo +stable test --offline --locked -p kaplumba-server --bin studio_model_manager`.
+- [ ] **T5:** Build production `build/splash` (reusing prebuilt metallibs) and `studio_model_manager --release`, run `bench_kv_opt_ab.py` (`--verify-rows all`, 7/7 parity + `j32k_logits`), deploy to `~/.kaplumba/studio-runtime/engine/splash` and `~/.kaplumba/bin/studio-model-manager`, restart Studio, and verify `/status`.
