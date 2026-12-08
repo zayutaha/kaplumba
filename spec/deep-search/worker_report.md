@@ -1,19 +1,15 @@
-# Worker report: T3 part A
+# Worker report: T3 complete
 
-Implemented an initial deep-mode slice in `work/server/studio.html`: distinct deep state, 40 search / 60 page-read / 10-minute limits, 80 rounds, tool-group blocking, a persisted `deepSearch` setting pill, distinct `deep2` rendering, wide fan-out for deep calls, and a placeholder skill. Plan confirmation (part B) was not implemented.
+Implemented plan confirmation in `work/server/studio.html` and added `tests/test_deep_plan.mjs`. Toggle-started deep searches now run a tool-free planning turn; model-selected `mode: "deep"` calls are intercepted and converted into a plan round. The assistant plan has a Start research button. Approval starts deep research with the skill, approved plan, and required answer format in context. Feedback revises the plan. New chat and chat switching expire pending plans.
 
-Tests run:
+Checks passed:
 
-- `node spec/deep-search/tests/test_deep_mode.mjs` — passed.
-- `node spec/deep-search/tests/test_rename.mjs` — passed after updating the assertion for deep semantics and preserving legacy-render behavior.
+- `node spec/deep-search/tests/test_deep_plan.mjs`
+- `node spec/deep-search/tests/test_deep_mode.mjs`
+- `node spec/deep-search/tests/test_rename.mjs`
+- `python3 spec/deep-search/tests/test_test_mode.py` (2 tests)
+- Eight sabotage checks against plan tests failed with diagnosable assertion messages and were restored; exact messages are in `implementation_notes.md`.
 
-The first rename test run failed at its blanket prohibition of any Deep search UI, which conflicts with the new required toggle. Updated the test to assert the existing Wide search pill and updated mode semantics.
+Headless smoke ran through the `--test-mode` gateway on :18841 against backend :9321. `harness/smoke/deep-1.json` records plan approval, 1 search, 1 page read, and the final answer. `harness/smoke/wide-1.json` records a multi-source comparison, 2 searches (including one wide-mode call), 3 reads, and the final answer. Both gateway and browser were stopped after the run.
 
-T3 part A completion:
-
-- Model-selected deep turns now fetch the page-cached `deep-research` skill and append it to the assistant turn context before the next round. Toggle-started turns use the same cached fetch and retain their skill note.
-- Every deep `find_urls` and `read_page` result includes remaining searches, page reads, and floored minutes; denied, capped, and failed result paths are included.
-- `test_deep_mode.mjs` covers skill injection/cache/toggle, remaining-budget formatting and wiring, 40/60/deadline exits, and toggle forcing. Each assertion group was sabotage checked and the observed failures are recorded in `implementation_notes.md`.
-- Final requested checks passed: `node spec/deep-search/tests/test_deep_mode.mjs`, `node spec/deep-search/tests/test_rename.mjs`, and `python3 spec/deep-search/tests/test_test_mode.py` (2 tests).
-
-Part B plan confirmation remains intentionally deferred. No model, deployed tree, or live service was touched; no staging or commit was performed.
+No deployed files were edited, no direct model load was started, and no changes were staged or committed. T5–T8 remain for the coordinator/next worker.

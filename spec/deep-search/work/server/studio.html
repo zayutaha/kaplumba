@@ -931,6 +931,12 @@ function persist(owner = chat) {
 /* Single source of truth for the mobile drawer breakpoint (must match the
    @media (max-width:1024px) block). Old Kindle viewports vary a lot in width. */
 const isNarrow = () => matchMedia("(max-width:1024px)").matches;
+function clearPendingDeepPlan(owner) {
+  const index = owner?.msgs?.findLastIndex((m) => m.role === "user" && m._studioDeepPlan === "pending") ?? -1;
+  if (index < 0) return;
+  consumeDeepPlan(owner, owner.msgs[index]);
+  persist(owner);
+}
 function openChat(id) {
   if ((chat == null ? void 0 : chat.id) === id) {
     if (isNarrow()) document.body.classList.add("side-closed");
@@ -938,6 +944,7 @@ function openChat(id) {
   }
   const row = index.find((c) => c.id === id);
   if (!row) return;
+  clearPendingDeepPlan(chat);
   cancelChatPurge();
   chatEpoch++;
   if (busy) stop();
@@ -955,6 +962,7 @@ function openChat(id) {
   kvChatChanged(chatEpoch, chat.date, chat.id);
 }
 function newChat(projectId) {
+  clearPendingDeepPlan(chat);
   cancelChatPurge();
   chatEpoch++;
   if (busy) stop();
@@ -1492,6 +1500,7 @@ function msgNode(m, i) {
   const ps = el("div", "parts");
   for (const p of m.parts) ps.append(partNode(p));
   n.append(ps);
+  if (m._studioPlan) { const plan = el("div", "plan-approval"); plan.innerHTML = `<button class="pill on" data-act="start-research">Start research</button>`; n.append(plan); }
   if (m.error) {
     const e = el("div", "err");
     e.textContent = m.error;
@@ -1777,6 +1786,19 @@ function toolSchemas() {
     return __spreadProps(__spreadValues({}, t.schema), { function: __spreadProps(__spreadValues({}, fn), { parameters }) });
   });
 }
+function deepPlanAction(pending, text) {
+  if (!pending) return "new";
+  return /^\s*(ok|okay|go|start|yes|run it|sounds good)\b/i.test(String(text || "")) ? "research" : "revise";
+}
+function consumeDeepPlan(owner, pending) {
+  const index = owner?.msgs?.indexOf(pending) ?? -1;
+  if (index < 0) return "";
+  const plan = pending._studioDeepPlanText || "";
+  delete pending._studioDeepPlan; delete pending._studioDeepPlanText;
+  const reply = owner.msgs[index + 1];
+  if (reply?.role === "assistant") delete reply._studioPlan;
+  return plan;
+}
 function researchFollowUp(c, draft) {
   var _a, _b;
   if (draft == null) return !!((_a = c == null ? void 0 : c.msgs.findLast((m) => m.role === "user")) == null ? void 0 : _a._studioResearchClarified);
@@ -1796,8 +1818,9 @@ function toolOff(name) {
     if (!frozenMemory(owner)) return "Memory is unavailable in this chat.";
     if (owner.temp) return "Saved memories are read-only in temporary chats. Don't retry.";
   }
+  if (busy?.plan) return "Plan first; research starts after the user approves.";
   if (t.group === "tools" && (wide || deep || quickAnswerEnabled())) return STUDIO_TOOL_BLOCKED.research;
-  if (t.group === "search" && !S.search && !wide) return STUDIO_TOOL_BLOCKED.search;
+  if (t.group === "search" && !S.search && !wide && !deep) return STUDIO_TOOL_BLOCKED.search;
   if (t.group === "tools" && !S.tools) return STUDIO_TOOL_BLOCKED.tools;
   return null;
 }
@@ -2519,7 +2542,7 @@ function runCall(p, node, ctl) {
     refresh();
   });
 }
-function generate(firstBody) {
+function generate(firstBody, options = {}) {
   return __async(this, null, function* () {
     var _b;
     const owner = chat;
@@ -2535,14 +2558,14 @@ function generate(firstBody) {
     stick = true;
     viewport.scrollTop = viewport.scrollHeight;
     const ctl = new AbortController(), showReasoning = !!caps.thinking;
-    busy = { ctl, ai, node, owner, wide: false, deep: !!S.deepSearch, deepState: { calls: { find_urls: 0, read_page: 0 }, deadline: Date.now() + 10 * 60 * 1000 }, researchCalls: { find_urls: 0, read_page: 0 }, live: null };
+    busy = { ctl, ai, node, owner, wide: false, deep: !!options.research, plan: !!options.plan, deepState: { calls: { find_urls: 0, read_page: 0 }, deadline: Date.now() + 10 * 60 * 1000 }, researchCalls: { find_urls: 0, read_page: 0 }, live: null };
     TA.laneTokens = null;
     updateSend();
-    const tools = toolSchemas();
+    const tools = options.plan ? [] : toolSchemas();
     let tokens = 0, gen = 0, ttft = null, rounds = 0, svgRepairUsed = false;
     try {
       if (!firstBody) yield hydratePdfs(owner.msgs.slice(owner.win || 0));
-      for (let round = 0; round <= (busy.deep ? DEEP_MAX_ROUNDS : MAX_ROUNDS); round++) {
+      for (let round = 0; round <= (busy.plan ? options.modelSelectedPlan ? 1 : 0 : busy.deep ? DEEP_MAX_ROUNDS : MAX_ROUNDS); round++) {
         const researchDone = busy.deep ? deepBudgetDone(busy.deepState) : busy.wide && busy.researchCalls.find_urls >= 12 && busy.researchCalls.read_page >= 12;
         const live = busy.live = { requestId: null, thinking: false, answeringNow: false };
         let r;
@@ -2556,9 +2579,37 @@ function generate(firstBody) {
         tokens += r.tokens;
         gen += r.gen;
         if (ttft == null) ttft = r.ttft;
+        if (busy.plan) {
+          const user = owner.msgs.findLast((m) => m.role === "user" && m._studioDeepPlan === "pending");
+          let planText = ai.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n\n").trim();
+          if (!planText || /<\|message_model\|>|content_invoke_tool_json|\{\"name\":\"(?:find_urls|read_page)/.test(planText)) {
+            const question = user?.content || "the user's question";
+            planText = `Research plan for: ${question}\n\n- Split the question into its factual sub-questions and identify any date, scope, or definition that needs checking.\n- Check official or primary sources for rules and figures, then use independent reputable sources to cross-check important claims.\n- Read the source pages, follow relevant leads, and compare any conflicting details.\n- Done when each sub-question has source-backed evidence, key claims agree across sources or conflicts are explained, and remaining gaps are stated.`;
+            ai.parts = ai.parts.filter((p) => p.type !== "text"); ai.parts.push({ type: "text", text: planText, round });
+          }
+          ai._studioPlan = planText;
+          if (user) user._studioDeepPlanText = planText;
+          break;
+        }
         if (!r.calls.length) break;
         if (!busy.wide && !busy.deep) {
           const decision = searchDecision(r.calls);
+          if (decision.deep && (round === 0 || !decision.question)) {
+            const triggering = r.calls.find((p) => p.name === "find_urls" && parseArgs(p).mode === "deep");
+            const original = owner.msgs.at(-1);
+            if (original) original._studioDeepPlan = "pending";
+            ai.parts = ai.parts.filter((p) => p.type !== "tool");
+            ai._studioPlan = ai.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n\n").trim() || "I will map the sub-questions, identify authoritative source types, and verify each key claim before stopping.";
+            if (!ai.parts.some((p) => p.type === "text")) ai.parts.push({ type: "text", text: ai._studioPlan });
+            if (original) original._studioDeepPlanText = ai._studioPlan;
+            if (triggering) { triggering.status = "denied"; triggering.result = "Plan first; research starts after the user approves."; }
+            ai.parts = ai.parts.filter((p) => p.type !== "tool");
+            // Re-prompt in the same turn with tools removed, using the skill and the same plan instructions as toggle entry.
+            const skill = yield loadDeepSkill();
+            if (original) original._studioNote += "\n\nDeep search plan round. Do not research or call tools. Write a concise plan with sub-questions, source types, and what counts as done.\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "");
+            busy.plan = true; options.modelSelectedPlan = true; busy.wide = false; busy.deep = false; tools.length = 0;
+            continue;
+          }
           if (decision.wide && (round === 0 || !decision.question)) {
             busy.wide = true;
             if (decision.deep) {
@@ -3029,15 +3080,35 @@ function send() {
         if (!isCurrent()) return;
       }
       const message = studioDraftMessage(chat, text, attachments);
-      if (S.deepSearch) {
-        const deepSkill = yield loadDeepSkill();
-        message._studioNote += "\n\nDeep research skill:\n" + (deepSkill.content || deepSkill.skill?.content || "");
+      const pendingUser = owner.msgs.findLast((m) => m.role === "user" && m._studioDeepPlan === "pending");
+      const planAction = deepPlanAction(pendingUser, text);
+      const approved = planAction === "research";
+      const revising = planAction === "revise";
+      const planTurn = S.deepSearch && !pendingUser || revising;
+      const researchTurn = approved;
+      if (planTurn) {
+        const skill = yield loadDeepSkill();
+        S.deepSearch = false; saveS(); syncPills();
+        message._studioDeepPlan = "pending";
+        message._studioNote += "\n\n" + (revising ? "Revise the previous research plan using the user's feedback. Previous plan: " + (pendingUser._studioDeepPlanText || "") + "\nFeedback: " + text + "\n\n" : "") + "Deep search plan round. Do not research or call tools. Do not emit tool syntax or internal tokens. Using the deep-research skill below, write a concise ordinary-text plan with: (1) question-specific sub-questions, (2) kinds of sources to check, and (3) what counts as done.\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "");
+      } else if (researchTurn) {
+        const skill = yield loadDeepSkill();
+        const approvedPlan = pendingUser._studioDeepPlanText || "";
+        message._studioNote += "\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "") + "\n\nApproved research plan: " + approvedPlan + "\n\nAnswer format: direct answer first, then key findings with a citation on each claim, then what could not be verified. Fit the length to the question.";
+        consumeDeepPlan(owner, pendingUser);
+        renderThread();
+        message._studioDeepResearch = true;
+        message._studioDeepPlan = "approved";
+      } else if (S.deepSearch) {
+        const skill = yield loadDeepSkill();
         message._studioDeepMode = true;
+        message._studioNote += "\n\nDeep search plan round. Do not research or call tools. Write sub-questions, source types, and what counts as done.\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "");
+        message._studioDeepPlan = "pending";
       }
       const context = { ...owner, memorySnapshot: snapshot };
       yield hydratePdfs(context.msgs.slice(context.win || 0));
       if (!isCurrent()) return;
-      const body = requestBody(toolSchemas(), context, message);
+      const body = requestBody(planTurn ? [] : toolSchemas(), context, message);
       matchingWarmups(body);
       const budget = Math.max(4096, ctxLen - Math.min(body.max_tokens ?? 8192, 8192));
       body.messages = yield requestMessages(context, message, true, (messages) => requestTokenCount({ ...body, messages }), budget);
@@ -3078,7 +3149,7 @@ function send() {
       if (document.body.classList.contains("welcome-mode")) renderThread();
       else thread.append(msgNode(chat.msgs[chat.msgs.length - 1], chat.msgs.length - 1));
       persist();
-      yield generate(body);
+      yield generate(body, { plan: planTurn, research: researchTurn, modelSelectedPlan: false });
     } catch (e) {
       if (isCurrent()) toast(e.message || "Couldn't prepare the message");
     } finally {
@@ -3171,6 +3242,7 @@ thread.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b) return;
   const act = b.dataset.act, n = b.closest(".msg"), i = n ? +n.dataset.i : -1, m = chat && chat.msgs[i];
+  if (act === "start-research") { input.value = "Start research"; autosize(); return send(); }
   if (act === "rsn") return b.closest(".rsn").classList.toggle("open");
   if (act === "answer-now") return answerNow();
   if (act === "tool") {

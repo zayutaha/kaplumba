@@ -40,6 +40,6 @@ const budgetLine = new Function(`${lineSource};return deepBudgetLine;`)();
 assert.equal(budgetLine({calls:{find_urls:3,read_page:7},deadline:180000},60001), 'Deep search budget left: 37 searches, 53 page reads, 1 min.');
 assert.equal(budgetLine({calls:{find_urls:40,read_page:60},deadline:1},60001), 'Deep search budget left: 0 searches, 0 page reads, 0 min.');
 // Toggle path enables deep at generation start and injects skill before making the request.
-assert.match(script, /deep: !!S\.deepSearch/);
-assert.match(script, /if \(S\.deepSearch\)[\s\S]*?message\._studioDeepMode = true/);
+assert.match(script, /research: researchTurn/);
+assert.match(script, /if \(planTurn\)[\s\S]*?yield loadDeepSkill\(\)/);
 console.log('deep mode checks passed');
