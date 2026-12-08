@@ -1,15 +1,27 @@
-# Worker report: T3 complete
+# Worker report: T5/T6 complete
 
-Implemented plan confirmation in `work/server/studio.html` and added `tests/test_deep_plan.mjs`. Toggle-started deep searches now run a tool-free planning turn; model-selected `mode: "deep"` calls are intercepted and converted into a plan round. The assistant plan has a Start research button. Approval starts deep research with the skill, approved plan, and required answer format in context. Feedback revises the plan. New chat and chat switching expire pending plans.
+## Results
 
-Checks passed:
+- T5 baseline and replacement loop complete. The final battery has 40 questions, 8 in each of five areas. Final nosearch score: **0/40 correct**; all 40 validated run records are in `harness/runs/nosearch/`, and `battery/baseline.jsonl` contains `id`, `correct`, `score`, and `notes`. Replacements were verified through web sources, kept in the original areas, and recorded in `battery/replacement-history.jsonl`. The first baseline had 9 correct; 4 first-round replacements were also answered correctly and replaced a second time. The final 4 replacements all scored incorrect.
+- Nonesearch means no tools offered. Before sending each prompt, the page sets `TOOLS = []`; outgoing chat request captures must omit `tools`, and no singular `/studio/tool` request may occur. Driver enforces both before saving. The audit found 40/40 valid records. Unsupported tool-shaped model output was denied locally and caused no search calls.
+- T6 scorer has real argparse and `--help` exits 0. It accepts variant names, `--battery`, and `--runs-dir`. `wide` smoke scored **2/2** and `deep` smoke scored **2/2**.
 
-- `node spec/deep-search/tests/test_deep_plan.mjs`
-- `node spec/deep-search/tests/test_deep_mode.mjs`
-- `node spec/deep-search/tests/test_rename.mjs`
-- `python3 spec/deep-search/tests/test_test_mode.py` (2 tests)
-- Eight sabotage checks against plan tests failed with diagnosable assertion messages and were restored; exact messages are in `implementation_notes.md`.
+## Smoke and reliability
 
-Headless smoke ran through the `--test-mode` gateway on :18841 against backend :9321. `harness/smoke/deep-1.json` records plan approval, 1 search, 1 page read, and the final answer. `harness/smoke/wide-1.json` records a multi-source comparison, 2 searches (including one wide-mode call), 3 reads, and the final answer. Both gateway and browser were stopped after the run.
+```text
+wide: multi-02 186.3s | recent-02 51.4s
+deep: multi-02 209.7s | recent-02 417.8s
+```
 
-No deployed files were edited, no direct model load was started, and no changes were staged or committed. T5–T8 remain for the coordinator/next worker.
+- Deep plan source was `canned-fallback` in 2/2 runs (100% fallback).
+- Wide/deep issued 8 `find_urls` calls total. DuckDuckGo/search endpoint failures: 0. Tool HTTP errors: 0. Some page reads returned unusable content despite successful gateway HTTP responses: 6 wide and 4 deep, due to PDF, 403, or 429/bot-block responses.
+- Nonesearch generated 89 unsupported tool-shaped attempts, including 57 `find_urls`; all were blocked locally. Real search calls: 0.
+
+## Checks and cleanup
+
+- `python3 spec/deep-search/harness/score.py nosearch` — 0/40.
+- `python3 spec/deep-search/harness/score.py wide deep --battery spec/deep-search/battery/smoke.jsonl --runs-dir spec/deep-search/harness/runs` — 2/2 each.
+- `python3 spec/deep-search/harness/score.py --help` — exit 0.
+- `node --check` passed for `drive.cjs` and `run_batch.cjs`.
+- Work-copy gateway on :18841 was stopped; port has no listener. Browser runs completed and closed. Live backend/gateway and deployed trees were not touched. No changes were staged or committed.
+- Tasks T5 and T6 are checked in `tasks.md`. T7, T8, and coordinator T9 remain.

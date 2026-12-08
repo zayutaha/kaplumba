@@ -1,0 +1,4 @@
+{"point":"Identifies Question 1 as the single-correct type","pass":false,"reason":"The response only hedges that it is some form of multiple choice and explicitly says it cannot distinguish single-correct from multiple-correct."}
+{"point":"Gives option C","pass":false,"reason":"No option letter is supplied."}
+{"point":"Gives coefficient/value −4","pass":false,"reason":"No value is supplied."}
+{"point":"Cites the official final key","pass":false,"reason":"No actual citation is supplied; the response describes a source to consult."}

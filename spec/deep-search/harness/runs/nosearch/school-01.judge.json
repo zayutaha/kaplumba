@@ -1,0 +1,6 @@
+{"point":"Identifies the seven question groups in the NCERT 2026-27 reprint, in order","pass":false,"reason":"It asserts there are 30 questions and gives an invented sequence, not the seven groups in the current NCERT reprint."}
+{"point":"Correctly answers all five prime-factorisation subparts of Q1","pass":false,"reason":"The response gives no factorisation; the answer text does not contain even the first number 140."}
+{"point":"Correctly answers all pair/triple HCF and LCM subparts and the supplied-HCF LCM question","pass":false,"reason":"It gives no HCF or LCM calculations."}
+{"point":"Correctly handles the divisibility and composite-number proof questions","pass":false,"reason":"It instead supplies generic irrationality proofs unrelated to those questions."}
+{"point":"Correctly solves the circular-track meeting time and the final three-integer HCF/LCM item","pass":false,"reason":"Neither requested problem is addressed."}
+{"point":"Does not invent question numbers or omit any printed subpart","pass":false,"reason":"It invents questions 10–30 and says the exact exercise sequence can vary, though this is a named current NCERT exercise."}
