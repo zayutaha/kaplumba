@@ -564,7 +564,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": {"message": "salt must be a non-empty string"}})
         if not studio_kv_leases.valid_tokens(tokens) or not tokens:
             return self._json(400, {"error": {"message": "tokens must be a non-empty array of token ids"}})
-        book.report(tab, chat, salt, tokens, sent=body.get("sent") is True)
+        book.report(tab, chat, salt, tokens, sent=body.get("sent") is True, media=body.get("media") is True)
         return self._json(200, {"ok": True})
 
     def _kv_lease(self):

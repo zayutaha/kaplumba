@@ -1,0 +1,156 @@
+--- studio.html.pre-effortsplit-20261208-100513	2026-12-08 07:50:46
++++ studio.html	2026-12-08 10:06:39
+@@ -1708,6 +1708,9 @@
+       }
+     }) || { name: "Any model", presets: [] };
+     caps = Object.assign({ thinking: false, tools: false }, profile.capabilities || {}, m.capabilities || {});
++    loadEffortLines(m, profile).then(() => {
++      if (typeof buildPanel === "function" && profile) try { buildPanel(); } catch (e) {}
++    });
+     modelLimits = m.limits || null;
+     try {
+       const r = yield fetch("/studio/tools", { headers: auth() });
+@@ -1884,7 +1887,8 @@
+ function studioUserMessage(c, text, extra = {}, date = new Date().toDateString()) {
+   const clarified = researchFollowUp(c, text);
+   const quick = quickAnswerEnabled();
+-  return { role: "user", content: text, _studioResearchClarified: clarified, _studioQuickAnswer: quick, _studioNote: studioTurnNote(clarified, quick, date), ...extra };
++  const effort = studioEffortId();
++  return { role: "user", content: text, _studioResearchClarified: clarified, _studioQuickAnswer: quick, _studioNote: studioTurnNote(clarified, quick, date), ...effort ? { _studioEffort: effort } : {}, ...extra };
+ }
+ function studioDraftMessage(c, text, extra) {
+   const owner = c || draftMemory;
+@@ -1910,6 +1914,9 @@
+   const start = Math.max(0, Math.min(c.win || 0, lastUser));
+   const turns = [];
+   const history = sys ? [{ role: "system", content: sys }] : [];
++  const split = effortSplitReady() ? turnEfforts(msgs) : null;
++  let inForce = split && split.base;
++  if (split) for (let i = 0; i < start; i++) if (msgs[i].role === "user") inForce = split.of(i) || inForce;
+   for (let i = start; i < msgs.length; i++) {
+     if (msgs[i].role === "user") turns.push({ index: i, offset: history.length });
+     if (!turns.length) continue;
+@@ -1917,6 +1924,11 @@
+     const note = m.role === "user" && m._studioNote || "";
+     const afterMedia = m._studioPolicyAfterMedia && ((m.images || []).length || (m.pdfs || []).length);
+     if (note && !afterMedia) history.push({ role: "system", content: note });
++    if (split && m.role === "user") {
++      const eff = split.of(i) || inForce;
++      if (eff !== inForce && effortLine(eff) != null) history.push({ role: "system", content: effortLine(eff) });
++      inForce = eff;
++    }
+     history.push(...apiMessages(m, true, afterMedia ? note : null));
+   }
+   if (!commitWindow || !turns.length) return history;
+@@ -1945,6 +1957,70 @@
+   if (!r) return void 0;
+   return (r.efforts || []).some((e) => e.id === S.effort) ? S.effort : r.default;
+ }
++/* Mid-chat effort switches. A template that states the effort in an early system
++   line (profile.reasoning.effortLine) would make every switch re-read the whole
++   chat. Instead each user turn records the effort it was answered with; the
++   template keeps the chat's first effort, and a later switch adds the template's
++   own line as a system message just before that turn, so earlier turns stay
++   byte-identical and cached. */
++const effortLines = new Map();
++function studioEffortId() {
++  if (!caps.thinking || !caps.reasoning_effort) return null;
++  return ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high";
++}
++function effortOptions(eff) {
++  return eff === "instant" ? { reasoning_effort: "none", enable_thinking: false } : { reasoning_effort: eff, enable_thinking: true };
++}
++function effortSplitReady() {
++  const r = profile == null ? void 0 : profile.reasoning;
++  if (!model || !r || !r.effortLine || !caps.thinking || !caps.reasoning_effort) return false;
++  return (r.efforts || []).every((e) => effortLines.has(model.id + "\n" + e.id));
++}
++function effortLine(eff) {
++  return model ? effortLines.get(model.id + "\n" + eff) : void 0;
++}
++async function loadEffortLines(m, prof) {
++  const r = prof == null ? void 0 : prof.reasoning;
++  if (!r || !r.effortLine) return;
++  let pattern;
++  try {
++    pattern = new RegExp(r.effortLine);
++  } catch (e) {
++    return;
++  }
++  for (const e of r.efforts || []) {
++    const key = m.id + "\n" + e.id;
++    if (effortLines.has(key)) continue;
++    const o = effortOptions(e.id);
++    try {
++      const res = await fetch("/apply-template", { method: "POST", headers: { "Content-Type": "application/json", ...auth() },
++        body: JSON.stringify({ model: m.id, messages: [{ role: "user", content: "x" }], reasoning_effort: o.reasoning_effort, chat_template_kwargs: { enable_thinking: o.enable_thinking } }) });
++      if (!res.ok) return;
++      const prompt = (await res.json()).prompt;
++      const hit = typeof prompt === "string" && prompt.match(pattern);
++      if (!hit) return;
++      effortLines.set(key, hit[0]);
++    } catch (e2) {
++      return;
++    }
++  }
++}
++// {base, of(i)}: the effort the template renders and each user turn's effort.
++// The turn being answered (the last user message) defaults to the current effort.
++function turnEfforts(msgs) {
++  const cur = studioEffortId();
++  const last = msgs.findLastIndex((m) => m.role === "user");
++  const of = (i) => msgs[i]._studioEffort != null ? msgs[i]._studioEffort : i === last ? cur : null;
++  const first = msgs.findIndex((m) => m.role === "user");
++  return { base: (first >= 0 ? of(first) : null) || cur, of };
++}
++function stampTurnEffort(c) {
++  const cur = studioEffortId();
++  if (!cur || !c) return;
++  const first = c.msgs.find((m) => m.role === "user"), last = c.msgs.findLast((m) => m.role === "user");
++  if (first && first._studioEffort == null) first._studioEffort = cur;
++  if (last) last._studioEffort = cur;
++}
+ function requestBody(tools, c = chat, draft) {
+   var _a;
+   // Keep the template identical across modes for prefix reuse. toolOff blocks temporary writes.
+@@ -1959,7 +2035,11 @@
+     body[f.key] = v;
+   }
+   if (caps.thinking) {
+-    const eff = caps.reasoning_effort ? ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high" : null;
++    let eff = caps.reasoning_effort ? ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high" : null;
++    if (eff && effortSplitReady()) {
++      const nextMsg = draft == null ? null : typeof draft === "string" ? { role: "user", content: draft } : { role: "user", ...draft };
++      eff = turnEfforts(nextMsg ? [...((c == null ? void 0 : c.msgs) || []), nextMsg] : ((c == null ? void 0 : c.msgs) || [])).base || eff;
++    }
+     body.chat_template_kwargs = { enable_thinking: eff !== "instant" };
+     if (eff === "instant") body.reasoning_effort = "none";
+     else if (eff) body.reasoning_effort = eff;
+@@ -2406,6 +2486,7 @@
+     var _b;
+     const owner = chat;
+     if (!owner) return;
++    if (effortSplitReady()) stampTurnEffort(owner);
+     const ai = { role: "assistant", parts: [] };
+     owner.msgs.push(ai);
+     const node = msgNode(ai, owner.msgs.length - 1);
+@@ -3883,7 +3964,7 @@
+     sl.max = Math.max(0, ef.length - 1);
+     sl.value = Math.max(0, ef.findIndex((e) => e.id === effortNow()));
+     $("#effortName").textContent = ((_a = ef[sl.value]) == null ? void 0 : _a.label) || "";
+-    $("#effortNote").textContent = (R.note ? R.note + " " : "") + "Changing the level rewrites the first line of the prompt, so the next message re-reads the chat once (a PDF: ~40 s); after that it is cached again.";
++    $("#effortNote").textContent = effortSplitReady() ? "Changing the level applies from your next message; earlier messages stay cached, so the chat is not re-read." : (R.note ? R.note + " " : "") + "Changing the level rewrites the first line of the prompt, so the next message re-reads the chat once (a PDF: ~40 s); after that it is cached again.";
+   }
+   $("#sliders").innerHTML = FIELDS.map((f) => `<div class="sl"><div class="lh"><label for="r-${f.key}"${f.hint ? ` data-tip="${esc(f.hint)}"` : ""}>${esc(f.label)}</label><input class="num" id="n-${f.key}" inputmode="decimal"></div><input type="range" id="r-${f.key}" min="${f.min}" max="${fieldMax(f)}" step="${f.step}"></div>`).join("");
+   $("#system").value = S.system;
+--- studio-assets/models.json.pre-effortsplit-20261208-100513	2026-12-05 21:38:06
++++ studio-assets/models.json	2026-12-08 10:06:39
+@@ -292,7 +292,7 @@
+       "label": "Max"
+      }
+     ],
+-    "note": "Inkling's template states the effort level in an early system line, so changing it (or turning thinking on or off) rereads the chat once."
++    "effortLine": "Thinking effort level: [^<]*", "note": "Inkling's template states the effort level in an early system line; Studio keeps that line fixed per chat and adds a later line when you switch, so switching does not re-read the chat."
+    },
+    "presets": [
+     {

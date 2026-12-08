@@ -173,6 +173,16 @@ class GatewayKvTests(unittest.TestCase):
         self.assertGreaterEqual(len(FakeBackend.purges), n, f"expected {n} purges, got {len(FakeBackend.purges)}")
         return [t for _, t in segments(FakeBackend.purges[n - 1][1]["tokens"])]
 
+    def test_media_flag_defers(self):
+        self.lease("tabAAAAAAAA"); self.lease("tabBBBBBBBB")
+        self.post("/studio/kv/keep", {"tab": "tabAAAAAAAA", "chat": "c1", "salt": "s", "tokens": [1], "sent": True, "media": True})
+        self.keep("tabBBBBBBBB", "c2", [2])
+        time.sleep(0.4)
+        self.keep("tabBBBBBBBB", "c3", [3])
+        time.sleep(1.0)
+        self.assertEqual(FakeBackend.purges, [])
+        self.assertGreater(self.srv.kv_purger.stats["deferred_media"], 0)
+
     def test_validation(self):
         self.assertEqual(self.post("/studio/kv/keep", {"tab": "bad", "chat": None, "tokens": [1]})[0], 400)
         self.assertEqual(self.keep("tabAAAAAAAA", "c", [kv.SENTINEL])[0], 400)
@@ -190,36 +200,35 @@ class GatewayKvTests(unittest.TestCase):
         self.assertEqual((a.status, b.status), (101, 101))
         self.assertEqual(self.keep("tabAAAAAAAA", "c1", [1, 2, 3])[0], 200)
         self.assertEqual(self.keep("tabBBBBBBBB", "c2", [7, 8])[0], 200)
+        self.assertEqual(self.keep("tabAAAAAAAA", "c1", [1, 2, 3, 4])[0], 200)  # growth: no purge
         time.sleep(0.6)
-        last = self.wait_purges(1)
-        self.assertEqual(sorted(segments(FakeBackend.purges[-1][1]["tokens"]), key=lambda s: s[1])[0][0], kv.salt_hash("s"))
-        self.assertEqual(sorted([t for _, t in segments(FakeBackend.purges[-1][1]["tokens"])]), [[1, 2, 3], [7, 8]])
+        self.assertEqual(FakeBackend.purges, [])
         self.assertGreater(a.pings, 0)
-        n = len(FakeBackend.purges)
+        n = 0
         b.close()
         time.sleep(0.5)
         self.assertEqual(len(FakeBackend.purges), n, "purged inside the disconnect grace")
         last = self.wait_purges(n + 1, timeout=4)
-        self.assertEqual(last, [[1, 2, 3]])
+        self.assertEqual(last, [[1, 2, 3, 4]])
+        self.assertEqual(segments(FakeBackend.purges[-1][1]["tokens"])[0][0], kv.salt_hash("s"))
 
     def test_silent_connection_counts_as_gone(self):
         self.lease("tabAAAAAAAA")
         self.lease("tabSSSSSSSS", answer=False)
         self.keep("tabAAAAAAAA", "c1", [1])
         self.keep("tabSSSSSSSS", "c2", [2])
-        self.assertEqual(sorted(self.wait_purges(1)), [[1], [2]])
-        last = self.wait_purges(2, timeout=5)
+        last = self.wait_purges(1, timeout=5)
         self.assertEqual(last, [[1]])
 
     def test_release_is_immediate_and_last_release_purges_nothing(self):
         self.lease("tabAAAAAAAA"); self.lease("tabBBBBBBBB")
         self.keep("tabAAAAAAAA", "c1", [1]); self.keep("tabBBBBBBBB", "c2", [2])
-        self.wait_purges(1)
+        time.sleep(0.4)
         self.assertEqual(self.post("/studio/kv/release", {"tab": "tabBBBBBBBB"})[0], 200)
-        self.assertEqual(self.wait_purges(2, timeout=2), [[1]])
+        self.assertEqual(self.wait_purges(1, timeout=2), [[1]])
         self.post("/studio/kv/release", {"tab": "tabAAAAAAAA"})
         time.sleep(1.0)
-        self.assertEqual(len(FakeBackend.purges), 2)
+        self.assertEqual(len(FakeBackend.purges), 1)
 
     def test_purge_waits_for_running_completion(self):
         self.lease("tabAAAAAAAA")
@@ -230,9 +239,11 @@ class GatewayKvTests(unittest.TestCase):
             self.post("/v1/chat/completions", {"messages": [{"role": "user", "content": "hi"}], "stream": True})
             done.set()
 
+        self.keep("tabAAAAAAAA", "c1", [1])
+        time.sleep(0.4)
         threading.Thread(target=chat, daemon=True).start()
         time.sleep(0.2)
-        self.keep("tabAAAAAAAA", "c1", [1])
+        self.keep("tabAAAAAAAA", "c2", [2])  # new chat in the tab while a reply streams
         time.sleep(0.6)
         self.assertEqual(FakeBackend.purges, [], "purged while a completion was streaming")
         self.assertTrue(done.wait(5))
@@ -244,6 +255,8 @@ class GatewayKvTests(unittest.TestCase):
         self.lease("tabAAAAAAAA")
         FakeBackend.answers = [409, 409]
         self.keep("tabAAAAAAAA", "c1", [1])
+        time.sleep(0.4)
+        self.keep("tabAAAAAAAA", None, [1])
         self.wait_purges(3, timeout=4)
         time.sleep(0.5)
         self.assertEqual(len(FakeBackend.purges), 3)
@@ -254,9 +267,7 @@ class GatewayKvTests(unittest.TestCase):
         self.keep("tabAAAAAAAA", "c1", [1]); time.sleep(0.01)
         self.keep("tabBBBBBBBB", "c2", [2]); time.sleep(0.01)
         self.keep("tabCCCCCCCC", "c3", [3])
-        time.sleep(0.6)
-        n = len(FakeBackend.purges)
-        self.assertEqual(sorted(self.wait_purges(n)), [[2], [3]])
+        self.assertEqual(sorted(self.wait_purges(1)), [[2], [3]])
 
 
 if __name__ == "__main__":

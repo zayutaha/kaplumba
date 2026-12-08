@@ -190,6 +190,9 @@ class PurgerTests(unittest.TestCase):
         self.calls.append(tokens)
         return self.answers.pop(0) if self.answers else 200
 
+    def kept(self, i=-1):
+        return sorted(t for _, t in segments(self.calls[i]))
+
     def test_no_tabs_no_purge(self):
         self.purger.step()
         self.assertEqual(self.calls, [])
@@ -199,20 +202,30 @@ class PurgerTests(unittest.TestCase):
         self.purger.step()
         self.assertEqual(self.calls, [])
 
-    def test_purges_once_per_change(self):
+    def test_growth_alone_never_purges(self):
         self.book.connected("A")
         self.book.report("A", "c1", "s", [1, 2], sent=True)
         self.purger.step()
-        self.purger.step()
-        self.assertEqual(len(self.calls), 1)
-        self.assertEqual(segments(self.calls[0]), [(kv.salt_hash("s"), [1, 2])])
         self.book.report("A", "c1", "s", [1, 2, 3], sent=True)
         self.purger.step()
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_new_chat_in_tab_purges_old_chat(self):
+        self.book.connected("A")
+        self.book.report("A", "c1", "s", [1, 2], sent=True)
+        self.purger.step()
+        self.book.report("A", None, "s", [1])
+        self.purger.step()
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(segments(self.calls[0]), [(kv.salt_hash("s"), [1])])
+        self.purger.step()
+        self.assertEqual(len(self.calls), 1, "purged again without a new drop")
 
     def test_busy_retries_until_done(self):
         self.book.connected("A")
         self.book.report("A", "c1", "s", [1])
+        self.purger.step()
+        self.book.report("A", "c2", "s", [2])
         self.answers = [409, 409, 200]
         waits = [self.purger.step() for _ in range(4)]
         self.assertEqual(len(self.calls), 3)
@@ -222,6 +235,8 @@ class PurgerTests(unittest.TestCase):
     def test_waits_for_completions_and_debounce(self):
         self.book.connected("A")
         self.book.report("A", "c1", "s", [1])
+        self.purger.step()
+        self.book.report("A", "c2", "s", [2])
         self.purger.completion_started()
         self.purger.step()
         self.assertEqual(self.calls, [])
@@ -237,26 +252,64 @@ class PurgerTests(unittest.TestCase):
         self.book.connected("A"); self.book.report("A", "c1", "s", [1], sent=True)
         self.book.connected("B"); self.book.report("B", "c2", "s", [2], sent=True)
         self.purger.step()
-        self.assertEqual(len(segments(self.calls[-1])), 2)
+        self.assertEqual(self.calls, [])
         self.book.disconnected("B")
         self.clock.t += kv.LOST_GRACE_SECONDS + 1
         self.purger.step()
-        self.assertEqual([t for _, t in segments(self.calls[-1])], [[1]])
+        self.assertEqual(self.kept(), [[1]])
+
+    def test_displaced_before_seen_still_purges(self):
+        for i, tab in enumerate("ABC"):
+            self.book.connected(tab)
+            self.book.report(tab, f"c{i}", "s", [i], sent=True)
+            self.clock.t += 1
+        self.purger.step()  # first look after all three reports
+        self.assertEqual(self.kept(), [[1], [2]])
+
+    def test_cap_displacement_purges(self):
+        for i, tab in enumerate("ABC"):
+            self.book.connected(tab)
+            self.book.report(tab, f"c{i}", "s", [i], sent=True)
+            self.clock.t += 1
+            self.purger.step()
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.kept(), [[1], [2]])
+
+    def test_idle_expiry_purges(self):
+        self.book.connected("A"); self.book.report("A", "c1", "s", [1], sent=True)
+        self.book.connected("B"); self.book.report("B", None, "s", [9])
+        self.purger.step()
+        self.clock.t += kv.IDLE_SECONDS + 1
+        self.purger.step()
+        self.assertEqual(self.kept(), [[9]])
+
+    def test_media_chat_defers_purge_until_unprotected(self):
+        self.book.connected("A"); self.book.report("A", "c1", "s", [1], sent=True, media=True)
+        self.book.connected("B"); self.book.report("B", "c2", "s", [2], sent=True)
+        self.purger.step()
+        self.book.report("B", "c3", "s", [3], sent=True)  # c2 dropped, but c1 (media) is protected
+        self.purger.step()
+        self.assertEqual(self.calls, [])
+        self.assertGreater(self.purger.stats["deferred_media"], 0)
+        self.book.report("A", "c4", "s", [4], sent=True)  # media chat no longer shown
+        self.purger.step()
+        self.assertEqual(self.kept(), [[3], [4]])
 
     def test_last_tab_gone_purges_nothing(self):
-        # Every tab gone: the book is empty, so nothing is purged (non-Studio clients keep their cache).
         self.book.connected("A"); self.book.report("A", "c1", "s", [1])
         self.purger.step()
         self.book.release("A")
         self.purger.step()
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.calls, [])
 
-    def test_hard_error_gives_up_on_that_set(self):
+    def test_hard_error_settles_the_change(self):
         self.book.connected("A"); self.book.report("A", "c1", "s", [1])
+        self.purger.step()
+        self.book.report("A", "c2", "s", [2])
         self.answers = [400]
         self.purger.step(); self.purger.step()
         self.assertEqual(len(self.calls), 1)
-        self.book.report("A", "c1", "s", [1, 2])
+        self.book.report("A", "c3", "s", [3])
         self.purger.step()
         self.assertEqual(len(self.calls), 2)
 

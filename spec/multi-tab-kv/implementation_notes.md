@@ -2,6 +2,23 @@
 
 Running log, newest first.
 
+## 2026-12-08 — T5–T7 page, deploy, live acceptance
+
+- **Divergence: purges trigger only when a chain loses protection** (tab closed/lost, new or switched chat, cap displacement, 30-min idle), never because a chat grew. Reason found while writing the page: chats with images/PDFs cannot be expressed as a token keep list (the gateway returns no token ids for them, and the engine keys those blocks by image identity too), so purging after every reply would erase a PDF chat's KV after each answer (~40 s re-read each turn). Media chats are reported with `media: true` plus their shared-prefix tokens; while one is protected the purge is **deferred** (`stats.deferred_media`), not run. Known limitation: while a media chat stays protected, dropped chains are not purged until it is unprotected (≤ 30 min idle or displaced); the engine's memory governor still applies.
+- Race fixed: a chat displaced before the purger thread observed it protected was never purged; `LeaseBook.reported_keys` now feeds every reported chain into `Purger.seen`.
+- Page (`studio.html`): per-page-load tab id (not sessionStorage: duplicated tabs copy sessionStorage), websocket lease opened from `poll()` once ready, `reportKeep()` after `newChat`/`openChat` (replacing `purgeSharedPrefix`, which stays as the fallback) and after each reply, `pagehide` beacon release, `pageshow` (bfcache) reconnect. Reports use `studioUserMessage` (not `studioDraftMessage`, which would pin the next draft's date).
+- Deploy: backups `~/.kaplumba/studio-runtime/engine/splash.bak.20261208-1025*`, `*.pre-multitabkv-*` beside the gateway/page in both `stack-s93` and `studio-runtime`. Manager restart: `kill -TERM` the manager (it stops backend+gateway), relaunch detached with its env (`KAPLUMBA_SPLASH_RELEASE`, `KAPLUMBA_STUDIO_CURRENT_MODEL`, `KAPLUMBA_SPLASH_MODELS` — contains a space; captured with `ps -E -ww`) → `nohup ~/.kaplumba/bin/studio-model-manager --no-open > ~/.kaplumba/studio-manager-multitabkv.log`. Ready in ~8 s. Gateway bytecode is timestamp-based (no stale-pyc issue here).
+- **Deploy-order hazard:** a gateway sending segmented keep lists to an engine without T1 makes the engine probe one chain starting with the sentinel → keeps nothing → wipes every chain, shared prefix included (performance only). Engine must be ≥ `18c25d0`; anyone redeploying `splash` from `kv-opt-lossless` must merge branch `multi-tab-kv`.
+- Live acceptance (`live_tabs.cjs`, one headless Chrome profile, tabs A/B/C, effort low, max_tokens 160):
+  1. A after B chatted: cached 3,232 of 3,357 (previous total 3,263). PASS.
+  2. B New chat → purge (kept 105 blocks, erased 10); A next turn cached 3,360 of previous 3,370. PASS.
+  3. A and B sent together: streams overlapped 4.4 s, both started 28–29 ms after the click (no waiting); A cached 3,616/3,723. PASS.
+  4. Tab C chats: purge kept 116, erased 27 blocks, released 34.6 MB; `pages_cache` 134 → 116. PASS.
+  5. Close C (protected): purge 0.5 s later (release beacon), erased 9 blocks, `pages_cache` 137 → 128; A next turn cached 4,096 of 4,111. PASS. (First draft closed B, whose chat 4 had already displaced → correctly no purge; test fixed.)
+  - `live_crash.cjs`: SIGKILLed browser (no beacon) → purge 30.4 s later, erased 4 blocks. PASS.
+- Effort-switch quick fix re-checked on the final page: high→low reused 3,296/3,427, low→instant 3,424/3,561. Patch kept as `work/effort-switch-quickfix.diff`.
+- Final deployed copies of the gateway/page/policy/models.json are in `work/`.
+
 ## 2026-12-08 — T3/T4 gateway
 
 - **Divergence from plan: the lease is a WebSocket, not SSE.** Chrome allows 6 HTTP/1.1 connections per host across all tabs; one EventSource per tab plus streaming completions would stall pages at ~3 tabs. WebSockets are outside that pool. The gateway pings every 5 s (`KV_PING_SECONDS`); browsers answer pings in the network stack, so throttled background tabs keep their lease. No pong for 10 s (`KV_SILENT_SECONDS`) = connection gone, then the 30 s grace. A sleeping laptop is therefore freed after ≤ ~40 s; a closed/crashed tab after 30 s (closed tabs also send a `pagehide` release beacon → immediate).
