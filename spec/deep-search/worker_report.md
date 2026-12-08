@@ -1,19 +1,12 @@
-# Worker report: deep-search
+# Worker report: T3 part A
 
-Status: **T2 and T4 complete; remaining spec work is open.** Not ready to deploy.
+Implemented an initial deep-mode slice in `work/server/studio.html`: distinct deep state, 40 search / 60 page-read / 10-minute limits, 80 rounds, tool-group blocking, a persisted `deepSearch` setting pill, distinct `deep2` rendering, wide fan-out for deep calls, and a placeholder skill. Plan confirmation (part B) was not implemented.
 
-## Completed in this pass
+Tests run:
 
-- T2 renames the current parallel search mode to wide in `work/server/studio.html` and keeps `mode: "deep"` as a compatibility alias. Saved `searchMode: "deep"` parts and `_studioDeepSearch` messages display as wide. The web-research skill now uses wide terminology.
-- T4 verifies the work-copy gateway's `--test-mode` protections with a launched gateway and fake backend: cache purge is refused before forwarding, and both KV endpoints are hidden.
-- Added `tests/test_rename.mjs` and `tests/test_test_mode.py`; checked both with sabotage and restored the source afterward.
+- `node spec/deep-search/tests/test_deep_mode.mjs` — passed.
+- `node spec/deep-search/tests/test_rename.mjs` — passed after updating the assertion for deep semantics and preserving legacy-render behavior.
 
-## Checks
+The first rename test run failed at its blanket prohibition of any Deep search UI, which conflicts with the new required toggle. Updated the test to assert the existing Wide search pill and updated mode semantics.
 
-- `node spec/deep-search/tests/test_rename.mjs` — passed. A temporary “Deep search” UI label made it fail with `user-visible search labels must not say Deep search or Deep searching`.
-- `python3 spec/deep-search/tests/test_test_mode.py` — 2 tests passed. Temporarily disabling the purge guard made the test fail with `AssertionError: 200 != 403`; the fake backend recorded the forwarded request.
-- No live engine request, purge, release, model load, deployed-tree edit, staging, or commit was performed.
-
-## Remaining
-
-T3 (new deep mode and confirmation flow) and T5–T8 (battery, harness, tuning, and broader test work) remain. Coordinator deployment T9 remains. This pass did not run tuning or model conversations; no speed or answer-quality results are available.
+Incomplete: model-selected deep turns do not yet fetch/inject the skill; tool results do not include remaining budget; coverage is wiring-oriented and sabotage checks are not yet complete. Do not treat T3 as done or deploy this slice yet.

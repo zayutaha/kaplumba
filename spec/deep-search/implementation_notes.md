@@ -57,3 +57,12 @@ There are no case-insensitive “deep” hits in `work/server/skills/web-researc
 node spec/deep-search/tests/test_rename.mjs
 python3 spec/deep-search/tests/test_test_mode.py
 ```
+
+## T3 part A worker pass (2026-12-08)
+
+- Added initial independent deep state and 40/60/deadline budget predicate, 80-round cap, `deep2` searchMode label; the legacy `deep` render tag remains wide, while `deep2` identifies new deep calls.
+- Added `deepSearch` setting/pill and start-state; tool group checks include deep. Added placeholder `work/server/skills/deep-research/SKILL.md` and toggle-path GET via existing `skillsApi`.
+- Added `tests/test_deep_mode.mjs` with syntax, budget boundary, mode and wiring assertions. `node spec/deep-search/tests/test_deep_mode.mjs` passed.
+- First `test_rename.mjs` run failed because its old assertion prohibited the newly required Deep search pill (AssertionError at test_rename.mjs:13). Updated that assertion and the old deep-alias expectation; rerun pending.
+- Mode choice sets `searchMode="deep2"` for rendering; existing `searchMode="deep"` remains mapped to wide for saved history compatibility.
+- This is a partial pass: model-selected deep skill injection and remaining-budget text in tool results still need completion; current toggle injection reads the skill before the user message. Sabotage checks for each new assertion group remain outstanding.
