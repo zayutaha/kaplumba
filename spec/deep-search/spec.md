@@ -191,6 +191,45 @@ the real model. Not a skill written from intuition.
   sets. Tool cards show "Read page (chars A–B)" vs "Read full page". Tests:
   slicing/clamp/past-end/multi/full-single-only/back-compat against a local
   fixture server, plus schema; each sabotage-checked.
+  **PDFs:** read_page extracts PDF text (part/full the same way, offsets over
+  the extracted text) using Studio's existing sandboxed PDFium worker
+  (`document_worker.py`), within FETCH_BYTES; scanned/no-text PDFs say so. In
+  part A, PDFs were refused in 16 of 173 reads (9 of 32 runs), which blocks
+  NCERT, circulars and papers.
+- **R14 — Both thinking levels (user request 2026-12-08, night).** Every
+  evaluation (40-question battery, fault scenarios, hard battery; baselines and
+  finals) runs at **instant** and at **high** for both `wide` and `deep`. The
+  harness takes `--effort instant|high`; runs are stored as
+  `runs/<variant>@<effort>/`. The effort a run used is taken from the request
+  bodies (instant is sent as `reasoning_effort: "none"`), not from the
+  harness flag. Skills and Studio-side checks must work at instant, where
+  the model does not think before each tool call.
+- **R15 — Results, not loops (user request 2026-12-08, night).** A run
+  *loops* if it repeats ≥ 3 normalized queries, re-reads the same page range
+  ≥ 2 times, makes ≥ 4 searches in a row that returned results without reading
+  any, or ends without an answer after using tools. A run *gets a result* if
+  it answers, cites ≥ 1 page, cites only pages it actually read, and does not
+  loop. (Measured by `harness/verify.py` from raw transcripts.) Baseline found
+  on part A: wide@high multi-08 alternated two queries ~10× each; one run
+  ended with no answer; one cited a URL it never read. Studio-side means
+  allowed: when a deep/wide turn repeats a normalized query already run this
+  turn, return the earlier results marked "already searched: try a different
+  angle (synonym, source type, site:, language, year)" without counting a new
+  search; same for re-reading the same page range. On any budget exit the
+  model must still write its best answer and list what it could not verify.
+  Targets for the final variants, each at instant and at high: 0 runs without
+  an answer; loop ≤ 3% of runs; 0 runs citing an unread page; got-result
+  ≥ 90%; deep beats wide on correctness at the same level; stretch:
+  correctness ≥ 70% at high and ≥ 55% at instant on the 40-question battery.
+  Misses are reported, not hidden.
+- **R16 — Independent verification.** Correctness judgements must quote the
+  answer text that meets or misses each rubric item (stock reasons such as
+  "Compared against the item rubric…" do not count; part A's judge files are
+  all stock and must be redone). The coordinator re-runs `verify.py`,
+  re-judges a blind sample (variant and level hidden; ≥ 25% of runs, all
+  disagreements resolved against the reference URL), and re-runs ≥ 6 runs
+  per final variant/level live to check the numbers reproduce. `results.md`
+  states the agreement rate.
 - **R9 — Safe test gateway.** `studio_gateway.py` gains `--test-mode`: KV
   lease routes return 404 and `POST /v1/cache/purge` returns 403 without
   reaching the backend (so a test page's fallback purge is refused too). All
@@ -223,6 +262,9 @@ the real model. Not a skill written from intuition.
 - R13 tests pass with sabotage recorded; baselines run before R13 are marked
   "old read_page" in `results.md`, and wide is re-run on the new one before
   comparing final skills against it.
+- R14–R16: results tables for every variant at instant and at high; R15
+  targets met or misses stated; coordinator's independent check (verify.py,
+  blind re-judge agreement, live re-runs) recorded in `results.md`.
 - Coordinator deploy: live Studio shows "Wide search" labels, the Deep search
   toggle, and a deep run completes end to end.
 
