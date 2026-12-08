@@ -66,3 +66,15 @@ python3 spec/deep-search/tests/test_test_mode.py
 - First `test_rename.mjs` run failed because its old assertion prohibited the newly required Deep search pill (AssertionError at test_rename.mjs:13). Updated that assertion and the old deep-alias expectation; rerun pending.
 - Mode choice sets `searchMode="deep2"` for rendering; existing `searchMode="deep"` remains mapped to wide for saved history compatibility.
 - This is a partial pass: model-selected deep skill injection and remaining-budget text in tool results still need completion; current toggle injection reads the skill before the user message. Sabotage checks for each new assertion group remain outstanding.
+
+## T3 part A completion (2026-12-08)
+
+- `studio.html`: cache `/studio/skills/deep-research` in `deepSkillLoad` for the page lifetime. Toggle-started sends use `loadDeepSkill()` (same fetch as before, now cached). If a model-selected `find_urls(mode:"deep")` starts deep mode, `generate()` awaits that cached fetch and appends the skill as an assistant turn note before the next round. The note remains in the conversation context for later rounds.
+- Deep `find_urls` and `read_page` result strings now append `Deep search budget left: N searches, M page reads, K min.` after normal output and early failure/denial/cap results. Remaining counts clamp to zero; minutes floor; deadline is measured at result completion.
+- Extended `tests/test_deep_mode.mjs` for skill fetch/injection/cache and toggle path, budget text formatting/wiring, 40/60/deadline exits, and toggle initialization. Sabotage checks (each restored before final rerun):
+  - Skill injection removed (`if (false && content)`): failed with `AssertionError [ERR_ASSERTION]: The input did not match the regular expression /if \(decision\.deep\)[\s\S]*?yield loadDeepSkill\(\)[\s\S]*?if \(content\) ai\.parts\.push.../`.
+  - Budget result append removed: failed with `AssertionError [ERR_ASSERTION]: The input did not match the regular expression /busy\?\.deep && ... deepBudgetLine\(busy\.deepState\)/`.
+  - Search limit changed from 40 to 41: failed with `AssertionError [ERR_ASSERTION]: The input did not match the regular expression /find_urls\s*>=\s*40/`.
+  - Toggle initialization forced off: failed with `AssertionError [ERR_ASSERTION]: The input did not match the regular expression /deep: !!S\.deepSearch/`.
+- Final checks passed: `node spec/deep-search/tests/test_deep_mode.mjs`; `node spec/deep-search/tests/test_rename.mjs`; `python3 spec/deep-search/tests/test_test_mode.py` (2 tests).
+- No model was loaded, no deployed tree or live service was touched, and no changes were staged or committed.

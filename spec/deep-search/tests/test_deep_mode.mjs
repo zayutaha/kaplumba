@@ -14,6 +14,13 @@ assert.match(script, /deepSearch/);
 assert.match(script, /deep2/);
 assert.match(script, /deepSkill/);
 assert.match(script, /busy\?\.deep/);
+// Skill injection: auto-selected deep loads the same page-cached skill and carries it into later rounds.
+assert.match(script, /if \(decision\.deep\)[\s\S]*?yield loadDeepSkill\(\)[\s\S]*?if \(content\) ai\.parts\.push\(\{ type: "text", text: "Deep research skill:/);
+assert.match(script, /function loadDeepSkill\(\)[\s\S]*?if \(!deepSkillLoad\) deepSkillLoad = skillsApi\("\/deep-research"\)/);
+assert.match(script, /if \(S\.deepSearch\)[\s\S]*?yield loadDeepSkill\(\)/);
+// Per-result remaining budget line.
+assert.match(script, /busy\?\.deep && \(p\.name === "find_urls" \|\| p\.name === "read_page"\)[\s\S]*?deepBudgetLine\(busy\.deepState\)/);
+assert.match(script, /function withDeepBudget\(p, result\)[\s\S]*?return result \+ \(result \? "\\n\\n" : ""\) \+ deepBudgetLine\(busy\.deepState\)/);
 const source = script.match(/function searchDecision\(input\)\s*\{[\s\S]*?\n\}/)?.[0];
 assert.ok(source);
 const hasSearchUrl = a => [a.url,a.uri,a.href,a.link].some(v => typeof v === 'string' && v.trim());
@@ -27,4 +34,12 @@ assert.equal(done({calls:{find_urls:39,read_page:59},deadline:1000},999),false);
 assert.equal(done({calls:{find_urls:40,read_page:0},deadline:1000},999),true);
 assert.equal(done({calls:{find_urls:0,read_page:60},deadline:1000},999),true);
 assert.equal(done({calls:{find_urls:0,read_page:0},deadline:1000},1000),true);
+const lineSource = script.match(/function deepBudgetLine\([\s\S]*?\n\}/)?.[0];
+assert.ok(lineSource);
+const budgetLine = new Function(`${lineSource};return deepBudgetLine;`)();
+assert.equal(budgetLine({calls:{find_urls:3,read_page:7},deadline:180000},60001), 'Deep search budget left: 37 searches, 53 page reads, 1 min.');
+assert.equal(budgetLine({calls:{find_urls:40,read_page:60},deadline:1},60001), 'Deep search budget left: 0 searches, 0 page reads, 0 min.');
+// Toggle path enables deep at generation start and injects skill before making the request.
+assert.match(script, /deep: !!S\.deepSearch/);
+assert.match(script, /if \(S\.deepSearch\)[\s\S]*?message\._studioDeepMode = true/);
 console.log('deep mode checks passed');

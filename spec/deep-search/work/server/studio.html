@@ -2349,6 +2349,18 @@ function searchDecision(input) {
 function deepBudgetDone(state, now = Date.now()) {
   return state.calls.find_urls >= 40 || state.calls.read_page >= 60 || now >= state.deadline;
 }
+function deepBudgetLine(state, now = Date.now()) {
+  return `Deep search budget left: ${Math.max(0, 40 - state.calls.find_urls)} searches, ${Math.max(0, 60 - state.calls.read_page)} page reads, ${Math.max(0, Math.floor((state.deadline - now) / 60000))} min.`;
+}
+function withDeepBudget(p, result) {
+  if (busy?.deep && (p.name === "find_urls" || p.name === "read_page")) return result + (result ? "\n\n" : "") + deepBudgetLine(busy.deepState);
+  return result;
+}
+let deepSkillLoad = null;
+function loadDeepSkill() {
+  if (!deepSkillLoad) deepSkillLoad = skillsApi("/deep-research");
+  return deepSkillLoad;
+}
 function wideFindUrls(args, approved, signal) {
   return __async(this, null, function* () {
     const queries = searchQueries(args);
@@ -2452,6 +2464,7 @@ function runCall(p, node, ctl) {
       p.status = "denied";
       p.off = true;
       p.result = off;
+      p.result = withDeepBudget(p, p.result);
       refresh();
       return;
     }
@@ -2462,6 +2475,7 @@ function runCall(p, node, ctl) {
     if (activeResearch && (p.name === "find_urls" || p.name === "read_page") && ++activeResearch.calls[p.name] > limit) {
       p.status = "error";
       p.result = "Tool call limit reached for this turn. Try another website or answer from your sources.";
+      p.result = withDeepBudget(p, p.result);
       refresh();
       return;
     }
@@ -2477,6 +2491,7 @@ function runCall(p, node, ctl) {
       if (!ok) {
         p.status = "denied";
         p.result = "The user denied this tool call.";
+        p.result = withDeepBudget(p, p.result);
         delete p.reason;
         refresh();
         return;
@@ -2491,11 +2506,13 @@ function runCall(p, node, ctl) {
       p.status = "denied";
       p.off = true;
       p.result = r.output;
+      p.result = withDeepBudget(p, p.result);
       delete p.reason;
       refresh();
       return;
     }
     p.result = (_a = r.output) != null ? _a : "";
+    p.result = withDeepBudget(p, p.result);
     p.secs = r.seconds;
     if (r.sources && r.sources.length) p.sources = r.sources;
     p.status = r.ok === false ? "error" : "done";
@@ -2544,7 +2561,12 @@ function generate(firstBody) {
           const decision = searchDecision(r.calls);
           if (decision.wide && (round === 0 || !decision.question)) {
             busy.wide = true;
-            if (decision.deep) { busy.wide = false; busy.deep = true; busy.deepState.deadline = Date.now() + 10 * 60 * 1000; }
+            if (decision.deep) {
+              busy.wide = false; busy.deep = true; busy.deepState.deadline = Date.now() + 10 * 60 * 1000;
+              const skill = yield loadDeepSkill();
+              const content = skill.content || skill.skill?.content || "";
+              if (content) ai.parts.push({ type: "text", text: "Deep research skill:\n" + content, round });
+            }
             if (round === 0 && decision.question && !((_b = owner.msgs.at(-2)) == null ? void 0 : _b._studioResearchClarified)) {
               ai.parts = ai.parts.filter((p) => p.type !== "tool");
               ai.parts.push({ type: "text", text: decision.question, round });
@@ -3008,7 +3030,7 @@ function send() {
       }
       const message = studioDraftMessage(chat, text, attachments);
       if (S.deepSearch) {
-        const deepSkill = yield skillsApi("/deep-research");
+        const deepSkill = yield loadDeepSkill();
         message._studioNote += "\n\nDeep research skill:\n" + (deepSkill.content || deepSkill.skill?.content || "");
         message._studioDeepMode = true;
       }
