@@ -128,6 +128,19 @@ the real model. Not a skill written from intuition.
   observed in the previous one. Report means and per-area results in
   `results.md`. The final skill must beat (a) on correctness on the battery
   overall; if it does not, say so and do not ship it as better.
+- **R11 — Persistence (user request 2026-12-08).** The model must not give up
+  early: it keeps searching and reading until every plan sub-question (deep) or
+  every requested item (wide) is backed by a source it read, or the budget runs
+  out. Measured per run: *early give-up* = the model answered while (a) budget
+  remained (≥ 25% of searches or reads left, deep; any left, wide) and (b) the
+  answer is scored incorrect or incomplete, or says it could not find something
+  without having tried ≥ 3 distinct queries for it. Required: the final deep skill
+  lowers the early give-up rate vs deep-min and wide, and the wide
+  `web-research` skill is tuned the same way. Allowed means besides skill text:
+  a Studio-side check before accepting a final answer in deep (e.g. if plan
+  sub-questions lack a read source and budget remains, one "continue
+  researching: <missing items>" round, at most twice per turn). Budgets still
+  cap everything; no unbounded loops.
 - **R9 — Safe test gateway.** `studio_gateway.py` gains `--test-mode`: KV
   lease routes return 404 and `POST /v1/cache/purge` returns 403 without
   reaching the backend (so a test page's fallback purge is refused too). All
