@@ -196,6 +196,20 @@ the real model. Not a skill written from intuition.
   (`document_worker.py`), within FETCH_BYTES; scanned/no-text PDFs say so. In
   part A, PDFs were refused in 16 of 173 reads (9 of 32 runs), which blocks
   NCERT, circulars and papers.
+  **Coordinator check of T7b (2026-12-09 01:50):** part/full/start/end/clamp/
+  past-end/multi/back-compat behave as specified on live pages. PDFs do NOT:
+  a 1-page PDF works, but IRS fw4.pdf fails ("PDF sources and rendered pages
+  exceed the shared request size limit", the worker renders page images inside
+  the 2 MB budget) and an eScholarship paper times out. Required: text-only
+  extraction (no page rendering), PDFs downloaded up to 32 MB, ≤ 30 s per PDF;
+  acceptance on ≥ 6 real public PDFs including ncert.nic.in/textbook/pdf/
+  jemh101.pdf, an arXiv paper, a government form and one > 10 MB.
+  **TLS trust:** ncert.nic.in chains to Let's Encrypt "ISRG Root YE", absent
+  from certifi and Python's default context (curl via the macOS keychain
+  succeeds). Fetches must verify against the macOS system trust store (e.g.
+  `truststore`, pinned in requirements.txt) with certifi as fallback; never
+  disable verification. The "network filter or DNS block" message must only
+  appear for real DNS failures; certificate failures say so.
 - **R14 — Both thinking levels (user request 2026-12-08, night).** Every
   evaluation (40-question battery, fault scenarios, hard battery; baselines and
   finals) runs at **instant** and at **high** for both `wide` and `deep`. The
