@@ -2,6 +2,16 @@
 
 Running log, newest first.
 
+## 2026-12-08 — T3/T4 gateway
+
+- **Divergence from plan: the lease is a WebSocket, not SSE.** Chrome allows 6 HTTP/1.1 connections per host across all tabs; one EventSource per tab plus streaming completions would stall pages at ~3 tabs. WebSockets are outside that pool. The gateway pings every 5 s (`KV_PING_SECONDS`); browsers answer pings in the network stack, so throttled background tabs keep their lease. No pong for 10 s (`KV_SILENT_SECONDS`) = connection gone, then the 30 s grace. A sleeping laptop is therefore freed after ≤ ~40 s; a closed/crashed tab after 30 s (closed tabs also send a `pagehide` release beacon → immediate).
+- Activity for LRU/idle = a message sent **or** the chat newly shown in a tab (opening a chat is intent to continue). A non-sent report for the same chat keeps the old activity time.
+- Bug the HTTP test caught: a tab whose lease connected before its first keep report made the protected set empty → purge with `tokens: []` → wipes everything including the shared prefix. Fix: no purge while any live tab has not reported (`LeaseBook.protected` returns `may_purge=False`). Unit + HTTP tests cover it.
+- With no tabs known the gateway never purges, so non-Studio clients' cache behaves as before.
+- Sabotage results: policy — no chat cap, no cross-tab dedup (needed a stronger test: shared chat most recent in both tabs), no disconnect grace, no idle expiry, no debounce, no busy retry: each fails a named test. Gateway — no completion tracking → `test_purge_waits_for_running_completion`; no silent-drop check → `test_silent_connection_counts_as_gone`; disconnect never reported → two failures.
+- Tests: `python3 -m unittest spec/multi-tab-kv/test_kv_leases.py spec/multi-tab-kv/test_gateway_kv.py` (`KV_LEASES_ROOT=<dir with server/>` to test a copy).
+- The running gateway (PID 16981) still has the old module loaded until T6 restarts it; `studio.html` is read per request, so the page must work against the old gateway (404 on `/studio/kv/*` → old `purgeSharedPrefix` path).
+
 ## 2026-12-08 — T1/T2 engine (`18c25d0` on branch `multi-tab-kv`)
 
 - `Cache::purge` parses segments `kPurgeSegment(0xFFFFFFFF), s0..s3, chain…` (`Cache.hpp` constants), probes each chain under its own salt, keeps the union. Non-segmented lists unchanged.
