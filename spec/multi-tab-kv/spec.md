@@ -67,9 +67,11 @@ message, which Studio's prefill progress already shows).
   with the sentinel behaves exactly as before (frame salt). A segment whose
   header is truncated is ignored. `keptBlocks` reports the union size.
 - **R2 — Tab lease.** Each Studio tab holds a lease on the gateway via one
-  long-lived connection (`GET /studio/kv/lease?tab=<id>`, server-sent
-  events). The lease ends 30 s after that connection closes, or immediately
-  on an explicit release (`pagehide` beacon `POST /studio/kv/release`).
+  WebSocket (`GET /studio/kv/lease?tab=<id>`; amended from SSE because of the
+  browser's 6-connections-per-host limit). The gateway pings every 5 s; no
+  answer for 10 s counts as a dropped connection. The lease ends 30 s after the
+  connection drops, or immediately on an explicit release (`pagehide` beacon
+  `POST /studio/kv/release`).
 - **R3 — Keep reports.** A tab reports what it needs kept with
   `POST /studio/kv/keep {tab, chat, salt, tokens, model, sent}`: `chat` is
   the chat id (null for an empty New-chat tab), `tokens` the rendered prompt
@@ -82,13 +84,15 @@ message, which Studio's prefill progress already shows).
   the most recent last-sent time among live leases whose last-sent is within
   30 min; plus (b) the 2 most recent distinct prefix-only (chat null) chains of
   live leases. Nothing else is protected.
-- **R5 — Purging.** When the protected set loses a chain, or a protected chain
-  changes (debounced, ≥ 3 s after the last chat completion passed through the
-  gateway), the gateway purges with the protected chains joined by the
-  sentinel. On `409 engine_busy` it retries in the background every 1 s until
-  it succeeds or a newer purge supersedes it. A periodic check (60 s) applies
-  the 30-min idle expiry. With no live leases at all nothing is purged
-  (unchanged behaviour for non-Studio clients).
+- **R5 — Purging.** (amended) The gateway purges only when a chain reported
+  since the last purge is no longer protected (tab closed or lost, new or
+  switched chat, cap displacement, 30-min idle), never because a chat grew. The
+  purge keeps the protected chains joined as segments, waits for no chat
+  completion in flight and ≥ 3 s after the last one, and retries `409`/`503`
+  every 1 s. No purge while a live tab has not yet reported, or when no tab is
+  known. Chats with images/PDFs (`media: true`, reported with their shared
+  prefix tokens) cannot be expressed as token chains; while one is protected
+  the purge is deferred instead of erasing its KV.
 - **R6 — Studio no longer purges directly.** `newChat()`/`openChat()` send a
   keep report instead of calling `/v1/cache/purge`; after each completed reply
   the tab sends a keep report with `sent: true`.

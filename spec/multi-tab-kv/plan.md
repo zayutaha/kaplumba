@@ -65,6 +65,11 @@ segment start (fixed 5-token header), never by scanning salt words.
   (replacing `purgeSharedPrefix`), and after `generate()` finishes.
 - `pagehide` → `navigator.sendBeacon('/studio/kv/release', …)`.
 
+## Amendments (2026-12-08, during implementation)
+
+- Lease transport is a WebSocket with gateway pings (see R2), not SSE.
+- Purges are drop-triggered and deferred while a media chat is protected (see R5); `implementation_notes.md` has the reasons.
+
 ## Risks
 
 - Keep reports carry up to ~131k tokens (~0.9 MB JSON): acceptable on LAN.
