@@ -565,6 +565,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
           <button class="pill" id="thinkPill" data-tip="Thinking" hidden><svg class="i" style="width:15.5px;height:15.5px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>Thinking</span></button>
           <button class="pill io" id="quickAnswerPill" type="button" aria-pressed="false" aria-label="Quick answer" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick answer</span></button>
           <button class="pill io" id="searchPill" aria-label="Search" hidden><svg class="i"><use href="#i-web"/></svg><span>Search</span></button>
+          <button class="pill io" id="wideSearchPill" type="button" aria-pressed="false" aria-label="Wide search" hidden><svg class="i"><use href="#i-web"/></svg><span>Wide search</span></button>
           <button class="pill io" id="toolsPill" aria-label="Tools" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
           <span class="sp"></span>
           <span id="warmStat" hidden></span><button class="pill model io" id="modelBtn" data-pop-trigger aria-label="Model"><i class="dot" id="dot"></i><svg class="i"><use href="#i-hub"/></svg><span id="modelName">Connecting…</span><svg class="i chev"><use href="#i-chev-m"/></svg></button>
@@ -776,7 +777,7 @@ function gcPdfs(ids) {
   });
 }
 const MAX_ROUNDS = 14, HISTORY_TOOL_CHARS = 64e3;
-const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, tools: false, quickAnswer: false, speculate: false, kvFormat: "int8", vals: {} }, store.get("settings", {}));
+const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, wideSearch: false, tools: false, quickAnswer: false, speculate: false, kvFormat: "int8", vals: {} }, store.get("settings", {}));
 if (S.vals.max_tokens === 4096 && !S.maxTokens32k) {
   delete S.vals.max_tokens;
 }
@@ -1349,7 +1350,8 @@ function toolSummary(p) {
   }
   if (p.name === "find_urls" && Array.isArray(a.queries) && a.queries.length) {
     const qs = [a.query, ...a.queries].filter(Boolean);
-    return [p.status === "done" ? `${p.searchMode === "deep" ? "Deep search" : "Searched the web"} ${qs.length}\xD7` : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : `${p.searchMode === "deep" ? "Deep searching" : "Searching the web"} ${qs.length}\xD7`, qs.join(" \xB7 ")];
+    const wasWide = p.searchMode === "wide" || p.searchMode === "deep";
+    return [p.status === "done" ? `${wasWide ? "Wide search" : "Searched the web"} ${qs.length}\xD7` : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : `${wasWide ? "Wide searching" : "Searching the web"} ${qs.length}\xD7`, qs.join(" \xB7 ")];
   }
   if (p.name === "read_page" || p.name === "find_urls" && a.url) {
     let h = a.url || "";
@@ -1368,7 +1370,8 @@ function toolSummary(p) {
       }
       return [p.status === "done" ? "Read page" : p.status === "error" ? "Couldn't read page" : "Reading page", h];
     }
-    return [p.status === "done" ? p.searchMode === "deep" ? "Deep search" : "Searched the web" : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : p.searchMode === "deep" ? "Deep searching" : "Searching the web", a.query || a.q || ""];
+    const wasWide = p.searchMode === "wide" || p.searchMode === "deep";
+    return [p.status === "done" ? wasWide ? "Wide search" : "Searched the web" : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : wasWide ? "Wide searching" : "Searching the web", a.query || a.q || ""];
   }
   const verb = p.off ? "Tools are off" : { pending: "Calling", running: "Running", approval: "Waiting for approval", denied: "Denied", error: "Failed" }[p.status] || "Used tool";
   return [verb, m.label, true];
@@ -1499,7 +1502,16 @@ function msgNode(m, i) {
 function renderThread() {
   setMode();
   const f = document.createDocumentFragment();
-  if (chat) chat.msgs.forEach((m, i) => f.append(msgNode(m, i)));
+  if (chat) {
+    let legacyWide = false;
+    chat.msgs.forEach((m, i) => {
+      if (m.role === "user") legacyWide = !!m._studioDeepSearch;
+      if (m.role === "assistant" && (legacyWide || m._studioDeepSearch)) {
+        for (const p of m.parts || []) if (p.type === "tool" && p.name === "find_urls") p.searchMode = "wide";
+      }
+      f.append(msgNode(m, i));
+    });
+  }
   thread.replaceChildren(f);
   markLast();
   viewport.scrollTop = viewport.scrollHeight;
@@ -1758,8 +1770,8 @@ function toolSchemas() {
     if (t.name !== "find_urls") return t.schema;
     const fn = t.schema.function;
     const parameters = __spreadProps(__spreadValues({}, fn.parameters), { properties: __spreadProps(__spreadValues({}, fn.parameters.properties), {
-      mode: { type: "string", enum: ["quick", "deep"], description: "Use quick for straightforward lookups; use deep (with 3-4 distinct queries) when the user asks for deep search, the query is complex/multi-part, or info is likely partial/scattered across sites. You can start with quick and escalate to deep on a later round if initial results fall short." },
-      clarification: { type: "string", description: "For deep mode, send one scope question here instead of queries if you need an answer before researching." }
+      mode: { type: "string", enum: ["quick", "wide", "deep"], description: "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide." },
+      clarification: { type: "string", description: "For wide mode, send one scope question here instead of queries if needed." }
     }) });
     return __spreadProps(__spreadValues({}, t.schema), { function: __spreadProps(__spreadValues({}, fn), { parameters }) });
   });
@@ -1778,13 +1790,13 @@ function quickAnswerEnabled() {
 function toolOff(name) {
   const t = TOOLS.find((x) => x.name === name);
   if (!t) return "This tool does not exist.";
-  const owner = (busy == null ? void 0 : busy.owner) || chat, deep = busy == null ? void 0 : busy.deep;
+  const owner = (busy == null ? void 0 : busy.owner) || chat, wide = busy == null ? void 0 : busy.wide;
   if (t.group === "memory") {
     if (!frozenMemory(owner)) return "Memory is unavailable in this chat.";
     if (owner.temp) return "Saved memories are read-only in temporary chats. Don't retry.";
   }
-  if (t.group === "tools" && (deep || quickAnswerEnabled())) return STUDIO_TOOL_BLOCKED.research;
-  if (t.group === "search" && !S.search && !deep) return STUDIO_TOOL_BLOCKED.search;
+  if (t.group === "tools" && (wide || quickAnswerEnabled())) return STUDIO_TOOL_BLOCKED.research;
+  if (t.group === "search" && !S.search && !wide) return STUDIO_TOOL_BLOCKED.search;
   if (t.group === "tools" && !S.tools) return STUDIO_TOOL_BLOCKED.tools;
   return null;
 }
@@ -1855,7 +1867,7 @@ const STUDIO_STYLE = [
   "Format: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).",
   "Math & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH)."
 ].join("\n");
-const STUDIO_TOOLS_SEARCH = "Search (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets (even with mode=deep); it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for single lookups and mode=deep (3-4 distinct queries) for broad/multi-chapter requests without asking scope questions. Use read_page(whole:true) for full pages or urls in parallel. If truncated, weak, or [image omitted], read more (whole:true/start), open another hit, or re-query. Cite read pages as Markdown links.";
+const STUDIO_TOOLS_SEARCH = "Search (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Cite read pages as Markdown links.";
 const STUDIO_TOOLS_DISPLAY = "Visuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.";
 const STUDIO_TOOLS_CHEMISTRY = "Chemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.";
 const STUDIO_TOOLS_CODE = "python/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.";
@@ -1880,7 +1892,7 @@ function studioSystemPrompt(custom, memory) {
 const draftTurnDates = new WeakMap();
 function studioTurnNote(clarified, quick, date) {
   const parts = ["Today is " + date + "."];
-  if (clarified) parts.push("User answered your scope question; continue deep research unless the topic changed.");
+  if (clarified) parts.push("User answered your scope question; continue wide search unless the topic changed.");
   else if (quick) parts.push("Quick answer: find_urls, read a page that fully answers (retry or open another hit if incomplete), answer concisely with a citation.");
   parts.push(STUDIO_REMINDER);
   return parts.join(" ");
@@ -2027,7 +2039,7 @@ function requestBody(tools, c = chat, draft) {
   // Keep the template identical across modes for prefix reuse. toolOff blocks temporary writes.
   if (tools && !frozenMemory(c)) tools = tools.filter((tool) => tool.function?.name !== "memory");
   const body = { model: model == null ? void 0 : model.id, messages: requestMessages(c, draft), stream: true, stream_options: { include_usage: true }, cache_salt: studioCacheSalt(c) };
-  const quick = quickAnswerEnabled() && !((busy == null ? void 0 : busy.owner) === c && (busy == null ? void 0 : busy.deep));
+  const quick = quickAnswerEnabled() && !((busy == null ? void 0 : busy.owner) === c && (busy == null ? void 0 : busy.wide));
   for (const f of FIELDS) {
     let v = (_a = S.vals[f.key]) != null ? _a : f.default;
     if (v == null) continue;
@@ -2325,15 +2337,15 @@ function searchQueries(args) {
 function hasSearchUrl(args) {
   return [args.url, args.uri, args.href, args.link].some((v) => typeof v === "string" && v.trim());
 }
-function searchDecision(calls) {
-  const first = calls.find((p) => p.name === "find_urls");
-  const args = first && parseArgs(first);
-  if ((args == null ? void 0 : args.mode) !== "deep" || hasSearchUrl(args)) return { deep: false };
-  if (searchQueries(args).length) return { deep: true };
+function searchDecision(input) {
+  const first = Array.isArray(input) ? input.find((p) => p.name === "find_urls") : null;
+  const args = first ? parseArgs(first) : input;
+  if (!args || !["wide", "deep"].includes(args.mode) || hasSearchUrl(args)) return { wide: false };
+  if (searchQueries(args).length) return { wide: true };
   const question = typeof args.clarification === "string" ? args.clarification.trim().slice(0, 600) : "";
-  return question ? { deep: true, question } : { deep: false };
+  return question ? { wide: true, question } : { wide: false };
 }
-function deepFindUrls(args, approved, signal) {
+function wideFindUrls(args, approved, signal) {
   return __async(this, null, function* () {
     const queries = searchQueries(args);
     if (!queries.length) return gatewayTool("find_urls", args, approved, signal);
@@ -2375,7 +2387,7 @@ function deepFindUrls(args, approved, signal) {
 ${lines.join("\n")}`);
     }
     if (wikiFailed) output.push(`Wikipedia coverage reduced (${wikiFailed} of ${wiki.length} queries unavailable).`);
-    output.push("Deep Search: read several independent sources, favoring primary sources. Follow up on gaps or disagreements. Report any reduced provider coverage.");
+    output.push("Wide search: read several independent sources, favoring primary sources. Follow up on gaps or disagreements. Report any reduced provider coverage.");
     return { ok: !!web.ok || wikiFailed < wiki.length, output: output.join("\n\n"), sources: [...sources.values()], seconds: (performance.now() - t0) / 1e3 };
   });
 }
@@ -2407,9 +2419,10 @@ function postTool(p, approved, signal) {
       } catch (e) {
       }
       if (args && typeof args === "object" && !Array.isArray(args)) {
-        args.mode = (busy == null ? void 0 : busy.deep) ? "deep" : "quick";
-        if (args.mode === "deep" && !hasSearchUrl(args))
-          return deepFindUrls(args, approved, signal);
+        const requestedMode = args.mode;
+        args.mode = (busy == null ? void 0 : busy.wide) || requestedMode === "deep" || requestedMode === "wide" ? "wide" : "quick";
+        if (args.mode === "wide" && !hasSearchUrl(args))
+          return wideFindUrls(args, approved, signal);
         return gatewayTool(p.name, args, approved, signal);
       }
     }
@@ -2438,8 +2451,8 @@ function runCall(p, node, ctl) {
       refresh();
       return;
     }
-    if (p.name === "find_urls" && (busy == null ? void 0 : busy.deep)) p.searchMode = "deep";
-    if ((busy == null ? void 0 : busy.deep) && (p.name === "find_urls" || p.name === "read_page") && ++busy.researchCalls[p.name] > 12) {
+    if (p.name === "find_urls" && (busy == null ? void 0 : busy.wide)) p.searchMode = "wide";
+    if ((busy == null ? void 0 : busy.wide) && (p.name === "find_urls" || p.name === "read_page") && ++busy.researchCalls[p.name] > 12) {
       p.status = "error";
       p.result = "Tool call limit reached for this turn. Try another website or answer from your sources.";
       refresh();
@@ -2498,7 +2511,7 @@ function generate(firstBody) {
     stick = true;
     viewport.scrollTop = viewport.scrollHeight;
     const ctl = new AbortController(), showReasoning = !!caps.thinking;
-    busy = { ctl, ai, node, owner, deep: false, researchCalls: { find_urls: 0, read_page: 0 }, live: null };
+    busy = { ctl, ai, node, owner, wide: false, researchCalls: { find_urls: 0, read_page: 0 }, live: null };
     TA.laneTokens = null;
     updateSend();
     const tools = toolSchemas();
@@ -2506,7 +2519,7 @@ function generate(firstBody) {
     try {
       if (!firstBody) yield hydratePdfs(owner.msgs.slice(owner.win || 0));
       for (let round = 0; round <= MAX_ROUNDS; round++) {
-        const researchDone = busy.deep && busy.researchCalls.find_urls >= 12 && busy.researchCalls.read_page >= 12;
+        const researchDone = busy.wide && busy.researchCalls.find_urls >= 12 && busy.researchCalls.read_page >= 12;
         const live = busy.live = { requestId: null, thinking: false, answeringNow: false };
         let r;
         try {
@@ -2520,10 +2533,10 @@ function generate(firstBody) {
         gen += r.gen;
         if (ttft == null) ttft = r.ttft;
         if (!r.calls.length) break;
-        if (!busy.deep) {
+        if (!busy.wide) {
           const decision = searchDecision(r.calls);
-          if (decision.deep && (round === 0 || !decision.question)) {
-            busy.deep = true;
+          if (decision.wide && (round === 0 || !decision.question)) {
+            busy.wide = true;
             if (round === 0 && decision.question && !((_b = owner.msgs.at(-2)) == null ? void 0 : _b._studioResearchClarified)) {
               ai.parts = ai.parts.filter((p) => p.type !== "tool");
               ai.parts.push({ type: "text", text: decision.question, round });

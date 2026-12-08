@@ -302,6 +302,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, f.read_bytes(), TYPES[f.suffix], {"Cache-Control": "no-store", "Pragma": "no-cache", "Expires": "0"})
             return self._json(404, {"error": {"message": "not found"}})
         if path == "/studio/kv/lease":
+            if getattr(self.server, "test_mode", False):
+                return self._json(404, {"error": {"message": "not found"}})
             return self._kv_lease()
         be = self.server.backend
         if path == "/health":
@@ -348,6 +350,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._same_origin():
             return self._json(403, {"error": {"message": "forbidden"}})
         path = urllib.parse.urlsplit(self.path).path
+        if getattr(self.server, "test_mode", False) and path.startswith("/studio/kv/"):
+            return self._json(404, {"error": {"message": "not found"}})
         n = int(self.headers.get("Content-Length") or 0)
         if path == "/studio/skills":
             if n > 70 * 1024:
@@ -442,6 +446,8 @@ class Handler(BaseHTTPRequestHandler):
                 if purger is not None:
                     purger.completion_finished()
         if path in ("/v1/cache/purge", "/v1/chat/answer-now") and isinstance(body, dict):
+            if path == "/v1/cache/purge" and getattr(self.server, "test_mode", False):
+                return self._json(403, {"error": {"message": "cache purge disabled in test mode"}})
             # Keep engine controls loopback-only, including in --open-access mode.
             try:
                 local_peer = ipaddress.ip_address(self.client_address[0]).is_loopback
@@ -682,11 +688,13 @@ def main():
     ap.add_argument("--backend", required=True); ap.add_argument("--port", type=int, default=18821)
     ap.add_argument("--host", default="127.0.0.1"); ap.add_argument("--model-name", default="model")
     ap.add_argument("--backend-kind", choices=("llama", "splash"), default="llama")
+    ap.add_argument("--test-mode", action="store_true", help="disable KV lease and cache purge routes for safe browser testing")
     ap.add_argument("--open-access", action="store_true",
                     help="INSECURE: accept any Host and Origin, so anyone who can reach the port can use the tools (python, terminal)")
     a = ap.parse_args()
     srv = ThreadingHTTPServer((a.host, a.port), Handler); srv.daemon_threads = True
     srv.open_access = a.open_access
+    srv.test_mode = a.test_mode
     srv.memory_store = MemoryStore()
     srv.backend = Backend(a.backend, a.model_name, a.backend_kind)
     if a.backend_kind == "splash":

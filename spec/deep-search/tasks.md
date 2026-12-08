@@ -2,10 +2,10 @@
 
 Worker: Codex CLI (gpt-6-luna). Workers do not commit; the coordinator marks tasks done with commit hashes.
 
-- [ ] **T1:** `research.md` (R1): web research on deep-research methods; techniques + applicability to a small local model.
-- [ ] **T2:** Rename current deep → wide in `work/server/studio.html` + `skills/web-research/SKILL.md` (R2) with back-compat. Test in T8.
+- [x] **T1:** `research.md` (R1): web research on deep-research methods; techniques + applicability to a small local model.
+- [x] **T2:** Rename current deep → wide in `work/server/studio.html` + `skills/web-research/SKILL.md` (R2) with back-compat. `tests/test_rename.mjs` passes; label sabotage fails as expected.
 - [ ] **T3:** New deep mode in `work/server/studio.html` (R3–R5): budgets 40/60/10 min, plan confirmation, toggle, model-chosen entry, skill injection, Answer now. `models.json` only if needed.
-- [ ] **T4:** `--test-mode` in `work/server/studio_gateway.py` (R9) + test.
+- [x] **T4:** `--test-mode` in `work/server/studio_gateway.py` (R9) + `tests/test_test_mode.py`; HTTP checks pass, purge-guard sabotage fails as expected.
 - [ ] **T5:** `battery/questions.jsonl` (R7): ≥ 40 verified questions, ≥ 7 per area; no-search baseline; replace trivially answerable ones.
 - [ ] **T6:** `harness/` (R8): test gateway runner, page driver, scorer, run storage; smoke-run 2 questions.
 - [ ] **T7:** Tuning (R6, R8): wide baseline, deep-min, ≥ 3 skill iterations, final full-battery run; `skills/deep-research/SKILL.md`; `results.md`.
