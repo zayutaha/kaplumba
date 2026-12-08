@@ -1,0 +1,15 @@
+spec/deep-search T7b + T7c, then T7 part B (read WORKER-RULES.md, spec.md R8 and R11–R13, plan.md "Dead-end tests and read_page modes" and "Tuning loop", results.md, worker_report.md). T7 part A (wide + deep-min baselines on the old read_page) is finished; check results.md and finish any of its step 3–4 write-up that is missing before starting. This is a long batch job; keep going until the steps are done.
+
+1. T7b (R13): implement read_page part/full modes in work/server/studio_tools.py exactly as spec R13 says (mode part default, start/end, 6,000-char span cap with clamp note, `[chars A–B of TOTAL]` header, next-step footer, multi-url 6,000 each, full = one URL up to 60,000, past-end message, `whole: true` back-compat, schema no longer advertises whole). Rewrite the hints that pushed whole: true (truncation footer, academic-page note in studio_tools.py, skills web-research, chemistry, deep-research) and the tool-card label in work/server/studio.html ("Read page (chars A–B)" / "Read full page"). Deep budget: a full read counts as one read. Tests in tests/test_read_page.py against a local fixture HTTP server (127.0.0.1, no internet): slicing, clamp, past end, multi-url cap, full single-only, back-compat, schema. Sabotage-check each group, record failure messages in implementation_notes.md. All earlier tests must still pass.
+
+2. T7c (R12a): add `--search-faults FILE` to the test gateway (only with --test-mode; production path untouched; a test proves faults never apply without --test-mode or without the scenario header). Write battery/faults.jsonl with scenarios S1–S6 (question, reference, fault rule, pass rule). The answers must be real and verified at their URLs (web search). Harness: `--scenario` sets the header and records which faults fired and what the model did next; score.py scores the pass rules (distinct-query normalization per spec).
+
+3. T7c (R12b): write battery/hard.jsonl, ≥ 16 questions per spec (answer verified online, obvious query fails, note why). Run a no-search check and replace any answered correctly.
+
+4. Baselines on the new read_page, ≤ 2 concurrent conversations: faults S1–S6 × 2 trials × {wide, deep-min}; hard × {wide, deep-min}; the full 40-question battery re-run for wide (label the part A runs "old read_page" in results.md). Score, annotate R11 give-up, distinct queries, faults hit.
+
+5. T7 part B: ≥ 3 skill iterations for deep-research and the matching web-research tuning, each motivated by failure patterns from transcripts (give-up early first), plus the optional Studio-side "continue researching: <missing>" check (≤ 2 per turn, budgets still cap). Evaluate each iteration on a failing subset + 10-question regression sample + the fault scenarios; final variants on the full battery, the fault scenarios and hard. Keep what improves, revert what does not.
+
+6. Update tasks.md (T7b, T7c, T7 part B), implementation_notes.md, results.md (tables per area, per scenario, hard battery; give-up rates for wide/deep-min/final), worker_report.md. Stop the test gateway and browsers.
+
+Never touch the deployed trees or live services (WORKER-RULES.md rule 3). Do not stage or commit.

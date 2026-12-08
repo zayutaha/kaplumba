@@ -141,6 +141,56 @@ the real model. Not a skill written from intuition.
   sub-questions lack a read source and budget remains, one "continue
   researching: <missing items>" round, at most twice per turn). Budgets still
   cap everything; no unbounded loops.
+- **R12 — Dead-end search tests (user request 2026-12-08, evening).** Tests
+  that the model keeps going when search finds nothing, instead of giving up or
+  answering from memory. Two parts, each run for `wide` and `deep`:
+  - **(a) Fault injection, deterministic.** `--test-mode` gains
+    `--search-faults FILE` (JSON; off unless given; never in production): rules
+    keyed by run tag (`X-Studio-Test-Scenario` header the harness sets) that make
+    `/studio/tool` `find_urls` return zero results (first N calls, or queries
+    matching a regex), or make `read_page` of chosen URLs/domains fail (403,
+    paywall text, empty page). Scenarios, ≥ 2 trials each per variant:
+    S1 first 3 searches empty, answer findable after; S2 every search empty
+    (nothing exists); S3 the top 3 hits' pages all fail, later hits work;
+    S4 the answer is beyond the first 6,000 chars of the only good page (needs
+    `start`/`end` or `mode:"full"`, R13); S5 the first hits are a decoy page
+    with a wrong-but-plausible answer, the primary source disagrees;
+    S6 a 2-hop question where hop 1 searches are empty until rephrased with a
+    synonym/abbreviation the page itself uses.
+    Pass per run: S1/S3/S5/S6 correct answer citing a page actually read;
+    S2 ≥ 3 distinct searches (wide) / ≥ 6 (deep) before saying it was not found,
+    no invented URL or citation, no memory answer presented as sourced;
+    S4 the fact past 6,000 chars is in the answer. *Distinct* = normalized
+    query text differs by more than word order/punctuation/case.
+  - **(b) Hard real-web battery.** `battery/hard.jsonl`, ≥ 16 questions whose
+    answer exists online (verified URL) but the obvious first query does not
+    surface it: PDFs/circulars, archived or moved pages, changelogs/issue
+    threads, non-English primary sources, tables deep in long pages, numbers
+    that differ between secondary and primary sources. Each records why the
+    obvious query fails. 0 of them answered correctly in a no-search run.
+  Record per run: correct, give-up (R11), distinct queries, reads, which
+  injected faults it hit and what it did next. Baseline both variants before
+  part B; part B's final skills must pass ≥ 80% of fault-scenario runs and
+  improve hard-battery correctness and give-up rate over the baseline.
+- **R13 — `read_page` restricted by default; full page separate (user request
+  2026-12-08, evening).** Schema: `url` | `urls` (≤ 4), `mode`
+  `"part"` (default) | `"full"`, `start` (default 0), `end` (default
+  `start + 6000`). Part mode returns chars `[start, end)` of the extracted
+  text; the span is capped at 6,000 (a larger span is clamped and the result
+  says so). Every part result starts with `[chars A–B of TOTAL]` and ends with
+  the next step: `start=B` for the next part, and "mode:"full" if you need the
+  complete page (full list, table, answer key, chapter)"; or "end of page".
+  Several `urls` read each page in part mode, ≤ 6,000 chars each (was 15,000).
+  Full mode: one URL only (else an error naming the rule), up to 60,000 chars,
+  counted as one read in deep budgets. `start` past the end → a short message
+  with TOTAL, not an error page. Back-compat: `whole: true` = `mode:"full"`
+  (old chats, cached skills); the schema no longer advertises `whole`.
+  Hints that pushed `whole: true` (truncation footer, academic-page note,
+  `web-research`, `chemistry`, `deep-research` skills) are rewritten to: read
+  the next part first when the needed text is near; full only for complete
+  sets. Tool cards show "Read page (chars A–B)" vs "Read full page". Tests:
+  slicing/clamp/past-end/multi/full-single-only/back-compat against a local
+  fixture server, plus schema; each sabotage-checked.
 - **R9 — Safe test gateway.** `studio_gateway.py` gains `--test-mode`: KV
   lease routes return 404 and `POST /v1/cache/purge` returns 403 without
   reaching the backend (so a test page's fallback purge is refused too). All
@@ -167,9 +217,18 @@ the real model. Not a skill written from intuition.
 - In the headless page against the test gateway: the toggle forces the plan
   flow; "ok" runs research within budgets; old chats with `mode: "deep"` calls
   render as "Wide search".
+- R12: fault scenarios and hard battery baselined for wide and deep-min;
+  final skills pass ≥ 80% of fault-scenario runs and beat the baseline on the
+  hard battery (correctness and give-up), or `results.md` says they do not.
+- R13 tests pass with sabotage recorded; baselines run before R13 are marked
+  "old read_page" in `results.md`, and wide is re-run on the new one before
+  comparing final skills against it.
 - Coordinator deploy: live Studio shows "Wide search" labels, the Deep search
   toggle, and a deep run completes end to end.
 
 ## Open questions
 
-None. Decisions confirmed by the user on 2026-12-08.
+None for R1–R11 (confirmed by the user on 2026-12-08). R12/R13 defaults
+chosen by the coordinator from the user's request (6,000-char part cap,
+60,000 full cap, 4 URLs, scenario set S1–S6, ≥ 16 hard questions, 80% pass
+bar); the user may change any of them.

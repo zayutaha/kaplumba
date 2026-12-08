@@ -80,6 +80,19 @@ Concurrency: ≤ 2 harness chats at once (engine lanes). A full battery at
 ~5–10 min/question ≈ 2–4 h per variant with 2 lanes; plan the time budget
 accordingly (subset iterations, full runs for wide, deep-min, final).
 
+## Dead-end tests and read_page modes (R12–R13), after T7 part A
+
+Part A baselines (wide, deep-min) finish on the old read_page so they stay
+comparable with each other. Then: implement R13 in `work/server/studio_tools.py`
+(+ hints in `studio.html` and skills) with fixture-server tests; add
+`--search-faults` to the test gateway (applied only in `/studio/tool` handling
+when the request carries the scenario header; production path untouched;
+a test proves no fault applies without `--test-mode`); write
+`battery/faults.jsonl` (S1–S6 with question, reference, rule) and
+`battery/hard.jsonl`; harness gets `--scenario`; run baselines for wide and
+deep-min on the new read_page (faults ×2 trials, hard ×1, wide 40-battery
+re-run). Part B then tunes against all three: main battery, faults, hard.
+
 ## Risks
 
 - Live engine shared with the user: queueing delays; never purge (R9).
@@ -90,4 +103,4 @@ accordingly (subset iterations, full runs for wide, deep-min, final).
 
 ## Requirement → task
 
-R1 → T1; R2 → T2; R3–R5 → T3; R9 → T4; R7 → T5; R8 harness → T6; R6+R8 tuning → T7; R10 → T8; deploy → T9.
+R1 → T1; R2 → T2; R3–R5 → T3; R9 → T4; R7 → T5; R8 harness → T6; R6+R8 tuning → T7; R10 → T8; R13 → T7b; R12 → T7c; deploy → T9.
