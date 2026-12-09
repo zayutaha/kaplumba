@@ -1,0 +1,4 @@
+{"pass": true, "quote": "commits on branch $C$ that are not already in upstream $B$ — i.e. the commits in $B..C$", "reason": "Quote from answer: “commits on branch $C$ that are not already in upstream $B$ — i.e. the commits in $B..C$.” This directly supports the criterion."}
+{"pass": true, "quote": "one by one, in order, on top of $A$", "reason": "Quote from answer: “one by one, in order, on top of $A$.” This directly supports the criterion."}
+{"pass": true, "quote": "$B$ is only used to decide which commits are “after the fork point”; it is not the new base.", "reason": "Quote from answer: “$B$ is only used to decide which commits are “after the fork point”; it is not the new base..” This directly supports the criterion."}
+{"pass": true, "quote": "[Git rebase documentation](https://git-scm.com/docs/git-rebase)", "reason": "Quote from answer: “[Git rebase documentation](https://git-scm.com/docs/git-rebase).” This directly supports the criterion."}

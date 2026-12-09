@@ -1,0 +1,4 @@
+{"pass": true, "quote": "Readers do not block writers, and writers do not block readers", "reason": "Quote from answer: “Readers do not block writers, and writers do not block readers.” This directly supports the criterion."}
+{"pass": true, "quote": "Only one writer at a time", "reason": "Quote from answer: “Only one writer at a time.” This directly supports the criterion."}
+{"pass": true, "quote": "The checkpoint — moving the transactions appended in the WAL file back into the original database file.", "reason": "Quote from answer: “The checkpoint — moving the transactions appended in the WAL file back into the original database file.”."}
+{"pass": true, "quote": "[SQLite WAL documentation](https://sqlite.org/wal.html)", "reason": "Quote from answer: “[SQLite WAL documentation](https://sqlite.org/wal.html).” This directly supports the criterion."}

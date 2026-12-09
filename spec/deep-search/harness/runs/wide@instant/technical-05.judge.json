@@ -1,0 +1,6 @@
+{"pass": true, "quote": "`strings` has exactly **one more** element than `interpolations` and `values`", "reason": "Quote from answer: “`strings` has exactly **one more** element than `interpolations` and `values`.” This directly supports the criterion."}
+{"pass": true, "quote": "`interpolations` and `values` have **equal** length", "reason": "Quote from answer: “`interpolations` and `values` have **equal** length.” This directly supports the criterion."}
+{"pass": true, "quote": "Empty strings are kept in the `strings` tuple", "reason": "Quote from answer: “Empty strings are kept in the `strings` tuple.” This directly supports the criterion."}
+{"pass": true, "quote": "`Template + str` is **not supported**", "reason": "Quote from answer: “`Template + str` is **not supported**.” This directly supports the criterion."}
+{"pass": true, "quote": "wrap the string in a `Template` (static) or in an `Interpolation` (dynamic)", "reason": "Quote from answer: “wrap the string in a `Template` (static) or in an `Interpolation` (dynamic).” This directly supports the criterion."}
+{"pass": true, "quote": "[Python docs for `string.templatelib`](https://docs.python.org/3/library/string.templatelib.html)", "reason": "Quote from answer: “[Python docs for `string.templatelib`](https://docs.python.org/3/library/string.templatelib.html).” This directly supports the criterion."}

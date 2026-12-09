@@ -1,0 +1,5 @@
+{"pass": true, "quote": "In Rust 2024, `gen` is reserved as a keyword via RFC #3513 to introduce \"gen blocks\" in a future release.", "reason": "Quote from answer: “In Rust 2024, `gen` is reserved as a keyword via RFC #3513 to introduce \"gen blocks\" in a future release..” This directly supports the criterion."}
+{"pass": true, "quote": "`gen` becomes `r#gen`", "reason": "Quote from answer: “`gen` becomes `r#gen`.” This directly supports the criterion."}
+{"pass": true, "quote": "`keyword_idents_2024` lint (part of the `rust-2024-compatibility` lint group)", "reason": "Quote from answer: “`keyword_idents_2024` lint (part of the `rust-2024-compatibility` lint group).” This directly supports the criterion."}
+{"pass": true, "quote": "cargo fix --edition", "reason": "Quote from answer: “cargo fix --edition.” This directly supports the criterion."}
+{"pass": true, "quote": "[gen keyword - The Rust Edition Guide](https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html)", "reason": "Quote from answer: “[gen keyword - The Rust Edition Guide](https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html).” This directly supports the criterion."}

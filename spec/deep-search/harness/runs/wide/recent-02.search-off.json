@@ -1173,7 +1173,7 @@
       "response_bytes": 573266
     }
   ],
-  "answer": "Worked for 3s\nSearch is off:\nApple October 2025 M5 chip announcement press release GPU AI compute unified memory bandwidth\nWorked for 41s\n\nSearch is turned off in this session, so I could not pull Apple's release directly — the figures below are from my knowledge of Apple's October 2025 M5 announcement, not a verified read of the page. Please double-check against Apple's press release (\"Apple Introduces M5 Chip,\" October 2025) before quoting it.\n\nWhat Apple claimed for M5 (October 2025):\n\nPeak GPU AI compute: up to 4x the peak GPU AI compute of M4.\nGPU core count: up to 16-core GPU (M5), versus up to 10-core in the base M4.\nUnified memory bandwidth: up to 273 GB/s.\n\nCaveats: I am confident in the \"4x peak GPU AI compute vs M4\" headline claim, but I am not fully certain of the exact core count and bandwidth figures, and headlines often compress Apple's wording (Apple's release typically frames these as \"up to\" figures depending on configuration). If you need the exact sentence-for-sentence wording, I'd recommend opening Apple's press release page and quoting it directly — I can't verify it here.\n\nOne useful cross-check: Apple's M4 release (November 2024) advertised up to 10-core GPU and up to 120 GB/s unified memory bandwidth for the base M4, which is the baseline the \"4x\" claim is measured against. If your source says M5 is \"4x M4,\" that refers to GPU AI compute specifically, not CPU or memory bandwidth.\n\n2189 tokens · 41.0 tok/s · TTFT 1.0s",
+  "answer": "Search is turned off in this session, so I could not pull Apple's release directly — the figures below are from my knowledge of Apple's October 2025 M5 announcement, not a verified read of the page. Please double-check against Apple's press release (\"Apple Introduces M5 Chip,\" October 2025) before quoting it.\n\nWhat Apple claimed for M5 (October 2025):\n\n- Peak GPU AI compute: up to 4x the peak GPU AI compute of M4.\n- GPU core count: up to 16-core GPU (M5), versus up to 10-core in the base M4.\n- Unified memory bandwidth: up to 273 GB/s.\n\nCaveats: I am confident in the \"4x peak GPU AI compute vs M4\" headline claim, but I am not fully certain of the exact core count and bandwidth figures, and headlines often compress Apple's wording (Apple's release typically frames these as \"up to\" figures depending on configuration). If you need the exact sentence-for-sentence wording, I'd recommend opening Apple's press release page and quoting it directly — I can't verify it here.\n\nOne useful cross-check: Apple's M4 release (November 2024) advertised up to 10-core GPU and up to 120 GB/s unified memory bandwidth for the base M4, which is the baseline the \"4x\" claim is measured against. If your source says M5 is \"4x M4,\" that refers to GPU AI compute specifically, not CPU or memory bandwidth.",
   "citation_urls": [],
   "budget_exits": [],
   "errors": [],
@@ -1225,5 +1225,20 @@
         "reasoning_tokens": 1660
       }
     }
-  ]
+  ],
+  "studio_visible_answer": "Worked for 3s\nSearch is off:\nApple October 2025 M5 chip announcement press release GPU AI compute unified memory bandwidth\nWorked for 41s\n\nSearch is turned off in this session, so I could not pull Apple's release directly — the figures below are from my knowledge of Apple's October 2025 M5 announcement, not a verified read of the page. Please double-check against Apple's press release (\"Apple Introduces M5 Chip,\" October 2025) before quoting it.\n\nWhat Apple claimed for M5 (October 2025):\n\nPeak GPU AI compute: up to 4x the peak GPU AI compute of M4.\nGPU core count: up to 16-core GPU (M5), versus up to 10-core in the base M4.\nUnified memory bandwidth: up to 273 GB/s.\n\nCaveats: I am confident in the \"4x peak GPU AI compute vs M4\" headline claim, but I am not fully certain of the exact core count and bandwidth figures, and headlines often compress Apple's wording (Apple's release typically frames these as \"up to\" figures depending on configuration). If you need the exact sentence-for-sentence wording, I'd recommend opening Apple's press release page and quoting it directly — I can't verify it here.\n\nOne useful cross-check: Apple's M4 release (November 2024) advertised up to 10-core GPU and up to 120 GB/s unified memory bandwidth for the base M4, which is the baseline the \"4x\" claim is measured against. If your source says M5 is \"4x M4,\" that refers to GPU AI compute specifically, not CPU or memory bandwidth.\n\n2189 tokens · 41.0 tok/s · TTFT 1.0s",
+  "metrics": {
+    "correct": false,
+    "citation_present": false,
+    "citation_relevant_to_read_page": false,
+    "searches": 1,
+    "distinct_queries": 1,
+    "reads": 0,
+    "elapsed_minutes": 0.97,
+    "budget_exit": false,
+    "plan_source": null,
+    "early_give_up": true,
+    "early_give_up_reason": "budget remained and answer incomplete/incorrect",
+    "budget_remained_at_answer": true
+  }
 }

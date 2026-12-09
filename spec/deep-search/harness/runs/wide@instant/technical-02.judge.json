@@ -1,0 +1,4 @@
+{"pass": true, "quote": "any awaitable object", "reason": "Quote from answer: “any awaitable object.” This directly supports the criterion."}
+{"pass": true, "quote": "it is wrapped in a `Task`", "reason": "Quote from answer: “it is wrapped in a `Task`”."}
+{"pass": true, "quote": "it cannot be called when another asyncio event loop is already running in the same thread", "reason": "Quote from answer: “it cannot be called when another asyncio event loop is already running in the same thread.” This directly supports the criterion."}
+{"pass": true, "quote": "[Runners — Python 3.14 documentation](https://docs.python.org/3.14/library/asyncio-runner.html)", "reason": "Quote from answer: “[Runners — Python 3.14 documentation](https://docs.python.org/3.14/library/asyncio-runner.html).” This directly supports the criterion."}

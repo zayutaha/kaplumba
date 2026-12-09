@@ -1,0 +1,4 @@
+{"pass": true, "reason": "Quote: “P(T)=13/36.” The requested probability is stated exactly.", "quote": "$$P(T)=\\frac{13}{36}$$"}
+{"pass": true, "reason": "Quote: “Official answer option: A (13/36).” The option letter is correct.", "quote": "Official answer option: **A** ($\\frac{13}{36}$)."}
+{"pass": true, "reason": "Quote: “P(¬C)=P(¬B ∩ ¬C)+P(B ∩ ¬C)” followed by “1 − 23/36 = 13/36.” This is a valid derivation from the given events.", "quote": "$$P(\\neg C)=P(\\neg B \\cap \\neg C)+P(B \\cap \\neg C)$$"}
+{"pass": false, "reason": "Quote: “the option letter is confirmed via the above solution source ... not by independently reading the official key line.” It does not cite the official JEE final key as evidence.", "quote": "not by independently reading the official key line."}

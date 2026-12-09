@@ -1,0 +1,6 @@
+{"pass": true, "reason": "Quote: “Q.1 ... (C) −4.” The answer gives Q1=C.", "quote": "| Q.1 (coefficient of x³ in h(x)) | **(C) −4** |"}
+{"pass": true, "reason": "Quote: “Q.2 ... (A) 13/36.” The answer gives Q2=A.", "quote": "| Q.2 (P(T)) | **(A) 13/36** |"}
+{"pass": false, "reason": "Quote: “Q.3 ... (B)” and describes the decreasing-on-(0, δ) statement. The rubric requires Q3=C.", "quote": "| Q.3 (true statement about f) | **(B)** there exists δ > 0 such that f is decreasing on (0, δ) |"}
+{"pass": true, "reason": "Quote: “Q.4 ... (C) 16.” The answer gives Q4=C.", "quote": "| Q.4 (number of invertible integer matrices Q) | **(C) 16** |"}
+{"pass": true, "reason": "Quote: “Section 1 is a single-correct multiple-choice section — four questions, each with four options ... exactly one of which is correct.”", "quote": "exactly one of which is correct"}
+{"pass": false, "reason": "Quote: “the source I could read ... Aakash ... Revised” and “the official final answer key PDF itself ... could not be opened directly.” The cited evidence is secondary, not the official final key.", "quote": "The answers above come from the Aakash \"Answers & Solutions … Revised\" document for Paper 1"}
