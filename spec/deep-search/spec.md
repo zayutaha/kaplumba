@@ -244,6 +244,28 @@ the real model. Not a skill written from intuition.
   disagreements resolved against the reference URL), and re-runs ≥ 6 runs
   per final variant/level live to check the numbers reproduce. `results.md`
   states the agreement rate.
+- **R17 — Remove wide search (user decision 2026-12-09).** Studio has two
+  kinds of search only: **normal search** (the Search toggle) and **deep
+  search** (the Deep search toggle, R3–R6). Wide search is removed from the
+  product: no Wide search pill, the saved `wideSearch` setting is ignored,
+  `find_urls.mode` advertises only `quick` and `deep`; a `"wide"` (or legacy
+  `"deep"` outside an active deep search) arriving from the model or an old
+  cached schema runs as normal search, never as an error. **Normal search
+  keeps parallel queries** (up to 4 per call, user decision): the schema and
+  `web-research` skill say when to use several (comparisons, lists, multi-part
+  questions); the useful parts of the old wide note ("read several independent
+  sources, favoring primary sources…") move into the `web-research` skill. The
+  model may still escalate to deep (plan flow) on its own; it can no longer
+  pick wide. Normal search's per-turn limits stay as today (record the
+  numbers). Old chats: cards from wide or old-deep calls render as "Searched
+  the web N×"; `deep2` cards stay "Deep search". Tests: update the rename tests
+  to the new labels, add back-compat tests (model sends `mode:"wide"` → normal
+  search; saved `wideSearch:true` → no pill, no effect), sabotage each.
+  **Evaluation:** the comparison variant everywhere becomes `normal` (Search
+  on, Deep off) instead of `wide`: R8 "beat today's wide mode" becomes "deep
+  beats normal search at the same thinking level"; R11's wide rule applies to
+  normal; R14/R15 targets apply to normal and deep. Existing wide runs are kept
+  as history (labelled "wide, removed"), not used as the comparison.
 - **R9 — Safe test gateway.** `studio_gateway.py` gains `--test-mode`: KV
   lease routes return 404 and `POST /v1/cache/purge` returns 403 without
   reaching the backend (so a test page's fallback purge is refused too). All
