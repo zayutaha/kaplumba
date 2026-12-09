@@ -9,7 +9,7 @@ assert.equal(check.status, 0, check.stderr || check.stdout);
 assert.match(script, /find_urls\s*>=\s*40/);
 assert.match(script, /read_page\s*>=\s*60/);
 assert.match(script, /deadline/);
-assert.match(script, /requestedMode === "deep"/);
+assert.match(script, /args\.mode = \(busy == null \? void 0 : busy\.deep\) \? "deep" : "quick"/);
 assert.match(script, /deepSearch/);
 assert.match(script, /deep2/);
 assert.match(script, /deepSkill/);
@@ -27,7 +27,7 @@ const hasSearchUrl = a => [a.url,a.uri,a.href,a.link].some(v => typeof v === 'st
 const searchQueries = a => (Array.isArray(a.queries) ? a.queries : [a.queries]).filter(q => typeof q === 'string' && q.trim());
 const decide = new Function('hasSearchUrl','searchQueries',`${source};return searchDecision;`)(hasSearchUrl,searchQueries);
 assert.equal(decide({mode:'deep',queries:['x']}).deep,true);
-assert.equal(decide({mode:'wide',queries:['x']}).wide,true);
+assert.equal(decide({mode:'wide',queries:['x']}).wide,false);  // R17: wide removed
 const budgetSource = script.match(/function deepBudgetDone\([\s\S]*?\n\}/)?.[0];
 const done = new Function(`${budgetSource};return deepBudgetDone;`)();
 assert.equal(done({calls:{find_urls:39,read_page:59},deadline:1000},999),false);

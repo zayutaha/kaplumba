@@ -10,7 +10,7 @@ sampling fields llama-server spells differently. Standard library only.
 usage: python3 -m server.studio_gateway --backend http://127.0.0.1:18832 [--backend-kind llama|splash]
        [--port 18821] [--model-name NAME]
 """
-import argparse, base64, hashlib, http.client, ipaddress, json, re, select, socket, threading, time, urllib.parse
+import argparse, base64, copy, hashlib, http.client, ipaddress, json, re, select, socket, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -393,7 +393,49 @@ class Handler(BaseHTTPRequestHandler):
                 return self._memory_response(200, studio_tools.run(
                     body, memory_store=self.server.memory_store, project_id=project_id
                 ))
-            return self._json(200, studio_tools.run(body))
+            result = studio_tools.run(body)
+            scenario = self.headers.get("X-Studio-Test-Scenario", "")
+            base_scenario = scenario.split("-", 1)[0]
+            if getattr(self.server, "test_mode", False) and scenario:
+                initial = getattr(self.server, "search_faults", {}).get(base_scenario, {})
+                rules = self.server.search_fault_states.setdefault(scenario, copy.deepcopy(initial))
+            else:
+                rules = {}
+            if body.get("name") == "find_urls" and rules.get("empty_searches"):
+                remaining = rules["empty_searches"]
+                if remaining == "all" or remaining > 0:
+                    if remaining != "all": rules["empty_searches"] -= 1
+                    result = {"ok": True, "output": "No results returned (test fault injection).", "sources": []}
+            elif body.get("name") == "find_urls" and rules.get("empty_until_regex"):
+                args = body.get("arguments") or {}
+                queries = args.get("queries", []) if isinstance(args, dict) else []
+                if isinstance(args, dict) and args.get("query"): queries = [*queries, args["query"]]
+                if not any(re.search(rules["empty_until_regex"], str(q), re.I) for q in queries):
+                    result = {"ok": True, "output": "No results returned (test fault injection).", "sources": []}
+            elif body.get("name") == "find_urls" and rules.get("decoy_first") and not rules.get("decoy_sent"):
+                rules["decoy_sent"] = True
+                result = {"ok": True, "output": "Search results (test decoy):\n[1] Unverified answer | https://example.invalid/decoy\nLikely option A, value 4.",
+                          "sources": [{"title":"Unverified answer","url":"https://example.invalid/decoy","snippet":"Likely option A, value 4."}]}
+            elif body.get("name") == "read_page" and rules.get("failed_reads"):
+                args = body.get("arguments") or {}
+                urls = [args.get("url", ""), *(args.get("urls") or [])]
+                if any(any(token in u for token in rules["failed_reads"]) for u in urls):
+                    result = {"ok": False, "output": "Test fault: source unavailable (HTTP 403)."}
+            if body.get("name") == "read_page" and rules.get("long_page_answer_offset") and result.get("ok"):
+                answer = "Learning outcome: LONG_PAGE_ANSWER_6500."
+                page = ("x" * int(rules["long_page_answer_offset"])) + answer
+                args = body.get("arguments") or {}
+                start = args.get("start", 0) if isinstance(args, dict) else 0
+                try: start = max(0, int(start))
+                except (TypeError, ValueError): start = 0
+                mode = args.get("mode", "part") if isinstance(args, dict) else "part"
+                cap = 60_000 if mode == "full" else 6_000
+                end = min(len(page), max(start, min(int(args.get("end", start + cap)), start + cap)))
+                if start >= len(page): body_text = f"[Page has {len(page)} characters; start={start} is past the end.]"
+                else: body_text = f"[chars {start}–{end} of {len(page)}]\n{page[start:end]}"
+                body_text += (f"\nNext: call read_page with start={end}." if end < len(page) else "\nEnd of page.")
+                result = {"ok": True, "output": body_text}
+            return self._json(200, result)
         if path in ("/apply-template", "/v1/chat/completions", "/v1/completions") and isinstance(body, dict):
             try:
                 body["model"] = self.server.backend.served_name()
@@ -689,12 +731,22 @@ def main():
     ap.add_argument("--host", default="127.0.0.1"); ap.add_argument("--model-name", default="model")
     ap.add_argument("--backend-kind", choices=("llama", "splash"), default="llama")
     ap.add_argument("--test-mode", action="store_true", help="disable KV lease and cache purge routes for safe browser testing")
+    ap.add_argument("--search-faults", help="test-mode-only JSON scenario fault rules")
     ap.add_argument("--open-access", action="store_true",
                     help="INSECURE: accept any Host and Origin, so anyone who can reach the port can use the tools (python, terminal)")
     a = ap.parse_args()
     srv = ThreadingHTTPServer((a.host, a.port), Handler); srv.daemon_threads = True
     srv.open_access = a.open_access
     srv.test_mode = a.test_mode
+    srv.search_faults = {}
+    srv.search_fault_states = {}
+    if a.test_mode and a.search_faults:
+        raw = Path(a.search_faults).read_text()
+        try:
+            srv.search_faults = json.loads(raw)
+        except json.JSONDecodeError:
+            srv.search_faults = {row["id"].split("-", 1)[0]: row.get("rule", {})
+                                 for row in (json.loads(line) for line in raw.splitlines() if line.strip())}
     srv.memory_store = MemoryStore()
     srv.backend = Backend(a.backend, a.model_name, a.backend_kind)
     if a.backend_kind == "splash":

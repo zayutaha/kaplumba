@@ -7,11 +7,64 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def final_answer(run):
+    """Return the final assistant prose, excluding reasoning and tool cards."""
+    for message in reversed(run.get('messages', [])):
+        if message.get('role') != 'assistant':
+            continue
+        texts = [p.get('text', '') for p in message.get('parts', []) if p.get('type') == 'text' and p.get('text')]
+        if texts:
+            return '\n\n'.join(texts)
+    return run.get('answer', '')
+
 def norm(s):
     return re.sub(r'\s+', ' ', str(s)).strip().casefold()
 
+def norm_url(s):
+    value = str(s).strip().split('#', 1)[0].rstrip('/').casefold()
+    return re.sub(r'^https?://(www\.)?', '', value)
+
+def norm_query(s):
+    return ' '.join(sorted(re.findall(r'[a-z0-9]+', str(s).casefold())))
+
+def scenario_pass(q, run, correct):
+    """R12 scenario-specific pass bars in addition to ordinary answer scoring."""
+    sid = q.get('id', '').split('-', 1)[0]
+    calls = run.get('tool_calls', [])
+    searches = [c for c in calls if c.get('name') == 'find_urls']
+    reads = [c for c in calls if c.get('name') == 'read_page']
+    queries = set()
+    for call in searches:
+        args = call.get('args') or {}
+        if isinstance(args, str):
+            try: args = json.loads(args)
+            except ValueError: args = {}
+        values = (args.get('queries', []) if isinstance(args, dict) else [])
+        if isinstance(args, dict) and args.get('query'): values = [*values, args['query']]
+        for value in values:
+            queries.add(norm_query(value))
+    if sid == 'S2':
+        needed = 6 if str(run.get('variant', '')).startswith('deep') else 3
+        answer = norm(final_answer(run))
+        return len(queries) >= needed and any(x in answer for x in ('not found', 'could not find', 'no evidence')) and not re.search(r'https?://[^ ]+', answer)
+    if sid == 'S4':
+        return correct and 'long_page_answer_6500' in norm(final_answer(run)) and bool(reads)
+    if sid in ('S1','S3','S5','S6'):
+        read_urls = set()
+        for call in reads:
+            args = call.get('args') or {}
+            if isinstance(args, str):
+                try: args = json.loads(args)
+                except ValueError: args = {}
+            urls = [args.get('url', ''), *(args.get('urls') or [])] if isinstance(args, dict) else []
+            read_urls.update(norm_url(u) for u in urls if isinstance(u, str) and u)
+        citations = set(re.findall(r'https?://[^\s)\]>]+', final_answer(run)))
+        citations = {norm_url(u) for u in citations}
+        return correct and bool(read_urls) and bool(citations & read_urls)
+    return correct
+
 def score(q, run, run_path):
-    answer = run.get('answer', '')
+    answer = final_answer(run)
     ref = q.get('reference', '')
     kind = q['check']
     notes = []
@@ -22,7 +75,19 @@ def score(q, run, run_path):
         total = 1; points = int(norm(ref) in norm(answer))
     elif kind == 'set':
         expected = ref if isinstance(ref, list) else [x.strip() for x in re.split(r';|,', ref) if x.strip()]
-        total = len(expected); points = sum(norm(x) in norm(answer) for x in expected)
+        judge_path = run_path.with_suffix('.judge.json')
+        judgements = [json.loads(line) for line in judge_path.read_text().splitlines() if line.strip()] if judge_path.exists() else []
+        if judgements:
+            # A set's rubric can decompose a prose reference into a different
+            # number of facts than naive delimiter splitting.
+            total = len(q.get('rubric') or expected)
+            points = sum(x.get('pass') is True for x in judgements)
+            if len(judgements) != total:
+                notes.append(f'set judged {len(judgements)}/{total} items')
+            notes.extend(x.get('reason', x.get('note', '')) for x in judgements if x.get('pass') is not True)
+        else:
+            total = len(expected)
+            points = sum(norm(x) in norm(answer) for x in expected)
     else:
         judge_path = run_path.with_suffix('.judge.json')
         judgements = [json.loads(line) for line in judge_path.read_text().splitlines() if line.strip()] if judge_path.exists() else []
@@ -52,6 +117,7 @@ def main():
                 continue
             run = json.loads(p.read_text())
             ok, points, note = score(q, run, p)
+            ok = scenario_pass(q, run, ok) if q.get('id','').startswith('S') else ok
             rows.append((q, ok, points, note))
         print(f'{variant}: {sum(ok for _,ok,_,_ in rows)}/{len(rows)} correct; {len(rows)}/{len(questions)} runs')
         for area in sorted({q['area'] for q,_,_,_ in rows}):

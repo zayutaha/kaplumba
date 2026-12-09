@@ -60,10 +60,12 @@ class TestModeRoutes(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         self.base = f"http://127.0.0.1:{port}"
+        self.faults = Path(self.tmp.name) / "faults.json"
+        self.faults.write_text(json.dumps({"S1": {"empty_searches": "all"}}))
         self.gateway = subprocess.Popen(
             [sys.executable, "-m", "server.studio_gateway", "--backend",
              f"http://127.0.0.1:{self.backend.server_address[1]}", "--backend-kind", "splash",
-             "--port", str(port), "--test-mode"],
+             "--port", str(port), "--test-mode", "--search-faults", str(self.faults)],
             cwd=self.tmp.name, env={**os.environ, "PYTHONPATH": self.tmp.name},
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
         )
@@ -90,12 +92,13 @@ class TestModeRoutes(unittest.TestCase):
             self.gateway.stderr.close()
         self.tmp.cleanup()
 
-    def request(self, method, path, body=None):
+    def request(self, method, path, body=None, extra_headers=None):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.base + path, data=data, method=method,
-                                     headers={"Content-Type": "application/json"} if data else {})
+                                     headers={**({"Content-Type": "application/json"} if data else {}), **(extra_headers or {})})
         try:
             with urllib.request.urlopen(req, timeout=5) as response:
+                self.last_response = response.read().decode(errors="replace")
                 return response.status
         except urllib.error.HTTPError as error:
             error.close()
@@ -108,6 +111,36 @@ class TestModeRoutes(unittest.TestCase):
     def test_lease_routes_are_not_found(self):
         self.assertEqual(self.request("GET", "/studio/kv/lease?tab=tabAAAAAAAA"), 404)
         self.assertEqual(self.request("POST", "/studio/kv/keep", {"tab": "tabAAAAAAAA"}), 404)
+
+    def test_search_fault_requires_scenario_header(self):
+        body={"name":"find_urls","arguments":{"query":"test query"}}
+        plain=self.request("POST","/studio/tool",body,{"X-Splash-Studio":"1"})
+        # The actual search may succeed or fail, but the fault marker must not appear.
+        self.assertNotIn("test fault injection", self.last_response)
+
+    def test_search_fault_applies_with_test_mode_and_scenario(self):
+        body={"name":"find_urls","arguments":{"query":"test query"}}
+        self.request("POST","/studio/tool",body,{"X-Splash-Studio":"1","X-Studio-Test-Scenario":"S1"})
+        self.assertIn("test fault injection", self.last_response)
+
+    def test_search_fault_is_disabled_without_test_mode(self):
+        self.gateway.terminate(); self.gateway.wait(timeout=5)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0)); port=sock.getsockname()[1]
+        self.base=f"http://127.0.0.1:{port}"
+        self.gateway=subprocess.Popen(
+            [sys.executable,"-m","server.studio_gateway","--backend",f"http://127.0.0.1:{self.backend.server_address[1]}",
+             "--backend-kind","splash","--port",str(port),"--search-faults",str(self.faults)],
+            cwd=self.tmp.name,env={**os.environ,"PYTHONPATH":self.tmp.name},stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline:
+            try:
+                with urllib.request.urlopen(self.base+"/health",timeout=.2): break
+            except (OSError,urllib.error.URLError): time.sleep(.05)
+        else: raise RuntimeError("non-test gateway did not start")
+        body={"name":"find_urls","arguments":{"query":"test query"}}
+        self.request("POST","/studio/tool",body,{"X-Splash-Studio":"1","X-Studio-Test-Scenario":"S1"})
+        self.assertNotIn("test fault injection",self.last_response)
 
 
 if __name__ == "__main__":

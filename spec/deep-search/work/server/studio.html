@@ -566,7 +566,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
           <button class="pill io" id="quickAnswerPill" type="button" aria-pressed="false" aria-label="Quick answer" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick answer</span></button>
           <button class="pill io" id="searchPill" aria-label="Search" hidden><svg class="i"><use href="#i-web"/></svg><span>Search</span></button>
           <button class="pill io" id="deepSearchPill" type="button" aria-pressed="false" aria-label="Deep search" hidden><svg class="i"><use href="#i-web"/></svg><span>Deep search</span></button>
-          <button class="pill io" id="wideSearchPill" type="button" aria-pressed="false" aria-label="Wide search" hidden><svg class="i"><use href="#i-web"/></svg><span>Wide search</span></button>
           <button class="pill io" id="toolsPill" aria-label="Tools" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
           <span class="sp"></span>
           <span id="warmStat" hidden></span><button class="pill model io" id="modelBtn" data-pop-trigger aria-label="Model"><i class="dot" id="dot"></i><svg class="i"><use href="#i-hub"/></svg><span id="modelName">Connecting…</span><svg class="i chev"><use href="#i-chev-m"/></svg></button>
@@ -778,7 +777,9 @@ function gcPdfs(ids) {
   });
 }
 const MAX_ROUNDS = 14, DEEP_MAX_ROUNDS = 80, HISTORY_TOOL_CHARS = 64e3;
-const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, wideSearch: false, deepSearch: false, tools: false, quickAnswer: false, speculate: false, kvFormat: "int8", vals: {} }, store.get("settings", {}));
+const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, deepSearch: false, tools: false, quickAnswer: false, speculate: false, kvFormat: "int8", vals: {} }, store.get("settings", {}));
+// Ignore, then discard, the removed wide-search preference from older saves.
+if (Object.prototype.hasOwnProperty.call(S, "wideSearch")) { delete S.wideSearch; store.set("settings", S); }
 if (S.vals.max_tokens === 4096 && !S.maxTokens32k) {
   delete S.vals.max_tokens;
 }
@@ -1357,10 +1358,15 @@ function toolSummary(p) {
     const us = [a.url, ...a.urls].filter(Boolean);
     return [p.status === "done" ? `Read ${us.length} pages` : p.status === "error" ? "Couldn't read pages" : p.off ? "Reading pages is off" : p.status === "denied" ? "Read denied" : `Reading ${us.length} pages`, us.map(host).join(" \xB7 ")];
   }
+  if (p.name === "read_page" && a.url) {
+    const full = a.mode === "full" || a.whole === true;
+    const start = Number(a.start || 0), end = Number(a.end || start + 6000);
+    return [p.status === "done" ? (full ? "Read full page" : `Read page (chars ${start.toLocaleString()}–${end.toLocaleString()})`) : p.status === "error" ? "Couldn't read page" : "Reading page", host(a.url)];
+  }
   if (p.name === "find_urls" && Array.isArray(a.queries) && a.queries.length) {
     const qs = [a.query, ...a.queries].filter(Boolean);
-    const wasDeep = p.searchMode === "deep2", wasWide = p.searchMode === "wide" || wasDeep || p.searchMode === "deep";
-    return [p.status === "done" ? `${wasDeep ? "Deep search" : wasWide ? "Wide search" : "Searched the web"} ${qs.length}\xD7` : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : `${wasDeep ? "Deep searching" : wasWide ? "Wide searching" : "Searching the web"} ${qs.length}\xD7`, qs.join(" \xB7 ")];
+    const wasDeep = p.searchMode === "deep2";
+    return [p.status === "done" ? `${wasDeep ? "Deep search" : "Searched the web"} ${qs.length}\xD7` : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : `${wasDeep ? "Deep searching" : "Searching the web"} ${qs.length}\xD7`, qs.join(" \xB7 ")];
   }
   if (p.name === "read_page" || p.name === "find_urls" && a.url) {
     let h = a.url || "";
@@ -1379,8 +1385,8 @@ function toolSummary(p) {
       }
       return [p.status === "done" ? "Read page" : p.status === "error" ? "Couldn't read page" : "Reading page", h];
     }
-    const wasDeep = p.searchMode === "deep2", wasWide = p.searchMode === "wide" || wasDeep || p.searchMode === "deep";
-    return [p.status === "done" ? wasDeep ? "Deep search" : wasWide ? "Wide search" : "Searched the web" : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : wasDeep ? "Deep searching" : wasWide ? "Wide searching" : "Searching the web", a.query || a.q || ""];
+    const wasDeep = p.searchMode === "deep2";
+    return [p.status === "done" ? wasDeep ? "Deep search" : "Searched the web" : p.status === "error" ? "Search failed" : p.off ? "Search is off" : p.status === "denied" ? "Search denied" : wasDeep ? "Deep searching" : "Searching the web", a.query || a.q || ""];
   }
   const verb = p.off ? "Tools are off" : { pending: "Calling", running: "Running", approval: "Waiting for approval", denied: "Denied", error: "Failed" }[p.status] || "Used tool";
   return [verb, m.label, true];
@@ -1780,8 +1786,7 @@ function toolSchemas() {
     if (t.name !== "find_urls") return t.schema;
     const fn = t.schema.function;
     const parameters = __spreadProps(__spreadValues({}, fn.parameters), { properties: __spreadProps(__spreadValues({}, fn.parameters.properties), {
-      mode: { type: "string", enum: ["quick", "wide", "deep"], description: "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide." },
-      clarification: { type: "string", description: "For wide mode, send one scope question here instead of queries if needed." }
+      mode: { type: "string", enum: ["quick", "deep"], description: "Use quick for one lookup or deep to request the deep research plan." },
     }) });
     return __spreadProps(__spreadValues({}, t.schema), { function: __spreadProps(__spreadValues({}, fn), { parameters }) });
   });
@@ -1891,13 +1896,13 @@ const STUDIO_STYLE = [
   "Format: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).",
   "Math & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH)."
 ].join("\n");
-const STUDIO_TOOLS_SEARCH = "Search (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Cite read pages as Markdown links.";
+const STUDIO_TOOLS_SEARCH = "Search (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup; send up to 4 distinct parallel queries for comparisons, lists, and multi-part questions. Read the next part when needed text is nearby; use mode=full only for complete sets, tables, answer keys, or chapters. Cite read pages as Markdown links.";
 const STUDIO_TOOLS_DISPLAY = "Visuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.";
 const STUDIO_TOOLS_CHEMISTRY = "Chemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.";
 const STUDIO_TOOLS_CODE = "python/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.";
 const STUDIO_TOOL_OFF = "If a tool says it is turned off, don't retry; answer from own knowledge.";
 const STUDIO_REMINDER = "Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons.";
-const STUDIO_TOOL_REMINDER = "If this output is only find_urls links, call read_page next (never answer from snippets). If truncated, weak, or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, do NOT stop or improvise—keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode).";
+const STUDIO_TOOL_REMINDER = "If this output is only find_urls links, call read_page next (never answer from snippets). If needed text is near the end of a part, read the next part; use mode=full only when you need a complete set, table, answer key, or chapter. If weak or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode).";
 function studioSystemPrompt(custom, memory) {
   const groups = new Set(TOOLS.map((t) => t.group));
   const parts = [STUDIO_STYLE];
@@ -1916,7 +1921,7 @@ function studioSystemPrompt(custom, memory) {
 const draftTurnDates = new WeakMap();
 function studioTurnNote(clarified, quick, date) {
   const parts = ["Today is " + date + "."];
-  if (clarified) parts.push("User answered your scope question; continue wide search unless the topic changed.");
+  if (clarified) parts.push("User answered your scope question; continue normal search with up to 4 distinct parallel queries unless the topic changed.");
   else if (quick) parts.push("Quick answer: find_urls, read a page that fully answers (retry or open another hit if incomplete), answer concisely with a citation.");
   parts.push(STUDIO_REMINDER);
   return parts.join(" ");
@@ -2090,8 +2095,15 @@ function requestBody(tools, c = chat, draft) {
   if (tools && tools.length) body.tools = tools;
   return body;
 }
+function deepPlanMessages(question, feedback, previousPlan, skill) {
+  const task = feedback ? `Revise this plan using the user's feedback.\nPrevious plan: ${previousPlan}\nFeedback: ${feedback}\n\n` : "";
+  return [
+    { role: "system", content: "You are writing a research plan, not answering the question. Do not search, call tools, or reveal private reasoning. Return ONLY 3–6 short bullet points in ordinary text: (1) specific facts to verify, (2) authoritative source types to consult, (3) a concrete done condition. Every bullet must refer to this question. Keep the whole plan under 120 words." },
+    { role: "user", content: `${task}Question: ${question}\n\nDeep research skill:\n${skill || "Break the question into verifiable parts; use primary sources, read pages, cross-check important claims, and stop when every part has evidence or a gap is stated."}` }
+  ];
+}
 // Last tool round: the server forbids tool calls; tell the model too, or it keeps announcing the next call ("Let me read the next part…") in a loop.
-const STUDIO_LAST_ROUND = "No more tool calls are possible. Write the complete final answer now covering EVERY requested item in full using all sources read; never give a partial list or ask if the user wants the rest.";
+const STUDIO_LAST_ROUND = "No more tool calls are possible. Write your best supported final answer now using the sources read, and explicitly list what you could not verify. Do not leave the turn without an answer.";
 function lastRound(body) {
   body.tool_choice = "none";
   body.messages = [...body.messages, { role: "system", content: STUDIO_LAST_ROUND }];
@@ -2364,10 +2376,10 @@ function hasSearchUrl(args) {
 function searchDecision(input) {
   const first = Array.isArray(input) ? input.find((p) => p.name === "find_urls") : null;
   const args = first ? parseArgs(first) : input;
-  if (!args || !["wide", "deep"].includes(args.mode) || hasSearchUrl(args)) return { wide: false };
-  if (searchQueries(args).length) return { wide: args.mode === "wide", deep: args.mode === "deep" };
-  const question = typeof args.clarification === "string" ? args.clarification.trim().slice(0, 600) : "";
-  return question ? { wide: args.mode === "wide", deep: args.mode === "deep", question } : { wide: false };
+  if (!args || args.mode !== "deep" || hasSearchUrl(args)) return { wide: false };
+  // mode "deep" (with or without queries) asks Studio to enter the deep plan flow.
+  // Old chats' legacy "deep"/"wide" calls are never re-run; a "wide" call runs as normal search (postTool).
+  return { wide: false, deep: true };
 }
 function deepBudgetDone(state, now = Date.now()) {
   return state.calls.find_urls >= 40 || state.calls.read_page >= 60 || now >= state.deadline;
@@ -2426,7 +2438,7 @@ function wideFindUrls(args, approved, signal) {
 ${lines.join("\n")}`);
     }
     if (wikiFailed) output.push(`Wikipedia coverage reduced (${wikiFailed} of ${wiki.length} queries unavailable).`);
-    output.push("Wide search: read several independent sources, favoring primary sources. Follow up on gaps or disagreements. Report any reduced provider coverage.");
+    output.push("Several queries: read several independent sources, favoring primary sources. Follow up on gaps or disagreements. Report any reduced provider coverage.");
     return { ok: !!web.ok || wikiFailed < wiki.length, output: output.join("\n\n"), sources: [...sources.values()], seconds: (performance.now() - t0) / 1e3 };
   });
 }
@@ -2459,9 +2471,7 @@ function postTool(p, approved, signal) {
       }
       if (args && typeof args === "object" && !Array.isArray(args)) {
         const requestedMode = args.mode;
-        args.mode = (busy == null ? void 0 : busy.deep) ? "deep" : (busy == null ? void 0 : busy.wide) || requestedMode === "wide" || requestedMode === "deep" ? "wide" : "quick";
-        if ((args.mode === "wide" || args.mode === "deep") && !hasSearchUrl(args))
-          return wideFindUrls(args, approved, signal);
+        args.mode = (busy == null ? void 0 : busy.deep) ? "deep" : "quick";
         return gatewayTool(p.name, args, approved, signal);
       }
     }
@@ -2493,11 +2503,27 @@ function runCall(p, node, ctl) {
     }
     if (p.name === "find_urls" && (busy == null ? void 0 : busy.deep)) p.searchMode = "deep2";
     else if (p.name === "find_urls" && (busy == null ? void 0 : busy.wide)) p.searchMode = "wide";
-    const activeResearch = busy?.deep ? busy.deepState : busy?.wide ? { calls: busy.researchCalls, deadline: Infinity } : null;
+    // Normal search uses wideState: the repeat guard and the 12-search / 12-read cap that wide search had (R17).
+    const activeResearch = busy?.deep ? busy.deepState : busy?.wideState || null;
+    if (activeResearch && (p.name === "find_urls" || p.name === "read_page")) {
+      let a = p.args || {}; if (typeof a === "string") { try { a = JSON.parse(a); } catch (_) { a = {}; } }
+      const norm = (s) => String(s || "").toLowerCase().match(/[a-z0-9]+/g)?.sort().join(" ") || "";
+      const prior = (busy?.ai?.parts || []).filter(x => x.type === "tool" && x !== p && x.name === p.name && x.status === "done");  // this turn only
+      if (p.name === "find_urls") {
+        const qs = [...(Array.isArray(a.queries) ? a.queries : []), a.query].filter(Boolean).map(norm);
+        const earlier = prior.find(x => { let b=x.args||{}; if(typeof b==="string"){try{b=JSON.parse(b)}catch(_){b={}}} return [...(Array.isArray(b.queries)?b.queries:[]),b.query].filter(Boolean).some(q=>qs.includes(norm(q))); });
+        if (earlier) { p.status="done"; p.result=`already searched: try a different angle (synonym, source type, site:, language, year)\n\n${earlier.result||""}`; refresh(); return; }
+      } else {
+        const us = [...(Array.isArray(a.urls) ? a.urls : []), a.url].filter(Boolean);
+        const key = us.map(u=>`${String(u).split("#")[0].replace(/\/$/,"").toLowerCase()}|${a.mode||"part"}|${a.start||0}|${a.end||((a.start||0)+6000)}`).join(";");
+        const earlier = prior.find(x => { let b=x.args||{}; if(typeof b==="string"){try{b=JSON.parse(b)}catch(_){b={}}} const vs=[...(Array.isArray(b.urls)?b.urls:[]),b.url].filter(Boolean); return vs.map(u=>`${String(u).split("#")[0].replace(/\/$/,"").toLowerCase()}|${b.mode||"part"}|${b.start||0}|${b.end||((b.start||0)+6000)}`).join(";")===key; });
+        if (earlier) { p.status="done"; p.result=`already read: try a different range or source\n\n${earlier.result||""}`; refresh(); return; }
+      }
+    }
     const limit = busy?.deep ? (p.name === "find_urls" ? 40 : 60) : 12;
     if (activeResearch && (p.name === "find_urls" || p.name === "read_page") && ++activeResearch.calls[p.name] > limit) {
       p.status = "error";
-      p.result = "Tool call limit reached for this turn. Try another website or answer from your sources.";
+      p.result = "Tool call limit reached. Stop searching and write your best supported answer now; explicitly list the facts you could not verify.";
       p.result = withDeepBudget(p, p.result);
       refresh();
       return;
@@ -2558,7 +2584,7 @@ function generate(firstBody, options = {}) {
     stick = true;
     viewport.scrollTop = viewport.scrollHeight;
     const ctl = new AbortController(), showReasoning = !!caps.thinking;
-    busy = { ctl, ai, node, owner, wide: false, deep: !!options.research, plan: !!options.plan, deepState: { calls: { find_urls: 0, read_page: 0 }, deadline: Date.now() + 10 * 60 * 1000 }, researchCalls: { find_urls: 0, read_page: 0 }, live: null };
+    busy = { ctl, ai, node, owner, wide: false, deep: !!options.research, plan: !!options.plan, deepState: { calls: { find_urls: 0, read_page: 0 }, deadline: Date.now() + 10 * 60 * 1000 }, wideState: { calls: { find_urls: 0, read_page: 0 } }, researchCalls: { find_urls: 0, read_page: 0 }, live: null };
     TA.laneTokens = null;
     updateSend();
     const tools = options.plan ? [] : toolSchemas();
@@ -2583,10 +2609,11 @@ function generate(firstBody, options = {}) {
           const user = owner.msgs.findLast((m) => m.role === "user" && m._studioDeepPlan === "pending");
           let planText = ai.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n\n").trim();
           if (!planText || /<\|message_model\|>|content_invoke_tool_json|\{\"name\":\"(?:find_urls|read_page)/.test(planText)) {
+            ai._studioPlanSource = "canned-fallback";
             const question = user?.content || "the user's question";
             planText = `Research plan for: ${question}\n\n- Split the question into its factual sub-questions and identify any date, scope, or definition that needs checking.\n- Check official or primary sources for rules and figures, then use independent reputable sources to cross-check important claims.\n- Read the source pages, follow relevant leads, and compare any conflicting details.\n- Done when each sub-question has source-backed evidence, key claims agree across sources or conflicts are explained, and remaining gaps are stated.`;
             ai.parts = ai.parts.filter((p) => p.type !== "text"); ai.parts.push({ type: "text", text: planText, round });
-          }
+          } else ai._studioPlanSource = "model";
           ai._studioPlan = planText;
           if (user) user._studioDeepPlanText = planText;
           break;
@@ -2656,6 +2683,10 @@ function generate(firstBody, options = {}) {
     if (!ai.parts.length && !ai.error) {
       if (idx >= 0) owner.msgs.splice(idx, 1);
       node.remove();
+      // Stopped before any answer: the message goes back to the composer, so a
+      // resend processes it once (spec/stop-resume).
+      const asked = owner.msgs.at(-1);
+      if (ctl.signal.aborted && chat === owner && asked && asked.role === "user") yield restoreStoppedPrompt(owner, asked);
     } else if (chat === owner) {
       const completed = msgNode(ai, idx);
       node.replaceWith(completed);
@@ -2663,6 +2694,42 @@ function generate(firstBody, options = {}) {
       scrollToLatest(completed);
     }
     persist(owner);
+    updateSend();
+  });
+}
+function restoreStoppedPrompt(owner, user) {
+  return __async(this, null, function* () {
+    if (owner.msgs.at(-1) !== user) return;
+    const restored = [];
+    for (const im of user.images || []) restored.push({ kind: "image", id: uid(), name: im.name, dataUrl: im.dataUrl, state: "preparing" });
+    for (const pdf of user.pdfs || []) {
+      let blob = null;
+      try {
+        blob = yield pdfDb.get(pdf.id);
+      } catch (e) {
+      }
+      if (blob) restored.push({ kind: "pdf", id: pdf.id, name: pdf.name, blob, state: "preparing" });
+    }
+    if (owner.msgs.at(-1) !== user) return;
+    owner.msgs.pop();
+    if (chat === owner) {
+      const text = typeof user.content === "string" ? user.content : "";
+      input.value = input.value.trim() ? text + "\n\n" + input.value : text;
+      files = [...restored, ...files];
+      renderFiles();
+      autosize();
+    }
+    if (!owner.msgs.length) {
+      // A chat whose only message was stopped leaves Recents; the composer keeps its text.
+      index = index.filter((c) => c.id !== owner.id);
+      store.set("index", index);
+      store.del("c." + owner.id);
+      if (chat === owner) chat = null;
+      renderRecents();
+    } else persist(owner);
+    if (chat === owner || !chat) renderThread();
+    if (restored.some((f) => f.kind === "pdf")) preparePdfs();
+    else if (restored.length) prefillMedia();
     updateSend();
   });
 }
@@ -3086,11 +3153,13 @@ function send() {
       const revising = planAction === "revise";
       const planTurn = S.deepSearch && !pendingUser || revising;
       const researchTurn = approved;
+      let planSkill = "";
       if (planTurn) {
         const skill = yield loadDeepSkill();
+        planSkill = skill.content || skill.skill?.content || "";
         S.deepSearch = false; saveS(); syncPills();
         message._studioDeepPlan = "pending";
-        message._studioNote += "\n\n" + (revising ? "Revise the previous research plan using the user's feedback. Previous plan: " + (pendingUser._studioDeepPlanText || "") + "\nFeedback: " + text + "\n\n" : "") + "Deep search plan round. Do not research or call tools. Do not emit tool syntax or internal tokens. Using the deep-research skill below, write a concise ordinary-text plan with: (1) question-specific sub-questions, (2) kinds of sources to check, and (3) what counts as done.\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "");
+        message._studioNote += "\n\nDeep search plan round. The plan-only request uses a short, isolated prompt and omits tools.";
       } else if (researchTurn) {
         const skill = yield loadDeepSkill();
         const approvedPlan = pendingUser._studioDeepPlanText || "";
@@ -3109,9 +3178,14 @@ function send() {
       yield hydratePdfs(context.msgs.slice(context.win || 0));
       if (!isCurrent()) return;
       const body = requestBody(planTurn ? [] : toolSchemas(), context, message);
+      if (planTurn) {
+        body.messages = deepPlanMessages(revising ? pendingUser?.content || text : text, revising ? text : "", pendingUser?._studioDeepPlanText || "", planSkill);
+        body.max_tokens = Math.min(body.max_tokens || 512, 512);
+        if (caps.reasoning_effort) body.reasoning_effort = "low";
+      }
       matchingWarmups(body);
       const budget = Math.max(4096, ctxLen - Math.min(body.max_tokens ?? 8192, 8192));
-      body.messages = yield requestMessages(context, message, true, (messages) => requestTokenCount({ ...body, messages }), budget);
+      if (!planTurn) body.messages = yield requestMessages(context, message, true, (messages) => requestTokenCount({ ...body, messages }), budget);
       if (!isCurrent() || mediaFailed()) return;
       yield yieldToWarmups(body);
       if (!isCurrent() || mediaFailed()) return;
@@ -3213,6 +3287,9 @@ setInterval(function () { if (document.activeElement === input) updateSend(); },
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
+    /* While the model is thinking, Enter means "Answer now", not Stop. */
+    if (busy && $("#answerNow")?.classList.contains("show")) { answerNow(); return; }
+    if (busy && busy.live?.thinking) return;
     send();
   }
 });
