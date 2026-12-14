@@ -1,3 +1,4 @@
 - [x] T1 skills/*.md, check live list
 - [x] T2 page map, check ranges
 - [x] T3 Studio and template installer, replay switches and verify order
+- [x] T4 context.cjs, compare tool selection with search enabled.

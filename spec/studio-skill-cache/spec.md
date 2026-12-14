@@ -5,3 +5,4 @@ Goal: concise, relevant skills and economical evidence retrieval for Studio.
 Restrictions: preserve tools, user skills, controls and grading uncertainty. No unconditional full reads.
 Acceptance: inspect served catalog, page fixtures, real template order, cache reuse and skill edits. No open questions.
 4. Keep common policy in system and delegate domain detail to skills.
+5. Include terse requests and missing context in model-led search. Respect offline settings and avoid subject-specific routing.
