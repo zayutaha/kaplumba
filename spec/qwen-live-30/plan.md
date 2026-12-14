@@ -1,0 +1,1 @@
+live.cjs uses manager select, gateway streamed chat and usage timing, checks served IDs and restores in finally. T1 covers R1–3. Stock fastest prior Q4 is diagnostic only given memory. No build on failure.
