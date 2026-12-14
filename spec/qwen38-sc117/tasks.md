@@ -1,3 +1,4 @@
-- [ ] T1 verify SHA256 and sizes against pinned manifests with verify.sh.
+- [x] T1 pin files and test verify.sh against missing and same-length corrupted fixtures.
 - [ ] T2 adapt drafter files, install and check both options.
+- [ ] T1b verify downloaded file sizes and hashes before preparing selections.
 - [ ] T3 compare both options, test tuning and restore.
