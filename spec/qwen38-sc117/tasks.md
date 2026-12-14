@@ -1,7 +1,11 @@
 - [x] T1 af8c04c43 pin files and test verify.sh against missing and same-length corrupted fixtures.
 - [x] T2a 61a02505f adapt both GGUF drafts using unpack.cpp, build.sh and convert.cjs.
-- [ ] T1b verify downloaded file sizes and hashes before preparing selections.
+- [x] T1b (this commit) prepare.sh re-ran verify.sh: 4/4 sizes + SHA256 OK (log ~/.kaplumba/jobs/qwen38-30tps/logs/t1b-t2b-prepare.log), store moved to ~/.kaplumba/models/.qwen38-sc117.
 - [ ] T2b install and check both options.
+  - [x] T2b.1 (this commit) prepare.sh made selections Q4 c4fb2c29… and Q8 0cd8daa7… (hard links, link count 3, no copy).
+  - [ ] T2b.2 install wrapper via launch.cjs (backup python3.before-sc117), restart manager, check /models lists both, restore Inkling.
 - [ ] T3 compare both options, test tuning and restore.
+  - [ ] T3a bench/sc117_bench.py harness (worker: OpenCode muse-ember), per plan.md "T3a harness". Test: dry-run mode + unit test of identity/gate logic incl. sabotage.
+  - [ ] T3b baseline Q4 vs Q8, 3 interleaved rounds x 3 prose prompts, plus target-only greedy reference.
 - [x] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
 - [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
