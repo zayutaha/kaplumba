@@ -5,3 +5,4 @@
 - [x] T5 clarify.cjs and live checks for ambiguity and evidence gaps.
 - [x] T6 pages.cjs and check-pages.cjs served dispatch test.
 - [x] T7 choice.cjs, reads.js and test-choice.cjs. Verify search metadata and explicit reads.
+- [x] T8 guidance.cjs and model replay.

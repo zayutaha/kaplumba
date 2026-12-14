@@ -9,3 +9,4 @@ Acceptance: inspect served catalog, page fixtures, real template order, cache re
 6. Ask one focused question before tools when materially different targets remain. Proceed on clear topics. Retry incomplete evidence before independent fallback.
 7. Permit full multi-page reads and distribute bounded auto content fairly with explicit continuations.
 8. Supersede automatic T6 amounts. Show extracted lengths or unknown in search. Require explicit chars, no automatic delivery. Keep ranges and deduplication.
+9. Explain how to choose ranges and when to continue in system and tool reminders.

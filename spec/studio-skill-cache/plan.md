@@ -6,3 +6,4 @@ T4 → 5. Update Studio prompt and turn guidance via context.cjs. Replay ambiguo
 T5 → 6. Align Studio system, tool, turn and result instructions via clarify.cjs. Exercise unclear target, clear topic and simulated incomplete result with managed model.
 T6 → 7. Replace preview-only dispatch. Respect explicit part and offsets, bound combined page text before history slicing, release failed URL keys.
 T7 → 8. Studio JS uses zero-width gateway range probes with bounded concurrency/time and the gateway page cache. Enforce chars in schema and dispatcher, use exact gateway ranges.
+T8 → 9. Update guidance and verify a managed model tool selection.
