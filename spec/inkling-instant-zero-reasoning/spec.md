@@ -37,3 +37,4 @@ When Studio sends an Inkling Instant request with an explicit zero thinking budg
 None. User confirmed all Inkling variants, tools enabled, best-effort answer after closing reasoning, and Studio restart after passing tests.
 
 R6. For explicit Inkling Instant zero, prevent reasoning frames entirely while preserving answer streaming and permitted calls. Measure the exact integration by parts prompt.
+R7. Apply zero only to current Inkling Instant turns, including switches and tool continuations.

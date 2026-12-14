@@ -7,3 +7,4 @@
 - [x] T5 — Built and loaded Splash candidate `src-967e0d65968c600faeb015f23928d7169f0d23154d0628bae55cb146989217b0` with Inkling Mini; verified readiness, no-reasoning answer, and a real `find_urls` tool call with zero reasoning. Restarted Studio gateway on port 18821 and rechecked the served page and request builder. Engine/API regression suites are recorded above. Splash engine work is committed as T1–T3.
 
 - [x] T6 (Splash 17ef9c7) Splash server/frontend.py restrict zero frames, test grammar, managed streaming and tools.
+- [x] T7 switch.cjs and managed browser replay.
