@@ -4,3 +4,4 @@
 - [x] T4 context.cjs, compare tool selection with search enabled.
 - [x] T5 clarify.cjs and live checks for ambiguity and evidence gaps.
 - [x] T6 pages.cjs and check-pages.cjs served dispatch test.
+- [x] T7 choice.cjs, reads.js and test-choice.cjs. Verify search metadata and explicit reads.
