@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] T1 — Add a native engine regression that currently fails when a zero-budget request's model-generated opening marker and subsequent speculative reasoning are committed together. Files: Splash engine regression test. Test: run the focused oracle test and record the failure before implementing the fix.
+- [x] T1 — Added a real Inkling runtime oracle regression for a model-generated opening marker followed by zero-budget closure, plus a focused `--thinking-only` test mode. The test failed before the engine fix with `thinking went past its budget`. Files: Splash `dev/tests/engine/model_runtime_oracle_test.mm`. Commit: `9c574554372b7c16e5f038f43e4b55b2b10ad227`.
 - [ ] T2 — Limit committed selections to the remaining opening-marker tokens while the thinking state is unresolved; retain the existing forced-close cutoff afterward. Files: Splash `runtime/model/Model.hpp`, `runtime/model/Runtime.cpp`, regression tests. Test: focused regression, positive-budget and prompt-open budget tests, full relevant engine test target.
 - [ ] T3 — Preserve an explicitly requested zero budget in the Splash API when thinking is disabled. Files: Splash `server/frontend.py` and its request tests. Test: explicit zero forwarded, absent stays absent, positive budget behavior unchanged.
 - [ ] T4 — Send zero only for Inkling Instant requests from Studio while keeping tools available. Files: active Studio `studio.html`. Test: inspect captured requests for Inkling Instant, Inkling Thinking, and a non-Inkling Instant selection.

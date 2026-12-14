@@ -10,3 +10,15 @@
 - Candidate approach: cap retained output to the number of template-provided opening tokens still unresolved. Once the opener commits, the existing `ThinkingCutoff` forces the close token(s) on the next cycle. This avoids hardcoded Inkling token IDs and preserves target verification. Confirm by a fail-first test before implementing.
 - Server frontend currently constructs `thinking_token_budget` only when `thinking` is true, so a Studio request with thinking disabled drops zero. Preserve explicit zero only; leave missing and positive budget behavior untouched.
 - The repository's Kaplumba Git index and worktree contain extensive user changes, including staged deletions. Never use the default index for a commit; make a separate temporary index based on HEAD and commit only this spec's files. Do not commit unrelated work.
+
+## T1 — Fail-first regression
+
+- Created isolated Splash worktree `/tmp/inkling-zero-reasoning-worktree` from `multi-tab-kv` (`b89d8a3`) and dedicated build directory `/tmp/inkling-zero-reasoning-worktree-build`.
+- Added `requireZeroBudgetClosesSelfOpenedThinking` to `dev/tests/engine/model_runtime_oracle_test.mm`. It removes Inkling's two opening tokens from the prompt, supplies them as `ThinkingBudget.opening`, applies a zero budget and asserts the close precedes any answer token. Added `--thinking-only` to run this and existing budget scenarios without the full oracle battery.
+- The first fixture run exposed a test-only page-table mistake (`invalid KV page id`) because page 124 exceeded this oracle's pool. Corrected fixture to use pages 120–123, rebuilt, and reran.
+- Fail-first command:
+  `make --no-print-directory -f Makefile BUILD=/tmp/inkling-zero-reasoning-worktree-build TEST_MODEL_RUNTIME_ORACLE=/tmp/inkling-zero-reasoning-worktree-build/engine-tests/model-runtime-oracle /tmp/inkling-zero-reasoning-worktree-build/engine-tests/model-runtime-oracle`
+  followed by
+  `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/model-runtime-oracle /tmp/inkling-zero-reasoning-worktree-build/splash.metallib '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/a7946e9bfaf8e55c626c72b10a9a04e779177b87dca8b3031bfc3f3377aea74a' --thinking-only --ane-ffn-share 0`.
+- The test loaded the real Inkling 2 Mini model as the only model process and failed at the intended path with `model_runtime_oracle_test: FAIL: thinking went past its budget`. This proves the added regression reaches the bug. The live Studio-managed Splash process was stopped before this run to avoid a second model instance.
+- T1 regression commit: `9c574554372b7c16e5f038f43e4b55b2b10ad227` in the Splash source worktree.
