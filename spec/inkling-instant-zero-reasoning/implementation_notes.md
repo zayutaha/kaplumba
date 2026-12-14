@@ -50,3 +50,9 @@
 - Live Chrome request-body checks against the served Studio page passed: Inkling Instant `{reasoning_effort: none, enable_thinking: false, thinking_token_budget: 0}` with all Studio tools; Quick retains `studio_bounded_reasoning: true` and budget 32; Thinking retains effort `high` and has no token budget; mocked non-Inkling Instant has no Inkling-specific budget.
 - `node` parsed the installed page's inline JavaScript successfully. Restarted the Studio gateway after the fix; `curl http://127.0.0.1:18821/` served the corrected `let eff = null` request builder, and the Chrome checks passed again.
 - Note: T4 is an installed runtime asset change, not a source HTML change in this repository. To reproduce it after rebuilding the packaged Studio assets, apply `evidence/studio-runtime.patch` to the corresponding `studio.html`.
+
+## T5 — Live candidate and restart
+
+- Candidate binary: `/tmp/inkling-zero-reasoning-worktree-build/splash`; build identity `src-967e0d65968c600faeb015f23928d7169f0d23154d0628bae55cb146989217b0`. Candidate Splash is running on port 9321 for Inkling Mini; Studio gateway was restarted on port 18821 and is ready. The existing Inkling backend remains the sole model process.
+- Direct API smoke with `enable_thinking:false` and explicit zero returned a normal answer with zero reasoning tokens. A second smoke included tools and produced an actual `find_urls` tool call with zero reasoning. Browser now builds that same request with explicit zero and the tools list.
+- T1/T2/T3 engine/API checks passed as detailed above: real-model fail-first then pass, 499 CPU engine tests, and 35 API/reasoning tests.
