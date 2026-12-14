@@ -1,14 +1,17 @@
 - [x] T1 af8c04c43 pin files and test verify.sh against missing and same-length corrupted fixtures.
 - [x] T2a 61a02505f adapt both GGUF drafts using unpack.cpp, build.sh and convert.cjs.
-- [x] T1b (this commit) prepare.sh re-ran verify.sh: 4/4 sizes + SHA256 OK (log ~/.kaplumba/jobs/qwen38-30tps/logs/t1b-t2b-prepare.log), store moved to ~/.kaplumba/models/.qwen38-sc117.
-- [ ] T2b install and check both options.
-  - [x] T2b.1 (this commit) prepare.sh made selections Q4 c4fb2c29… and Q8 0cd8daa7… (hard links, link count 3, no copy).
-  - [ ] T2b.2 install wrapper via launch.cjs (backup python3.before-sc117), restart manager, check /models lists both, restore Inkling.
-- [ ] T3 compare both options, test tuning and restore.
-  - [x] T3a (this commit) bench/sc117_bench.py + prompts.json + test_sc117_bench.py. OpenCode muse-ember failed ("Upstream request failed: Endpoint is unavailable", 11 retries) -> agy gemini-4-hydrogen-medium wrote it (2m19s, cxjob OK). Coordinator review fixes: --python, --reference, per-request text files, 18 GiB footprint abort, partial-results-on-abort, short-output test. 15/15 unit tests; sabotage S1-S4 all caught (see notes).
-  - [ ] T3b baseline Q4 vs Q8, 3 interleaved rounds x 3 prose prompts, plus target-only greedy reference.
+- [x] T1b 70aac9c60 prepare.sh re-ran verify.sh: 4/4 sizes + SHA256 OK (log ~/.kaplumba/jobs/qwen38-30tps/logs/t1b-t2b-prepare.log), store moved to ~/.kaplumba/models/.qwen38-sc117.
+- [x] T2b install and check both options.
+  - [x] T2b.1 70aac9c60 prepare.sh made selections Q4 c4fb2c29… and Q8 0cd8daa7… (hard links, link count 3, no copy).
+  - [x] T2b.2 (final commit) s110 wrapper via launch.cjs installed first (backup python3.before-sc117); the picker listed both after a manager restart. s110 cannot start (Metal compile hang), so the installed wrapper was replaced by wrappers/python3.installed (stock engine, 8G). bench/studio_check.sh: Studio /select Q4 -> generated, Q8 -> generated, footprint 16.10 GB / peak 16.39 GB, back to Inkling -> health + generation OK (live/studio-check).
+- [x] T3 compare both options, test tuning and restore. Gate FAIL (honest miss); 10 GB profile not runnable.
+  - [x] T3a af8abb54b harness. OpenCode muse-ember failed ("Upstream request failed: Endpoint is unavailable", 11 retries); agy gemini-4-hydrogen-medium wrote it; coordinator review fixes; 15/15 unit tests; sabotage S1–S4 caught.
+  - [x] T3b ed8ff47f4 stock 8G: Q4 med 10.50 (8.46–11.77), Q8 med 10.28 (8.83–11.51), held-out 8.96–10.37, sampled 9.47–10.46; 15.04 GiB / peak 15.31 GiB; no swap growth. No target-only reference is possible on stock (no mode; install.local refuses a draft-less selection). Studio restored after every run (driver.log "restore OK").
+  - [x] T3c (final commit) safe tuning --verify-rows all: 5.55–7.36 tok/s (slower). Repeatable per guesser, but Q4≠Q8 text -> rejected; Studio keeps auto.
 - [x] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
-- [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
-- [ ] T5 sub-steps
-  - [x] T5.2a (this commit) packed sidecar ~/.kaplumba/models/.qwen38-sc117/packed/experts.{bin,idx} (51,153,717,248 B) built with spec-69 rebuild_packed_experts.py; bench/verify_packed.py full compare 73,728/73,728 regions OK; sabotage: 4 bytes changed in a clone -> "FAIL bytes differ at entry 39999"; one idx dst changed -> "FAIL .idx differs". Published by rename after verify.
-  - [ ] T5.2b live A/B packed vs GGUF layout (SPLASH_EXPERT_PACKED), identity + speed.
+- [x] T5 orchestrate plan experiments, validate on held-out prose, report and restore: REPORT.md in the job directory.
+  - [x] T5.1 bottleneck profile (bench/analyze.py): 290–690 MB read per token, 71–85% of decode waiting on reads.
+  - [x] T5.2a e706ac0a6 packed sidecar built and verified (73,728/73,728 regions; sabotage caught).
+  - [ ] T5.2b BLOCKED: live A/B of the packed sidecar needs stack-s110 (the only engine that reads SPLASH_EXPERT_PACKED), which hangs on macOS 27. The stock engine ignores the sidecar.
+  - [ ] T5.3–T5.7 BLOCKED: they need engine source; the s110 source is gone and wt-rebuild is not equivalent (spec 112). Not attempted.
+  - [x] T5.x s110 revival attempts: 6 load probes, sample, standalone kernel compile timing, full Metal pre-warm (3,486 kernels): still hangs. Dead end recorded.
