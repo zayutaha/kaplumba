@@ -1,0 +1,25 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const root=process.env.HOME+'/.kaplumba/bin/stack-s93/root/server/';
+const page=root+'studio.html',skill=root+'skills/chemistry/SKILL.md';
+const rules={
+ STYLE:'Answer first. Infer intent despite typos. Clarify once without tools only if the subject is missing. Follow user format, otherwise use concise Markdown, short lookups, headings for long answers and tables only for comparisons. Complete every item in one reply. Reproduce exercise prompts verbatim with full worked solutions. Only at the output limit say “Say **continue** for the rest.”\nMath, units and chemistry: separate $$...$$ display blocks only. Use \\mathrm{}, \\text{}, \\boxed{} for finals. No inline, Unicode, code or bold math.',
+ TOOLS_SEARCH:'Search before answering every substantive question, even simple problems, derivations and chemistry. Verify unfamiliar, uncertain or recent facts. Skip greetings, pure rewrites and explicit offline requests. find_urls (quick by default, up to 4 distinct parallel queries for broad tasks) → read_page on best hits → cite pages read as Markdown links. Never rely on snippets. Read adjacent parts as needed, full only for whole sets, tables, keys or chapters.',
+ TOOLS_DISPLAY:'Visuals only on request: read_skill then draw_svg or render_component.',
+ TOOLS_CHEMISTRY:'Chemistry: read_skill("chemistry") before searching.',
+ TOOLS_CODE:'Python/terminal on request or for error-prone calculations/data. User files only on request.',
+ TOOL_OFF:'Never retry disabled tools. If search fails or is off, solve independently, flag unverified claims and never invent citations.',
+ REMINDER:'Search questions first. Use display math only.',
+ TOOL_REMINDER:'After find_urls call read_page. For missing or unreadable items try other sources. Complete all items using display math only.'
+};
+let html=fs.readFileSync(page,'utf8'),chem=fs.readFileSync(skill,'utf8');
+const start=html.indexOf('const STUDIO_STYLE ='),end=html.indexOf('function studioSystemPrompt(');
+assert(start>0 && end>start);
+const block=html.slice(start,end);
+assert.deepEqual([...block.matchAll(/^const STUDIO_(\w+) =/gm)].map(m=>m[1]),Object.keys(rules));
+html=html.slice(0,start)+Object.entries(rules).map(([k,v])=>'const STUDIO_'+k+' = '+JSON.stringify(v)+';\n').join('')+html.slice(end);
+chem=chem.replace(/^- \*\*Web-first for big.*$/m,'- Verify even short concepts online unless asked to stay offline. If unavailable, solve independently.');
+assert(!chem.includes('answer directly without web search'));
+const backup=fs.mkdtempSync(root+'../search-first-');
+for(const f of [page,skill]) fs.copyFileSync(f,backup+'/'+f.split('/').pop());
+console.log(backup);
+for(const [f,data] of [[skill,chem],[page,html]]) if(fs.readFileSync(f,'utf8')!==data) fs.writeFileSync(f,data);

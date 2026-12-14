@@ -1,0 +1,11 @@
+const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
+const root=process.env.HOME+'/.kaplumba/bin/stack-s93/root/server/';
+const html=fs.readFileSync(process.argv[2]||root+'studio.html','utf8');
+const src=html.slice(html.indexOf('const STUDIO_STYLE ='),html.indexOf('function studioUserMessage('));
+const render=(quick=false)=>vm.runInNewContext(src+';studioSystemPrompt("custom",{block:"memo"})+" "+studioTurnNote(false,quick,"today")',{TOOLS:['display','search','tools'].map(group=>({group})),quick});
+const p=render();
+console.log('characters',p.length);
+for(const s of ['every substantive question','unfamiliar','find_urls','read_page','solve independently','custom','memo','$$','chemistry','parallel','Markdown','verbatim']) assert(p.includes(s),s);
+assert(render(true).includes('Quick answer'));
+assert(!/search ONLY|simple self-contained|answer directly without web search/i.test(p+fs.readFileSync(root+'skills/chemistry/SKILL.md','utf8')));
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
