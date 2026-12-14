@@ -9,3 +9,6 @@
   - [ ] T3b baseline Q4 vs Q8, 3 interleaved rounds x 3 prose prompts, plus target-only greedy reference.
 - [x] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
 - [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
+- [ ] T5 sub-steps
+  - [x] T5.2a (this commit) packed sidecar ~/.kaplumba/models/.qwen38-sc117/packed/experts.{bin,idx} (51,153,717,248 B) built with spec-69 rebuild_packed_experts.py; bench/verify_packed.py full compare 73,728/73,728 regions OK; sabotage: 4 bytes changed in a clone -> "FAIL bytes differ at entry 39999"; one idx dst changed -> "FAIL .idx differs". Published by rename after verify.
+  - [ ] T5.2b live A/B packed vs GGUF layout (SPLASH_EXPERT_PACKED), identity + speed.

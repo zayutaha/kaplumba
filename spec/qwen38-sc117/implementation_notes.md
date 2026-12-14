@@ -10,3 +10,4 @@ T4 bash check.sh mocks both CLIs and verifies order, no repeat, and no invocatio
 - Engine source: s110 source absent; wt-rebuild recon not equivalent (spec 112). Engine-code ideas blocked; see plan.md T3a note.
 - Target-only greedy reference: env SPLASH_DECODE_MODE=target-only-greedy (rejects sampled requests).
 - splash-iq3-packed/experts.{bin,idx} and splash-iq3-abliterated are gone; packed sidecar must be rebuilt (spec 69 bench/rebuild_packed_experts.py).
+- Packed sidecar: build 51.15 GB in ~1 min; full verify 18.8 s. Source offsets unique across both shards (checked), so the shard-less .idx is unambiguous. Fingerprints in packed/VERIFIED.txt (size + mtime_ns of both shards). Engine reads it only when SPLASH_EXPERT_PACKED=<prefix> is set; without it the GGUF layout is used (fallback).
