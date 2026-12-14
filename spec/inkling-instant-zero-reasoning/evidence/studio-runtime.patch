@@ -1,0 +1,23 @@
+--- original/studio.html
++++ patched/studio.html
+@@ -2076,8 +2076,9 @@
+     if (f.key === "max_tokens") v = Math.min(v, ctxLen);
+     body[f.key] = v;
+   }
++  let eff = null;
+   if (caps.thinking) {
+-    let eff = caps.reasoning_effort ? ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high" : null;
++    eff = caps.reasoning_effort ? ((profile == null ? void 0 : profile.reasoning) ? effortNow() : null) || S.effort || "high" : null;
+     if (eff && effortSplitReady()) {
+       const nextMsg = draft == null ? null : typeof draft === "string" ? { role: "user", content: draft } : { role: "user", ...draft };
+       eff = turnEfforts(nextMsg ? [...((c == null ? void 0 : c.msgs) || []), nextMsg] : ((c == null ? void 0 : c.msgs) || [])).base || eff;
+@@ -2092,6 +2093,9 @@
+     body.thinking_token_budget = 32;
+     if (tools == null ? void 0 : tools.length) body.parallel_tool_calls = false;
+   }
++  if (!quick && eff === "instant" && /inkling/i.test(String(model == null ? void 0 : model.id || ""))) {
++    body.thinking_token_budget = 0;
++  }
+   if (tools && tools.length) body.tools = tools;
+   return body;
+ }

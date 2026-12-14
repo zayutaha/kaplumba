@@ -41,3 +41,12 @@
 - Verification: `ruff check --select E,F,I --ignore E501 server/frontend.py dev/tests/server/test_thinking_token_budget.py dev/tests/server/test_native_backend.py` passed. `PYTHONPATH=. /tmp/inkling-zero-reasoning-pyenv/bin/python -m unittest dev.tests.server.test_thinking_token_budget dev.tests.server.test_default_reasoning dev.tests.server.test_native_backend.NativeBackendContractTests.test_disabled_inkling_budget_keeps_its_opening_and_tool_policy` → `35 tests, OK`.
 - A broader run of all `test_native_backend` tests showed one unrelated existing contract drift: `DrivenRuntime` is missing `purge_cache` (`test_fakes_offer_the_interfaces_they_stand_in_for`). The focused new backend test passed; no unrelated fixture changes were made.
 - T3 Splash commit: `704f82e878a0fa5117ec2c969ac7fe18159a2cfa`.
+
+
+## T4 — Studio Instant request and browser scope bug
+
+- The installed Studio asset is `/Users/zayaantaha/.kaplumba/bin/stack-s93/root/server/studio.html`; no maintained root Studio HTML source exists in this Kaplumba checkout, so the live installed asset was patched and backed up to `studio.html.bak-instant-zero-reasoning-20261214`. SHA256 after final patch: `41f7a1692b790be41b9ec90f2390bf25b11f955ea4725ab0a97bc15e8092cb77`; original backup SHA256: `61dd528d36f9d3afe4a999536d0b21ae8effef2df40e1c2d2bb25e864f4f4cfb`. Unified patch is in `evidence/studio-runtime.patch`.
+- The initial added condition referenced `eff` outside its block scope. A real Chrome page evaluation reproduced `ReferenceError: eff is not defined` (the user's screenshot showed the same toast). Fixed by declaring `eff` in the requestBody scope and assigning it inside the thinking-capability block.
+- Live Chrome request-body checks against the served Studio page passed: Inkling Instant `{reasoning_effort: none, enable_thinking: false, thinking_token_budget: 0}` with all Studio tools; Quick retains `studio_bounded_reasoning: true` and budget 32; Thinking retains effort `high` and has no token budget; mocked non-Inkling Instant has no Inkling-specific budget.
+- `node` parsed the installed page's inline JavaScript successfully. Restarted the Studio gateway after the fix; `curl http://127.0.0.1:18821/` served the corrected `let eff = null` request builder, and the Chrome checks passed again.
+- Note: T4 is an installed runtime asset change, not a source HTML change in this repository. To reproduce it after rebuilding the packaged Studio assets, apply `evidence/studio-runtime.patch` to the corresponding `studio.html`.
