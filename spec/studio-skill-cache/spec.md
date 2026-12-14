@@ -7,3 +7,4 @@ Acceptance: inspect served catalog, page fixtures, real template order, cache re
 4. Keep common policy in system and delegate domain detail to skills.
 5. Include terse requests and missing context in model-led search. Respect offline settings and avoid subject-specific routing.
 6. Ask one focused question before tools when materially different targets remain. Proceed on clear topics. Retry incomplete evidence before independent fallback.
+7. Permit full multi-page reads and distribute bounded auto content fairly with explicit continuations.
