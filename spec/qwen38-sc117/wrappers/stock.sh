@@ -9,7 +9,8 @@ case "${3##*/}" in
     while [ "$#" -gt 0 ]; do
       case "$1" in
         --binary) ;;
-        --model|--port|--max-memory|--max-context|--kv-format|--verify-rows|--max-cache-disk|--max-concurrent-requests|--idle-release)
+        --verify-rows) out="$out $1 ${SC117_VERIFY_ROWS:-$2}";;
+        --model|--port|--max-memory|--max-context|--kv-format|--max-cache-disk|--max-concurrent-requests|--idle-release)
           out="$out $1 $2";;
         --expert-memory) ;;
         *) echo "Unexpected Studio flag $1" >&2; exit 2;;
