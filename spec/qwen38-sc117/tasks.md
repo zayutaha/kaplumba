@@ -1,0 +1,3 @@
+- [ ] T1 verify SHA256 and sizes against pinned manifests with verify.sh.
+- [ ] T2 adapt drafter files, install and check both options.
+- [ ] T3 compare both options, test tuning and restore.
