@@ -15,3 +15,11 @@ T4 bash check.sh mocks both CLIs and verifies order, no repeat, and no invocatio
   S1 gate->median: "FAIL test_single_run_below_30_with_passing_median_fails: True is not false"; S2 identity always MATCH: "'MATCH' != 'DIFF'";
   S3 complete=True: NOT caught by agy's 14 tests -> added test_short_output_is_incomplete, now "True is not false"; S4 footprint regex drops _peak: errors=1.
 - Harness run: python3 spec/qwen38-sc117/bench/sc117_bench.py run --arms Q4=<hash>[:K=V,...] Q8=<hash> --rounds 3 --prompts timed --out DIR [--identity --reference TO] [--python WRAPPER]. Extra env passes through the installed wrapper except the keys the wrapper exports itself (e.g. SPLASH_VERIFY_SAMPLED_MAX_ROWS=8 is forced) -> use --python with a variant wrapper for those.
+
+## 2026-12-15 live T3 findings (coordinator)
+- Studio picker after manager restart (/models on 18822): both `Qwen3.8-Flash-Next-IQ3_S-DFlash2-Q4_K_M` (id local-sc117-dflash2-q4-k-m-…-689cb674) and `…-Q8_0` (…-624cefac) listed, enabled. Pre-existing disabled entry "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S" (splash-iq3, broken links) untouched.
+- server.server requires --model owner/repo (harness now uses local/sc117-<arm>).
+- **stack-s110 cannot load on this macOS (27.0, 26A5425a)**: every config hangs in `Runtime::warmupPrefill -> MetalBackend::newPipeline -> MTLCompiler ... __DISPATCH_WAIT_FOR_QUEUE__` with MTLCompilerService at 100% CPU (sample: live/probe2/sample-s110.txt). Probes (150 s each): int8/16K (splash-chat config), int8/64K, bf16/16K, bf16/64K, target-only, SPLASH_MLOCK=0: all time out; run1 waited the server's full 10 min ("native ReadyEvent timed out"). Nov logs show the same binary ready in 11 s, so the OS update broke compilation of at least one kernel.
+- Standalone compile probe (bench/mtlprobe, no model): kernel #21 `moe_expert_gguf_m32l_gate_up_s2` does not compile within 90 s (also running unbounded separately). Full kernel sweep log: ~/.kaplumba/jobs/qwen38-30tps/logs/t5-mtlprobe-s110.tsv.
+- Studio's stock engine (studio-runtime/engine/splash, 1.7.3) loads the Q4 selection in ~60 s with Studio's flags (expert 8G): footprint 16.12 GB, peak 16.42 GB. It reads only 7 SPLASH_* env vars, none of the s110 tuning knobs and no SPLASH_EXPERT_PACKED -> packed sidecar unusable on stock.
+- Harness live gotcha: zsh does not word-split $VAR; launch live.sh via bash -c.

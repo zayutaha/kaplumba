@@ -55,7 +55,7 @@ class ArmConfig:
 
     @property
     def model_id(self) -> str:
-        return f"sc117-{self.name.lower()}"
+        return f"local/sc117-{self.name.lower()}"
 
 
 def parse_arm_spec(spec: str) -> ArmConfig:
@@ -108,6 +108,8 @@ def build_server_command(
     python_bin: str | None = None,
     studio_binary: str | None = None,
     base_env: dict[str, str] | None = None,
+    kv_format: str = "bf16",
+    max_context: str = "65536",
 ) -> tuple[list[str], dict[str, str]]:
     """Build exact Studio-compatible server command and environment for an arm."""
     py = os.path.expanduser(python_bin) if python_bin else default_python_bin()
@@ -127,9 +129,9 @@ def build_server_command(
         "--max-memory",
         "17G",
         "--max-context",
-        "65536",
+        max_context,
         "--kv-format",
-        "bf16",
+        kv_format,
         "--verify-rows",
         "auto",
         "--max-cache-disk",
@@ -571,7 +573,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
     arms = [parse_arm_spec(s) for s in args.arms]
     if args.dry_run:
         for arm in arms:
-            cmd, env = build_server_command(arm, port=args.port, python_bin=args.python)
+            cmd, env = build_server_command(arm, port=args.port, python_bin=args.python, kv_format=args.kv_format, max_context=args.max_context, studio_binary=args.binary)
             print(f"[DRY-RUN] arm={arm.name} model={arm.model_id}")
             print(f"  cwd: /")
             print(f"  cmd: {' '.join(cmd)}")
@@ -602,7 +604,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
             prompts = rotate_prompts(base_prompts, round_idx)
             for arm in arms:
                 log_path = os.path.join(args.out, f"server_{arm.name}_r{round_idx}.log")
-                cmd, env = build_server_command(arm, port=args.port, python_bin=args.python)
+                cmd, env = build_server_command(arm, port=args.port, python_bin=args.python, kv_format=args.kv_format, max_context=args.max_context, studio_binary=args.binary)
                 swap_before = read_vm_swap()
                 pressure_before = read_memory_pressure()
                 active_proc, active_log = start_server(cmd, env, log_path)
@@ -616,7 +618,11 @@ def run_benchmark(args: argparse.Namespace) -> int:
                         sampled=args.sampled,
                         seed=args.seed,
                     )
-                    stream_chat(args.port, warm_body, min_tokens=1)
+                    warm = stream_chat(args.port, warm_body, min_tokens=1)
+                    if args.probe:
+                        fp = read_footprint(find_engine_pids())
+                        print(f"PROBE {arm.name} ready; warm-up {warm['completion_tokens']} tokens: {warm['text'][:80]!r}; footprint {fp}")
+                        prompts = []
 
                     for prompt in prompts:
                         body = build_chat_body(
@@ -681,7 +687,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
 
     if not all_records:
         print("no records", file=sys.stderr)
-        return 3
+        return 4 if aborted else (0 if args.probe else 3)
     summary = summarize_records(all_records, check_identity=args.identity, reference_arm=args.reference)
     summary["aborted"] = aborted
     if aborted:
@@ -716,6 +722,10 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     run_p.add_argument("--seed", type=int, default=42)
     run_p.add_argument("--timeout", type=float, default=READY_TIMEOUT_S)
+    run_p.add_argument("--kv-format", default="bf16", help="Studio passes bf16")
+    run_p.add_argument("--max-context", default="65536", help="Studio passes 65536")
+    run_p.add_argument("--binary", default=None, help="engine passed as --binary (the SC117 wrapper replaces it with stack-s110)")
+    run_p.add_argument("--probe", action="store_true", help="load + warm-up only")
     run_p.add_argument("--python", default=None, help="launcher wrapper (default: installed Studio wrapper)")
     run_p.add_argument("--reference", default=None, help="identity reference arm (e.g. the target-only arm)")
     return parser

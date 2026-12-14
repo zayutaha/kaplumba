@@ -234,7 +234,7 @@ class TestDryRunAndServerHelpers(unittest.TestCase):
         required_fragments = [
             "-m server.server",
             "c4fb2c299e5014ddb6bcbc561f28940a3be44bc12e335beabb035e4f04867e9d",
-            "--model sc117-q4",
+            "--model local/sc117-q4",
             "--port 19117",
             "--binary",
             "--max-memory 17G",
