@@ -10,3 +10,7 @@ One model at a time. Keep the engine lock and 18 GiB guard. No precision changes
 Verified files, working picker, generated answers and comparable timings and memory for each variant, restore verified.
 ## Open questions
 None.
+
+## Confirmed expansion
+4. A local event trigger waits without LLM calls. Luna handles the completed download handoff. Only after all four hashes pass, Claude Code Opus at medium orchestrates, implements and tests the ideas in plan.md. Use OpenCode opencode/muse-ember-1.1-free first for implementation, agy gemini-4-hydrogen-medium on exhaustion, then Claude's Haiku subagents. Do not delegate to other models.
+5. At the existing roughly 10 GB profile require at least 30 generated tokens/s on EACH long prose prompt on EACH repeated run. Preserve target output quality. Record misses honestly. Never label an estimate, draft throughput or peak burst as achieved.

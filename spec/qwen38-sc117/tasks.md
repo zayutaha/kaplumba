@@ -3,3 +3,5 @@
 - [ ] T1b verify downloaded file sizes and hashes before preparing selections.
 - [ ] T2b install and check both options.
 - [ ] T3 compare both options, test tuning and restore.
+- [ ] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
+- [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
