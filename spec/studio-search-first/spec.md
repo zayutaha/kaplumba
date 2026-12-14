@@ -3,3 +3,4 @@ Goal: shorten Studio instructions and make verification the default.
 2. Preserve explicit offline requests, greetings, transformations, skills, formatting, complete solutions and Quick/Deep. Solve independently if search fails or is disabled.
 3. Reduce prompt length. No hardcoded routing, settings changes or fabricated sources.
 Acceptance: compare actual rendered instructions, exercise fallback and inspect served page. Open questions: none.
+4. Keep searches on the requested subject. Only chemistry questions use the chemistry skill.

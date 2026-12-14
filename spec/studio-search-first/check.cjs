@@ -9,3 +9,4 @@ for(const s of ['every substantive question','unfamiliar','find_urls','read_page
 assert(render(true).includes('Quick answer'));
 assert(!/search ONLY|simple self-contained|answer directly without web search/i.test(p+fs.readFileSync(root+'skills/chemistry/SKILL.md','utf8')));
 for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
+assert(p.includes("Only for chemistry") && p.includes("requested topic"),"missing subject boundaries");
