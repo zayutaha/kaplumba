@@ -30,3 +30,4 @@ Studio Instant will send an explicit zero thinking-token budget for Inkling. Spl
 
 R6 → T6. Use existing native grammar masks via Splash server/frontend.py with an answer/tool-only format for explicit Inkling zero. Keep the cutoff as backup. Check grammar compatibility and time to visible content.
 T7 → R7. Preserve template base for prefix reuse, derive native cap from latest stamped user turn in requestBody. Test both directions.
+T8 → R8. Stamp a per-turn instruction in studioUserMessage, using the existing date note. Test long text, mode isolation and cached switches.

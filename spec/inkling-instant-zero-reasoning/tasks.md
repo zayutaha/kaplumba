@@ -8,3 +8,4 @@
 
 - [x] T6 (Splash 17ef9c7) Splash server/frontend.py restrict zero frames, test grammar, managed streaming and tools.
 - [x] T7 switch.cjs and managed browser replay.
+- [x] T8 instant-note.cjs and note-test.cjs, verify served page and cache reuse.

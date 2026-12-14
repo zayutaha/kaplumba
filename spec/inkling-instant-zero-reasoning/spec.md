@@ -38,3 +38,4 @@ None. User confirmed all Inkling variants, tools enabled, best-effort answer aft
 
 R6. For explicit Inkling Instant zero, prevent reasoning frames entirely while preserving answer streaming and permitted calls. Measure the exact integration by parts prompt.
 R7. Apply zero only to current Inkling Instant turns, including switches and tool continuations.
+R8. Reinforce Instant on long prompts with a short per-turn directive. Preserve visible text, tools, other modes and cached history.
