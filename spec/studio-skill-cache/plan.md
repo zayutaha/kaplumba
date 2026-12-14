@@ -1,0 +1,3 @@
+T1 → 1. Install Markdown in stack-s93/root/server/skills and validate metadata.
+T2 → 2. Extend existing studio_tools.py fetch output via installer, test cached fixtures.
+T3 → 3. Snapshot metadata and content versions in Studio, reorder Inkling template, validate after manager restart. Back up runtime before edits. Cache eviction and history trimming may require reloading.
