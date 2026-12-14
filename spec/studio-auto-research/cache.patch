@@ -1,0 +1,160 @@
+--- /tmp/t1.html	2026-12-14 22:29:06
++++ /tmp/t2.html	2026-12-14 22:30:28
+@@ -878,7 +878,10 @@
+ let index = store.get("index", []);
+ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+ let chat = null, temp = false, busy = null, sending = false, chatEpoch = 0, chatPurgeController = null;
+-let draftMemory = { memoryEnabled: true, projectId: null };
++function newChatKey() {
++  return Array.from(crypto.getRandomValues(new Uint8Array(16)), x=>x.toString(16).padStart(2,"0")).join("");
++}
++let draftMemory = { id: newChatKey(), memoryEnabled: true, projectId: null };
+ let memoryAvailable = true;
+ function chatMemory() {
+   return chat || draftMemory;
+@@ -897,9 +900,8 @@
+     return { block: snapshot.block, digest: snapshot.digest };
+   });
+ }
+-function studioCacheSalt(c) {
+-  const snapshot = frozenMemory(c);
+-  return "inkling-studio-system-prefix-v1:" + (snapshot ? "mem-" + snapshot.digest : "nomem");
++function studioCacheSalt() {
++  return "studio-public-v2";
+ }
+ function cancelChatPurge() {
+   chatPurgeController == null ? void 0 : chatPurgeController.abort();
+@@ -968,7 +970,7 @@
+   if (busy) stop();
+   resetLane();
+   chat = null;
+-  draftMemory = { memoryEnabled: true, projectId: typeof projectId === "string" ? projectId : null };
++  draftMemory = { id: newChatKey(), memoryEnabled: true, projectId: typeof projectId === "string" ? projectId : null };
+   renderThread();
+   renderRecents();
+   input.focus();
+@@ -980,7 +982,6 @@
+     applyPendingKvFormat().then((reloaded) => {
+       if (reloaded && epoch === chatEpoch && !chat) {
+         kvChatChanged(chatEpoch);
+-        warmPrefix();
+       }
+     });
+   } else {
+@@ -1614,58 +1615,13 @@
+   }
+ }
+ // Read the shared system and tools prefix before the chat is shown.
+-function warmPrefix(onProgress) {
+-  if (sending || busy) return Promise.resolve(false);
+-  const owner = chat, settings = chatMemory(), epoch = chatEpoch;
+-  const context = { ...settings, msgs: [] };
+-  if (!owner && !memoryAvailable) context.memoryEnabled = false;
+-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12e4);
+-  return trackWarmup(ctl, async (entry) => {
+-    try {
+-      if (!owner?.msgs.length && context.memoryEnabled && !frozenMemory(context)) {
+-        context.memorySnapshot = await studioMemorySnapshot(context, ctl.signal);
+-        if (ctl.signal.aborted || epoch !== chatEpoch || settings !== chatMemory() ||
+-            settings.memoryEnabled !== context.memoryEnabled || settings.projectId !== context.projectId) return false;
+-      }
+-      const body = entry.body = requestBody(toolSchemas(), context, studioDraftMessage(owner, "."));
+-      Object.assign(body, { _splash_prefill_only: true, max_tokens: 1, return_progress: true, stream: true });
+-      const r = await fetch("/v1/chat/completions", { method: "POST", headers: __spreadValues({ "Content-Type": "application/json" }, auth()), body: JSON.stringify(body), signal: ctl.signal });
+-      if (!r.ok || !r.body) return false;
+-      const rd = r.body.getReader(), dec = new TextDecoder();
+-      let buf = "";
+-      for (;;) {
+-        const { value, done } = await rd.read();
+-        if (done) break;
+-        buf += dec.decode(value, { stream: true });
+-        for (const m of buf.matchAll(/"prompt_progress":\s*(\{[^}]*\})/g)) {
+-          const pp = JSON.parse(m[1]), todo = pp.total - pp.cache;
+-          if (onProgress && todo > 0) onProgress(Math.min(1, (pp.processed || 0) / todo), todo);
+-        }
+-        buf = buf.slice(buf.lastIndexOf("\n") + 1);
+-      }
+-      return true;
+-    } catch (e) {
+-      return false;
+-    } finally {
+-      clearTimeout(timer);
+-    }
+-  });
+-}
+ function bootDone() {
+   const c = $("#bootCover");
+   if (!c || c.classList.contains("gone")) return;
+   c.classList.add("gone");
+   setTimeout(() => c.remove(), 400);
+ }
+-let bootWarm = null;
+-function bootGate() {
+-  if (bootWarm || !ready || !model) return;
+-  $("#bootMsg").textContent = "Getting ready…";
+-  bootWarm = warmPrefix((f, n) => {
+-    $("#bootMsg").textContent = `Getting ready \u00b7 reading ${n.toLocaleString()} tokens`;
+-    $("#bootBar").style.width = Math.round(f * 100) + "%";
+-  }).finally(() => { $("#bootBar").style.width = "100%"; bootDone(); });
+-}
++function bootGate() { if (ready && model) bootDone(); }
+ setTimeout(bootDone, 18e4);
+ function poll() {
+   return __async(this, null, function* () {
+@@ -1992,7 +1948,7 @@
+     next = next._studioNote != null ? { role: "user", ...next } : studioUserMessage(c, next.content || "", next);
+   }
+   c = c || { msgs: [] };
+-  const sys = studioSystemPrompt(S.system, frozenMemory(c));
++  const sys = studioSystemPrompt("", null);
+   const msgs = next ? [...c.msgs, next] : c.msgs;
+   const lastUser = msgs.findLastIndex((m) => m.role === "user");
+   const start = Math.max(0, Math.min(c.win || 0, lastUser));
+@@ -2000,6 +1956,13 @@
+   const history = sys ? [{ role: "system", content: sys }] : [];
+   const catalogText=skillIndex(c);
+   if(catalogText) history.push({role:"system",content:catalogText});
++  // Causal cache chains diverge here, before private data, even for identical turns.
++  const local = ["Conversation ID: " + (c.id || draftMemory.id)];
++  const own = String(S.system || "").trim();
++  if (own) local.push("User's instructions:\n" + own);
++  const memory = frozenMemory(c);
++  if (memory?.block) local.push(memory.block);
++  history.push({role:"system",content:local.join("\n\n")});
+   const prefixCount=history.length;
+   const split = effortSplitReady() ? turnEfforts(msgs) : null;
+   let inForce = split && split.base;
+@@ -2111,7 +2074,6 @@
+ function requestBody(tools, c = chat, draft) {
+   var _a;
+   // Keep the template identical across modes for prefix reuse. toolOff blocks temporary writes.
+-  if (tools && !frozenMemory(c)) tools = tools.filter((tool) => tool.function?.name !== "memory");
+   const body = { model: model == null ? void 0 : model.id, messages: requestMessages(c, draft), stream: true, stream_options: { include_usage: true }, cache_salt: studioCacheSalt(c) };
+   const quick = quickAnswerEnabled() && !((busy == null ? void 0 : busy.owner) === c && (busy == null ? void 0 : busy.wide));
+   for (const f of FIELDS) {
+@@ -3211,7 +3173,7 @@
+     if (images.length && !caps.vision) return toast("This model is not loaded with image support");
+     cancelChatPurge();
+     const epoch = ++chatEpoch;
+-    const owner = chat || { id: uid(), title: "", t: Date.now(), msgs: [], temp, ...draftMemory };
++    const owner = chat || { title: "", t: Date.now(), msgs: [], temp, ...draftMemory };
+     const keepsPdfs = !owner.temp;
+     const attachments = { images, pdfs: pdfFiles.map(({ id, name }) => ({ id, name })), _mediaFirst: true, _studioPolicyAfterMedia: true };
+     const isCurrent = () => ready && !busy && chatEpoch === epoch && files.length === sent.length && sent.every((file, index2) => files[index2] === file);
+@@ -3471,7 +3433,7 @@
+   }
+   if (act === "fork") {
+     const c = {
+-      id: uid(), title: (chat.title || "Chat") + " (fork)", t: Date.now(),
++      id: newChatKey(), title: (chat.title || "Chat") + " (fork)", t: Date.now(),
+       msgs: JSON.parse(JSON.stringify(chat.msgs.slice(0, i + 1))), temp: chat.temp,
+       memoryEnabled: !!chat.memoryEnabled, projectId: chat.projectId, skillSnapshot: chat.skillSnapshot, memorySnapshot: frozenMemory(chat)
+     };
+@@ -3716,7 +3678,6 @@
+ function warmChatNow() {
+   if (busy || sending || !ready || !model) return;
+   if (!chat || !chat.msgs || !chat.msgs.length) {
+-    warmPrefix();
+     return;
+   }
+   const ctl = warmCtl = new AbortController();
