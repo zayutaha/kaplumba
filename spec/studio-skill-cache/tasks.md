@@ -2,3 +2,4 @@
 - [x] T2 page map, check ranges
 - [x] T3 Studio and template installer, replay switches and verify order
 - [x] T4 context.cjs, compare tool selection with search enabled.
+- [x] T5 clarify.cjs and live checks for ambiguity and evidence gaps.
