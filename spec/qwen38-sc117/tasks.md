@@ -5,7 +5,7 @@
   - [x] T2b.1 (this commit) prepare.sh made selections Q4 c4fb2c29… and Q8 0cd8daa7… (hard links, link count 3, no copy).
   - [ ] T2b.2 install wrapper via launch.cjs (backup python3.before-sc117), restart manager, check /models lists both, restore Inkling.
 - [ ] T3 compare both options, test tuning and restore.
-  - [ ] T3a bench/sc117_bench.py harness (worker: OpenCode muse-ember), per plan.md "T3a harness". Test: dry-run mode + unit test of identity/gate logic incl. sabotage.
+  - [x] T3a (this commit) bench/sc117_bench.py + prompts.json + test_sc117_bench.py. OpenCode muse-ember failed ("Upstream request failed: Endpoint is unavailable", 11 retries) -> agy gemini-4-hydrogen-medium wrote it (2m19s, cxjob OK). Coordinator review fixes: --python, --reference, per-request text files, 18 GiB footprint abort, partial-results-on-abort, short-output test. 15/15 unit tests; sabotage S1-S4 all caught (see notes).
   - [ ] T3b baseline Q4 vs Q8, 3 interleaved rounds x 3 prose prompts, plus target-only greedy reference.
 - [x] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
 - [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
