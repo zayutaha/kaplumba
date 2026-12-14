@@ -32,3 +32,12 @@
 - Full control-plane engine command: `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/engine` → `499 passed, 0 failed`.
 - Focused real-model command (model stopped as the only instance): `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/model-runtime-oracle /tmp/inkling-zero-reasoning-worktree-build/splash.metallib '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/a7946e9bfaf8e55c626c72b10a9a04e779177b87dca8b3031bfc3f3377aea74a' --thinking-only --ane-ffn-share 0` → zero self-open, positive self-open, existing budget suite all passed.
 - T2 Splash commit: `d0e12995b6912ee5fbf4970ef7cf211b72604981`.
+
+## T3 — Explicit zero budget in the API
+
+- `server/frontend.py` now includes a budget when thinking is enabled as before, or when the caller explicitly supplied `thinking_token_budget: 0`. A missing budget, the server's default zero, and explicit positive budgets with `reasoning_effort=none` remain uncapped, so only the explicit Studio signal changes behavior.
+- Added HTTP request coverage with both `reasoning_effort: none` and `chat_template_kwargs.enable_thinking: false`: explicit zero is sent, positive budget and absent budget are not. The zero-budget request also offers a tool. Added a backend mapping check that Inkling gets its template-defined two-token opening sequence while the tool policy remains enabled.
+- Fail-first API test reported the request frame budget as `None` (expected zero); after the frontend change, the regression passed.
+- Verification: `ruff check --select E,F,I --ignore E501 server/frontend.py dev/tests/server/test_thinking_token_budget.py dev/tests/server/test_native_backend.py` passed. `PYTHONPATH=. /tmp/inkling-zero-reasoning-pyenv/bin/python -m unittest dev.tests.server.test_thinking_token_budget dev.tests.server.test_default_reasoning dev.tests.server.test_native_backend.NativeBackendContractTests.test_disabled_inkling_budget_keeps_its_opening_and_tool_policy` → `35 tests, OK`.
+- A broader run of all `test_native_backend` tests showed one unrelated existing contract drift: `DrivenRuntime` is missing `purge_cache` (`test_fakes_offer_the_interfaces_they_stand_in_for`). The focused new backend test passed; no unrelated fixture changes were made.
+- T3 Splash commit: `704f82e878a0fa5117ec2c969ac7fe18159a2cfa`.
