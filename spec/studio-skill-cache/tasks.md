@@ -1,3 +1,3 @@
 - [x] T1 skills/*.md, check live list
 - [x] T2 page map, check ranges
-- [ ] T3 Studio and template installer, replay switches and verify order
+- [x] T3 Studio and template installer, replay switches and verify order

@@ -4,3 +4,4 @@ Goal: concise, relevant skills and economical evidence retrieval for Studio.
 3. Inkling renders system, tools, stable skill index, then turns. Pin versions per chat, load bodies on demand and avoid duplicate context.
 Restrictions: preserve tools, user skills, controls and grading uncertainty. No unconditional full reads.
 Acceptance: inspect served catalog, page fixtures, real template order, cache reuse and skill edits. No open questions.
+4. Keep common policy in system and delegate domain detail to skills.
