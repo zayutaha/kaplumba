@@ -1,3 +1,4 @@
 - [x] T1 b26b3df18 Studio HTML and skill. Verify model routing with JS assertions.
 - [x] T2 db170bfd0 Studio HTML and splash-studio launcher. Verify private isolation and cache use via browser and backend.
-- [x] T3 Studio postOriginal and provider test. Verify wide lookup and fallback.
+- [x] T3 0d1e122c1 Studio postOriginal and provider test. Verify wide lookup and fallback.
+- [ ] T4 Luna audit and propose minimal tested protection for shared state. Use new files only.
