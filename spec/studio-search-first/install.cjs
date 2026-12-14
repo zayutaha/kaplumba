@@ -23,3 +23,10 @@ const backup=fs.mkdtempSync(root+'../search-first-');
 for(const f of [page,skill]) fs.copyFileSync(f,backup+'/'+f.split('/').pop());
 console.log(backup);
 for(const [f,data] of [[skill,chem],[page,html]]) if(fs.readFileSync(f,'utf8')!==data) fs.writeFileSync(f,data);
+let live=fs.readFileSync(page,'utf8');
+if(!live.includes('async function postTool(')){
+  assert(live.includes('function postTool(p, approved, signal)'));
+  live=live.replace('function postTool(p, approved, signal)',()=>require('./guard.cjs').toString()+'\nfunction postOriginal(p, approved, signal)');
+}
+if(!live.includes("Use this evidence.")) live=live.replace('FORMAT_REMINDED_TOOLS.has(t.name) ? body','t.name === "read_page" ? body + "\\n\\nUse this evidence. Answer when sufficient. Only read new ranges or other sources for missing details." : FORMAT_REMINDED_TOOLS.has(t.name) ? body');
+fs.writeFileSync(page,live);

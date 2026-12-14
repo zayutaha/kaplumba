@@ -4,3 +4,4 @@ Goal: shorten Studio instructions and make verification the default.
 3. Reduce prompt length. No hardcoded routing, settings changes or fabricated sources.
 Acceptance: compare actual rendered instructions, exercise fallback and inspect served page. Open questions: none.
 4. Keep searches on the requested subject. Only chemistry questions use the chemistry skill.
+5. Reuse successful page ranges within a reply, allow new ranges and retries on failure.
