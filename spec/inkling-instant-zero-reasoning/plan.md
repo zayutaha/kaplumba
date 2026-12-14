@@ -27,3 +27,5 @@ Studio Instant will send an explicit zero thinking-token budget for Inkling. Spl
 - A variant without a usable closing sequence cannot safely satisfy zero reasoning. Preserve the prior build and report the exact unsupported case rather than weakening token verification.
 - The checked-out Splash repository has unrelated user edits on `main`. Use a separate worktree from the verified active source commit and its dedicated build directory; do not alter or discard those edits.
 - The installed Studio/runtime contains user-managed files. Back up only the files being replaced and retain a direct rollback path.
+
+R6 → T6. Use existing native grammar masks via Splash server/frontend.py with an answer/tool-only format for explicit Inkling zero. Keep the cutoff as backup. Check grammar compatibility and time to visible content.
