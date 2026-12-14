@@ -14,6 +14,8 @@ if grep -q deepSearchPill "$tmp"; then patch -F0 "$tmp" <research.patch; fi
 node test.cjs "$tmp"
 if grep -q 'function warmPrefix(' "$tmp"; then patch -F0 "$tmp" <cache.patch; fi
 node cache-test.cjs "$tmp"
+if ! grep -q "return wideFindUrls(args" "$tmp"; then patch -F0 "$tmp" <providers.patch; fi
+node providers.cjs "$tmp"
 node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8"); new Function(s.split("<script>\"use strict\";")[1].split("</script>")[0])' "$tmp"
 cp deep-research.md "$skill"
 mv "$tmp" "$page"

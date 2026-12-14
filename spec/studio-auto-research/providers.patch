@@ -1,0 +1,12 @@
+--- studio.html
++++ studio.html
+@@ -2557,8 +2557,8 @@
+       } catch (e) {
+       }
+       if (args && typeof args === "object" && !Array.isArray(args)) {
+-        const requestedMode = args.mode;
+         args.mode = (busy == null ? void 0 : busy.deep) ? "deep" : "quick";
++        if (args.mode === "deep") return wideFindUrls(args, approved, signal);
+         return gatewayTool(p.name, args, approved, signal);
+       }
+     }
