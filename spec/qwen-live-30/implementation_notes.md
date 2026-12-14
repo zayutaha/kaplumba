@@ -1,1 +1,2 @@
 Existing prompts and benchmark comparison in ~/.kaplumba/jobs/qwen38-30tps/opus/spec/qwen38-sc117/bench. Existing stock Studio model selected because s110 failed to boot.
+node live.cjs --live. Changing cutoff to 29 wrongly accepted 29.99 and failed the assertion. Fixed boundary rounding by comparing elapsed time. Studio Q4 stock PID 22723 vmmap -summary physical footprint 15.0G peak 15.3G. 512 events, no hidden reasoning, 10.725 t/s. 16.17s first token including 11.56s memory claim wait. Stopped at first miss. Inkling generation verified.

@@ -1,1 +1,1 @@
-- [ ] T1 live.cjs boundary checks, stream and restoration.
+- [x] T1 live.cjs boundary checks, stream and restoration.
