@@ -22,3 +22,13 @@
   `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/model-runtime-oracle /tmp/inkling-zero-reasoning-worktree-build/splash.metallib '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/a7946e9bfaf8e55c626c72b10a9a04e779177b87dca8b3031bfc3f3377aea74a' --thinking-only --ane-ffn-share 0`.
 - The test loaded the real Inkling 2 Mini model as the only model process and failed at the intended path with `model_runtime_oracle_test: FAIL: thinking went past its budget`. This proves the added regression reaches the bug. The live Studio-managed Splash process was stopped before this run to avoid a second model instance.
 - T1 regression commit: `9c574554372b7c16e5f038f43e4b55b2b10ad227` in the Splash source worktree.
+
+## T2 — Native engine fix and verification
+
+- `ThinkingState::openingTokensLeft()` reports only the unmatched suffix of a model-opened thinking marker: it is active at request start or after a matched reopen prefix, and becomes zero after a mismatch or after thinking opens.
+- `Runtime::decodeAsync` now limits both speculative depth and maximum retained output to that suffix. This keeps an in-flight speculative batch from committing reasoning beyond the opening marker; once the marker completes, the existing `ThinkingCutoff` selects the exact close token(s). The model-selected opener and normal target distribution remain intact.
+- Expanded the oracle to exercise Inkling Mini with the prompt ending before the assistant marker. Zero budget produced the exact opening markers, immediate `</think>`, then answer tokens. A positive budget of 3 produced exactly three thinking tokens before the same close and continued answer. Existing prompt-open budgets (0/1/5/12, greedy and sampled) also passed.
+- Added `testThinkingOpeningRetentionLimit` for initial, partial, completed, declined, and reopened markers. Focused test command: `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/engine --filter testThinkingOpeningRetentionLimit` → `1 passed, 0 failed`.
+- Full control-plane engine command: `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/engine` → `499 passed, 0 failed`.
+- Focused real-model command (model stopped as the only instance): `/tmp/inkling-zero-reasoning-worktree-build/engine-tests/model-runtime-oracle /tmp/inkling-zero-reasoning-worktree-build/splash.metallib '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/a7946e9bfaf8e55c626c72b10a9a04e779177b87dca8b3031bfc3f3377aea74a' --thinking-only --ane-ffn-share 0` → zero self-open, positive self-open, existing budget suite all passed.
+- T2 Splash commit: `d0e12995b6912ee5fbf4970ef7cf211b72604981`.
