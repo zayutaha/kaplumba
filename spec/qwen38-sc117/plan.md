@@ -29,3 +29,8 @@ Engine source note: the stack-s110 source is gone and `~/.kaplumba/dev/wt-rebuil
 - Rounds: `--rounds 3` interleaves arms A B A B ...; prompt order rotates per round. Output: raw JSONL + summary table (every rate, median, min-max spread). Gate: PASS only if every timed request on every round is >= 30.0 decode tok/s and complete.
 - Identity: `--identity` compares greedy text MD5 per prompt across arms and against the target-only arm; any DIFF is reported. Unit test `bench/test_sc117_bench.py` covers gate logic (one slow run fails the gate even when median passes; short output fails) and identity logic (mutated text => DIFF). Sabotage proof: break the comparison/gate in a temp copy and see the test fail.
 - Restore: on exit/signal/error kill only the process group it started; never touch Studio processes (coordinator stops/restarts Studio).
+
+## Amendment 2026-12-15 — stock-engine fallback
+- Installed wrapper = wrappers/python3.installed: SC117 hashes -> stock engine (studio-runtime/engine/splash), PYTHONPATH studio-runtime, Studio flags + --expert-memory 8G --ple-memory 24 MiB; everything else (Inkling) unchanged from the original wrapper (backup python3.before-sc117).
+- Measurement: bench/live.sh + sc117_bench.py with --python wrappers/stock.sh, SC117_EXPERT_MEMORY=8G; Q4 vs Q8 3 interleaved rounds (timed prompts), 1 round held-out, 1 round sampled. Identity = Q4 vs Q8 and round-to-round greedy text (no target-only mode on stock; install.local refuses a draft-less selection).
+- Studio check: manager /select Q4 -> gateway generation -> /select Q8 -> generation -> back to Inkling, verify health + generation.
