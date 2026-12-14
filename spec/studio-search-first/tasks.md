@@ -1,3 +1,4 @@
 - [x] T1 install.cjs and check.cjs, compare old and served prompts and chemistry policy.
 - [x] T2 test subject selection in Studio.
 - [x] T3 guard.cjs and check-reads.cjs verify installed dispatch with stub network.
+- [x] T4 install.cjs and check.cjs authoritative evidence policy.

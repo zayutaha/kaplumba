@@ -10,3 +10,6 @@ assert(render(true).includes('Quick answer'));
 assert(!/search ONLY|simple self-contained|answer directly without web search/i.test(p+fs.readFileSync(root+'skills/chemistry/SKILL.md','utf8')));
 for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
 assert(p.includes("Only for chemistry") && p.includes("requested topic"),"missing subject boundaries");
+assert(p.includes('matching official marking scheme') && p.includes('second-guessing'),'missing source policy');
+assert(html.includes('Move to unresolved items'),'missing page stop rule');
+assert(fs.readFileSync(root+'skills/web-research/SKILL.md','utf8').includes('settled items'),'conflicting research policy');
