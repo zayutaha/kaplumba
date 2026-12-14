@@ -1,7 +1,7 @@
 - [x] T1 af8c04c43 pin files and test verify.sh against missing and same-length corrupted fixtures.
-- [x] T2a adapt both GGUF drafts using unpack.cpp, build.sh and convert.cjs.
+- [x] T2a 61a02505f adapt both GGUF drafts using unpack.cpp, build.sh and convert.cjs.
 - [ ] T1b verify downloaded file sizes and hashes before preparing selections.
 - [ ] T2b install and check both options.
 - [ ] T3 compare both options, test tuning and restore.
-- [ ] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
+- [x] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
 - [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
