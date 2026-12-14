@@ -1,2 +1,2 @@
-- [ ] T1 Studio HTML and skill. Verify model routing with JS assertions.
+- [x] T1 Studio HTML and skill. Verify model routing with JS assertions.
 - [ ] T2 Studio HTML and splash-studio launcher. Verify private isolation and cache use via browser and backend.

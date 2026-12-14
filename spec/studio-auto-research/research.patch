@@ -1,0 +1,181 @@
+--- /tmp/research.orig	2026-12-14 22:28:49
++++ /tmp/t1.html	2026-12-14 22:29:06
+@@ -565,7 +565,6 @@
+           <button class="pill" id="thinkPill" data-tip="Thinking" hidden><svg class="i" style="width:15.5px;height:15.5px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>Thinking</span></button>
+           <button class="pill io" id="quickAnswerPill" type="button" aria-pressed="false" aria-label="Quick answer" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8z"/></svg><span>Quick answer</span></button>
+           <button class="pill io" id="searchPill" aria-label="Search" hidden><svg class="i"><use href="#i-web"/></svg><span>Search</span></button>
+-          <button class="pill io" id="deepSearchPill" type="button" aria-pressed="false" aria-label="Deep search" hidden><svg class="i"><use href="#i-deep"/></svg><span>Deep search</span></button>
+           <button class="pill io" id="toolsPill" aria-label="Tools" hidden><svg class="i" style="width:15px;height:15px"><use href="#i-code"/></svg><span>Tools</span></button>
+           <span class="sp"></span>
+           <span id="warmStat" hidden></span><button class="pill model io" id="modelBtn" data-pop-trigger aria-label="Model"><i class="dot" id="dot"></i><svg class="i"><use href="#i-hub"/></svg><span id="modelName">Connecting…</span><svg class="i chev"><use href="#i-chev-m"/></svg></button>
+@@ -777,7 +776,7 @@
+   });
+ }
+ const MAX_ROUNDS = 14, DEEP_MAX_ROUNDS = 80, HISTORY_TOOL_CHARS = 64e3;
+-const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, deepSearch: false, tools: false, quickAnswer: false, speculate: false, kvFormat: "int8", vals: {} }, store.get("settings", {}));
++const S = Object.assign({ preset: null, model: null, think: false, system: "", apiKey: "", theme: "system", perm: "auto", search: false, tools: false, quickAnswer: false, speculate: false, kvFormat: "int8", vals: {} }, store.get("settings", {}));
+ // Ignore, then discard, the removed wide-search preference from older saves.
+ if (Object.prototype.hasOwnProperty.call(S, "wideSearch")) { delete S.wideSearch; store.set("settings", S); }
+ if (S.vals.max_tokens === 4096 && !S.maxTokens32k) {
+@@ -1832,7 +1831,7 @@
+     if (t.name !== "find_urls") return t.schema;
+     const fn = {...t.schema.function, description:"Search for a clear target or missing evidence. Keep the topic and identifiers. Change queries when results fall short. Up to four distinct queries. Results include extracted lengths when available. Read relevant hits with read_page and explicit chars."};
+     const parameters = __spreadProps(__spreadValues({}, fn.parameters), { properties: __spreadProps(__spreadValues({}, fn.parameters.properties), {
+-      mode: { type: "string", enum: ["quick", "deep"], description: "Use quick for one lookup or deep to request the deep research plan." },
++      mode: { type: "string", enum: ["quick", "deep"], description: "Use quick for ordinary lookups. Use deep for explicit research or gaps after a quick lookup." },
+     }) });
+     return __spreadProps(__spreadValues({}, t.schema), { function: __spreadProps(__spreadValues({}, fn), { parameters }) });
+   });
+@@ -1871,7 +1870,7 @@
+   }
+   if (busy?.plan) return "Plan first; research starts after the user approves.";
+   if (t.group === "tools" && (wide || deep || quickAnswerEnabled())) return STUDIO_TOOL_BLOCKED.research;
+-  if (t.group === "search" && !S.search && !wide && !deep) return STUDIO_TOOL_BLOCKED.search;
++  if (t.group === "search" && !S.search) return STUDIO_TOOL_BLOCKED.search;
+   if (t.group === "tools" && !S.tools) return STUDIO_TOOL_BLOCKED.tools;
+   return null;
+ }
+@@ -1936,7 +1935,7 @@
+ }
+ /* STUDIO-PROMPT-BEGIN — every model-facing instruction the page writes. Tested by spec/studio-prompt-rewrite/suite.mjs. */
+ const STUDIO_STYLE = "Answer directly in the requested format or concise Markdown. Infer typos. Use chat context. When the requested item is ambiguous, ask one specific question and stop. Never invent a substitute. Complete every item with requested steps. For exercises preserve question wording. Use separate $$...$$ display blocks for math, units and formulas. No speculative self-talk.";
+-const STUDIO_TOOLS_SEARCH = "For clear questions use find_urls then read_page unless offline. Choose chars from page length and task: set chars equal to the reported length for short relevant pages (never exceed remaining characters), a focused passage for one fact, a small sample if length or relevance is unclear. For whole lists, tables or papers cover every requested item across ranges. Continue at the returned start, or search another source for gaps. Cite read sources inline. Stop when supported.";
++const STUDIO_TOOLS_SEARCH = "For clear questions use find_urls then read_page unless offline. Choose chars from page length and task: set chars equal to the reported length for short relevant pages (never exceed remaining characters), a focused passage for one fact, a small sample if length or relevance is unclear. For whole lists, tables or papers cover every requested item across ranges. Continue at the returned start. For deep requests or missing or conflicting evidence load deep-research and use mode=deep immediately unless Quick answer or offline. Search remaining gaps from new angles. Cite read sources inline. Stop when supported.";
+ const STUDIO_TOOLS_DISPLAY = "Visuals only on request. Load the matching skill first.";
+ const STUDIO_TOOLS_CODE = "Use code on request or for difficult calculations. Access user files only on request.";
+ const STUDIO_TOOL_OFF = "Never retry disabled tools. When offline or useful alternatives are exhausted, label independent solutions and flag unverifiable details. Never invent official answers.";
+@@ -1961,7 +1960,7 @@
+   const parts = ["Today is " + date + "."];
+   if (clarified) parts.push("User answered your scope question; continue normal search with up to 4 distinct parallel queries unless the topic changed.");
+   else if (quick) parts.push("Quick answer: find_urls, read a page that fully answers (retry or open another hit if incomplete), answer concisely with a citation.");
+-  if (S.search && !quick) parts.push("For clear factual requests your first action is find_urls, then read_page. Skip greetings, rewrites and offline requests.");
++  if (S.search && !quick) parts.push("For clear factual requests start with find_urls (deep-research first for deep requests), then read_page. Skip greetings, rewrites and offline requests.");
+   parts.push(STUDIO_REMINDER);
+   parts.push("If different interpretations change the answer, ask one short question before tools and wait. An answer key needs the exact paper or questions: ask for a photo, link or identifier if missing. For clear concepts, lists and routine problems search without asking unless offline.");
+   return parts.join(" ");
+@@ -2428,13 +2427,12 @@
+ function hasSearchUrl(args) {
+   return [args.url, args.uri, args.href, args.link].some((v) => typeof v === "string" && v.trim());
+ }
+-function searchDecision(input) {
+-  const first = Array.isArray(input) ? input.find((p) => p.name === "find_urls") : null;
+-  const args = first ? parseArgs(first) : input;
+-  if (!args || args.mode !== "deep" || hasSearchUrl(args)) return { wide: false };
+-  // mode "deep" (with or without queries) asks Studio to enter the deep plan flow.
+-  // Old chats' legacy "deep"/"wide" calls are never re-run; a "wide" call runs as normal search (postTool).
+-  return { wide: false, deep: true };
++function searchDecision(calls) {
++  return !!S.search && !quickAnswerEnabled() && calls.some(p => {
++    const args = parseArgs(p);
++    return p.name === "read_skill" && args?.id === "deep-research" ||
++      p.name === "find_urls" && args?.mode === "deep" && !args.urls && !hasSearchUrl(args);
++  });
+ }
+ function deepBudgetDone(state, now = Date.now()) {
+   return state.calls.find_urls >= 40 || state.calls.read_page >= 60 || now >= state.deadline;
+@@ -2443,6 +2441,10 @@
+   return `Deep search budget left: ${Math.max(0, 40 - state.calls.find_urls)} searches, ${Math.max(0, 60 - state.calls.read_page)} page reads, ${Math.max(0, Math.floor((state.deadline - now) / 60000))} min.`;
+ }
+ function withDeepBudget(p, result) {
++  if (busy?.deepInstructions && p.name === "find_urls") {
++    result = busy.deepInstructions + "\n\n" + result;
++    delete busy.deepInstructions;
++  }
+   if (busy?.deep && (p.name === "find_urls" || p.name === "read_page")) return result + (result ? "\n\n" : "") + deepBudgetLine(busy.deepState);
+   return result;
+ }
+@@ -2737,38 +2739,15 @@
+           break;
+         }
+         if (!r.calls.length) break;
+-        if (!busy.wide && !busy.deep) {
+-          const decision = searchDecision(r.calls);
+-          if (decision.deep && (round === 0 || !decision.question)) {
+-            const triggering = r.calls.find((p) => p.name === "find_urls" && parseArgs(p).mode === "deep");
+-            const original = owner.msgs.at(-1);
+-            if (original) original._studioDeepPlan = "pending";
+-            ai.parts = ai.parts.filter((p) => p.type !== "tool");
+-            ai._studioPlan = ai.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n\n").trim() || "I will map the sub-questions, identify authoritative source types, and verify each key claim before stopping.";
+-            if (!ai.parts.some((p) => p.type === "text")) ai.parts.push({ type: "text", text: ai._studioPlan });
+-            if (original) original._studioDeepPlanText = ai._studioPlan;
+-            if (triggering) { triggering.status = "denied"; triggering.result = "Plan first; research starts after the user approves."; }
+-            ai.parts = ai.parts.filter((p) => p.type !== "tool");
+-            // Re-prompt in the same turn with tools removed, using the skill and the same plan instructions as toggle entry.
+-            const skill = yield loadDeepSkill();
+-            if (original) original._studioNote += "\n\nDeep search plan round. Do not research or call tools. Write a concise plan with sub-questions, source types, and what counts as done.\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "");
+-            busy.plan = true; options.modelSelectedPlan = true; busy.wide = false; busy.deep = false; tools.length = 0;
+-            continue;
+-          }
+-          if (decision.wide && (round === 0 || !decision.question)) {
+-            busy.wide = true;
+-            if (decision.deep) {
+-              busy.wide = false; busy.deep = true; busy.deepState.deadline = Date.now() + 10 * 60 * 1000;
+-              const skill = yield loadDeepSkill();
+-              const content = skill.content || skill.skill?.content || "";
+-              if (content) ai.parts.push({ type: "text", text: "Deep research skill:\n" + content, round });
+-            }
+-            if (round === 0 && decision.question && !((_b = owner.msgs.at(-2)) == null ? void 0 : _b._studioResearchClarified)) {
+-              ai.parts = ai.parts.filter((p) => p.type !== "tool");
+-              ai.parts.push({ type: "text", text: decision.question, round });
+-              ai._studioAwaitingResearch = true;
+-              break;
+-            }
++        if (!busy.deep && searchDecision(r.calls)) {
++          busy.deep = true;
++          busy.wide = false;
++          busy.deepState.deadline = Date.now() + 600000;
++          if (!r.calls.some(p => p.name === "read_skill" && parseArgs(p)?.id === "deep-research")) {
++            const skill = yield loadDeepSkill().catch(() => null);
++            const content = skill?.content || skill?.skill?.content;
++            if (content && !owner.msgs.slice(owner.win || 0).some(m => m.parts?.some(t => t.result?.includes?.(content))))
++              busy.deepInstructions = content;
+           }
+         }
+         yield Promise.all(r.calls.map((p) => runCall(p, node, ctl)));
+@@ -3273,13 +3252,13 @@
+       const planAction = deepPlanAction(pendingUser, text);
+       const approved = planAction === "research";
+       const revising = planAction === "revise";
+-      const planTurn = S.deepSearch && !pendingUser || revising;
++      const planTurn = revising;
+       const researchTurn = approved;
+       let planSkill = "";
+       if (planTurn) {
+         const skill = yield loadDeepSkill();
+         planSkill = skill.content || skill.skill?.content || "";
+-        S.deepSearch = false; saveS(); syncPills();
++        
+         message._studioDeepPlan = "pending";
+         message._studioNote += "\n\nDeep search plan round. The plan-only request uses a short, isolated prompt and omits tools.";
+       } else if (researchTurn) {
+@@ -3290,11 +3269,6 @@
+         renderThread();
+         message._studioDeepResearch = true;
+         message._studioDeepPlan = "approved";
+-      } else if (S.deepSearch) {
+-        const skill = yield loadDeepSkill();
+-        message._studioDeepMode = true;
+-        message._studioNote += "\n\nDeep search plan round. Do not research or call tools. Write sub-questions, source types, and what counts as done.\n\nDeep research skill:\n" + (skill.content || skill.skill?.content || "");
+-        message._studioDeepPlan = "pending";
+       }
+       const context = { ...owner, memorySnapshot: snapshot };
+       yield hydratePdfs(context.msgs.slice(context.win || 0));
+@@ -4271,10 +4245,6 @@
+   qp.classList.toggle("on", !!S.quickAnswer);
+   qp.setAttribute("aria-pressed", String(!!S.quickAnswer));
+   qp.dataset.tip = S.quickAnswer ? "Turn off Quick answer" : "Search the web for a quick, sourced answer";
+-  const dp = $("#deepSearchPill");
+-  dp.hidden = !hasSearch;
+-  dp.classList.toggle("on", !!S.deepSearch);
+-  dp.setAttribute("aria-pressed", String(!!S.deepSearch));
+   const sp = $("#searchPill"), tp = $("#toolsPill"), pp = $("#permPill");
+   sp.hidden = !hasSearch;
+   sp.classList.toggle("on", S.search);
+@@ -4298,7 +4268,6 @@
+     syncPills();
+   }
+ };
+-$("#deepSearchPill").onclick = () => { S.deepSearch = !S.deepSearch; saveS(); syncPills(); };
+ $("#quickAnswerPill").onclick = () => {
+   if (busy || !supportsQuickAnswer()) return;
+   S.quickAnswer = !S.quickAnswer;
