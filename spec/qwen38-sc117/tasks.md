@@ -15,3 +15,5 @@
   - [ ] T5.2b BLOCKED: live A/B of the packed sidecar needs stack-s110 (the only engine that reads SPLASH_EXPERT_PACKED), which hangs on macOS 27. The stock engine ignores the sidecar.
   - [ ] T5.3–T5.7 BLOCKED: they need engine source; the s110 source is gone and wt-rebuild is not equivalent (spec 112). Not attempted.
   - [x] T5.x s110 revival attempts: 6 load probes, sample, standalone kernel compile timing, full Metal pre-warm (3,486 kernels): still hangs. Dead end recorded.
+- [ ] T6a recover a live low-memory DFlash candidate using matching engine and library, prove load and generation.
+- [ ] T6b test promising routes for verified live speed, run acceptance and restore. Continue from measured failures.
