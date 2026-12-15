@@ -145,3 +145,28 @@ Coordinator reran node spec/studio-research-team/test.mjs at T4 from the main ch
   - `export_xss_sanitize_bypass` (HTML tag escape disabled) -> failed `AssertionError: raw script tag escaped`
 - Snapshot written: `spec/studio-research-team/work/checkpoints/T5/{studio.html,test.mjs,READY}`.
 Coordinator reran node spec/studio-research-team/test.mjs at T5 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
+## T6 Qualification (worker handover)
+- Implemented zero-dependency headless Google Chrome CDP E2E qualification suite `spec/studio-research-team/browser.mjs` against a deterministic local mock Studio gateway (intercepting `:18822/status` via CDP `Fetch.enable` without touching live localhost services or deployed files).
+- Real Chrome DOM & keyboard coverage verified in `browser.mjs`:
+  - Existing Studio HTML controls intact; `Meta+Shift+D` real keyboard event arms `#teamPill` (`aria-pressed="true"`) and `#teamBanner`, ignores `repeat: true`, and shares toggle handler with `#teamPill.click()`.
+  - Preflight blockers in real UI (Web search off, Temporary chat ON, BF16 active KV, Permissions `ask`) display `#teamBlocker` while keeping `#input.value` draft intact and never silently flipping settings.
+  - Workflow 1 (Open Investigative Topic): methodology -> interview (answer + skip) -> round 2 -> plan now -> Rev 1 -> revision feedback -> Rev 2 -> Approve & Start Research -> `maxObservedConcurrent === 2` across 6 researchers -> conflict recheck -> complete synthesis + tabs (`Individual Reports`, `Evidence Matrix`) + `exportMarkdown`.
+  - Workflow 2 (Decision / Comparison) + real `Page.reload()` mid-research -> normalized to `paused` (`interrupted_reload`), opened from `#recents`, manual `Resume`, hit `extension_decision`, `Extend budget`, completed Decision Synthesis, and deleted via `#recents .row .x` verifying IndexedDB cleanup and lock removal.
+  - Normal unarmed chat regression (`Explain lunar tides briefly.`) streams and renders cleanly with zero uncaught page errors.
+- Baseline & deployment readiness (coordinator owns live verification & deployment):
+  - Verified deployed `~/.kaplumba/bin/stack-s93/root/server/studio.html` untouched: SHA256 `eed8c20851829ac7165de6aa529fb4a6d693c0f6f1f8b61c1f207d4194ff5918`.
+  - Candidate `spec/studio-research-team/work/studio.html`: SHA256 `0514f4cf05d095b33da233b359b5361db0961bd879d982c71c4649e7c84b54a6`.
+  - Reproducible diff saved at `spec/studio-research-team/work/studio.html.patch`.
+- Commands & results:
+  - `node spec/studio-research-team/test.mjs` -> PASS (7/7)
+  - `node spec/studio-research-team/browser.mjs` -> `BROWSER_PASS maxConcurrent=2`
+  - `node spec/studio-research-team/work/checkpoints/T6/test.mjs` -> PASS (7/7)
+  - `node spec/studio-research-team/work/checkpoints/T6/browser.mjs` -> `BROWSER_PASS maxConcurrent=2`
+  - `node spec/studio-prompt-rewrite/suite.mjs --selftest --html spec/studio-research-team/work/checkpoints/T6/studio.html` -> `SELFTEST OK`
+  - `node spec/studio-research-team/probe.mjs --self-test` -> `SELFTEST_PASS`
+- Browser sabotage checks (`work/_sabotage_t6.html`, deleted after):
+  - `browser_shortcut_bypass` (`StudioTeam.toggleArmed()` disabled) -> failed `AssertionError: Meta+Shift+D arms teamPill`
+  - `browser_q8_blocker_bypass` (`activeKv !== "int8"` disabled) -> failed `Timed out waiting for Q8 blocker`
+  - `browser_delchat_idb_bypass` (`StudioTeam.deleteChat(id)` disabled) -> failed `Timed out waiting for IndexedDB cleanup on delChat`
+- Snapshot written: `spec/studio-research-team/work/checkpoints/T6/{studio.html,test.mjs,browser.mjs,READY}`.
+Coordinator reran browser.mjs in isolated Chrome with mock services and legacy prompt suite selftest successfully. Live Chrome at T3 returned tailored questions, T4 produced six distinct urban cooling briefs and started exactly two after explicit test approval. Temporary checkpoint files and untracked patch are not deployment artifacts.
