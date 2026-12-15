@@ -8,3 +8,4 @@ Single model, unchanged target, no synthetic speed claims. Restore Inkling.
 Three distinct prompts repeated three times, 512 tokens each. Fail fast on first miss. Any pass also needs prior quality and memory gates.
 ## Open questions
 None.
+4. Screen startup and memory hypotheses in parallel with T6 Opus implementation per user directive. Report estimates separately from the live gate.

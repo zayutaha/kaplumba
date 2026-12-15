@@ -1,1 +1,2 @@
 live.cjs uses manager select, gateway streamed chat and usage timing, checks served IDs and restores in finally. T1 covers R1–3. Stock fastest prior Q4 is diagnostic only given memory. No build on failure.
+T2 capture scripts for model-specific Metal compiler screen and historical decode route replay. No model loading outside Opus. Characterize risk of duplicated storage and model an exclusive tier with future-free admission. Run no new Metal work once live benchmarks start.
