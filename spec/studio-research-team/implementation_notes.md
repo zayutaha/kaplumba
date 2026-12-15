@@ -91,3 +91,21 @@ Actual run also logged markers and timing to stderr. No change to assertions. Ea
   - `window_64k_bypass` (`remaining < minGen` disabled) -> failed with `AssertionError: Missing expected rejection`
 - Snapshot written: `spec/studio-research-team/work/checkpoints/T2/{studio.html,test.mjs,READY}`.
 Coordinator reran node spec/studio-research-team/test.mjs at T2 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
+## T3 Planner (worker handover)
+- Implemented Planner workflow in `spec/studio-research-team/work/studio.html`:
+  - Shared agent streaming, bounded retry (`withRetry`, max 2 retries), 64K window enforcement, untrusted web framing (`wrapUntrustedWeb`), URL canonicalization preserving meaningful query params while stripping tracking/fragments (`normalizeHttpUrl`), verified `readSources` ledger (`registerReadSource`), and bounded JSON repair (`runJsonWithRepair`).
+  - `runMethodology`: requires `find_urls` + at least one `read_page` before producing sourced methods guide + tentative plan + focused Round 1 questions (`open_topic` vs `decision`). Strips unread/non-HTTP URLs.
+  - `interview` loop (`runInterviewStep`, `submitInterviewAnswers`, `editAssumption`, `editAnswer`): supports answering, skipping with explicit assumption recording, editing assumptions/answers, multi-round follow-ups, and `"Plan now"`.
+  - `review` & approval (`runPlanGeneration`, `validatePlanPayload`, `revisePlan`, `approvePlan`): validates 6 distinct briefs (`title` + Jaccard `objective` uniqueness) with automatic replanning on duplicate/malformed output, increments `revision`, invalidates `approvalRevision` on edits/revisions, rechecks preflight on approval, and rejects stale revision clicks or untrusted web text injections.
+- Commands & results:
+  - `node spec/studio-research-team/test.mjs` -> PASS (4/4)
+  - `node spec/studio-research-team/work/checkpoints/T3/test.mjs` -> PASS (4/4)
+  - `node spec/studio-prompt-rewrite/suite.mjs --selftest --html spec/studio-research-team/work/checkpoints/T3/studio.html` -> `SELFTEST OK`
+- Sabotage checks (valid-JS mutations on `work/_sabotage_t3.html`, deleted after):
+  - `stale_approval_bypass` (`Number(clickedRevision) !== run.revision` -> `false`) -> failed `AssertionError`
+  - `duplicate_title_gate_bypass` (`A.normTitle === B.normTitle` disabled) -> failed `AssertionError: duplicate title rejected`
+  - `duplicate_objective_gate_bypass` (`objTokens` & `sim >= 0.78` disabled) -> failed `AssertionError: duplicate objective rejected`
+  - `unread_source_bypass` (`readSet.has(canon)` removed) -> failed `AssertionError` (unread/fake URL admitted)
+  - `url_param_loss` (`qs = ""` in `normalizeHttpUrl`) -> failed `AssertionError` (`?page=2` lost)
+- Snapshot written: `spec/studio-research-team/work/checkpoints/T3/{studio.html,test.mjs,READY}`.
+Coordinator reran node spec/studio-research-team/test.mjs at T3 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
