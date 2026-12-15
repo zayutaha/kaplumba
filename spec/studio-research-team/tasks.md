@@ -1,5 +1,6 @@
 # Ordered tasks
-- [ ] T1 BLOCKED (bab4e0c08, paired 64K generation failed twice). Feasibility. probe.mjs and implementation_notes.md. Verify local active Q8, paired live capacity, isolation, timestamps, budget and negative controls. Stop on proven infeasibility.
+- [ ] T1 BLOCKED (bab4e0c08, paired 64K generation failed twice). Feasibility. probe.mjs and implementation_notes.md. Verify local active Q8, paired live capacity, isolation, timestamps, budget and negative controls. Initial cold test failed, see T1b.
+- [ ] T1b coordinator scheduling investigation and independent paired capacity trial, recorded in notes. UI tasks can proceed in isolation.
 - [ ] T2 foundation. work/studio.html and test.mjs. Mode controls, preflight, state, persistence, abort and ownership. Exercise reload, deletion, unauthorized and legacy paths.
 - [ ] T3 planner. Same files. Sourced method, interview, versioned review, approval. Test two domains, skips, edits and stale actions.
 - [ ] T4 researchers. Same files. Paired queue for six independent assignments, tools, evidence, accounting, depth and failures. Test overlap, boundaries, retries, stop, extensions and isolation.

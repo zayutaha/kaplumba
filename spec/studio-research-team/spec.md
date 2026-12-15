@@ -21,3 +21,6 @@ Prove actual paired model execution and 64K accounting, test scheduling, permiss
 
 ## Open questions
 None. Latest one lead plus six researchers and two-at-once request supersedes four simultaneous workers and 128K planner.
+
+## Continuation approved after T1
+Continue through diagnosis, implementation and verification despite the failed cold-prompt trial. Preserve two concurrent workers with separate real 64K Q8 windows. Measure model overlap independently from HTTP concurrency. Preserve cold-test result. Do not claim simultaneous full prompt processing based on queue depth. No waiting for unrelated GUI changes.
