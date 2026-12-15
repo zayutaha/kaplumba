@@ -12,8 +12,9 @@
 - [x] T5 orchestrate plan experiments, validate on held-out prose, report and restore: REPORT.md in the job directory.
   - [x] T5.1 bottleneck profile (bench/analyze.py): 290–690 MB read per token, 71–85% of decode waiting on reads.
   - [x] T5.2a e706ac0a6 packed sidecar built and verified (73,728/73,728 regions; sabotage caught).
-  - [ ] T5.2b BLOCKED: live A/B of the packed sidecar needs stack-s110 (the only engine that reads SPLASH_EXPERT_PACKED), which hangs on macOS 27. The stock engine ignores the sidecar.
+  - [x] T5.2b measured on the T6 dev engine (run5): packed 13.39 vs GGUF 13.13 tok/s median, within spread -> no win. (was BLOCKED: live A/B of the packed sidecar needs stack-s110 (the only engine that reads SPLASH_EXPERT_PACKED), which hangs on macOS 27. The stock engine ignores the sidecar.
   - [ ] T5.3–T5.7 BLOCKED: they need engine source; the s110 source is gone and wt-rebuild is not equivalent (spec 112). Not attempted.
   - [x] T5.x s110 revival attempts: 6 load probes, sample, standalone kernel compile timing, full Metal pre-warm (3,486 kernels): still hangs. Dead end recorded.
 - [x] T6a (this commit) dev engine = private wt-rebuild copy + pipeline trace (eng/t6a-dev.patch), wrappers/dev.sh (s110 knob set, 4540M) + SPLASH_DRAFT_CODEBOOK_INT8=0. live/probe2: ready 21 s, Q4 greedy answer correct, phys_footprint 10 GB / peak 11 GB, no swap growth. Studio restored (Inkling health + generation).
+- [ ] T6b.1 (this commit) run5 dev engine Q4/Q8/packed x3 rounds: 13.13/12.98/13.39 median, 10 GB; gate FAIL; analyzer bench/analyze_dev.py.
 - [ ] T6b test promising routes for verified live speed, run acceptance and restore. Continue from measured failures.

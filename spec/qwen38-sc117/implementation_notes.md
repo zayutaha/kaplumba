@@ -41,3 +41,8 @@ Second campaign authorized. Prior stock Q4 retest 512 visible tokens 10.725 t/s,
 - probe2 (SPLASH_DRAFT_CODEBOOK_INT8=0): ready 21 s, 2189 slots for 24576 experts (8%) in 4322 MiB, greedy answer correct, phys_footprint 10 GB / peak 11 GB (footprint -p), swap 1935 MB before and after.
 - Live helpers: bench/devprobe.sh OUT Q4|Q8 (pause Studio, load, one generation, restore); bench/studio_ctl.sh (stop/restore copied from live.sh).
 - Monitor tool calls with compound shell are permission-blocked here; wait with background Bash loops instead.
+- run5 (live/run5; first attempt live/run5-killed-by-probe2-cleanup is invalid: the old devprobe cleanup pkill'd every build/splash engine; fixed to its own process group): dev engine 4540M, greedy, 768 tok, 3 interleaved rounds x 3 timed prompts. Q4 med 13.13 (11.76–15.82), Q8 12.98 (11.85–15.18), Q4P packed 13.39 (12.08–15.55). fp 9.92–10.14 GiB, peak 10.65–10.84 GiB; swap 1935->1903 MB. GATE FAIL (all 27).
+- analyze_dev.py (per-request /status deltas): 1.67–1.96 tok/cycle, draft accept 0.64–0.75, 123–145 ms/cycle, 435–531 MB read/token (demand 177–245), prefetch unused 20–23%, expert hit 0.50–0.56, 6.1–6.7 GB/s effective read (SSD + OS file cache), ~800 routed experts/cycle (48 layers).
+- Packed sidecar (SPLASH_EXPERT_PACKED) is read by the dev engine; +2% median, inside the spread -> not a win (T5.2b closed: measured).
+- Bound: dropping all unused prefetch and all rejected-row reads leaves ~355 MB/token -> ~18 tok/s at 6.4 GB/s; 30 tok/s needs <= ~213 MB/token at the same bandwidth.
+- wrappers/dev.sh per-arm overrides: arm env SC117_SET_<KEY>=VAL exports KEY=VAL after the s110 knob set.

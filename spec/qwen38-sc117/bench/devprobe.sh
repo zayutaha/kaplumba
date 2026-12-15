@@ -10,7 +10,7 @@ log(){ printf '%s %s\n' "$(date '+%F %T')" "$*" | tee -a "$out/driver.log"; }
 sel=$HOME/Library/Application\ Support/Splash/models/.resolved
 case $arm in Q4) h=c4fb2c299e5014ddb6bcbc561f28940a3be44bc12e335beabb035e4f04867e9d;; Q8) h=0cd8daa7d45efab27b8da52a27e9e8f0a352e636e5e033621e24199c20dceee1;; esac
 port=19117; srv=""
-cleanup(){ [ -n "$srv" ] && kill -TERM -- -"$srv" 2>/dev/null; for _ in $(seq 1 60); do pgrep -f "$out" >/dev/null || break; sleep 1; done; pgrep -f 'build/splash serve-native' >/dev/null && pkill -9 -f 'build/splash serve-native'; restore; }
+cleanup(){ if [ -n "$srv" ]; then kill -TERM -- -"$srv" 2>/dev/null; for _ in $(seq 1 60); do pgrep -g "$srv" >/dev/null || break; sleep 1; done; pkill -9 -g "$srv" 2>/dev/null; fi; restore; }  # only our own process group
 trap cleanup EXIT
 trap 'log signal; exit 130' INT TERM
 log "swap before: $(sysctl -n vm.swapusage)"

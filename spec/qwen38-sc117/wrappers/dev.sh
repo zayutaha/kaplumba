@@ -1,7 +1,7 @@
 #!/bin/sh
 # SC117 T6: rebuilt dev engine (private wt-rebuild copy) with the splash-chat ~10 GB profile (s110 knobs).
 # Env: SC117_ENGINE (source/build root), SC117_BINARY, SC117_EXPERT_MEMORY (4540M), SC117_PACKED=1, SC117_START_TIMEOUT (7200 s).
-# Extra SPLASH_* overrides: set SC117_EXTRA="K=V K=V" (applied last).
+# Extra SPLASH_* overrides: set SC117_EXTRA="K=V K=V" (applied last); per arm: SC117_SET_K=V.
 if [ "$2" = server.server ]; then
 case "${3##*/}" in
   c4fb2c299e5014ddb6bcbc561f28940a3be44bc12e335beabb035e4f04867e9d|0cd8daa7d45efab27b8da52a27e9e8f0a352e636e5e033621e24199c20dceee1)
@@ -69,6 +69,8 @@ case "${3##*/}" in
       shift 2
     done
     for _x in ${SC117_EXTRA:-}; do export "$_x"; done
+    # per-arm overrides: SC117_SET_<KEY>=VAL exports KEY=VAL last (harness arm env "Q4X=HASH:SC117_SET_SPLASH_X=1")
+    for _x in $(env | grep '^SC117_SET_'); do export "${_x#SC117_SET_}"; done
     exec "$HOME/.kaplumba/splash-runtime/.venv/bin/python" -m server.server "$selection" --model "$model" --port "$port" --binary "${SC117_BINARY:-$ENGINE/build/splash}" --max-memory "$mem" --expert-memory "${SC117_EXPERT_MEMORY:-4540M}" --ple-memory 25165824 --max-context "$ctx" --kv-format "$kv" --state-format fp32 --verify-rows auto --idle-release off
     ;;
 esac
