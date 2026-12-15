@@ -5,4 +5,6 @@
 - [x] T3 (fea49b73e) planner. Same files. Sourced method, interview, versioned review, approval. Test two domains, skips, edits and stale actions.
 - [x] T4 (958cf64fa) researchers. Same files. Paired queue for six independent assignments, tools, evidence, accounting, depth and failures. Test overlap, boundaries, retries, stop, extensions and isolation.
 - [x] T5 (062088cfe) synthesis. Same files. Sectioned reports, verification and export. Test overflow, missing evidence, conflicts and partial consent.
-- [ ] T6 qualification. browser.mjs and notes. Exercise real UI and both workflows, regression and mutation tests. Coordinator checks diff, backs up and deploys verified page, smoke tests.
+- [ ] T6a qualification. browser.mjs and notes. Exercise real UI and both workflows, regression and mutation tests.
+- [ ] T6b work/studio.html, test.mjs, browser.mjs. Enforce supported findings and sectioned researcher depth, test repair, export and visible controls.
+- [ ] T6c Verify active file drift, browser workflow and regression, back up and atomically install work/studio.html, smoke test. Log results and rollback in implementation_notes.md.
