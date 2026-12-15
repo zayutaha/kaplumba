@@ -2,6 +2,6 @@
 - [ ] T1 feasibility. probe.mjs and implementation_notes.md. Verify local active Q8, paired live capacity, isolation, timestamps, budget and negative controls. Stop on proven infeasibility.
 - [ ] T2 foundation. work/studio.html and test.mjs. Mode controls, preflight, state, persistence, abort and ownership. Exercise reload, deletion, unauthorized and legacy paths.
 - [ ] T3 planner. Same files. Sourced method, interview, versioned review, approval. Test two domains, skips, edits and stale actions.
-- [ ] T4 researchers. Same files. Paired queue, tools, evidence, accounting, depth and failures. Test overlap, boundaries, retries, stop, extensions and isolation.
+- [ ] T4 researchers. Same files. Paired queue for six independent assignments, tools, evidence, accounting, depth and failures. Test overlap, boundaries, retries, stop, extensions and isolation.
 - [ ] T5 synthesis. Same files. Sectioned reports, verification and export. Test overflow, missing evidence, conflicts and partial consent.
 - [ ] T6 qualification. browser.mjs and notes. Exercise real UI and both workflows, regression and mutation tests. Coordinator checks diff, backs up and deploys verified page, smoke tests.

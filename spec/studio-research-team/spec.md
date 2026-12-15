@@ -8,11 +8,11 @@ Preserve existing automatic research, search permissions, quick answers, attachm
 
 ## Requirements
 1. Cmd Shift D and an accessible visible toggle arm/disarm only the next successfully submitted request. Show armed state. Require enabled web, saved chat, active Splash Q8 and permissions. Explain blockers without losing the draft. Never silently switch settings.
-2. Six logical agents total. Original planner and five independently scoped researchers, each with a 65,536 token window including inputs, tool text and generation. One shared model. Keep two research slots busy when available, refill independently, never exceed two. Planner runs separately before and after. Verify overlap and capacity first.
+2. Seven logical agents total. Original planner and six independently scoped researchers, each with a 65,536 token window including inputs, tool text and generation. One shared model. Keep two research slots busy when available, refill independently, never exceed two. Planner runs separately before and after. Verify overlap and capacity first.
 3. Before interviewing, search for and read guidance on investigating this specific question. Display a sourced methods guide plus tentative plan. Ask focused follow-up rounds driven by unknowns, conflicting requirements and evidence. Allow skips, corrections, cancellation and explicit assumptions.
-4. Present revised scope, assumptions, criteria, five distinct assignments, expected effort and stopping conditions. Only explicit approval of the current version starts researchers. Revisions invalidate approval.
+4. Present revised scope, assumptions, criteria, six distinct assignments, expected effort and stopping conditions. Only explicit approval of the current version starts researchers. Revisions invalidate approval.
 5. Each worker searches, reads, pursues missing evidence and checks contradictions. Preserve detailed individual reports with traceable linked citations, confidence, limitations and unresolved disagreements. Continue to sufficiency or stall. Offer extension at budget or progress limits.
-6. Original planner reconciles all five, rechecks decisive conflicts and produces a detailed cited report or comparison chosen for the question. Keep all reports available and export as Markdown.
+6. Original planner reconciles all six, rechecks decisive conflicts and produces a detailed cited report or comparison chosen for the question. Keep all reports available and export as Markdown.
 7. Show progress and stop, checkpoint locally per saved chat, manually resume after interruption. Bound retries, permit user-approved labelled partial synthesis only after failures. Do not persist secrets or expose one chat's work to another.
 8. Preserve live Studio customizations. Deploy only verified changes to the active page with rollback and drift detection.
 
@@ -20,4 +20,4 @@ Preserve existing automatic research, search permissions, quick answers, attachm
 Prove actual paired model execution and 64K accounting, test scheduling, permissions, approval invalidation, isolation, recovery, source fidelity, overflow, export and existing interactions. Exercise an open topic and a decision with different assignments end to end, including real Studio and browser verification where available. Record failures and mutations. No promotion after a failed gate.
 
 ## Open questions
-None. Latest six-total and two-at-once request supersedes four simultaneous workers and 128K planner.
+None. Latest one lead plus six researchers and two-at-once request supersedes four simultaneous workers and 128K planner.
