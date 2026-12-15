@@ -1,3 +1,70 @@
 # Coordinator log
 Live gateway 18821 matches stack-s93/root/server/studio.html SHA1 5e69755cdfeee871469886f92260856ff1bc84c9. Manager and engine show int8 131072 and two concurrent requests. This alone does not demonstrate capacity. Dirty manager and index must be preserved. Six total interpreted as planner plus five.
 User correction during T1 supersedes prior count. One lead plus six researchers, all 64K Q8. Two simultaneous slots unchanged. T1 still applies.
+
+## T1 Feasibility & Runtime Inspection (worker handover)
+
+### 1. Served UI & Deployed Stack Comparison (read-only)
+- `http://127.0.0.1:18821/` matches `~/.kaplumba/bin/stack-s93/root/server/studio.html` byte-for-byte (`260030` bytes, SHA1 `5e69755cdfeee871469886f92260856ff1bc84c9`, SHA256 `eed8c20851829ac7165de6aa529fb4a6d693c0f6f1f8b61c1f207d4194ff5918`).
+- Differing older/sibling UI copies verified by SHA256:
+  - `~/.kaplumba/studio-runtime/server/studio.html`: `258054` bytes, SHA256 `61dd528d36f9d3afe4a999536d0b21ae8effef2df40e1c2d2bb5e864f4f4cfb`.
+  - `spec/studio-rich-components/work/studio.html`: SHA256 `951ff9c569e62274073be527de71fd1b69f6b1930655403b5cfa2a1ca31d9896`.
+  - `spec/deep-search/work/server/studio.html`: SHA256 `2babaff15720d186191f5bc05b2a5c7d41eb1a8a851c5d6c07d499fbe82b4`.
+- `~/.kaplumba/studio-runtime/server/studio_gateway.py` and `~/.kaplumba/bin/stack-s93/root/server/studio_gateway.py` are identical (`SHA256 90b8c6462bbc2eb7bdd8c91614ed17ea1dcf1a3ba7a46bc4ea3615a0ba58a6f8`).
+- Live processes preserved untouched:
+  - PID `38464`: `studio-model-manager --no-open` on port `18822` (tracked `crates/server/src/bin/studio_model_manager.rs` lacks the dirty deployed Q8/`131072` support — do not overwrite/restart manager).
+  - PID `68123`: `python -m server.server .../inkling-unbound-model --model local/inkling-2-mini --port 9321 --binary ~/.kaplumba/studio-runtime/engine/splash --max-memory 17G --max-context 131072 --kv-format int8 --verify-rows auto --max-cache-disk 4G --expert-memory 8G --max-concurrent-requests 2 --idle-release off --chat-template-file ~/.kaplumba/studio-runtime/studio-inkling.jinja`.
+  - PID `68124`: `~/.kaplumba/studio-runtime/engine/splash serve-native ... 131072 18253611008 4294967296 --expert-memory 8589934592 --idle-release off --max-concurrent-requests 2`.
+  - PID `68157`: `python -m server.studio_gateway --backend http://127.0.0.1:9321 --backend-kind splash --host 0.0.0.0 --open-access --port 18821 --model-name local/inkling-2-mini` (had active browser connections / KV leases observed on `18821`).
+
+### 2. Gateway, Lease, Tokenizer, Template & Output Reservation Facts
+- Gateway (`18821`, `studio_gateway.py`):
+  - Exposes `/apply-template` (including `_studio_count_tokens` and `_splash_token_ids`, routed as `prompt_only=True` CPU-only paths in `server.py`), `/v1/chat/completions`, `/v1/completions`, `/studio/kv/*`, `/studio/tool` (rejects requests without `X-Splash-Studio: 1` with HTTP `403`).
+  - Does NOT expose `/tokenize` or `/v1/chat/completions/count_tokens` (`404`).
+  - Overwrites `body["model"]` with `served_name()`; backend HTTP socket timeout is `600s`, with `SSE_KEEPALIVE_SECONDS = 2.0` preventing idle read timeout during long prefills.
+- Output reservation clamping (`frontend.py:1085,1091`):
+  - Backend checks `prompt_tokens >= max_context` (131072) and rejects with 400 (`context_length_exceeded`), and rejects `max_tokens <= 0` with 400.
+  - Otherwise `_output_budget` clamps `max_new = min(max_new, max_context - prompt_tokens)` rather than rejecting oversized `prompt + max_tokens`. Client/orchestrator MUST explicitly enforce `prompt_tokens + max_tokens <= 65536` per call (matching `probe.mjs` `enforceAgentWindow`) after counting formatted tokens via `/apply-template` (`_studio_count_tokens`).
+- Lease book (`studio_kv_leases.py`):
+  - `CHAT_CAP = 2`, `PREFIX_CAP = 2`, `IDLE_SECONDS = 1800`, `LOST_GRACE_SECONDS = 30`, `DEBOUNCE_SECONDS = 3`.
+  - `Purger` issues `/v1/cache/purge` only when keys previously reported to `LeaseBook` lose protection. Browser tabs use `/studio/kv/lease` and `reportKeep`. Multi-agent research requests should avoid interfering with active browser leases (`cache_salt` isolation per agent/stage).
+- Chat template (`~/.kaplumba/studio-runtime/studio-inkling.jinja`):
+  - Maps `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`), splits `Available skills (...)` out after `tool_declare`, and requires tool call arguments to be parsed objects.
+
+### 3. Q8 Context Pooling vs. Per-Request Ceiling & Live Concurrency Risk
+- **Pooled physical KV, per-request 131,072 ceiling**:
+  - `KvPool` (`KvPool.cpp`, `RuntimeResources.mm:1141-1160`) allocates shared 64-page extents drawn from a single `MemoryGovernor` (`hard_budget_bytes = 18253611008` = `17.00 GiB`, `dynamic_budget_bytes = 4433447408`).
+  - Live `9321/status` preflight snapshot: `maximum_context_tokens: 131072`, `identity.kv.format: "int8"`, `memory_plan.model.kv_format: "int8"`, `maximum_batch_width: 2`, `frontend.preparation_capacity: 2`, `warmup.decode_b2: true`, `kv_capacity_tokens: 205856`, `kv_capacity_pages: 6433`, `kv_capacity_bytes: 4359979008`, `kv_page_bytes: 3244032`, `kv_window.slim_page_bytes: 540672`, `kv_window.floor_pages: 289`, `requests: {"submitted": 115, "completed": 102, "failed": 0}`, `decode_batches_by_width: {"b1": 18950, "b2": 0}`.
+  - `--max-context 131072` is the per-request ceiling (`Engine.cpp:111`), NOT a statically split 2 × 65K partition; `205,856` single-request KV tokens reflect slimming (`3,244,032` B Full vs `540,672` B Slim per 32-token page). Two 65,536-token requests mathematically total ~4,096 slim+window pages inside the `4,433,447,408` B dynamic KV budget.
+- **Unverified live risk — `host_headroom` / `b2 == 0` under simultaneous 2 × 65K**:
+  - `decode_batches_by_width.b2` is currently `0` (`b1 = 18950`), `denied_reservations` is `266`, and `host_headroom_bytes` on idle was `2143584256` (~`2.00 GiB`, previously seen as low as `1119174656` = `1.04 GiB` when OS caches/pressure were tighter).
+  - In `kv-opt-lossless` (`Engine.cpp:1055`, `MemoryGovernor.cpp:363-372`), when lane 1 already holds a resident request, request 2 enters `admit()` as `ClaimClass::Start` (non-exempt) and requires `headroom_ - bytes >= kHostMarginBytes` (and `!constrained_`). Therefore two simultaneous 64K requests must be proven empirically on live localhost (checking `b2` delta > 0, `maxConcurrentActive == 2`, `resource_suspensions == 0`, and host headroom) rather than inferred from `/status` math.
+
+### 4. Deliverable: `spec/studio-research-team/probe.mjs`
+- Modes:
+  - `--preflight-only`: strictly read-only GET verification (`18821/`, `/status`, `/v1/models`, `18822/status`, `9321/status`), digest verification against `stack-s93/root/server/studio.html`, int8/concurrency readiness, and active-chat abort guard (`active_requests`/`http.requests.active`/`scheduler`).
+  - `--live` (default): runs preflight -> tokenizer parity + template/tools overhead (`_studio_count_tokens` vs `_splash_token_ids`) -> paired overlapping stream probe (`ALPHA_PROBE_<id>` vs `BETA_PROBE_<id>`, `cache_salt` isolated, asserting >0 ms wall-clock overlap, `b2` delta > 0, no marker bleed, >=100 completion tokens each) -> simultaneous full-window 2 × 65,536 probe (`prompt` calibrated near `64000` + `max_tokens: 1536`, polling backend `active_requests`, asserting `maxConcurrentActive == 2`, `b2` delta > 0, zero `resource_suspensions`/`capacity_failures`/`metal_failures`) -> negative controls (client 64K window reject, >=131,072 prompt 400 reject, `max_tokens: 0` 400 reject, invalid `reasoning_effort` 400 reject, `/studio/tool` without `X-Splash-Studio: 1` 403 reject).
+  - `--self-test`: local HTTP mock gateway/backend/manager + 9 mock sabotage cases.
+
+### 5. Verification Commands & Sabotage Evidence (executed by worker)
+1. `node spec/studio-research-team/probe.mjs --self-test` (after final edit) -> exit `0`, `SELFTEST_PASS`:
+   - Mock happy path: `overlapMs: 134`, `overlapB2Delta: 11`, `fullCalibratedTokens: [63968, 63968]`, `fullSimultaneousMaxTokens: 128120`, `fullB2Delta: 11`.
+   - Note on initial test development catch: first `--self-test` run caught a real `1000ms` vs `150ms` poll interval race in `runFullWindowStage` (`maxConcurrentActive=0`), fixed via `pollIntervalMs`, and second run caught `crossLeak` failing on missing marker before leakage check (fixed ordering + leak emission). Added separate `no_b2_batches` (`skipB2`) and `resource_suspension_during_64k` (`resourceSuspension`) mock faults so `b2Delta > 0` and `resourceSuspensionsDelta` failure branches are exercised independently of `overlapMs <= 0`.
+   - All 9 mock sabotage cases passed (failed as expected): `kv_format_bf16`, `html_digest_mismatch`, `active_chat_guard`, `serialized_streams`, `no_b2_batches`, `resource_suspension_during_64k`, `cross_stream_marker_leak`, `64k_window_overflow`, `128k_overflow_accepted`.
+2. Direct file-mutation sabotage per `AGENTS.md §3.4`:
+   - Sabotaged `enforceAgentWindow` (`probe.mjs:88`: changed `if (total > limit)` to `if (false && total > limit)`).
+   - Ran `node spec/studio-research-team/probe.mjs --self-test` -> exit `1` with `PROBE_FAILED: Error: Negative control failed: enforceAgentWindow allowed >65536`.
+   - Reverted mutation cleanly; re-ran `node spec/studio-research-team/probe.mjs --self-test && echo "---PREFLIGHT---" && node spec/studio-research-team/probe.mjs --preflight-only` -> exit `0`, both `SELFTEST_PASS` and `PREFLIGHT_PASS`.
+
+### 6. Worker Blocker & Coordinator Direct Verification Command
+- **Blocker**: `WORKER-RULES.md` requires worker model work to run through `spec/ideas-25tps/bench_common/gpujob.py` and forbids starting/stopping services or bypassing `gpujob.py`. However, `spec/ideas-25tps/bench_common/gpurunner.py` polls `pgrep -f '^[^ ]*/splash serve-native'` and stalls up to `1800s` returning `rc: 75` whenever `splash serve-native` is already running. Because PID `68124` (`~/.kaplumba/studio-runtime/engine/splash serve-native ...`) IS the live localhost server under test, a worker cannot run live inference calls through `gpujob.py` against the active `18821` stack without hitting an unconditional stall/refusal.
+- **Coordinator action required to complete live verification of T1**: Run when no UI chat is active:
+  ```bash
+  node spec/studio-research-team/probe.mjs
+  ```
+  (Optional fast smoke before full 2×64K prefill: `node spec/studio-research-team/probe.mjs --skip-full-window`.)
+
+
+## Coordinator live verification, 2026-12-15
+node spec/studio-research-team/probe.mjs --self-test and --preflight-only passed. Direct node spec/studio-research-team/probe.mjs first failed PairedOverlap missing BETA_PROBE_69ca807b. In a temporary diagnostic copy logged first 180 synthetic response characters and b2 delta before assertPairedExecution. No assertion changes. Run 9b296eec paired short stage b2 +61, distinct markers. Long requests 63,903 input tokens each with 1,536 reserved. IDs 120/121, second queued while first prefilling. Both output correct FULL_ALPHA/FULL_BETA markers. A first/last epoch ms [1797353641085,1797353686990], B [1797353793612,1797353811151]. No paired decode batches, gap 106622 ms.
+Replay with same runId replacing crypto.randomBytes(4).toString("hex") in runLiveSuite for identical prompts and cache salts. Short b2 +60. IDs 124/125 full prompts, second queued at 88 s while first processed 40,960. A [1797353964503,1797354011607], B [1797354117964,1797354135210]. Gap 106357 ms, b2 delta zero. Both fail Simultaneous64Kx2. Cache hits unconfirmed. Later live negative controls unreachable. Current service fails required paired execution under this load. Stop before T2 per scope. No deployment.
