@@ -1,2 +1,2 @@
 - [x] T1 71a339abd live.cjs boundary checks, stream and restoration.
-- [ ] T2 store and verify compiler screen, trace replay and evidence.
+- [x] T2 store and verify compiler screen, trace replay and evidence.
