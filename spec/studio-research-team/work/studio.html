@@ -6047,6 +6047,7 @@ const StudioTeam = (() => {
     for (let rep = 0; rep <= maxRepairs; rep++) {
       let parsed = null, errMsg = null;
       try {
+        if (loopRes.finishReason === "length") throw new Error("The output limit cut off the response. Use concise values and finish the whole JSON object");
         parsed = extractJsonObject(loopRes.content);
         const check = opts.validator(parsed, agent, run);
         if (check.ok) return check.value;
@@ -6381,6 +6382,8 @@ const StudioTeam = (() => {
     const planner = ensurePlannerPrefix(run);
     planner.status = "running";
     run.state = "review";
+    // Automatic transitions from methodology/interview need the same checkpoint as manual revisions.
+    run.pendingPlanBuild = { feedback };
     run.inFlight = true;
     run.approvalRevision = null;
     run.staleApprovalNotice = null;
@@ -6948,6 +6951,11 @@ const StudioTeam = (() => {
             try {
               const parsed = extractJsonObject(res.content);
               const check = validateResearcherReport(parsed, agent, run, { allowIncomplete: false });
+              if (check.ok && agent.extensionStartReads != null && (agent.counters.reads || 0) <= agent.extensionStartReads) {
+                stalledRounds++;
+                check.ok = false;
+                check.errors = ["This extension needs a new page read. Try a fresh query with find_urls or a new passage via read_page."];
+              }
               if (check.ok) {
                 finalReport = check.value;
                 break;
@@ -7017,6 +7025,16 @@ const StudioTeam = (() => {
           }
         }
 
+        if (agent.extensionStartReads != null && (agent.counters.reads || 0) <= agent.extensionStartReads) {
+          const previous = agent.previousReport || {};
+          finalReport = {
+            ...finalReport,
+            summary: previous.summary || finalReport.summary,
+            findings: previous.findings?.length ? previous.findings : finalReport.findings,
+            coverage_complete: false,
+            remaining_gaps: [...new Set([...(agent.gaps || []), ...(finalReport.remaining_gaps || []), "No new evidence was read during this extension."])]
+          };
+        }
         agent.structuredReport = finalReport;
         agent.structuredStopReason = stopReason;
         agent.report = { ...finalReport, sections: agent.sectionDrafts || [], fullText: "" };
@@ -7254,6 +7272,9 @@ const StudioTeam = (() => {
       agent.messages.push({ role: "assistant", content: chunk });
       assembled += chunk;
       if (res.finishReason !== "length") break;
+      if (cont + 1 >= maxContinuations) {
+        throw new Error(`Section "${secDef.title}" still hit the output limit after ${maxContinuations} attempts. Increase the output limit and retry this step.`);
+      }
       // Continue seamlessly instead of silently clipping at output limit
       agent.messages.push({
         role: "user",
@@ -7270,6 +7291,7 @@ const StudioTeam = (() => {
       const retryBody = teamBuildRequest(agent, { tools: [], maxTokens: desiredMax });
       const retryRes = await withRetry(() => streamAgentCompletion(agent, retryBody, signal, cur), signal, cur, agent, 2);
       if (agent.counters) agent.counters.rounds = (agent.counters.rounds || 0) + 1;
+      if (retryRes.finishReason === "length") throw new Error(`Section "${secDef.title}" was cut off. Increase the output limit and retry this step.`);
       assembled = String(retryRes.content || "");
       agent.messages.push({ role: "assistant", content: assembled });
       if (!assembled.trim()) throw new Error(`Section "${secDef.title}" returned empty content.`);
@@ -7404,6 +7426,7 @@ const StudioTeam = (() => {
     const minGen = Math.min(desiredMax, 1024);
     const evidenceList = (run.evidence || []).map((e) => `[${e.sourceId}] ${e.canonicalUrl} (${e.title})`);
     const assumptionsText = (run.assumptions || []).map((a) => `- ${a.text}`).join("\n") || "(none)";
+    const gapText = acceptedGaps(run);
     const partialText = run.partialApproved
       ? `IMPORTANT PARTIAL SYNTHESIS NOTICE: Failed/missing assignments are [${missingAssignments.map((m) => `${m.assignment_id}: ${m.title}`).join("; ")}]. Explicitly note affected gaps where relevant.`
       : "";
@@ -7412,6 +7435,7 @@ const StudioTeam = (() => {
       `Write ONLY Section "${sec.title}" (Markdown body without duplicating other sections) for: ${run.originalQuestion}`,
       `Guidance: ${sec.guidance}`,
       partialText,
+      gapText ? "Incomplete research. Identify the impact of these open gaps: " + gapText : "",
       `Approved assumptions:\n${assumptionsText}`,
       `Evidence matrix & conflict resolutions:\n${JSON.stringify(reconcileObj)}`,
       `Verified sources available to cite by [S#] or exact URL:\n${sourcesLines.join("\n")}`,
@@ -7477,6 +7501,15 @@ const StudioTeam = (() => {
       conflict_resolutions: compactReconcile.conflict_resolutions
     };
     return renderPrompt(ultraCompactReconcile, prioritizedSources, outlinePrior);
+  }
+
+  function acceptedGaps(run) {
+    return (run.assignments || []).flatMap(a => {
+      const ag = run.agents?.[a.agentId];
+      if (ag?.status !== "completed_with_gaps") return [];
+      const gaps = ag.report?.remaining_gaps?.length ? ag.report.remaining_gaps : ag.gaps || [];
+      return [a.id.toUpperCase() + " (" + a.title + "): " + (gaps.join("; ") || "evidence incomplete")];
+    }).join(" · ");
   }
 
   async function runReconcileAndSynthesize(run, cur) {
@@ -7617,17 +7650,19 @@ const StudioTeam = (() => {
       refreshCardDom(run.runId);
     }
 
+    const gaps = acceptedGaps(run);
+    const gapBanner = gaps ? `> **Incomplete synthesis — open evidence gaps:** ${sanitizeMarkdownContent(gaps)}\n\n` : "";
     const partialBanner = run.partialApproved
       ? `> **Partial Synthesis Notice (User-Approved):** Some assignments failed and are omitted: ${missingAssignments.map((m) => `${m.assignment_id.toUpperCase()} (${sanitizeMarkdownContent(m.title)})`).join(", ")}.\n\n`
       : "";
     const sourcesLedgerMd = buildSourcesLedgerMarkdown(run);
     const fullMarkdown = [
-      partialBanner + run.sectionDrafts.map((s) => `## ${s.title}\n\n${s.text}`).join("\n\n"),
+      partialBanner + gapBanner + run.sectionDrafts.map((s) => `## ${s.title}\n\n${s.text}`).join("\n\n"),
       `## Verified Sources Ledger\n\n${sourcesLedgerMd}`
     ].join("\n\n");
 
     run.report = {
-      partial: !!run.partialApproved,
+      partial: !!run.partialApproved || !!gaps,
       missingAssignments,
       sections: run.sectionDrafts,
       sourcesLedger: (run.evidence || []).map((s) => ({
@@ -7638,7 +7673,7 @@ const StudioTeam = (() => {
     };
     run.state = "complete";
     run.inFlight = false;
-    run.stopReason = run.partialApproved ? "complete_partial" : "complete";
+    run.stopReason = run.report.partial ? "complete_partial" : "complete";
     planner.status = "completed";
 
     // Update compact chat message reference (keeping localStorage compact; full archive stays in IndexedDB)
@@ -7647,7 +7682,7 @@ const StudioTeam = (() => {
       const msg = ownerChat.msgs.find((m) => m._teamRunId === run.runId);
       if (msg) {
         const firstSection = run.sectionDrafts[0]?.text?.slice(0, 600) || "Deep Search completed.";
-        msg.parts = [{ type: "text", text: (run.partialApproved ? "[Partial Synthesis] " : "") + firstSection }];
+        msg.parts = [{ type: "text", text: (run.report.partial ? "[Partial Synthesis] " : "") + firstSection }];
         if (ownerChat.id === chat?.id || index.some((c) => c.id === ownerChat.id)) {
           persist(ownerChat);
         }
@@ -7908,10 +7943,10 @@ const StudioTeam = (() => {
 
   async function retryFailedResearchers(runId) {
     const run = await ensureUnlockedIdleRun(runId);
-    if (!run) return null;
+    if (!run || run.state !== "blocked") return null;
     for (const a of run.assignments || []) {
       const ag = run.agents?.[a.agentId];
-      if (ag && ag.status !== "completed" && ag.status !== "completed_with_gaps") {
+      if (ag && ag.status === "failed") {
         ag.status = "pending";
         ag.error = null;
         ag.permissionLost = false;
@@ -7933,7 +7968,17 @@ const StudioTeam = (() => {
     for (const a of run.assignments || []) {
       const ag = run.agents?.[a.agentId];
       if (ag && ag.status === "needs_extension") {
+        const previous = ag.report || ag.structuredReport || {};
         ag.trancheExtensions = (ag.trancheExtensions || 0) + 1;
+        ag.extensionStartReads = ag.counters?.reads || 0;
+        ag.previousReport = previous;
+        repairInterruptedAgentTail(ag);
+        ag.messages.push({ role: "user", content: [
+          "Continue the original investigation. The user requested another research round. The earlier report is provisional.",
+          "Open questions: " + (ag.gaps || []).join("; "),
+          "Previous findings: " + (previous.findings || []).map(f => f.claim + " [" + (f.source_ids || []).join(", ") + "]").join("\n"),
+          "Use new search terms or follow references to read fresh evidence. Check prior findings and resolve gaps. Return an updated cumulative JSON report in the original format. If still stalled, list specific remaining gaps."
+        ].join("\n") });
         ag.status = "pending";
         ag.stopReason = null;
         ag.structuredReport = null;
@@ -7953,7 +7998,7 @@ const StudioTeam = (() => {
 
   async function proceedToSynthesisWithGaps(runId, opts = {}) {
     const run = await ensureUnlockedIdleRun(runId);
-    if (!run) return null;
+    if (!run || !["blocked", "extension_decision"].includes(run.state)) return null;
     const isPartial = (run.assignments || []).some((a) => run.agents?.[a.agentId]?.status === "failed");
     if (isPartial && !opts.explicitPartialConsent) {
       run.error = "Explicit user approval is required before synthesizing partial results with failed assignments.";
@@ -7961,7 +8006,7 @@ const StudioTeam = (() => {
       refreshCardDom(run.runId);
       return null;
     }
-    if (run.state === "extension_decision") {
+    if (run.state === "extension_decision" || isPartial) {
       for (const a of run.assignments || []) {
         const ag = run.agents?.[a.agentId];
         if (ag && ag.status === "needs_extension") ag.status = "completed_with_gaps";
@@ -8010,6 +8055,16 @@ const StudioTeam = (() => {
     }
     if (run.state === "review" && run.pendingPlanBuild) {
       await runPlanGeneration(run, cur, run.pendingPlanBuild.feedback || "");
+      return;
+    }
+    if (["researching", "reconciling"].includes(run.state) && (!run.plan || !run.revision || run.approvalRevision !== run.revision)) {
+      run.state = "review";
+      run.inFlight = false;
+      run.approvalRevision = null;
+      run.error = "Review and approve the latest plan before research can continue.";
+      if (!run.plan) return runPlanGeneration(run, cur, run.pendingPlanBuild?.feedback || "");
+      await teamStore.saveRun(run);
+      refreshCardDom(run.runId);
       return;
     }
     if (run.state === "researching") {
@@ -8190,7 +8245,7 @@ const StudioTeam = (() => {
       researching: "Researching (2 slots)",
       extension_decision: "Extension decision",
       reconciling: "Reconciling & writing",
-      complete: run.partialApproved ? "Complete (partial)" : "Complete",
+      complete: run.partialApproved ? "Complete (partial)" : acceptedGaps(run) ? "Incomplete synthesis (open gaps)" : "Complete",
       paused: "Paused",
       blocked: "Blocked",
       failed: "Failed",
@@ -8201,7 +8256,7 @@ const StudioTeam = (() => {
 
   function badgeClass(run) {
     if (TEAM_ACTIVE_STATES.has(run.state)) return "team-badge live";
-    if (run.state === "paused" || run.state === "extension_decision" || run.partialApproved) return "team-badge warn";
+    if (run.state === "paused" || run.state === "extension_decision" || run.partialApproved || run.report?.partial) return "team-badge warn";
     if (run.state === "failed" || run.state === "blocked") return "team-badge err";
     return "team-badge";
   }
@@ -8224,7 +8279,7 @@ const StudioTeam = (() => {
 
   function renderRunCard(slot, run, msgEl) {
     if (!slot || !run) return;
-    const isLive = !!(active && active.runId === run.runId && TEAM_ACTIVE_STATES.has(run.state) && run.inFlight);
+    const isLive = !!(active && active.runId === run.runId && run.inFlight);
     if (msgEl) msgEl.classList.toggle("busy", isLive);
     const completedCount = (run.assignments || []).filter((a) => run.agents?.[a.agentId]?.status === "completed").length;
     const totalCount = (run.assignments || []).length || 6;
@@ -8234,8 +8289,9 @@ const StudioTeam = (() => {
     if (isLive) {
       actionButtons.push(`<button type="button" class="team-btn" data-team-act="pause" data-run-id="${esc(run.runId)}">Pause</button>`);
       actionButtons.push(`<button type="button" class="team-btn danger" data-team-act="cancel" data-run-id="${esc(run.runId)}">Cancel</button>`);
-    } else if (run.state === "paused") {
-      actionButtons.push(`<button type="button" class="team-btn primary" data-team-act="resume" data-run-id="${esc(run.runId)}">Resume</button>`);
+    } else if (run.state === "paused" || run.state === "failed") {
+      const label = run.state === "failed" ? "Retry failed step" : "Resume";
+      actionButtons.push(`<button type="button" class="team-btn primary" data-team-act="resume" data-run-id="${esc(run.runId)}">${label}</button>`);
       actionButtons.push(`<button type="button" class="team-btn danger" data-team-act="cancel" data-run-id="${esc(run.runId)}">Cancel</button>`);
     } else if (run.state === "interview" || run.state === "review") {
       actionButtons.push(`<button type="button" class="team-btn danger" data-team-act="cancel" data-run-id="${esc(run.runId)}">Cancel</button>`);
@@ -8388,7 +8444,7 @@ const StudioTeam = (() => {
     }
 
     const hasAnyWorkerReport = (run.assignments || []).some((a) => !!run.agents?.[a.agentId]?.report);
-    if ((run.state === "complete" && run.report) || ((run.state === "extension_decision" || run.state === "blocked" || run.state === "paused") && hasAnyWorkerReport)) {
+    if ((run.state === "complete" && run.report) || (["extension_decision", "blocked", "paused", "failed"].includes(run.state) && hasAnyWorkerReport)) {
       actionButtons.push(`<button type="button" class="team-btn" data-team-act="export-md" data-run-id="${esc(run.runId)}">Export Markdown</button>`);
     }
 
@@ -8496,16 +8552,23 @@ const StudioTeam = (() => {
     });
   }
 
+  function checkpointPhase(run) {
+    if (TEAM_ACTIVE_STATES.has(run.state) || ["interview", "review"].includes(run.state)) return run.state;
+    if (run.pendingPlanBuild) return "review";
+    if (run.pendingInterviewSubmit) return "interview";
+    if (run.resumeState) return run.resumeState;
+    // Old failed records lacked resumeState. A finalized plan alone never implies approval.
+    if (run.plan && run.approvalRevision === run.revision) return "reconciling";
+    return run.guide ? "review" : "methodology";
+  }
+
   async function normalizeRunIfInterrupted(run) {
     if (!run) return null;
     if (active && active.runId === run.runId) return run;
     if ((TEAM_ACTIVE_STATES.has(run.state) || run.inFlight) && !teamLocks.hasForeignLock(run.chatId)) {
-      const resumableState = (TEAM_ACTIVE_STATES.has(run.state) || run.state === "interview" || run.state === "review")
-        ? run.state
-        : (run.resumeState || "methodology");
       const updated = {
         ...run,
-        resumeState: run.resumeState || resumableState,
+        resumeState: checkpointPhase(run),
         state: "paused",
         inFlight: false,
         stopReason: run.stopReason || "interrupted_reload"
@@ -8646,15 +8709,18 @@ const StudioTeam = (() => {
     } catch (e) {
       if (e?.name === "AbortError" || rootCtl.signal.aborted) {
         if (run.state !== "paused" && run.state !== "cancelled") {
-          run.resumeState = TEAM_ACTIVE_STATES.has(run.state) ? run.state : (run.resumeState || "methodology");
+          run.resumeState = checkpointPhase(run);
           run.state = "paused";
           run.inFlight = false;
           run.stopReason = cur.pausedReason || "aborted";
         }
       } else {
+        if (!isCurrentRun(run)) return run;
+        run.resumeState = checkpointPhase(run);
+        const phase = run.resumeState === "reconciling" && run.reconcile ? "Writing the report" : stateLabel(run);
         run.state = "failed";
         run.inFlight = false;
-        run.error = e?.message || String(e);
+        run.error = phase + " failed. " + (e?.message || String(e));
       }
       await teamStore.saveRun(run).catch(() => {});
     } finally {
@@ -8739,7 +8805,8 @@ const StudioTeam = (() => {
       toast("Deep Search run not found");
       return null;
     }
-    if (run.state !== "paused") return run;
+    if (run.state !== "paused" && run.state !== "failed") return run;
+    const generation = run.generation;
     const pf = await teamPreflight({ requireDraft: false, targetChatId: run.chatId });
     if (!pf.ok) {
       run.error = pf.blockers.map((b) => b.message).join(" ");
@@ -8748,11 +8815,14 @@ const StudioTeam = (() => {
       showBlockers(pf.blockers);
       return null;
     }
+    if (active || busy || sending || generation !== run.generation || !["paused", "failed"].includes(run.state) || deletedRuns.has(runId) || deletedChats.has(run.chatId)) return null;
     showBlockers([]);
     run.error = null;
     run.stopReason = null;
     run.generation = ++generationSeq;
-    run.state = run.resumeState || "methodology";
+    run.state = checkpointPhase(run);
+    run.resumeState = null;
+    if (run.state === "review" && !run.pendingPlanBuild) run.pendingPlanBuild = { feedback: "" };
     run.inFlight = true;
     await teamStore.saveRun(run);
     const owner = chat && chat.id === run.chatId ? chat : { id: run.chatId, msgs: store.get("c." + run.chatId, []) };

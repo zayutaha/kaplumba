@@ -2005,6 +2005,7 @@ async function testResearchersRetriesStopAndExtensions() {
 
     // Now R4 stalled -> run must enter extension_decision with clear resumable gap!
     assert.equal(afterRetry.state, "extension_decision");
+    assert.equal(afterRetry.agents["researcher-4"].counters.rounds, after1.agents["researcher-4"].counters.rounds);
     assert.ok(afterRetry.agents["researcher-4"].gaps.some((g) => /thermal/i.test(g)));
     assert.match(tab.$(".team-card").textContent, /Verify primary thermal resistance/);
 
@@ -2012,6 +2013,9 @@ async function testResearchersRetriesStopAndExtensions() {
     r4StallMode = false;
     const afterExtend = await tab.team.extendResearchTranche(rev.runId);
     assert.equal(afterExtend.agents["researcher-4"].trancheExtensions, 1);
+    const extended = afterExtend.agents["researcher-4"];
+    assert.ok(extended.messages.some(m => m.role === "user" && m.content.includes("Continue the original investigation") && m.content.includes("Verify primary thermal resistance")), "extension prompt includes prior gap");
+    assert.ok(extended.counters.reads > extended.extensionStartReads, "extended researcher read new evidence");
     assert.equal(afterExtend.agents["researcher-4"].status, "completed");
     assert.ok(afterExtend.agents["researcher-4"].report.sections.length >= 1);
     assert.ok(["reconciling", "complete"].includes(afterExtend.state));
@@ -2029,6 +2033,21 @@ async function testResearchersRetriesStopAndExtensions() {
     const resumedRun = await tab.team.resumeRun(rev2.runId);
     assert.ok(["reconciling", "complete"].includes(resumedRun.state), "resume completes remaining researchers");
     await tab.team.pauseActive("done_part2");
+
+    // Accept an incomplete result explicitly when no assignment failed.
+    runInTab(tab, "newChat();");
+    r4StallMode = true;
+    tab.pressKey("D", {metaKey:true,shiftKey:true});
+    tab.$("#input").value = "Synthesis with open gaps";
+    const gapPlan = await runInTab(tab, "send()");
+    const gapRun = (await tab.team.approvePlan(gapPlan.runId, gapPlan.revision)).run;
+    assert.equal(gapRun.state, "extension_decision");
+    const withGaps = await tab.team.proceedToSynthesisWithGaps(gapRun.runId);
+    assert.equal(withGaps.state, "complete");
+    assert.equal(withGaps.report.partial, true, "accepted gaps flagged partial");
+    assert.match(withGaps.report.markdown, /Incomplete synthesis.*A4.*Verify primary thermal resistance/);
+    assert.match(tab.team.buildExportMarkdown(withGaps), /Status:\*\* Incomplete synthesis/);
+    assert.match(tab.$(".team-card-head").textContent, /Incomplete synthesis/);
   } finally {
     tab.destroy();
   }
@@ -2622,7 +2641,7 @@ async function testT6bValidationDepthAndRecovery() {
 
     const revRun = {
       runId: "tr_rev_pause", chatId: "c_rev_pause", generation: 1,
-      state: "review", inFlight: true, pendingPlanBuild: { feedback: "more depth" },
+      state: "review", inFlight: true, resumeState: "methodology", pendingPlanBuild: { feedback: "more depth" },
       originalQuestion: "Test", agents: { planner: { agentId: "planner", messages: [] } }
     };
     await tabRec.team.store.saveRun(revRun);
@@ -2706,7 +2725,42 @@ async function testT6bValidationDepthAndRecovery() {
     tabPress.pressKey("D", { metaKey: true, shiftKey: true });
     tabPress.$("#input").value = "Context pressure synthesis test";
     const rev = await runInTab(tabPress, "send()");
-    const done = (await tabPress.team.approvePlan(rev.runId, rev.revision)).run;
+    // Exhaust JSON repair while merging, then exhaust a final section after one successful section.
+    const origChat = pressGw.state.onChat;
+    let matrixAttempts = 0, cutoffs = 0;
+    pressGw.state.onChat = (body, opts, sse) => {
+      const last = body.messages.at(-1)?.content || "";
+      if (last.includes("Build the unified Evidence Matrix") || last.includes("did not satisfy")) {
+        matrixAttempts++;
+        return sse([{ choices: [{ delta: { content: "{\"evidence_matrix\":" }, finish_reason: "length" }] }]);
+      }
+      return origChat(body, opts, sse);
+    };
+    const failed = (await tabPress.team.approvePlan(rev.runId, rev.revision)).run;
+    assert.equal(failed.state, "failed", failed.error);
+    assert.equal(failed.resumeState, "reconciling");
+    assert.equal(matrixAttempts, 3, "bounded repair on truncated matrix");
+    const workerCalls = () => pressGw.state.completionRequests.filter(b=>b.cache_salt.includes("researcher-")).length;
+    const completedWorkerCount = workerCalls();
+    pressGw.state.onChat = (body, opts, sse) => {
+      const last = body.messages.at(-1)?.content || "";
+      if (last.includes("Cross-Angle Synthesis")) {
+        cutoffs++;
+        return sse([{ choices: [{ delta: { content: "clipped section" }, finish_reason: "length" }] }]);
+      }
+      return origChat(body, opts, sse);
+    };
+    const clipped = await tabPress.team.resumeRun(rev.runId);
+    assert.equal(clipped.state, "failed", "repeated section cutoff must not become complete");
+    assert.match(clipped.error, /output limit/);
+    assert.equal(cutoffs, 4);
+    assert.equal(clipped.sectionDrafts.length, 1, "first section persisted");
+    pressGw.state.onChat = origChat;
+    const done = await tabPress.team.resumeRun(rev.runId);
+    assert.equal(workerCalls(), completedWorkerCount, "no repeated worker calls");
+    assert.equal(done.sectionDrafts.length, 4);
+    assert.equal(new Set(done.sectionDrafts.map(s=>s.id)).size, 4);
+    assert.doesNotMatch(done.report.markdown, /clipped section/);
     assert.equal(done.state, "complete", "bounded reconcile & pressure synthesis completed within 64K");
     assert.equal(reconcileCalls, 6, "packReconcileBatches dynamically split 6 reports into 6 1-report batches under tight budget");
     assert.match(done.report.markdown, /\[S2\]\(https:\/\/press\.example\.org\/p1\)/, "exact verified URL bound to [S2]");
@@ -2715,8 +2769,82 @@ async function testT6bValidationDepthAndRecovery() {
   }
 }
 
+async function testPlannerRetry() {
+  const backing = createBrowserBacking();
+  let fail = "methodology", stage = "methodology", attempts = 0;
+  const gw = createMockGateway({
+    onChat: async (body, opts, sse) => {
+      const last = body.messages.at(-1).content;
+      const send = (data, reason = "stop") => sse([{choices:[{delta:{content:JSON.stringify(data)},finish_reason:reason}]}]);
+      if (last.includes("Step 1 (Methodology Discovery)")) stage = "methodology";
+      if (last.includes("Interview round")) stage = "interview";
+      if (last.includes("Draft revision")) stage = "review";
+      if (stage === fail) {
+        attempts++;
+        // Even syntactically valid JSON must be repaired when generation stopped at its limit.
+        if (stage === "interview") return send({next_action:"propose_plan", questions:[]}, "length");
+        return sse([{choices:[{delta:{content:"{broken"},finish_reason:"stop"}]}]);
+      }
+      if (stage === "methodology") {
+        if (!body.messages.some(m=>m.role==="tool")) return toolCallSse(sse,"mt","read_page",{url:"https://example.org/a",chars:500});
+        return send({question_type:"decision",methods_guide:{summary:"Guide",credible_evidence_types:["Evidence"],bias_and_freshness_checks:["Bias"],what_would_change_conclusions:["Results"],sources:[{url:"https://example.org/a"}]},tentative_plan:{approach:"Methods"},questions:[{id:"q1",prompt:"How many?"}]});
+      }
+      if (stage === "interview") { fail = "review"; attempts = 0; return send({next_action:"propose_plan",questions:[]}); }
+      return send({revised_scope:"School",assumptions:["A"],evaluation_criteria:["C"],expected_effort:{summary:"E",time_range_minutes:"5",searches_estimate:"6",uncertainty_note:"Low"},stopping_conditions:["Done"],assignments:makeSixAssignments("Transit")});
+    }
+  });
+  const tab = await createTab(backing, gw);
+  try {
+    runInTab(tab, "S.search = true; S.perm = 'auto'; syncPills();");
+    tab.pressKey("D", {metaKey:true,shiftKey:true});
+    tab.$("#input").value = "Compare transit choices";
+    const run = await runInTab(tab, "send()");
+    const id = run.runId;
+    assert.equal(run.state, "failed");
+    assert.equal(attempts, 3);
+    assert.equal(run.resumeState, "methodology");
+    assert.match(tab.$(".team-card").textContent, /Retry failed step/);
+    gw.state.kvFormat = "bf16";
+    assert.equal(await tab.team.resumeRun(id), null, "retry requires Q8");
+    gw.state.kvFormat = "int8";
+    runInTab(tab, "S.search = false");
+    assert.equal(await tab.team.resumeRun(id), null, "retry requires web");
+    runInTab(tab, "S.search = true");
+    fail = null;
+    const interview = await tab.team.resumeRun(id);
+    assert.equal(interview.state, "interview", interview.error);
+    fail = "interview"; attempts = 0;
+    const pending = await tab.team.submitInterviewAnswers(id, {answersById:{q1:"Four"}});
+    assert.equal(pending.resumeState, "interview", "truncated interview cannot advance");
+    assert.equal(attempts, 3);
+    fail = null;
+    const review = await tab.team.resumeRun(id);
+    assert.equal(review.state, "failed");
+    assert.equal(review.resumeState, "review");
+    assert.equal(attempts, 3);
+    assert.ok(review.pendingPlanBuild, "automatic plan build checkpointed");
+    assert.equal(review.userAnswers[0].answer, "Four");
+    fail = null;
+    const plan = await tab.team.resumeRun(id);
+    assert.equal(plan.state, "review", plan.error);
+    assert.equal(plan.revision, 1);
+    fail = "review";
+    const revised = await tab.team.revisePlan(id, "Prioritize safety");
+    assert.equal(revised.state, "failed");
+    assert.equal(revised.pendingPlanBuild.feedback, "Prioritize safety");
+    assert.equal((await tab.team.approvePlan(id,1)).ok, false);
+    fail = null;
+    const res = await tab.team.resumeRun(id);
+    assert.equal(res.revision, 2);
+    assert.equal(res.approvalRevision, null);
+    assert.equal(res.userAnswers.length, 1);
+    assert.ok(gw.state.completionRequests.every(b=>!b.cache_salt.includes("researcher-")));
+  } finally {tab.destroy();}
+}
+
 async function main() {
   const tests = [
+    ["T6c1 planner retry, preflight, interview and review", testPlannerRetry],
     ["T2.1-T2.2 Mode controls, Cmd+Shift+D & preflight blockers", testModeControlsAndPreflight],
     ["T2.3 Request builder, tool whitelist, permission-loss & 64K budget", testToolIsolationAndWindowBudget],
     ["T2.4-T2.6 Persistence, cross-tab lock, abort, reload/resume, fork/delete & legacy path", testPersistenceAbortReloadLockDeletionAndLegacy],
