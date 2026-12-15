@@ -1,0 +1,33 @@
+diff --color -ru --exclude build --exclude __pycache__ --exclude *.pyc /Users/zayaantaha/.kaplumba/dev/wt-rebuild/runtime/metal/MetalBackend.mm src/runtime/metal/MetalBackend.mm
+--- /Users/zayaantaha/.kaplumba/dev/wt-rebuild/runtime/metal/MetalBackend.mm	2026-11-27 11:51:45
++++ src/runtime/metal/MetalBackend.mm	2026-12-15 05:32:37
+@@ -1118,7 +1118,18 @@
+         }
+         if (const auto cached = pipelines.find(name); cached != pipelines.end())
+             return cached->second;
++        // sc117 T6 diagnostic: SPLASH_TRACE_PIPELINES=1 logs each pipeline creation with its wall time.
++        static const bool tracePipelines = [] {
++            const char *v = std::getenv("SPLASH_TRACE_PIPELINES");
++            return v && *v == '1';
++        }();
++        const auto traceStart = std::chrono::steady_clock::now();
++        if (tracePipelines)
++            std::fprintf(stderr, "[pipeline] begin %.*s\n", int(name.size()), name.data());
+         id<MTLComputePipelineState> result = newPipeline(library, name);
++        if (tracePipelines)
++            std::fprintf(stderr, "[pipeline] end %.*s %.3f s\n", int(name.size()), name.data(),
++                         std::chrono::duration<double>(std::chrono::steady_clock::now() - traceStart).count());
+         pipelines.emplace(name, result);
+         sampleDeviceMemory();
+         return result;
+--- /Users/zayaantaha/.kaplumba/dev/wt-rebuild/server/server.py	2026-11-28 11:08:18
++++ src/server/server.py	2026-12-15 05:33:50
+@@ -103,7 +103,7 @@
+ # macOS's OPEN_MAX.
+ DESCRIPTOR_LIMIT = 10240
+ SSE_KEEPALIVE_SECONDS = 2.0
+-NATIVE_START_TIMEOUT = 600.0
++NATIVE_START_TIMEOUT = float(os.environ.get("SPLASH_NATIVE_START_TIMEOUT", "600"))  # sc117 T6 diagnostic override
+ ROOT = Path(__file__).parents[1]
+ # "/" serves the Unsloth Studio-style page (studio.html, read per request by
+ # studio_file below); the original Splash page stays at /classic.

@@ -34,3 +34,10 @@ T4 bash check.sh mocks both CLIs and verifies order, no repeat, and no invocatio
 - Studio check (bench/studio_check.sh, live/studio-check): Q4 and Q8 served by studio-runtime/engine/splash, both generated (96-token cap hit inside the thinking text for Q4; the first try's "FAIL" was the checker reading only `content`), footprint 16.10 GB / peak 16.39 GB (Studio PLE default differs slightly from the harness), Inkling restored + generating. Installed wrapper = wrappers/python3.installed; earlier s110 wrapper saved at ~/.kaplumba/jobs/qwen38-30tps/logs/python3.s110-wrapper; original at studio-runtime/python/bin/python3.before-sc117.
 - Rollback: `cp ~/.kaplumba/studio-runtime/python/bin/python3.before-sc117 ~/.kaplumba/studio-runtime/python/bin/python3` (Inkling path identical in both).
 Second campaign authorized. Prior stock Q4 retest 512 visible tokens 10.725 t/s, memory 15 GiB, failed. Inkling restored.
+
+## 2026-12-15 T6a (Opus continuation)
+- The "hang" was cold Metal compiles, not a deadlock: with the traced dev build every m32l pipeline (`moe_expert_gguf_m32l_*`) created in ~5 ms — the system Metal cache already holds them from the earlier 45-min prewarm (bench/mtlprobe). Spec 112's Nov 28 recon "hang" = same cold compile (s110 still worked then because its pipelines were cached; the OS update invalidated that cache).
+- probe1: dev engine stopped at `decode_warmup threw: missing Metal function: draft_select_edges_i8` — SPLASH_DRAFT_CODEBOOK_INT8=1 (s93 knob) has host code but no kernel in the reconstruction. All other s110 knobs (incl. SPLASH_EXPERT_PACKED) are read by the rebuild source.
+- probe2 (SPLASH_DRAFT_CODEBOOK_INT8=0): ready 21 s, 2189 slots for 24576 experts (8%) in 4322 MiB, greedy answer correct, phys_footprint 10 GB / peak 11 GB (footprint -p), swap 1935 MB before and after.
+- Live helpers: bench/devprobe.sh OUT Q4|Q8 (pause Studio, load, one generation, restore); bench/studio_ctl.sh (stop/restore copied from live.sh).
+- Monitor tool calls with compound shell are permission-blocked here; wait with background Bash loops instead.
