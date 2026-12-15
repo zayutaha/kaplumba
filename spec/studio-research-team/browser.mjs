@@ -275,7 +275,8 @@ function startMockServer(htmlPath) {
         return;
       }
 
-      const isSectionTurn = last.includes("Write ONLY Section") || last.includes("Continue ONLY") || last.includes("previous response for section");
+      const isSectionTurn = !allText.includes("You are independent researcher") &&
+        (last.includes("Write ONLY Section") || last.includes("Continue ONLY from where you stopped") || last.includes("Your previous response for section"));
       const isDecision = allText.includes("SQLite vs DuckDB");
 
       // Reconcile batches & matrix & conflict recheck & sections
@@ -315,6 +316,7 @@ function startMockServer(htmlPath) {
       // Researchers
       if (allText.includes("You are independent researcher")) {
         const num = Number((/researcher-(\d)/.exec(body.cache_salt || "") || [])[1] || 0);
+        const searches = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
         const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
         state.concurrentResearchers++;
         state.maxObservedConcurrent = Math.max(state.maxObservedConcurrent, state.concurrentResearchers);
@@ -323,9 +325,30 @@ function startMockServer(htmlPath) {
             state.worker2HeldOnce = true;
             await state.holdWorker2Gate.promise;
           } else {
-            await new Promise((r) => setTimeout(r, num === 2 ? 45 : 12));
+            await new Promise((r) => setTimeout(r, num === 2 ? 45 : 10));
           }
           if (res.writableEnded || res.destroyed) return;
+
+          if (last.includes("Continue ONLY Researcher Section from where you stopped")) {
+            const sid = (/\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
+            sendSse([{
+              choices: [{ delta: { content: ` Continued comparison and limitations [${sid}].` }, finish_reason: "stop" }]
+            }]);
+            return;
+          }
+          if (last.includes("Write ONLY Researcher Section")) {
+            const sid = (/-\s+\[(S\d+)\]/.exec(last) || /\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
+            if (num === 1 && !isDecision) {
+              sendSse([{
+                choices: [{ delta: { content: `Worker 1 detailed method & conditions [${sid}]:` }, finish_reason: "length" }]
+              }]);
+              return;
+            }
+            sendSse([{
+              choices: [{ delta: { content: `Worker ${num} detailed narrative covering method, conditions, contrary evidence, and limitations [${sid}].` }, finish_reason: "stop" }]
+            }]);
+            return;
+          }
 
           if (isDecision && num === 4 && state.triggerDecisionExtensionOnce && !state.decisionExtended) {
             if (allText.includes("Investigation stopped")) {
@@ -338,7 +361,7 @@ function startMockServer(htmlPath) {
                       confidence: "low",
                       limitations: ["Search stalled"],
                       unresolved_disagreements: [],
-                      unavailable_material: [],
+                      unavailable_material: ["WAL durability annex (timeout)"],
                       remaining_gaps: ["Verify WAL fsync durability overhead"],
                       coverage_complete: false
                     })
@@ -352,8 +375,12 @@ function startMockServer(htmlPath) {
             return;
           }
 
+          if (!searches) {
+            sendSse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: `r${num}_s_${msgs.length}`, function: { name: "find_urls", arguments: JSON.stringify({ queries: [`${isDecision ? "embedded db" : "q8 kv"} worker ${num}`] }) } }] }, finish_reason: "tool_calls" }] }]);
+            return;
+          }
           if (!reads) {
-            sendSse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: `r${num}_rd`, function: { name: "read_page", arguments: JSON.stringify({ url: `https://docs.example.org/spec?tab=q8&worker=${num}`, chars: 400 }) } }] }, finish_reason: "tool_calls" }] }]);
+            sendSse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: `r${num}_rd_${msgs.length}`, function: { name: "read_page", arguments: JSON.stringify({ url: `https://docs.example.org/spec?tab=q8&worker=${num}`, chars: 400 }) } }] }, finish_reason: "tool_calls" }] }]);
             return;
           }
           const sid = (/\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
@@ -362,11 +389,11 @@ function startMockServer(htmlPath) {
               delta: {
                 content: JSON.stringify({
                   summary: `Verified worker ${num} summary`,
-                  findings: [{ claim: `Worker ${num} primary evidence`, source_ids: [sid], confidence: "high", notes: "" }],
+                  findings: [{ claim: `Worker ${num} primary evidence`, source_ids: [sid], confidence: num === 2 ? "medium" : "high", notes: `Method note ${num}: verified at 64K Q8` }],
                   confidence: "high",
-                  limitations: [],
+                  limitations: [`Scope limit ${num}`],
                   unresolved_disagreements: num === 2 ? ["14.2 ms vs 19.5 ms discrepancy"] : [],
-                  unavailable_material: [],
+                  unavailable_material: num === 1 ? ["Private benchmark annex"] : [],
                   remaining_gaps: [],
                   coverage_complete: true
                 })
@@ -605,14 +632,35 @@ async function launchChromeCdp(mockState) {
     }, sessionId);
   };
 
+  const pressKey = async (key, code, virtualKey, modifiers = 0) => {
+    await send("Input.dispatchKeyEvent", {
+      type: "rawKeyDown",
+      key,
+      code,
+      windowsVirtualKeyCode: virtualKey,
+      nativeVirtualKeyCode: virtualKey,
+      modifiers
+    }, sessionId);
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key,
+      code,
+      windowsVirtualKeyCode: virtualKey,
+      nativeVirtualKeyCode: virtualKey,
+      modifiers
+    }, sessionId);
+  };
+
   return {
     sessionId,
     pageErrors,
+    send,
     navigate: (url) => send("Page.navigate", { url }, sessionId),
     reload: () => send("Page.reload", { ignoreCache: true }, sessionId),
     evalJs,
     waitFor,
     pressTeamShortcut,
+    pressKey,
     insertText: (text) => send("Input.insertText", { text }, sessionId),
     async close() {
       try { ws.close(); } catch (e) {}
@@ -648,7 +696,10 @@ async function runBrowserSuite() {
     await chrome.evalJs(() => document.querySelector("#input").focus());
     await chrome.pressTeamShortcut();
     assert.equal(await chrome.evalJs(() => document.querySelector("#teamPill").getAttribute("aria-pressed")), "true", "Meta+Shift+D arms teamPill");
+    assert.match(await chrome.evalJs(() => document.querySelector("#teamPill").textContent), /Deep Search/);
+    assert.match(await chrome.evalJs(() => document.querySelector("#teamPill").dataset.tip), /Deep Search armed.*⇧⌘D/);
     assert.equal(await chrome.evalJs(() => document.querySelector("#teamBanner").hidden), false, "armed banner visible");
+    assert.match(await chrome.evalJs(() => document.querySelector("#teamBanner").textContent), /Deep Search armed/);
 
     // Auto-repeat keydown must be ignored
     await chrome.pressTeamShortcut({ repeat: true });
@@ -657,6 +708,7 @@ async function runBrowserSuite() {
     // Clicking #teamPill shares handler & disarms
     await chrome.evalJs(() => document.querySelector("#teamPill").click());
     assert.equal(await chrome.evalJs(() => document.querySelector("#teamPill").getAttribute("aria-pressed")), "false", "button click disarms");
+    assert.match(await chrome.evalJs(() => document.querySelector("#teamPill").dataset.tip), /Arm Deep Search.*⇧⌘D/);
 
     // B2: Preflight blockers in real UI preserve draft & never silently switch settings
     await chrome.pressTeamShortcut();
@@ -666,6 +718,7 @@ async function runBrowserSuite() {
     // Blocker 1: Web search OFF
     await chrome.evalJs(() => document.querySelector("#send").click());
     await chrome.waitFor(() => !document.querySelector("#teamBlocker").hidden, 5000, "web search blocker");
+    assert.match(await chrome.evalJs(() => document.querySelector("#teamBlocker").textContent), /Deep Search cannot start yet/i);
     assert.match(await chrome.evalJs(() => document.querySelector("#teamBlocker").textContent), /Web search is turned off/i);
     assert.equal(await chrome.evalJs(() => document.querySelector("#input").value), "How do local Q8 KV caches impact long-context accuracy?");
     assert.equal(await chrome.evalJs(() => document.querySelector("#searchPill").classList.contains("on")), false);
@@ -729,13 +782,69 @@ async function runBrowserSuite() {
     assert.equal(srv.state.conflictRecheckSeen, true, "conflict recheck executed");
     assert.match(await chrome.evalJs(() => document.querySelector(".team-report-md").innerText), /Research Synthesis/);
 
-    // Check Individual Reports and Evidence Matrix tabs + Export Markdown
-    await chrome.evalJs(() => document.querySelector('button[data-team-act="switch-tab"][data-tab="reports"]').click());
-    assert.match(await chrome.evalJs(() => document.querySelector(".team-card").textContent), /Worker 6 primary evidence/);
-    await chrome.evalJs(() => document.querySelector('button[data-team-act="switch-tab"][data-tab="matrix"]').click());
+    // Verify card title says Deep Search and avoids raw internal runId
+    const headInfo = await chrome.evalJs(() => {
+      const card = document.querySelector(".team-card");
+      return { head: card.querySelector(".team-card-head").textContent, runId: card.dataset.runId };
+    });
+    assert.match(headInfo.head, /Deep Search/);
+    assert.equal(headInfo.head.includes(headInfo.runId), false, "no raw internal runId in card title/header");
+
+    // Test keyboard arrow navigation on report tabs & verify full details in Individual Reports tab
+    await chrome.evalJs(() => document.querySelector('button[data-team-act="switch-tab"][data-tab="synthesis"]').focus());
+    await chrome.pressKey("ArrowRight", "ArrowRight", 39);
+    await chrome.waitFor(() => document.querySelector('button[data-team-act="switch-tab"][data-tab="reports"].on'), 3000, "ArrowRight switched to reports tab");
+    const reportsText = await chrome.evalJs(() => document.querySelector(".team-card").textContent);
+    assert.match(reportsText, /Worker 6 primary evidence/);
+    assert.match(reportsText, /Method note 1: verified at 64K Q8/);
+    assert.match(reportsText, /Private benchmark annex/);
+    assert.match(reportsText, /Worker 1 detailed method & conditions[\s\S]*Continued comparison and limitations/);
+    const reportLinksCount = await chrome.evalJs(() => document.querySelectorAll('.team-card a[href*="docs.example.org"]').length);
+    assert.ok(reportLinksCount >= 6, "clickable verified source links rendered in Individual Reports");
+
+    await chrome.pressKey("ArrowRight", "ArrowRight", 39);
+    await chrome.waitFor(() => document.querySelector('button[data-team-act="switch-tab"][data-tab="matrix"].on'), 3000, "ArrowRight switched to matrix tab");
     assert.match(await chrome.evalJs(() => document.querySelector(".team-card").textContent), /Reconciled Conflicts/);
     const exp = await chrome.evalJs(() => window.StudioTeam.exportMarkdown(document.querySelector(".team-card").dataset.runId));
+    assert.match(exp.markdown, /# Deep Search Report/);
     assert.match(exp.markdown, /1\. Sourced Methods Guide[\s\S]*3\. Individual Researcher Reports[\s\S]*5\. Final Synthesis/);
+    assert.match(exp.markdown, /Method note 1: verified at 64K Q8/);
+    assert.match(exp.markdown, /Private benchmark annex/);
+    assert.match(exp.markdown, /Worker 1 detailed method & conditions/);
+
+    // B6a: Narrow layout check with completed Deep Search card + banner + blocker (375x812)
+    await chrome.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true }, chrome.sessionId);
+    await chrome.evalJs(() => {
+      window.StudioTeam.setArmed(true);
+      window.StudioTeam.showBlockers([{ code: "narrow_test", message: "Web search is turned off. Enable Web search without losing your draft." }]);
+      document.querySelector("#input").value = "Narrow test";
+    });
+    const narrowCheck = await chrome.evalJs(() => {
+      const docOverflow = document.documentElement.scrollWidth > window.innerWidth;
+      const pill = document.querySelector("#teamPill").getBoundingClientRect();
+      const send = document.querySelector("#send").getBoundingClientRect();
+      const blocker = document.querySelector("#teamBlocker").getBoundingClientRect();
+      const card = document.querySelector(".team-card").getBoundingClientRect();
+      return {
+        docOverflow,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        pillVisible: pill.width > 0 && pill.height > 0 && pill.right <= window.innerWidth + 1,
+        sendVisible: send.width > 0 && send.height > 0 && send.right <= window.innerWidth + 1,
+        blockerFits: blocker.width > 0 && blocker.right <= window.innerWidth + 1,
+        cardFits: card.width > 0 && card.right <= window.innerWidth + 1
+      };
+    });
+    assert.equal(narrowCheck.docOverflow, false, `no horizontal overflow on 375px viewport (scroll=${narrowCheck.scrollWidth}, inner=${narrowCheck.innerWidth})`);
+    assert.equal(narrowCheck.pillVisible, true, "#teamPill visible & within 375px viewport");
+    assert.equal(narrowCheck.sendVisible, true, "#send visible & within 375px viewport");
+    assert.equal(narrowCheck.blockerFits, true, "#teamBlocker fits 375px viewport");
+    assert.equal(narrowCheck.cardFits, true, ".team-card fits 375px viewport");
+    await chrome.evalJs(() => {
+      window.StudioTeam.setArmed(false);
+      document.querySelector("#input").value = "";
+    });
+    await chrome.send("Emulation.clearDeviceMetricsOverride", {}, chrome.sessionId);
 
     // B4: Workflow 2 (Decision) + Real Chrome Reload Recovery + Extension Decision + Chat Deletion
     let holdResolve;
@@ -774,9 +883,12 @@ async function runBrowserSuite() {
     await chrome.waitFor(() => document.querySelector('.team-card[data-state="paused"]'), 10000, "in-flight normalized to paused on reload");
     const decisionChatId = await chrome.evalJs(() => JSON.parse(localStorage.getItem("studio.index"))[0].id);
 
-    // Click Resume -> hits extension_decision on researcher-4 -> Extend -> Completes!
+    // Click Resume -> hits extension_decision on researcher-4 -> verify clear resumable gap -> Extend -> Completes!
     await chrome.evalJs(() => document.querySelector('button[data-team-act="resume"]').click());
     await chrome.waitFor(() => document.querySelector('.team-card[data-state="extension_decision"]'), 15000, "extension_decision");
+    const extText = await chrome.evalJs(() => document.querySelector(".team-card").textContent);
+    assert.match(extText, /Verify WAL fsync durability overhead/);
+    assert.match(extText, /WAL durability annex \(timeout\)/);
     srv.state.decisionExtended = true;
     await chrome.evalJs(() => document.querySelector('button[data-team-act="extend-research"]').click());
     await chrome.waitFor(() => document.querySelector('.team-card[data-state="complete"]'), 15000, "decision workflow complete");

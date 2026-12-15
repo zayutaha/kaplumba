@@ -906,6 +906,8 @@ async function testModeControlsAndPreflight() {
     const pill = tab.$("#teamPill");
     assert.ok(pill, "teamPill exists");
     assert.equal(pill.getAttribute("aria-pressed"), "false");
+    assert.match(pill.textContent, /Deep Search/);
+    assert.match(pill.dataset.tip, /Deep Search/);
     assert.equal(tab.$("#teamBanner").hidden, true);
 
     // Repeat and IME composition must be ignored
@@ -918,7 +920,9 @@ async function testModeControlsAndPreflight() {
     tab.pressKey("D", { metaKey: true, shiftKey: true });
     assert.equal(tab.team.isArmed(), true, "Cmd+Shift+D arms");
     assert.equal(pill.getAttribute("aria-pressed"), "true");
+    assert.match(pill.dataset.tip, /Deep Search armed/);
     assert.equal(tab.$("#teamBanner").hidden, false);
+    assert.match(tab.$("#teamBanner").textContent, /Deep Search armed/);
 
     // Toggle button shares handler & disarms
     pill.click();
@@ -992,7 +996,8 @@ async function testToolIsolationAndWindowBudget() {
   const tab = await createTab(backing, gw);
   try {
     runInTab(tab, "S.search = true; S.perm = 'auto'; S.quickAnswer = true; syncPills();");
-    // Request builder must ignore quickAnswer bounds and restrict tools to find_urls/read_page
+    // Request builder must ignore quickAnswer bounds, restrict tools to find_urls/read_page, and preserve user's desired max_tokens depth
+    runInTab(tab, "S.vals.max_tokens = 16384;");
     const req = runInTab(tab, `(() => {
       const ag = { agentId: "researcher-1", cacheSalt: "salt-1", messages: [{ role: "user", content: "q" }] };
       return StudioTeam.buildRequest(ag);
@@ -1001,6 +1006,7 @@ async function testToolIsolationAndWindowBudget() {
     assert.equal(req.chat_template_kwargs.studio_bounded_reasoning, undefined, "no studio_bounded_reasoning");
     assert.deepEqual(req.tools.map((t) => t.function.name).sort(), ["find_urls", "read_page"]);
     assert.equal(req.cache_salt, "salt-1");
+    assert.equal(req.max_tokens, 16384, "user max_tokens depth preserved without 4096 shortening");
 
     // Disallowed tools rejected without gateway call
     for (const badTool of ["python", "terminal", "memory", "draw_svg"]) {
@@ -1306,18 +1312,35 @@ async function testPlannerTwoDomainsSkipsEditsAndStaleActions() {
 
       // Detect Stage: Researcher (when T3 approves and kicks off research)
       if (allText.includes("You are independent researcher")) {
-        const readCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
-        if (!readCalls) {
+        if (last.includes("Write ONLY Researcher Section")) {
+          const sidMatch = /\[(S\d+)\]/.exec(allText);
+          const sid = sidMatch ? sidMatch[1] : "S2";
           return sseResponse([{
-            choices: [{ delta: { tool_calls: [{ index: 0, id: "tc_r1", function: { name: "read_page", arguments: JSON.stringify({ url: "https://methods.example.org/guide?page=2", chars: 800 }) } }] }, finish_reason: "tool_calls" }]
+            choices: [{ delta: { content: `Detailed analysis of primary conditions and method [${sid}].` }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 720, completion_tokens: 90 }
           }]);
         }
+        const searchCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
+        if (!searchCalls) {
+          return sseResponse([{
+            choices: [{ delta: { tool_calls: [{ index: 0, id: "tc_rs1", function: { name: "find_urls", arguments: JSON.stringify({ queries: ["fusion grid primary evidence"] }) } }] }, finish_reason: "tool_calls" }]
+          }]);
+        }
+        const readCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!readCalls) {
+          const num = Number((/researcher-(\d)/.exec(body.cache_salt || "") || [])[1] || 1);
+          return sseResponse([{
+            choices: [{ delta: { tool_calls: [{ index: 0, id: "tc_r1", function: { name: "read_page", arguments: JSON.stringify({ url: `https://methods.example.org/guide?page=2&worker=${num}`, chars: 800 }) } }] }, finish_reason: "tool_calls" }]
+          }]);
+        }
+        const sidMatch = /\[(S\d+)\]\s+https:\/\/methods\.example\.org\/guide/.exec(allText);
+        const sid = sidMatch ? sidMatch[1] : "S2";
         return sseResponse([{
           choices: [{
             delta: {
               content: JSON.stringify({
                 summary: "Scoped findings verified.",
-                findings: [{ claim: "Primary evidence confirmed.", source_ids: ["S1"], confidence: "high", notes: "" }],
+                findings: [{ claim: "Primary evidence confirmed.", source_ids: [sid], confidence: "high", notes: "Verified under baseline test conditions." }],
                 confidence: "high",
                 limitations: [],
                 unresolved_disagreements: [],
@@ -1450,6 +1473,10 @@ async function testPlannerTwoDomainsSkipsEditsAndStaleActions() {
     assert.equal(approved.run.approvalRevision, 4);
     assert.ok(["researching", "reconciling", "complete"].includes(approved.run.state));
     assert.equal(Object.keys(approved.run.agents).length, 7, "1 planner + 6 researcher agents initialized");
+    // Card title/header must say Deep Search and never expose raw internal runId
+    const cardHead = tab.$(".team-card-head")?.textContent || "";
+    assert.match(cardHead, /Deep Search/);
+    assert.equal(cardHead.includes(approved.run.runId), false, "raw internal runId omitted from card header");
     await tab.team.pauseActive("t3_test_done");
 
     // --- Domain 2: Decision / Comparison Question ---
@@ -1546,6 +1573,9 @@ async function testResearchersOverlapIsolationAndCompaction() {
   const finishOrder = [];
   let a1PromptCountCalls = 0;
   let a3InvalidCitationSent = false;
+  let a3InvalidSectionCitationSent = false;
+  let a3SectionRepairPromptSawIds = false;
+  let a1SectionContinued = false;
 
   const gw = createMockGateway({
     onTool: async (body) => {
@@ -1568,6 +1598,7 @@ async function testResearchersOverlapIsolationAndCompaction() {
     },
     onChat: async (body, opts, sseResponse) => {
       const msgs = body.messages || [];
+      const last = msgs[msgs.length - 1]?.content || "";
       const allText = JSON.stringify(msgs);
       const rec = handleReconcileMock(allText, msgs, sseResponse);
       if (rec) return rec;
@@ -1619,33 +1650,78 @@ async function testResearchersOverlapIsolationAndCompaction() {
         }]);
       }
 
-      // Researcher stages: enforce 64K window invariants
+      // Researcher stages: enforce 64K window invariants + genuine search/read + narrative sections
       const salt = body.cache_salt || "";
       const mId = /researcher-(\d)/.exec(salt);
       const num = mId ? Number(mId[1]) : 0;
       const toolResults = msgs.filter((m) => m.role === "tool").length;
+      const searchCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
+      const readCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
 
       concurrent++;
       maxConcurrent = Math.max(maxConcurrent, concurrent);
-      if (toolResults === 0) startOrder.push(`A${num}`);
+      if (toolResults === 0 && !last.includes("Write ONLY Researcher Section")) startOrder.push(`A${num}`);
       try {
-        const delay = num === 2 ? 110 : num === 1 ? 10 : 25;
+        const delay = num === 2 ? (toolResults === 0 ? 180 : 12) : num === 1 ? 8 : 15;
         await new Promise((r) => setTimeout(r, delay));
         if (opts.signal?.aborted) throw new DOMException("aborted", "AbortError");
 
-        // A1 does 2 tool rounds so it triggers compaction!
-        if (num === 1 && toolResults < 2) {
-          if (toolResults === 0) {
-            return toolCallSse(sseResponse, "r1_s", "find_urls", { queries: ["mem latency angle 1"] });
+        // Researcher Phase 2: narrative section repair & continuation
+        if (last.includes("Repair Researcher Section citations")) {
+          a3SectionRepairPromptSawIds = /Available verified sources[\s\S]*\[S\d+\]/.test(last);
+          const sidMatch = /\[(S\d+)\]/.exec(last);
+          const sid = sidMatch ? sidMatch[1] : "S2";
+          return sseResponse([{
+            choices: [{ delta: { content: `Repaired narrative section for A${num} citing [${sid}] with verified conditions.` }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 920, completion_tokens: 60 }
+          }]);
+        }
+        if (last.includes("Continue ONLY Researcher Section from where you stopped")) {
+          a1SectionContinued = true;
+          const sidMatch = /\[(S\d+)\]/.exec(allText);
+          const sid = sidMatch ? sidMatch[1] : "S2";
+          if (num === 1) finishOrder.push("A1");
+          return sseResponse([{
+            choices: [{ delta: { content: ` Continued detailed comparison and limitations [${sid}].` }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 950, completion_tokens: 70 }
+          }]);
+        }
+        if (last.includes("Write ONLY Researcher Section")) {
+          const sidMatch = /-\s+\[(S\d+)\]/.exec(last) || /\[(S\d+)\]/.exec(allText);
+          const sid = sidMatch ? sidMatch[1] : "S2";
+          if (num === 1) {
+            return sseResponse([{
+              choices: [{ delta: { content: `Method & steady-state conditions for A1 [${sid}]:` }, finish_reason: "length" }],
+              usage: { prompt_tokens: 900, completion_tokens: 50 }
+            }]);
           }
-          return toolCallSse(sseResponse, "r1_r", "read_page", { url: "https://src.example.org/doc?topic=q8&page=2&utm_medium=social#top", chars: 1200 });
+          if (num === 3 && !a3InvalidSectionCitationSent) {
+            a3InvalidSectionCitationSent = true;
+            return sseResponse([{
+              choices: [{ delta: { content: `Draft citing invalid [S99] and planner-only [S1].` }, finish_reason: "stop" }],
+              usage: { prompt_tokens: 900, completion_tokens: 40 }
+            }]);
+          }
+          if (num === 2) finishOrder.push("A2");
+          else if (num !== 1) finishOrder.push(`A${num}`);
+          return sseResponse([{
+            choices: [{ delta: { content: `Detailed analysis for A${num} covering method, baseline figures, contrary checks, and limitations [${sid}].` }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 900, completion_tokens: 90 }
+          }]);
         }
 
-        if (toolResults === 0) {
-          return toolCallSse(sseResponse, `r${num}_r`, "read_page", { url: `https://src.example.org/a${num}?page=${num}&utm_source=x`, chars: 800 });
+        // Genuine search before read for every researcher!
+        if (!searchCalls && !allText.includes("ARCHIVED WORKING FINDINGS")) {
+          return toolCallSse(sseResponse, `r${num}_s`, "find_urls", { queries: [`mem angle ${num}`] });
+        }
+        if (!readCalls && !allText.includes("ARCHIVED WORKING FINDINGS")) {
+          const url = num === 1
+            ? "https://src.example.org/doc?topic=q8&page=2&utm_medium=social#top"
+            : `https://src.example.org/a${num}?page=${num}&utm_source=x`;
+          return toolCallSse(sseResponse, `r${num}_r`, "read_page", { url, chars: 1200 });
         }
 
-        // A3 tests invalid/unread citation rejection before valid report!
+        // A3 tests invalid/unread citation rejection before valid structured report!
         if (num === 3 && !a3InvalidCitationSent) {
           a3InvalidCitationSent = true;
           return sseResponse([{
@@ -1653,7 +1729,7 @@ async function testResearchersOverlapIsolationAndCompaction() {
               delta: {
                 content: JSON.stringify({
                   summary: "Bad citation test",
-                  findings: [{ claim: "Hallucinated source", source_ids: ["S999"], confidence: "high", notes: "" }],
+                  findings: [{ claim: "Hallucinated source", source_ids: ["S999"], confidence: "high", notes: "Test" }],
                   confidence: "high",
                   limitations: [],
                   unresolved_disagreements: [],
@@ -1667,22 +1743,18 @@ async function testResearchersOverlapIsolationAndCompaction() {
           }]);
         }
 
-        // Extract valid S# from this agent's messages (even if compacted!)
         const sidMatch = /\[(S\d+)\]/.exec(allText);
         const sid = sidMatch ? sidMatch[1] : "S2";
         if (toolResults > 0 && !msgs.some((m) => m.role === "assistant" && m.tool_calls)) {
-          // Was compacted! Must still carry S# into report!
           assert.ok(allText.includes("ARCHIVED WORKING FINDINGS"), "compacted archive preserved");
         }
-        if (num === 2) finishOrder.push("A2");
-        else if (toolResults >= 1) finishOrder.push(`A${num}`);
 
         return sseResponse([{
           choices: [{
             delta: {
               content: JSON.stringify({
                 summary: `Findings for A${num}`,
-                findings: [{ claim: `Verified claim ${num}`, source_ids: [sid], confidence: "high", notes: "" }],
+                findings: [{ claim: `Verified claim ${num}`, source_ids: [sid], confidence: "high", notes: `Conditions and caveats for A${num}` }],
                 confidence: "high",
                 limitations: ["Mocked scope"],
                 unresolved_disagreements: [],
@@ -1725,7 +1797,6 @@ async function testResearchersOverlapIsolationAndCompaction() {
     assert.equal(res.ok, true);
     const run = res.run;
     assert.equal(run.maxObservedSlots, 2, "exactly 2 researcher slots ran concurrently");
-    // A1 was fast (10ms) and A2 was slow (110ms): A3 MUST have started before A2 finished!
     const a3StartIdx = startOrder.indexOf("A3");
     const a2StartIdx = startOrder.indexOf("A2");
     assert.ok(a3StartIdx > a2StartIdx && a3StartIdx >= 2, "A3 started when slot 0 refilled");
@@ -1733,18 +1804,27 @@ async function testResearchersOverlapIsolationAndCompaction() {
     const a2FinishIdx = finishOrder.indexOf("A2");
     assert.ok(a1FinishIdx >= 0 && a1FinishIdx < a2FinishIdx, "A1 finished before slow A2");
 
-    // Check per-agent isolation & URL canonicalization
+    // Check per-agent isolation, genuine search/read counters, and narrative sections
     const salts = new Set();
     for (let i = 1; i <= 6; i++) {
       const ag = run.agents[`researcher-${i}`];
       assert.equal(ag.status, "completed", `researcher-${i} completed`);
+      assert.ok(ag.counters.searches >= 1, `researcher-${i} ran genuine search`);
+      assert.ok(ag.counters.reads >= 1, `researcher-${i} recorded successful read`);
+      assert.ok(ag.report.sections.length >= 1, `researcher-${i} produced narrative sections`);
+      assert.ok(ag.report.findings[0].notes.includes(`A${i}`), `researcher-${i} preserved finding notes`);
       salts.add(ag.cacheSalt);
     }
     assert.equal(salts.size, 6, "6 distinct cache salts");
     assert.ok(run.agents["researcher-1"].archivedFindings.length >= 1, "researcher-1 compacted & archived findings");
+    assert.equal(a1SectionContinued, true, "researcher-1 narrative section continued across finish_reason=length");
+    assert.match(run.agents["researcher-1"].report.fullText, /Method & steady-state conditions[\s\S]*Continued detailed comparison/);
+    assert.equal(a3InvalidCitationSent, true, "invalid S999 citation was caught & repaired");
+    assert.equal(a3InvalidSectionCitationSent, true, "invalid/unowned section citation was caught");
+    assert.equal(a3SectionRepairPromptSawIds, true, "section citation repair explained available agent IDs");
+    assert.doesNotMatch(run.agents["researcher-3"].report.fullText, /Unverified ref/, "repaired narrative section has clean citations");
     assert.ok(a1PromptCountCalls >= 2);
     assert.ok(run.evidence.some((s) => s.canonicalUrl === "https://src.example.org/doc?page=2&topic=q8"), "URL normalized preserving params");
-    assert.equal(a3InvalidCitationSent, true, "invalid S999 citation was caught & repaired");
     for (const req of gw.state.completionRequests) {
       assert.ok((req.max_tokens || 0) <= 65536);
     }
@@ -1759,6 +1839,7 @@ async function testResearchersRetriesStopAndExtensions() {
   let r1Attempts = 0;
   let r2Attempts = 0;
   let r2AllowSuccess = false;
+  let r3FailReadOnce = true;
   let r4StallMode = true;
   let pauseTriggered = false;
   let holdAbortTest = false;
@@ -1770,12 +1851,18 @@ async function testResearchersRetriesStopAndExtensions() {
         return { ok: true, output: "1. Lead | https://ext.example.org/gap", sources: [{ url: "https://ext.example.org/gap", title: "Gap" }] };
       }
       if (body.name === "read_page") {
+        const u = body.arguments?.url || "";
+        if (u.includes("fail-once") && r3FailReadOnce) {
+          r3FailReadOnce = false;
+          return { ok: false, output: "HTTP 404 Not Found" };
+        }
         return { ok: true, title: "Verified Page", output: "[chars 0-600 of 600]\nPrimary thermal resistance is 0.42 C/W." };
       }
       return { ok: false, output: "err" };
     },
     onChat: async (body, opts, sseResponse) => {
       const msgs = body.messages || [];
+      const last = msgs[msgs.length - 1]?.content || "";
       const allText = JSON.stringify(msgs);
       const rec = handleReconcileMock(allText, msgs, sseResponse);
       if (rec) return rec;
@@ -1791,6 +1878,7 @@ async function testResearchersRetriesStopAndExtensions() {
 
       const salt = body.cache_salt || "";
       const num = Number((/researcher-(\d)/.exec(salt) || [])[1] || 0);
+      const searchCount = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
       const readCount = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
 
       if (holdAbortTest && num === 5) {
@@ -1801,8 +1889,16 @@ async function testResearchersRetriesStopAndExtensions() {
         return new Response(JSON.stringify({ error: { message: "rate limited" } }), { status: 429, headers: { "Retry-After": "10" } });
       }
 
+      if (last.includes("Write ONLY Researcher Section")) {
+        const sidMatch = /-\s+\[(S\d+)\]/.exec(last) || /\[(S\d+)\]/.exec(allText);
+        const sid = sidMatch ? sidMatch[1] : "S2";
+        return sseResponse([{
+          choices: [{ delta: { content: `Detailed thermal narrative for worker ${num} citing [${sid}].` }, finish_reason: "stop" }]
+        }]);
+      }
+
       // Researcher 1: transient 429 + 503 -> succeeds on 3rd attempt (2 retries)!
-      if (num === 1 && readCount === 0) {
+      if (num === 1 && searchCount === 0) {
         r1Attempts++;
         if (r1Attempts === 1) return new Response(JSON.stringify({ error: { message: "429" } }), { status: 429, headers: { "Retry-After": "0.02" } });
         if (r1Attempts === 2) return new Response(JSON.stringify({ error: { message: "503" } }), { status: 503 });
@@ -1838,6 +1934,15 @@ async function testResearchersRetriesStopAndExtensions() {
         return toolCallSse(sseResponse, `r4_s_${msgs.length}`, "find_urls", { queries: [`thermal gap ${msgs.length}`] });
       }
 
+      if (searchCount === 0) {
+        return toolCallSse(sseResponse, `r${num}_search`, "find_urls", { queries: [`thermal spec ${num}`] });
+      }
+      if (num === 3 && readCount === 0) {
+        return toolCallSse(sseResponse, "r3_fail", "read_page", { url: "https://ext.example.org/fail-once", chars: 500 });
+      }
+      if (num === 3 && readCount === 1) {
+        return toolCallSse(sseResponse, "r3_ok", "read_page", { url: "https://ext.example.org/p3", chars: 500 });
+      }
       if (readCount === 0) {
         return toolCallSse(sseResponse, `r${num}_read`, "read_page", { url: `https://ext.example.org/p${num}`, chars: 500 });
       }
@@ -1849,7 +1954,7 @@ async function testResearchersRetriesStopAndExtensions() {
           delta: {
             content: JSON.stringify({
               summary: `Report ${num}`,
-              findings: [{ claim: `Claim ${num}`, source_ids: [sid], confidence: "high", notes: "" }],
+              findings: [{ claim: `Claim ${num}`, source_ids: [sid], confidence: "high", notes: `Verified spec ${num}` }],
               confidence: "high",
               limitations: [],
               unresolved_disagreements: [],
@@ -1873,36 +1978,42 @@ async function testResearchersRetriesStopAndExtensions() {
     const rev = await runInTab(tab, "send()");
     assert.equal(rev.state, "review");
 
-    // 1. Run with R1 transient retries, R2 failure exhaustion, R4 stall
+    // 1. Run with R1 transient retries, R2 failure exhaustion, R3 failed-read counter check, R4 stall
     const after1 = (await tab.team.approvePlan(rev.runId, rev.revision)).run;
     assert.equal(r1Attempts, 3, "R1 retried twice and succeeded");
     assert.equal(r2Attempts, 3, "R2 failed after 2 retries (3 attempts)");
     assert.equal(after1.agents["researcher-1"].status, "completed");
     assert.equal(after1.agents["researcher-2"].status, "failed");
     assert.equal(after1.agents["researcher-3"].status, "completed");
+    assert.equal(after1.agents["researcher-3"].counters.reads, 1, "failed read_page did not increment successful reads counter");
+    assert.equal(after1.agents["researcher-3"].counters.readAttempts, 2, "readAttempts tracked both attempts");
     assert.equal(after1.agents["researcher-4"].status, "needs_extension");
+    assert.equal(after1.agents["researcher-4"].counters.reads, 0);
+    assert.equal(after1.agents["researcher-4"].report.sections.length, 0, "no filler narrative sections written without evidence");
     assert.equal(after1.state, "blocked", "stops on failure without auto-synthesizing");
 
     // Partial synthesis WITHOUT explicit consent must be rejected!
     const noConsent = await tab.team.proceedToSynthesisWithGaps(rev.runId, { explicitPartialConsent: false });
     assert.equal(noConsent, null);
 
-    // Retry failed assignments: finished jobs (R1, R3, R5, R6) MUST be preserved (rounds unchanged)!
+    // Retry failed assignments: finished jobs (R1, R3, R5, R6) and needs_extension R4 MUST be preserved!
     const r3RoundsBefore = after1.agents["researcher-3"].counters.rounds;
     r2AllowSuccess = true;
     const afterRetry = await tab.team.retryFailedResearchers(rev.runId);
     assert.equal(afterRetry.agents["researcher-3"].counters.rounds, r3RoundsBefore, "completed R3 not re-run");
     assert.equal(afterRetry.agents["researcher-2"].status, "completed", "R2 succeeded on retry");
 
-    // Now R4 stalled -> run must enter extension_decision!
+    // Now R4 stalled -> run must enter extension_decision with clear resumable gap!
     assert.equal(afterRetry.state, "extension_decision");
     assert.ok(afterRetry.agents["researcher-4"].gaps.some((g) => /thermal/i.test(g)));
+    assert.match(tab.$(".team-card").textContent, /Verify primary thermal resistance/);
 
     // Extend tranche for R4 -> R4 succeeds and completes synthesis!
     r4StallMode = false;
     const afterExtend = await tab.team.extendResearchTranche(rev.runId);
     assert.equal(afterExtend.agents["researcher-4"].trancheExtensions, 1);
     assert.equal(afterExtend.agents["researcher-4"].status, "completed");
+    assert.ok(afterExtend.agents["researcher-4"].report.sections.length >= 1);
     assert.ok(["reconciling", "complete"].includes(afterExtend.state));
 
     // Test Abort during Retry-After backoff timer (no new work after cancellation!)
@@ -2004,6 +2115,20 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
         if (failAssignment6 && num === 6) {
           return new Response(JSON.stringify({ error: { message: "upstream 503" } }), { status: 503 });
         }
+        if (last.includes("Write ONLY Researcher Section")) {
+          const sidMatch = /-\s+\[(S\d+)\]/.exec(last) || /\[(S\d+)\]/.exec(allText);
+          const sid = sidMatch ? sidMatch[1] : "S2";
+          return sseResponse([{
+            choices: [{
+              delta: {
+                content: `Narrative analysis for A${num}: measured under steady-state Q8 conditions [${sid}], comparing opposing benchmarks and noting scope limitations.`
+              },
+              finish_reason: "stop"
+            }]
+          }]);
+        }
+        const searches = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
+        if (!searches) return toolCallSse(sseResponse, `r${num}_search`, "find_urls", { queries: [`option xy ${num}`] });
         const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
         if (!reads) return toolCallSse(sseResponse, `r${num}_read`, "read_page", { url: `https://primary.example.org/a${num}`, chars: 400 });
         const sid = (/\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
@@ -2013,11 +2138,11 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
             delta: {
               content: JSON.stringify({
                 summary: `Report ${num}`,
-                findings: [{ claim, source_ids: [sid], confidence: "high", notes: "" }],
+                findings: [{ claim, source_ids: [sid], confidence: num === 2 ? "medium" : "high", notes: `Detailed method note ${num}: measured on 64K Q8` }],
                 confidence: "high",
-                limitations: [],
+                limitations: [`Worker ${num} hardware scope`],
                 unresolved_disagreements: num === 2 ? ["14.2 ms vs 19.8 ms discrepancy"] : [],
-                unavailable_material: [],
+                unavailable_material: num === 1 ? ["Vendor internal benchmark log (private)"] : [],
                 remaining_gaps: [],
                 coverage_complete: true
               })
@@ -2165,22 +2290,35 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
     assert.doesNotMatch(md, /javascript:alert/, "javascript URL removed");
     assert.doesNotMatch(md, /<script>/i, "raw script tag escaped");
 
-    // Check export Markdown contains guide, plan, 6 reports, matrix, synthesis, sources & zero secrets
+    // Check export Markdown contains guide, plan, 6 reports (with notes, confidence, narrative sections, unavailable material & links), matrix, synthesis, sources & zero secrets
     const exp = await tab.team.exportMarkdown(run.runId);
+    assert.match(exp.markdown, /# Deep Search Report/);
     assert.match(exp.markdown, /1\. Sourced Methods Guide/);
     assert.match(exp.markdown, /2\. Approved Research Plan/);
     assert.match(exp.markdown, /3\. Individual Researcher Reports/);
     assert.match(exp.markdown, /A6:/);
+    assert.match(exp.markdown, /Detailed method note 1: measured on 64K Q8/);
+    assert.match(exp.markdown, /\[high\]/);
+    assert.match(exp.markdown, /\[medium\]/);
+    assert.match(exp.markdown, /Vendor internal benchmark log \(private\)/);
+    assert.match(exp.markdown, /Narrative analysis for A1: measured under steady-state Q8 conditions/);
+    assert.match(exp.markdown, /https:\/\/primary\.example\.org\/a1/);
     assert.match(exp.markdown, /4\. Evidence Matrix & Conflicts/);
     assert.match(exp.markdown, /5\. Final Synthesis/);
     assert.match(exp.markdown, /Verified Sources Ledger/);
     assert.equal(exp.markdown.includes("DO_NOT_EXPORT_SECRET"), false, "no apiKey leaked in export");
 
-    // Verify UI tabs switch between Final Synthesis, Individual Reports, and Evidence Matrix
+    // Verify UI tabs switch between Final Synthesis, Individual Reports, and Evidence Matrix & expose all details
     const reportTabBtn = tab.$('button[data-team-act="switch-tab"][data-tab="reports"]');
     assert.ok(reportTabBtn);
+    assert.equal(reportTabBtn.getAttribute("role"), "tab");
     reportTabBtn.click();
-    assert.match(tab.$(".team-card").textContent, /Verified aspect 3/);
+    const cardText = tab.$(".team-card").textContent;
+    assert.match(cardText, /Verified aspect 3/);
+    assert.match(cardText, /Detailed method note 1: measured on 64K Q8/);
+    assert.match(cardText, /Vendor internal benchmark log/);
+    assert.match(cardText, /Narrative analysis for A1/);
+    assert.equal(tab.$(".team-card-head").textContent.includes(run.runId), false, "raw internal runId omitted from header");
 
     // --- Test 2: Partial consent synthesis when A6 fails ---
     failAssignment6 = true;
@@ -2210,6 +2348,373 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
   }
 }
 
+async function testT6bValidationDepthAndRecovery() {
+  const backing = createBrowserBacking();
+  const gw = createMockGateway();
+  const tab = await createTab(backing, gw);
+  try {
+    // 1. Direct validateResearcherReport enforcement
+    const runStub = {
+      evidence: [
+        { sourceId: "S1", canonicalUrl: "https://ex.org/planner", aliasUrls: [], title: "Planner Only", agentIds: ["planner"] },
+        { sourceId: "S2", canonicalUrl: "https://ex.org/r2", aliasUrls: ["https://ex.org/r2-redir"], title: "R2 Doc", agentIds: ["researcher-2"] }
+      ]
+    };
+    const agGood = { agentId: "researcher-2", evidence: ["S2"], counters: { searches: 1, reads: 1 } };
+    const agNoSearch = { agentId: "researcher-2", evidence: ["S2"], counters: { searches: 0, reads: 1 } };
+    const agNoRead = { agentId: "researcher-2", evidence: [], counters: { searches: 1, reads: 0 } };
+
+    // Empty citation array rejected (even alongside a valid finding)
+    const emptyCite = tab.team.validateResearcherReport({
+      summary: "Summary", confidence: "high",
+      findings: [{ claim: "Unsupported claim", source_ids: [], confidence: "high", notes: "x" }],
+      remaining_gaps: [], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(emptyCite.ok, false, "empty source_ids array rejected");
+    assert.match(emptyCite.errors.join(" "), /empty source_ids|S2/);
+
+    const mixedEmptyCite = tab.team.validateResearcherReport({
+      summary: "Summary", confidence: "high",
+      findings: [
+        { claim: "Supported claim", source_ids: ["S2"], confidence: "high", notes: "ok" },
+        { claim: "Sneaky unsupported claim", source_ids: [], confidence: "high", notes: "bad" }
+      ],
+      remaining_gaps: [], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(mixedEmptyCite.ok, false, "empty source_ids rejected even alongside valid findings");
+
+    // Missing source_ids rejected
+    const missingCite = tab.team.validateResearcherReport({
+      summary: "Summary", confidence: "high",
+      findings: [{ claim: "No source field" }],
+      remaining_gaps: [], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(missingCite.ok, false, "missing source_ids rejected");
+
+    // unavailable_material-only completion or wrap-up without explicit remaining_gaps rejected
+    const unavailOnly = tab.team.validateResearcherReport({
+      summary: "All blocked", confidence: "low",
+      findings: [], unavailable_material: ["Paywalled PDF"], remaining_gaps: [], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(unavailOnly.ok, false, "unavailable_material-only rejected");
+    const unavailOnlyIncomplete = tab.team.validateResearcherReport({
+      summary: "All blocked", confidence: "low",
+      findings: [], unavailable_material: ["Paywalled PDF"], remaining_gaps: [], coverage_complete: false
+    }, agGood, runStub, { allowIncomplete: true });
+    assert.equal(unavailOnlyIncomplete.ok, false, "unavailable_material-only without remaining_gaps rejected even in wrap-up");
+
+    // Malformed findings rejected
+    const malformed = tab.team.validateResearcherReport({
+      summary: "Malformed", confidence: "medium",
+      findings: [{ claim: "" }, "bad-entry"], remaining_gaps: ["gap"], coverage_complete: false
+    }, agGood, runStub);
+    assert.equal(malformed.ok, false, "malformed findings rejected");
+
+    // Zero searches rejected
+    const noSearch = tab.team.validateResearcherReport({
+      summary: "Skipped search", confidence: "high",
+      findings: [{ claim: "Claim", source_ids: ["S2"] }], remaining_gaps: [], coverage_complete: true
+    }, agNoSearch, runStub);
+    assert.equal(noSearch.ok, false, "completion without search rejected");
+
+    // Zero reads rejected with useful feedback
+    const noRead = tab.team.validateResearcherReport({
+      summary: "No reads", confidence: "low",
+      findings: [], unavailable_material: ["403"], remaining_gaps: ["Verify docs"], coverage_complete: false
+    }, agNoRead, runStub);
+    assert.equal(noRead.ok, false, "normal completion/exit with 0 reads rejected");
+    assert.match(noRead.errors.join(" "), /successful reads: 0/);
+
+    // Unowned S1 (owned by planner) rejected & available S2 explained
+    const unowned = tab.team.validateResearcherReport({
+      summary: "Stole S1", confidence: "high",
+      findings: [{ claim: "Claim", source_ids: ["S1"] }], remaining_gaps: [], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(unowned.ok, false, "unowned S1 rejected");
+    assert.match(unowned.errors.join(" "), /not read by researcher-2[\s\S]*S2/);
+
+    // Explicit gaps cannot declare coverage_complete: true
+    const gapComplete = tab.team.validateResearcherReport({
+      summary: "Has gaps", confidence: "medium",
+      findings: [{ claim: "Partial", source_ids: ["S2"] }],
+      remaining_gaps: ["Need stress test"], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(gapComplete.ok, false, "coverage_complete: true with remaining_gaps rejected");
+
+    // Under allowIncomplete:true, forced wrap-up with gaps stays incomplete (coverage_complete: false)
+    const gapIncomplete = tab.team.validateResearcherReport({
+      summary: "Has gaps", confidence: "medium",
+      findings: [{ claim: "Partial", source_ids: ["S2"] }],
+      remaining_gaps: ["Need stress test"], coverage_complete: false
+    }, agGood, runStub, { allowIncomplete: true });
+    assert.equal(gapIncomplete.ok, true);
+    assert.equal(gapIncomplete.value.coverage_complete, false);
+
+    // Redirect alias URL normalizes to S2 & valid complete report succeeds
+    const valid = tab.team.validateResearcherReport({
+      summary: "Verified", confidence: "high",
+      findings: [{ claim: "Verified via S2", source_ids: ["S2"], confidence: "high", notes: "Full note" }],
+      remaining_gaps: [], coverage_complete: true
+    }, agGood, runStub);
+    assert.equal(valid.ok, true);
+    assert.equal(valid.value.coverage_complete, true);
+
+    // 2. repairInterruptedAgentTail strips incomplete tool calls
+    const brokenAgent = {
+      messages: [
+        { role: "system", content: "sys" },
+        { role: "user", content: "q" },
+        { role: "assistant", content: "", tool_calls: [{ id: "tc1", type: "function", function: { name: "find_urls", arguments: "{}" } }] }
+      ]
+    };
+    assert.equal(tab.team.repairInterruptedAgentTail(brokenAgent), true);
+    assert.equal(brokenAgent.messages.length, 2, "unanswered assistant tool_call stripped on resume");
+
+    // 3. packReconcileBatches splits oversized single report without silent truncation
+    const longParaA = "Alpha measurement paragraph: " + "A".repeat(1800);
+    const longParaB = "Beta counter-evidence paragraph: " + "B".repeat(1800);
+    const bigReports = [{
+      assignment_id: "a1",
+      title: "Big Report",
+      status: "completed",
+      confidence: "high",
+      summary: "Detailed summary",
+      findings: [{ claim: "Claim 1", source_ids: ["S2"], confidence: "high", notes: "Long note" }],
+      sections: [{ id: "test_1", title: "Evidence Test 1", text: longParaA + "\n\n" + longParaB }],
+      limitations: [], unresolved_disagreements: [], unavailable_material: [], remaining_gaps: []
+    }];
+    const packed = await tab.team.packReconcileBatches(
+      { originalQuestion: "Big topic", evidence: [{ sourceId: "S2", canonicalUrl: "https://ex.org/r2" }] },
+      { agentId: "planner", cacheSalt: "team:t:planner", messages: [{ role: "system", content: "sys" }] },
+      bigReports,
+      { threshold: 800, batchSize: 3 }
+    );
+    assert.ok(packed.batches.length >= 2, `oversized report split cleanly across ${packed.batches.length} batches`);
+    const reassembledSections = packed.batches.flat().filter((u) => u.section).map((u) => u.section.text).join("");
+    assert.ok(reassembledSections.includes(longParaA) && reassembledSections.includes(longParaB), "zero silent truncation across packed reconcile batches");
+
+    // 4. verifySectionCitations binds exact links & supports multi-citations
+    const citRes = tab.team.verifySectionCitations("See [S2] and [S1, S2] plus [S99].", runStub, { allowedSourceIds: new Set(["S2"]) });
+    assert.match(citRes.text, /\[S2\]\(https:\/\/ex\.org\/r2\)/);
+    assert.match(citRes.text, /\[Unverified ref S1 — not read by this agent\]/);
+    assert.match(citRes.text, /\[Unverified ref S99\]/);
+    assert.equal(citRes.flags.length, 2);
+
+    // 5. Legacy deepPlanAction still preserved
+    assert.equal(runInTab(tab, `deepPlanAction({ _studioDeepPlan: "pending" }, "ok run it")`), "research");
+    assert.equal(runInTab(tab, `deepPlanAction({ _studioDeepPlan: "pending" }, "focus on costs")`), "revise");
+  } finally {
+    tab.destroy();
+  }
+
+  // 6. Mid-Phase-2 & Mid-Reconcile recoverability test (checkpoints skip completed sections & batches)
+  const recBacking = createBrowserBacking();
+  let pauseMidSection = true;
+  let r1Section1Calls = 0;
+  let r1Section2Calls = 0;
+  let reconcileBatch1Calls = 0;
+  let tabRecRef = null;
+
+  const recGw = createMockGateway({
+    onTool: async (body) => {
+      if (body.name === "find_urls") return { ok: true, output: "1. Doc | https://rec.example.org/p", sources: [{ url: "https://rec.example.org/p", title: "Doc" }] };
+      if (body.name === "read_page") {
+        const u = body.arguments?.url || "";
+        return { ok: true, title: "Doc " + u, output: `[chars 0-500 of 500]\nVerified metrics for ${u}.` };
+      }
+      return { ok: false, output: "err" };
+    },
+    onChat: async (body, opts, sseResponse) => {
+      const msgs = body.messages || [];
+      const last = msgs[msgs.length - 1]?.content || "";
+      const allText = JSON.stringify(msgs);
+      if (last.includes("Reconcile batch")) {
+        if (last.includes("(1/")) reconcileBatch1Calls++;
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ digest_points: [{ topic: "T", normalized_quantity: "10ms", assignment_id: "a1", summary: "S", source_ids: ["S2"], fact_or_judgment: "fact" }], potential_conflicts: [] }) }, finish_reason: "stop" }] }]);
+      }
+      if (last.includes("Build the unified Evidence Matrix")) {
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ evidence_matrix: [{ criterion_or_topic: "T", normalized_quantity: "10ms", cells: [{ assignment_id: "a1", finding_summary: "OK", source_ids: ["S2"], fact_or_judgment: "fact", status: "supported" }], missing_cells: [], conflict_detected: false, conflict_summary: "" }], decisive_conflicts: [] }) }, finish_reason: "stop" }] }]);
+      }
+      if (last.includes("Write ONLY Section")) {
+        return sseResponse([{ choices: [{ delta: { content: "Synthesis section [S2]." }, finish_reason: "stop" }] }]);
+      }
+      if (allText.includes("You are independent researcher")) {
+        const num = Number((/researcher-(\d)/.exec(body.cache_salt || "") || [])[1] || 0);
+        if (last.includes("Write ONLY Researcher Section")) {
+          const sid = (/-\s+\[(S\d+)\]/.exec(last) || [])[1] || "S2";
+          if (num === 1 && last.includes("Test 1")) {
+            r1Section1Calls++;
+            return sseResponse([{ choices: [{ delta: { content: `R1 Section 1 detailed text [${sid}].` }, finish_reason: "stop" }] }]);
+          }
+          if (num === 1 && last.includes("Test 2")) {
+            r1Section2Calls++;
+            if (pauseMidSection) {
+              pauseMidSection = false;
+              setTimeout(() => tabRecRef?.team.pauseActive("mid_section_pause"), 0);
+              await new Promise((r) => setTimeout(r, 40));
+              if (opts.signal?.aborted) throw new DOMException("aborted", "AbortError");
+            }
+            return sseResponse([{ choices: [{ delta: { content: `R1 Section 2 detailed text [${sid}].` }, finish_reason: "stop" }] }]);
+          }
+          return sseResponse([{ choices: [{ delta: { content: `R${num} section [${sid}].` }, finish_reason: "stop" }] }]);
+        }
+        const searches = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
+        if (!searches) return toolCallSse(sseResponse, `rs_${num}`, "find_urls", { queries: [`rec ${num}`] });
+        const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!reads) return toolCallSse(sseResponse, `rr_${num}`, "read_page", { url: `https://rec.example.org/p${num}`, chars: 400 });
+        const sid = (/\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                summary: `Summary ${num}`,
+                findings: [{ claim: `Claim ${num}`, source_ids: [sid], confidence: "high", notes: `Note ${num}` }],
+                confidence: "high",
+                limitations: [], unresolved_disagreements: [], unavailable_material: [], remaining_gaps: [],
+                coverage_complete: true
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+      if (allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision")) {
+        const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!reads) return toolCallSse(sseResponse, "rm", "read_page", { url: "https://rec.example.org/m", chars: 300 });
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ question_type: "open_topic", methods_guide: { summary: "Check", credible_evidence_types: ["Docs"], bias_and_freshness_checks: ["Rev"], what_would_change_conclusions: ["Data"], sources: [{ url: "https://rec.example.org/m", title: "M", note: "" }] }, tentative_plan: { approach: "6 angles", key_unknowns: [], initial_angles: ["A1"] }, questions: [], ready_for_plan: true }) }, finish_reason: "stop" }] }]);
+      }
+      const assignments = makeSixAssignments("Rec");
+      assignments[0].evidence_tests = ["Test 1", "Test 2"];
+      return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ revised_scope: "Rec", assumptions: ["A"], evaluation_criteria: ["C"], expected_effort: { summary: "E", time_range_minutes: "5", searches_estimate: "6", uncertainty_note: "Low" }, stopping_conditions: ["Done"], assignments }) }, finish_reason: "stop" }] }]);
+    }
+  });
+
+  const tabRec = await createTab(recBacking, recGw);
+  tabRecRef = tabRec;
+  try {
+    runInTab(tabRec, "S.search = true; S.perm = 'auto'; syncPills();");
+    tabRec.pressKey("D", { metaKey: true, shiftKey: true });
+    tabRec.$("#input").value = "Recoverable long run test";
+    const rev = await runInTab(tabRec, "send()");
+    const pausedRun = (await tabRec.team.approvePlan(rev.runId, rev.revision)).run;
+    assert.equal(pausedRun.state, "paused", "paused cleanly mid-Phase-2 section 2");
+    assert.equal(pausedRun.agents["researcher-1"].sectionDrafts.length, 1, "section 1 checkpointed before pause");
+    assert.equal(r1Section1Calls, 1);
+
+    const resumed = await tabRec.team.resumeRun(rev.runId);
+    assert.equal(resumed.state, "complete", "resumed run reached complete");
+    assert.equal(r1Section1Calls, 1, "checkpointed section 1 NOT re-drafted on resume");
+    assert.ok(r1Section2Calls >= 2, "resumed directly at missing section 2");
+    assert.equal(resumed.agents["researcher-1"].report.sections.length, 2);
+    assert.equal(reconcileBatch1Calls, 1);
+
+    // 7. Interview/Review in-flight reload normalization preserves resumeState (never downgrades to methodology)
+    const intRun = {
+      runId: "tr_int_pause", chatId: "c_int_pause", generation: 1,
+      state: "interview", inFlight: true, pendingInterviewSubmit: { at: Date.now() },
+      originalQuestion: "Test", agents: { planner: { agentId: "planner", messages: [] } }
+    };
+    await tabRec.team.store.saveRun(intRun);
+    await tabRec.team.onOpenChat({ id: "c_int_pause" });
+    const normInt = await tabRec.team.store.getRun("tr_int_pause");
+    assert.equal(normInt.state, "paused");
+    assert.equal(normInt.resumeState, "interview", "in-flight interview preserves resumeState=interview");
+
+    const revRun = {
+      runId: "tr_rev_pause", chatId: "c_rev_pause", generation: 1,
+      state: "review", inFlight: true, pendingPlanBuild: { feedback: "more depth" },
+      originalQuestion: "Test", agents: { planner: { agentId: "planner", messages: [] } }
+    };
+    await tabRec.team.store.saveRun(revRun);
+    await tabRec.team.onOpenChat({ id: "c_rev_pause" });
+    const normRev = await tabRec.team.store.getRun("tr_rev_pause");
+    assert.equal(normRev.state, "paused");
+    assert.equal(normRev.resumeState, "review", "in-flight review preserves resumeState=review");
+  } finally {
+    tabRec.destroy();
+  }
+
+  // 8. End-to-end dynamic batch splitting + synthesis context pressure
+  const pressBacking = createBrowserBacking();
+  let reconcileCalls = 0;
+  const pressGw = createMockGateway({
+    onTool: async (body) => {
+      if (body.name === "find_urls") return { ok: true, output: "1. P | https://press.example.org/p", sources: [{ url: "https://press.example.org/p", title: "P" }] };
+      if (body.name === "read_page") return { ok: true, title: "Press Doc", output: `[chars 0-400 of 400]\nVerified evidence for ${body.arguments?.url}.` };
+      return { ok: false, output: "err" };
+    },
+    onChat: async (body, _opts, sseResponse) => {
+      const msgs = body.messages || [];
+      const last = msgs[msgs.length - 1]?.content || "";
+      const allText = JSON.stringify(msgs);
+      if (last.includes("Reconcile batch")) {
+        reconcileCalls++;
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ digest_points: [{ topic: "Perf", normalized_quantity: "12 ms", assignment_id: "a1", summary: "Summary", source_ids: ["S2"], fact_or_judgment: "fact" }], potential_conflicts: [] }) }, finish_reason: "stop" }] }]);
+      }
+      if (last.includes("Build the unified Evidence Matrix")) {
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ evidence_matrix: [{ criterion_or_topic: "Perf", normalized_quantity: "12 ms", cells: [{ assignment_id: "a1", finding_summary: "12 ms", source_ids: ["S2"], fact_or_judgment: "fact", status: "supported" }], missing_cells: [], conflict_detected: false, conflict_summary: "" }], decisive_conflicts: [] }) }, finish_reason: "stop" }] }]);
+      }
+      if (last.includes("Write ONLY Section")) {
+        return sseResponse([{ choices: [{ delta: { content: "Pressure synthesis grounded in [S2]." }, finish_reason: "stop" }] }]);
+      }
+      if (allText.includes("You are independent researcher")) {
+        const num = Number((/researcher-(\d)/.exec(body.cache_salt || "") || [])[1] || 0);
+        if (last.includes("Write ONLY Researcher Section")) {
+          const sid = (/-\s+\[(S\d+)\]/.exec(last) || [])[1] || "S2";
+          return sseResponse([{ choices: [{ delta: { content: `Detailed findings narrative ${num} [${sid}].` }, finish_reason: "stop" }] }]);
+        }
+        const searches = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "find_urls")).length;
+        if (!searches) return toolCallSse(sseResponse, `ps_${num}`, "find_urls", { queries: [`press ${num}`] });
+        const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!reads) return toolCallSse(sseResponse, `pr_${num}`, "read_page", { url: `https://press.example.org/p${num}`, chars: 400 });
+        const sid = (/\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ summary: `S${num}`, findings: [{ claim: `C${num}`, source_ids: [sid], confidence: "high", notes: `N${num}` }], confidence: "high", limitations: [], unresolved_disagreements: [], unavailable_material: [], remaining_gaps: [], coverage_complete: true }) }, finish_reason: "stop" }] }]);
+      }
+      if (allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision")) {
+        const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!reads) return toolCallSse(sseResponse, "pm", "read_page", { url: "https://press.example.org/m", chars: 300 });
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ question_type: "open_topic", methods_guide: { summary: "Check", credible_evidence_types: ["Docs"], bias_and_freshness_checks: ["Rev"], what_would_change_conclusions: ["Data"], sources: [{ url: "https://press.example.org/m", title: "M", note: "" }] }, tentative_plan: { approach: "6 angles", key_unknowns: [], initial_angles: ["A1"] }, questions: [], ready_for_plan: true }) }, finish_reason: "stop" }] }]);
+      }
+      return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ revised_scope: "Press", assumptions: ["A"], evaluation_criteria: ["C"], expected_effort: { summary: "E", time_range_minutes: "5", searches_estimate: "6", uncertainty_note: "Low" }, stopping_conditions: ["Done"], assignments: makeSixAssignments("Press") }) }, finish_reason: "stop" }] }]);
+    }
+  });
+  const origPressFetch = pressGw.mockFetch;
+  pressGw.mockFetch = async (url, opts = {}) => {
+    if (String(url) === "/apply-template" && opts.body) {
+      const b = JSON.parse(opts.body);
+      if (b._studio_count_tokens && String(b.cache_salt || "").endsWith(":planner")) {
+        const lastContent = String(b.messages?.[b.messages.length - 1]?.content || "");
+        // Force 1-report-per-batch in packReconcileBatches when Worker reports slice has >=2 units
+        const reportsSliceText = lastContent.includes("Worker reports:")
+          ? lastContent.split("Worker reports:")[1].split("Normalize comparable")[0]
+          : "";
+        if ((reportsSliceText.match(/"assignment_id":/g) || []).length >= 2) {
+          return Response.json({ prompt_token_count: 58000 });
+        }
+        // Force synthesis context pressure Tier 2 compression when batchedDigests is included raw!
+        if (lastContent.includes("Write ONLY Section") && lastContent.includes('"batchedDigests"')) {
+          return Response.json({ prompt_token_count: 58000 });
+        }
+        return Response.json({ prompt_token_count: 4000 });
+      }
+    }
+    return origPressFetch(url, opts);
+  };
+  const tabPress = await createTab(pressBacking, pressGw);
+  try {
+    runInTab(tabPress, "S.search = true; S.perm = 'auto'; syncPills();");
+    tabPress.pressKey("D", { metaKey: true, shiftKey: true });
+    tabPress.$("#input").value = "Context pressure synthesis test";
+    const rev = await runInTab(tabPress, "send()");
+    const done = (await tabPress.team.approvePlan(rev.runId, rev.revision)).run;
+    assert.equal(done.state, "complete", "bounded reconcile & pressure synthesis completed within 64K");
+    assert.equal(reconcileCalls, 6, "packReconcileBatches dynamically split 6 reports into 6 1-report batches under tight budget");
+    assert.match(done.report.markdown, /\[S2\]\(https:\/\/press\.example\.org\/p1\)/, "exact verified URL bound to [S2]");
+  } finally {
+    tabPress.destroy();
+  }
+}
+
 async function main() {
   const tests = [
     ["T2.1-T2.2 Mode controls, Cmd+Shift+D & preflight blockers", testModeControlsAndPreflight],
@@ -2218,7 +2723,8 @@ async function main() {
     ["T3 Planner: methodology, two domains, skips, edits, duplicate repair & stale approval", testPlannerTwoDomainsSkipsEditsAndStaleActions],
     ["T4.1-T4.3 Researchers: 2-slot overlap, independent refill, isolation & 64K compaction", testResearchersOverlapIsolationAndCompaction],
     ["T4.4-T4.6 Researchers: retries, failure recovery, backoff abort & extension decision", testResearchersRetriesStopAndExtensions],
-    ["T5 Synthesis: overflow continuation, conflict recheck, citation gate, partial consent & export", testSynthesisOverflowMissingConflictsPartialAndExport]
+    ["T5 Synthesis: overflow continuation, conflict recheck, citation gate, partial consent & export", testSynthesisOverflowMissingConflictsPartialAndExport],
+    ["T6b Validation, read counter integrity, depth preservation, bounded reconcile & recovery", testT6bValidationDepthAndRecovery]
   ];
   for (const [name, fn] of tests) {
     await fn();
