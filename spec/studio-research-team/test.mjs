@@ -1301,6 +1301,9 @@ async function testPlannerTwoDomainsSkipsEditsAndStaleActions() {
         }]);
       }
 
+      const rec = handleReconcileMock(allText, msgs, sseResponse);
+      if (rec) return rec;
+
       // Detect Stage: Researcher (when T3 approves and kicks off research)
       if (allText.includes("You are independent researcher")) {
         const readCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
@@ -1492,6 +1495,29 @@ async function setupApprovedRun(tab, question = "Evaluate local memory engines."
   return reviewed;
 }
 
+function handleReconcileMock(allText, msgs, sseResponse) {
+  const last = msgs[msgs.length - 1]?.content || "";
+  if (last.includes("Reconcile batch")) {
+    return sseResponse([{
+      choices: [{ delta: { content: JSON.stringify({ digest_points: [{ topic: "Core metric", normalized_quantity: "14.2 ms", assignment_id: "a1", summary: "Measured baseline", source_ids: ["S1"], fact_or_judgment: "fact" }], potential_conflicts: [] }) }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 400, completion_tokens: 90 }
+    }]);
+  }
+  if (last.includes("Build the unified Evidence Matrix")) {
+    return sseResponse([{
+      choices: [{ delta: { content: JSON.stringify({ evidence_matrix: [{ criterion_or_topic: "Core metric", normalized_quantity: "14.2 ms", cells: [{ assignment_id: "a1", finding_summary: "Verified", source_ids: ["S1"], fact_or_judgment: "fact", status: "supported" }], missing_cells: [], conflict_detected: false, conflict_summary: "" }], decisive_conflicts: [] }) }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 450, completion_tokens: 110 }
+    }]);
+  }
+  if (last.includes("Write ONLY Section")) {
+    return sseResponse([{
+      choices: [{ delta: { content: "Verified synthesis content grounded in [S1]." }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 500, completion_tokens: 60 }
+    }]);
+  }
+  return null;
+}
+
 function makeSixAssignments(topic = "Topic") {
   const specs = [
     ["Architecture & Topology", `Map core internal components and dataflow topology in ${topic}.`],
@@ -1543,6 +1569,9 @@ async function testResearchersOverlapIsolationAndCompaction() {
     onChat: async (body, opts, sseResponse) => {
       const msgs = body.messages || [];
       const allText = JSON.stringify(msgs);
+      const rec = handleReconcileMock(allText, msgs, sseResponse);
+      if (rec) return rec;
+
       // Planner stages
       if (!allText.includes("You are independent researcher")) {
         if (allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision")) {
@@ -1748,6 +1777,9 @@ async function testResearchersRetriesStopAndExtensions() {
     onChat: async (body, opts, sseResponse) => {
       const msgs = body.messages || [];
       const allText = JSON.stringify(msgs);
+      const rec = handleReconcileMock(allText, msgs, sseResponse);
+      if (rec) return rec;
+
       if (!allText.includes("You are independent researcher")) {
         if (allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision")) {
           const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
@@ -1866,12 +1898,12 @@ async function testResearchersRetriesStopAndExtensions() {
     assert.equal(afterRetry.state, "extension_decision");
     assert.ok(afterRetry.agents["researcher-4"].gaps.some((g) => /thermal/i.test(g)));
 
-    // Extend tranche for R4 -> R4 succeeds and moves to reconciling!
+    // Extend tranche for R4 -> R4 succeeds and completes synthesis!
     r4StallMode = false;
     const afterExtend = await tab.team.extendResearchTranche(rev.runId);
     assert.equal(afterExtend.agents["researcher-4"].trancheExtensions, 1);
     assert.equal(afterExtend.agents["researcher-4"].status, "completed");
-    assert.equal(afterExtend.state, "reconciling");
+    assert.ok(["reconciling", "complete"].includes(afterExtend.state));
 
     // Test Abort during Retry-After backoff timer (no new work after cancellation!)
     await tab.team.pauseActive("done_part1");
@@ -1884,8 +1916,295 @@ async function testResearchersRetriesStopAndExtensions() {
     assert.equal(abortedRun.state, "paused", "aborted during Retry-After backoff quickly");
     holdAbortTest = false;
     const resumedRun = await tab.team.resumeRun(rev2.runId);
-    assert.equal(resumedRun.state, "reconciling", "resume completes remaining researchers");
+    assert.ok(["reconciling", "complete"].includes(resumedRun.state), "resume completes remaining researchers");
     await tab.team.pauseActive("done_part2");
+  } finally {
+    tab.destroy();
+  }
+}
+
+async function testSynthesisOverflowMissingConflictsPartialAndExport() {
+  const backing = createBrowserBacking();
+  let conflictRecheckDone = false;
+  let analysisContinued = false;
+  let plannerCompactedInReconcile = false;
+  let failAssignment6 = false;
+
+  const gw = createMockGateway({
+    onTool: async (body) => {
+      if (body.name === "find_urls") {
+        return {
+          ok: true,
+          output: "1. Authoritative Spec | https://primary.example.org/recheck",
+          sources: [{ url: "https://primary.example.org/recheck", title: "Primary Spec" }]
+        };
+      }
+      if (body.name === "read_page") {
+        const u = body.arguments?.url || "";
+        if (u.includes("recheck")) {
+          return { ok: true, title: "Primary Spec", output: "[chars 0-400 of 400]\nAuthoritative measurement: 14.2 ms under Q8 steady state." };
+        }
+        return { ok: true, title: "Worker Source " + u, output: `[chars 0-400 of 400]\nSource evidence from ${u}.` };
+      }
+      return { ok: false, output: "err" };
+    },
+    onChat: async (body, _opts, sseResponse) => {
+      const msgs = body.messages || [];
+      const allText = JSON.stringify(msgs);
+      const last = msgs[msgs.length - 1]?.content || "";
+
+      const isSectionTurn = last.includes("Write ONLY Section") || last.includes("Continue ONLY from where you stopped") || last.includes("previous response for section");
+
+      // Methodology & Plan
+      if (!isSectionTurn && allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision") && !allText.includes("Reconcile batch")) {
+        const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!reads) return toolCallSse(sseResponse, "m_r", "read_page", { url: "https://primary.example.org/method", chars: 400 });
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                question_type: "decision",
+                methods_guide: {
+                  summary: "Compare candidates on primary benchmark measurements.",
+                  credible_evidence_types: ["Primary measurements"],
+                  bias_and_freshness_checks: ["Check test harness versions"],
+                  what_would_change_conclusions: ["Workload shift"],
+                  sources: [{ url: "https://primary.example.org/method", title: "Method", note: "" }]
+                },
+                tentative_plan: { approach: "Compare 6 dimensions", key_unknowns: [], initial_angles: ["Latency"] },
+                questions: [],
+                ready_for_plan: true
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+      if (!isSectionTurn && allText.includes("Draft revision") && !allText.includes("Reconcile batch")) {
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                revised_scope: "Decision between Option X and Option Y",
+                assumptions: ["Single-user 24 GiB host"],
+                evaluation_criteria: ["Steady-state latency", "Memory safety"],
+                expected_effort: { summary: "6 scoped checks", time_range_minutes: "8-12", searches_estimate: "14", uncertainty_note: "Moderate" },
+                stopping_conditions: ["All conflicts rechecked"],
+                assignments: makeSixAssignments("DecisionXY")
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+
+      // Researchers
+      if (allText.includes("You are independent researcher")) {
+        const num = Number((/researcher-(\d)/.exec(body.cache_salt || "") || [])[1] || 0);
+        if (failAssignment6 && num === 6) {
+          return new Response(JSON.stringify({ error: { message: "upstream 503" } }), { status: 503 });
+        }
+        const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!reads) return toolCallSse(sseResponse, `r${num}_read`, "read_page", { url: `https://primary.example.org/a${num}`, chars: 400 });
+        const sid = (/\[(S\d+)\]/.exec(allText) || [])[1] || "S2";
+        const claim = num === 1 ? "Option X steady-state latency is 14.2 ms." : num === 2 ? "Option X latency reported as 19.8 ms in older blog." : `Verified aspect ${num}.`;
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                summary: `Report ${num}`,
+                findings: [{ claim, source_ids: [sid], confidence: "high", notes: "" }],
+                confidence: "high",
+                limitations: [],
+                unresolved_disagreements: num === 2 ? ["14.2 ms vs 19.8 ms discrepancy"] : [],
+                unavailable_material: [],
+                remaining_gaps: [],
+                coverage_complete: true
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+
+      // Reconcile batches
+      if (last.includes("Reconcile batch")) {
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                digest_points: [{ topic: "Steady-state latency", normalized_quantity: "14.2 ms vs 19.8 ms", assignment_id: "a1", summary: "Latency discrepancy", source_ids: ["S2"], fact_or_judgment: "fact" }],
+                potential_conflicts: ["14.2 ms vs 19.8 ms"]
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+
+      // Evidence Matrix with decisive conflict
+      if (last.includes("Build the unified Evidence Matrix")) {
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                evidence_matrix: [{
+                  criterion_or_topic: "Steady-state latency",
+                  normalized_quantity: "14.2 ms",
+                  cells: [{ assignment_id: "a1", finding_summary: "14.2 ms", source_ids: ["S2"], fact_or_judgment: "fact", status: "conflicting" }],
+                  missing_cells: failAssignment6 ? ["a6"] : [],
+                  conflict_detected: true,
+                  conflict_summary: "14.2 ms vs 19.8 ms"
+                }],
+                decisive_conflicts: [{
+                  id: "c1",
+                  claim_a: "14.2 ms",
+                  claim_b: "19.8 ms",
+                  involved_source_ids: ["S2", "S3"],
+                  recheck_query: "Option X authoritative Q8 steady state latency"
+                }]
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+
+      // Conflict recheck tool loop (only during conflict-recheck step, not section writing!)
+      if (!isSectionTurn && allText.includes("Decisive conflicts or disagreements were detected")) {
+        const recheckReads = msgs.filter((m) => m.role === "tool" && String(m.content).includes("recheck")).length;
+        if (!recheckReads) {
+          return toolCallSse(sseResponse, "rec_read", "read_page", { url: "https://primary.example.org/recheck", chars: 400 });
+        }
+        conflictRecheckDone = true;
+        const recheckSid = (/\[(S\d+)\]\s+https:\/\/primary\.example\.org\/recheck/.exec(allText) || [])[1] || "S8";
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                conflict_resolutions: [{
+                  id: "c1",
+                  resolution_status: "resolved",
+                  verified_conclusion: "14.2 ms is confirmed on current Q8 build; 19.8 ms was pre-optimization.",
+                  fact_vs_judgment_note: "Fact from primary spec; choosing Option X is a judgment.",
+                  supporting_source_ids: [recheckSid],
+                  opposing_source_ids: ["S3"]
+                }]
+              })
+            },
+            finish_reason: "stop"
+          }]
+        }]);
+      }
+
+      // Sectioned writing: test finish_reason="length" continuation + citation verification + XSS escape!
+      if (last.includes("Continue ONLY from where you stopped")) {
+        analysisContinued = true;
+        return sseResponse([{
+          choices: [{ delta: { content: " Continued analysis resolving [S2] vs [S3] via authoritative recheck." }, finish_reason: "stop" }]
+        }]);
+      }
+      if (last.includes("Write ONLY Section")) {
+        if (allText.includes("ARCHIVED WORKING FINDINGS")) plannerCompactedInReconcile = true;
+        if (last.includes("Detailed Analysis")) {
+          // Simulate finish_reason="length" AND inject fabricated/unread URL, [S99], javascript: URL, and <script>!
+          return sseResponse([{
+            choices: [{
+              delta: {
+                content: "Part 1: Valid claim [S2] and [Fake Link](https://unread-hallucination.example.net/x) and [S99] and [Bad](javascript:alert(1)) <script>alert('xss')</script>."
+              },
+              finish_reason: "length"
+            }]
+          }]);
+        }
+        return sseResponse([{
+          choices: [{ delta: { content: "Section content citing [S2] and [Primary](https://primary.example.org/a1)." }, finish_reason: "stop" }]
+        }]);
+      }
+
+      return sseResponse([{ choices: [{ delta: { content: "fallback" }, finish_reason: "stop" }] }]);
+    }
+  });
+
+  // Force planner compaction threshold simulation during reconcile/section writing
+  const origFetch = gw.mockFetch;
+  gw.mockFetch = async (url, opts = {}) => {
+    if (String(url) === "/apply-template" && opts.body) {
+      const b = JSON.parse(opts.body);
+      if (b._studio_count_tokens && String(b.cache_salt || "").endsWith(":planner")) {
+        const s = JSON.stringify(b.messages);
+        if (s.includes("Write ONLY Section") && !s.includes("ARCHIVED WORKING FINDINGS") && b.messages.length >= 6) {
+          return Response.json({ prompt_token_count: 55000 });
+        }
+        return Response.json({ prompt_token_count: 2000 });
+      }
+    }
+    return origFetch(url, opts);
+  };
+
+  const tab = await createTab(backing, gw);
+  try {
+    runInTab(tab, "S.search = true; S.perm = 'auto'; S.apiKey = 'DO_NOT_EXPORT_SECRET'; syncPills();");
+    tab.pressKey("D", { metaKey: true, shiftKey: true });
+    tab.$("#input").value = "Compare Option X vs Option Y for Q8 inference.";
+    const rev = await runInTab(tab, "send()");
+    const approved = await tab.team.approvePlan(rev.runId, rev.revision);
+    const run = approved.run;
+
+    assert.equal(run.state, "complete", "full synthesis reached complete");
+    assert.equal(conflictRecheckDone, true, "planner rechecked decisive conflict via read_page");
+    assert.equal(analysisContinued, true, "section continuation avoided output-ceiling clipping");
+    assert.equal(plannerCompactedInReconcile, true, "planner compacted within 64K during sectioned synthesis");
+    assert.equal(run.report.sections.length, 4, "all 4 sections drafted and checkpointed");
+
+    const md = run.report.markdown;
+    assert.match(md, /Part 1:.*Continued analysis/, "continued section assembled without clipping");
+    assert.doesNotMatch(md, /\[Fake Link\]\(https:\/\/unread-hallucination/, "unread Markdown link stripped/flagged");
+    assert.match(md, /Unverified citation/, "unread citation explicitly flagged");
+    assert.match(md, /\[Unverified ref S99\]/, "unknown [S99] explicitly flagged");
+    assert.doesNotMatch(md, /javascript:alert/, "javascript URL removed");
+    assert.doesNotMatch(md, /<script>/i, "raw script tag escaped");
+
+    // Check export Markdown contains guide, plan, 6 reports, matrix, synthesis, sources & zero secrets
+    const exp = await tab.team.exportMarkdown(run.runId);
+    assert.match(exp.markdown, /1\. Sourced Methods Guide/);
+    assert.match(exp.markdown, /2\. Approved Research Plan/);
+    assert.match(exp.markdown, /3\. Individual Researcher Reports/);
+    assert.match(exp.markdown, /A6:/);
+    assert.match(exp.markdown, /4\. Evidence Matrix & Conflicts/);
+    assert.match(exp.markdown, /5\. Final Synthesis/);
+    assert.match(exp.markdown, /Verified Sources Ledger/);
+    assert.equal(exp.markdown.includes("DO_NOT_EXPORT_SECRET"), false, "no apiKey leaked in export");
+
+    // Verify UI tabs switch between Final Synthesis, Individual Reports, and Evidence Matrix
+    const reportTabBtn = tab.$('button[data-team-act="switch-tab"][data-tab="reports"]');
+    assert.ok(reportTabBtn);
+    reportTabBtn.click();
+    assert.match(tab.$(".team-card").textContent, /Verified aspect 3/);
+
+    // --- Test 2: Partial consent synthesis when A6 fails ---
+    failAssignment6 = true;
+    runInTab(tab, "newChat();");
+    tab.pressKey("D", { metaKey: true, shiftKey: true });
+    tab.$("#input").value = "Compare Option X vs Option Y with partial failure.";
+    const rev2 = await runInTab(tab, "send()");
+    const blocked = (await tab.team.approvePlan(rev2.runId, rev2.revision)).run;
+    assert.equal(blocked.state, "blocked");
+    assert.equal(blocked.agents["researcher-6"].status, "failed");
+
+    // Without consent: blocked
+    assert.equal(await tab.team.proceedToSynthesisWithGaps(rev2.runId, { explicitPartialConsent: false }), null);
+
+    // With explicit consent: completes labelled partial synthesis & export!
+    const partialDone = await tab.team.proceedToSynthesisWithGaps(rev2.runId, { explicitPartialConsent: true });
+    assert.equal(partialDone.state, "complete");
+    assert.equal(partialDone.partialApproved, true);
+    assert.equal(partialDone.report.partial, true);
+    assert.match(partialDone.report.markdown, /Partial Synthesis Notice/);
+    assert.match(partialDone.report.markdown, /A6/);
+    const partialExp = await tab.team.exportMarkdown(rev2.runId);
+    assert.match(partialExp.markdown, /Partial Synthesis Warning/);
+    assert.match(partialExp.markdown, /Status:\*\* Complete \(Partial/);
   } finally {
     tab.destroy();
   }
@@ -1898,7 +2217,8 @@ async function main() {
     ["T2.4-T2.6 Persistence, cross-tab lock, abort, reload/resume, fork/delete & legacy path", testPersistenceAbortReloadLockDeletionAndLegacy],
     ["T3 Planner: methodology, two domains, skips, edits, duplicate repair & stale approval", testPlannerTwoDomainsSkipsEditsAndStaleActions],
     ["T4.1-T4.3 Researchers: 2-slot overlap, independent refill, isolation & 64K compaction", testResearchersOverlapIsolationAndCompaction],
-    ["T4.4-T4.6 Researchers: retries, failure recovery, backoff abort & extension decision", testResearchersRetriesStopAndExtensions]
+    ["T4.4-T4.6 Researchers: retries, failure recovery, backoff abort & extension decision", testResearchersRetriesStopAndExtensions],
+    ["T5 Synthesis: overflow continuation, conflict recheck, citation gate, partial consent & export", testSynthesisOverflowMissingConflictsPartialAndExport]
   ];
   for (const [name, fn] of tests) {
     await fn();

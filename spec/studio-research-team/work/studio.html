@@ -6366,8 +6366,16 @@ const StudioTeam = (() => {
     }
 
     // Archive verified read sources, claims, constraints, and unresolved items before shrinking history.
+    const keepTailCount = opts.keepTailCount ?? (agent.messages.at(-1)?.role === "user" ? 1 : 0);
+    const splitEnd = Math.max(2, agent.messages.length - keepTailCount);
     const head = agent.messages.slice(0, 2);
-    const tail = agent.messages.slice(2);
+    const middle = agent.messages.slice(2, splitEnd);
+    const activeTail = agent.messages.slice(splitEnd);
+    if (!middle.length) {
+      throw budgetError(`Prompt (${count}) exceeds safe 64K threshold and cannot be compacted further.`, {
+        code: "WINDOW_EXCEEDED", promptTokens: count
+      });
+    }
     const archivedEvidence = (agent.evidence || []).map((sid) => {
       const s = (run.evidence || []).find((x) => x.sourceId === sid);
       if (!s) return sid;
@@ -6377,7 +6385,7 @@ const StudioTeam = (() => {
         .join(" | ");
       return `[${s.sourceId}] ${s.title} (${s.canonicalUrl}): ${excerpts}`;
     });
-    const priorNotes = compactableMessagesText(tail).slice(0, 2000);
+    const priorNotes = compactableMessagesText(middle).slice(0, 2000);
     const archiveEntry = {
       atRound: agent.counters?.rounds || 0,
       evidenceIds: [...(agent.evidence || [])],
@@ -6394,7 +6402,7 @@ const StudioTeam = (() => {
       priorNotes ? "Prior working notes excerpt:\n" + priorNotes : ""
     ].filter(Boolean).join("\n\n");
 
-    agent.messages = [...head, { role: "system", content: summaryContent }];
+    agent.messages = [...head, { role: "system", content: summaryContent }, ...activeTail];
     const postBody = teamBuildRequest(agent, { tools, maxTokens: opts.maxTokens || TEAM_DEFAULT_GEN_TOKENS });
     const postCount = await teamCountPromptTokens(postBody, signal);
     if (!Number.isFinite(postCount) || postCount + minGen > TEAM_WINDOW_TOKENS) {
@@ -6636,12 +6644,463 @@ const StudioTeam = (() => {
     }
   }
 
+  const activeReportTab = new Map();
+
+  function sanitizeMarkdownContent(text) {
+    return String(text || "")
+      .replace(/<\s*\/?\s*(?:script|iframe|object|embed|style|svg|img|link|meta)[^>]*>/gi, (m) => esc(m))
+      .replace(/\bon[a-z]+\s*=/gi, "on_blocked=")
+      .replace(/\((?:\s*)(?:javascript|data|vbscript):[^)]*\)/gi, "(#blocked-unsafe-url)");
+  }
+
+  function verifySectionCitations(rawText, run) {
+    const text = sanitizeMarkdownContent(rawText);
+    const validById = new Map((run.evidence || []).map((s) => [s.sourceId, s]));
+    const validByUrl = new Map((run.evidence || []).map((s) => [s.canonicalUrl, s]));
+    const flags = [];
+
+    // 1. Verify Markdown links [label](url)
+    let out = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (full, label, rawUrl) => {
+      if (/^(?:javascript|data|vbscript):/i.test(rawUrl)) {
+        flags.push({ type: "unsafe_scheme", url: rawUrl });
+        return `${label} [Unverified link removed]`;
+      }
+      const canon = normalizeHttpUrl(rawUrl);
+      if (!canon || !validByUrl.has(canon)) {
+        flags.push({ type: "unread_url", url: rawUrl });
+        return `${label} [Unverified citation — source not read: ${rawUrl}]`;
+      }
+      return `[${label}](${canon})`;
+    });
+
+    // 2. Verify bare http(s) URLs not already inside Markdown links](...)
+    out = out.replace(/(^|[^(\["'])(https?:\/\/[^\s<)\]]+)/g, (full, prefix, rawUrl) => {
+      const cleanRaw = rawUrl.replace(/[.,;:!?]+$/, "");
+      const punct = rawUrl.slice(cleanRaw.length);
+      const canon = normalizeHttpUrl(cleanRaw);
+      if (!canon || !validByUrl.has(canon)) {
+        flags.push({ type: "unread_url", url: cleanRaw });
+        return `${prefix}${cleanRaw} [Unverified — source not read]${punct}`;
+      }
+      return `${prefix}[${canon}](${canon})${punct}`;
+    });
+
+    // 3. Verify [S#] references
+    out = out.replace(/\[(S\d+)\]/g, (full, sid) => {
+      if (!validById.has(sid)) {
+        flags.push({ type: "unknown_source_id", sourceId: sid });
+        return `[Unverified ref ${sid}]`;
+      }
+      return `[${sid}]`;
+    });
+
+    return { text: out, flags };
+  }
+
+  function buildSourcesLedgerMarkdown(run) {
+    const items = run.evidence || [];
+    if (!items.length) return "_No verified pages were read._";
+    return items.map((s) => {
+      const agents = (s.agentIds || []).join(", ") || "unknown";
+      return `- **[${s.sourceId}]** [${sanitizeMarkdownContent(s.title || s.canonicalUrl)}](${s.canonicalUrl}) — retrieved ${s.retrievedAt || "n/a"} · read by: ${agents}`;
+    }).join("\n");
+  }
+
+  function formatReportForPlanner(assignment, agent) {
+    if (!agent || agent.status === "failed") {
+      return {
+        assignment_id: assignment.id,
+        title: assignment.title,
+        status: "FAILED / MISSING",
+        error: agent?.error || "Assignment failed"
+      };
+    }
+    const r = agent.report || {};
+    return {
+      assignment_id: assignment.id,
+      title: assignment.title,
+      status: agent.status,
+      confidence: r.confidence || "low",
+      summary: r.summary || "",
+      findings: r.findings || [],
+      limitations: r.limitations || [],
+      unresolved_disagreements: r.unresolved_disagreements || [],
+      unavailable_material: r.unavailable_material || [],
+      remaining_gaps: r.remaining_gaps || []
+    };
+  }
+
+  function validateEvidenceMatrix(obj, run) {
+    if (!obj || typeof obj !== "object") return { ok: false, errors: ["Expected JSON object"] };
+    if (!Array.isArray(obj.evidence_matrix)) return { ok: false, errors: ["evidence_matrix array required"] };
+    const validIds = new Set((run.evidence || []).map((e) => e.sourceId));
+    const cleanMatrix = obj.evidence_matrix.map((row) => {
+      const cells = Array.isArray(row?.cells) ? row.cells.map((c) => ({
+        assignment_id: String(c?.assignment_id || ""),
+        finding_summary: String(c?.finding_summary || "").trim(),
+        source_ids: (Array.isArray(c?.source_ids) ? c.source_ids : []).filter((id) => validIds.has(id)),
+        fact_or_judgment: c?.fact_or_judgment === "judgment" ? "judgment" : "fact",
+        status: ["supported", "missing", "conflicting"].includes(c?.status) ? c.status : "supported"
+      })) : [];
+      return {
+        criterion_or_topic: String(row?.criterion_or_topic || "Topic").trim(),
+        normalized_quantity: String(row?.normalized_quantity || "").trim(),
+        cells,
+        missing_cells: Array.isArray(row?.missing_cells) ? row.missing_cells.map(String) : [],
+        conflict_detected: !!row?.conflict_detected,
+        conflict_summary: String(row?.conflict_summary || "").trim()
+      };
+    });
+    const conflicts = Array.isArray(obj.decisive_conflicts) ? obj.decisive_conflicts.map((c, idx) => ({
+      id: String(c?.id || `c${idx + 1}`),
+      claim_a: String(c?.claim_a || "").trim(),
+      claim_b: String(c?.claim_b || "").trim(),
+      involved_source_ids: (Array.isArray(c?.involved_source_ids) ? c.involved_source_ids : []).filter((id) => validIds.has(id)),
+      recheck_query: String(c?.recheck_query || "").trim()
+    })).filter((c) => c.claim_a || c.claim_b) : [];
+    return { ok: true, value: { evidence_matrix: cleanMatrix, decisive_conflicts: conflicts } };
+  }
+
+  function validateConflictResolutions(obj, agent, run) {
+    if (!obj || typeof obj !== "object" || !Array.isArray(obj.conflict_resolutions)) {
+      return { ok: false, errors: ["conflict_resolutions array required"] };
+    }
+    const validIds = new Set((run.evidence || []).map((e) => e.sourceId));
+    const clean = obj.conflict_resolutions.map((r, idx) => ({
+      id: String(r?.id || `c${idx + 1}`),
+      resolution_status: r?.resolution_status === "resolved" ? "resolved" : "unresolved",
+      verified_conclusion: String(r?.verified_conclusion || "").trim(),
+      fact_vs_judgment_note: String(r?.fact_vs_judgment_note || "").trim(),
+      supporting_source_ids: (Array.isArray(r?.supporting_source_ids) ? r.supporting_source_ids : []).filter((id) => validIds.has(id)),
+      opposing_source_ids: (Array.isArray(r?.opposing_source_ids) ? r.opposing_source_ids : []).filter((id) => validIds.has(id))
+    }));
+    return { ok: true, value: { conflict_resolutions: clean } };
+  }
+
+  async function generateSectionWithContinuations(run, cur, planner, secDef, contextPrompt, signal) {
+    const cfg = run.budgetConfig || {};
+    const threshold = Number(cfg.compactionThreshold || 52000);
+    const desiredMax = Number(cfg.sectionMaxTokens || 4096);
+
+    await compactAgentHistoryIfNeeded(run, planner, { tools: [], minGenTokens: 1024, threshold, signal });
+    planner.messages.push({ role: "user", content: contextPrompt });
+    await compactAgentHistoryIfNeeded(run, planner, { tools: [], minGenTokens: 1024, threshold, signal });
+
+    let assembled = "";
+    for (let cont = 0; cont < 3; cont++) {
+      if (signal.aborted || !isCurrentRun(run)) throw new DOMException("aborted", "AbortError");
+      const body = teamBuildRequest(planner, { tools: [], maxTokens: desiredMax });
+      const res = await withRetry(() => streamAgentCompletion(planner, body, signal, cur), signal, cur, planner, 2);
+      planner.counters.rounds = (planner.counters.rounds || 0) + 1;
+      const chunk = String(res.content || "");
+      planner.messages.push({ role: "assistant", content: chunk });
+      assembled += (assembled && chunk && !assembled.endsWith("\n") && !chunk.startsWith("\n") ? "" : "") + chunk;
+      if (res.finishReason !== "length") break;
+      // Continue seamlessly instead of silently clipping at output limit
+      planner.messages.push({
+        role: "user",
+        content: `Section "${secDef.title}" hit the output token ceiling. Continue ONLY from where you stopped without repeating prior paragraphs (last snippet: ${assembled.slice(-180)}).`
+      });
+      await compactAgentHistoryIfNeeded(run, planner, { tools: [], minGenTokens: 1024, threshold, keepTailCount: 2, signal });
+    }
+    if (!assembled.trim()) {
+      planner.messages.push({
+        role: "user",
+        content: `Your previous response for section "${secDef.title}" was empty. Write the complete Markdown section now.`
+      });
+      await compactAgentHistoryIfNeeded(run, planner, { tools: [], minGenTokens: 1024, threshold, signal });
+      const retryBody = teamBuildRequest(planner, { tools: [], maxTokens: desiredMax });
+      const retryRes = await withRetry(() => streamAgentCompletion(planner, retryBody, signal, cur), signal, cur, planner, 2);
+      planner.counters.rounds = (planner.counters.rounds || 0) + 1;
+      assembled = String(retryRes.content || "");
+      planner.messages.push({ role: "assistant", content: assembled });
+      if (!assembled.trim()) throw new Error(`Section "${secDef.title}" returned empty content.`);
+    }
+    return assembled.trim();
+  }
+
   async function runReconcileAndSynthesize(run, cur) {
-    // Extended in T5: transitions cleanly to reconciling checkpoint.
+    const planner = ensurePlannerPrefix(run);
+    planner.status = "running";
     run.state = "reconciling";
     run.inFlight = true;
+    const signal = cur.rootCtl.signal;
+    const cfg = run.budgetConfig || {};
+    const threshold = Number(cfg.compactionThreshold || 52000);
     await teamStore.saveRun(run);
     refreshCardDom(run.runId);
+
+    const assignments = run.assignments || [];
+    const reports = assignments.map((a) => formatReportForPlanner(a, run.agents?.[a.agentId]));
+    const missingAssignments = reports.filter((r) => r.status === "FAILED / MISSING");
+
+    // 1. Read reports in bounded batches (compacting if needed) & build Evidence Matrix
+    if (!run.reconcile) {
+      const batchSize = Number(cfg.reconcileBatchSize || 3);
+      const digests = [];
+      for (let i = 0; i < reports.length; i += batchSize) {
+        if (signal.aborted || !isCurrentRun(run)) throw new DOMException("aborted", "AbortError");
+        const slice = reports.slice(i, i + batchSize);
+        await compactAgentHistoryIfNeeded(run, planner, { tools: [], minGenTokens: 1024, threshold, signal });
+        const batchRes = await runJsonWithRepair(run, cur, planner, {
+          prompt: [
+            `Reconcile batch (${i + 1}-${i + slice.length} of ${reports.length}) for: ${run.originalQuestion}`,
+            `Verified source ledger IDs: ${(run.evidence || []).map((e) => `${e.sourceId}=${e.canonicalUrl}`).join("; ")}`,
+            `Worker reports:\n${JSON.stringify(slice)}`,
+            "Normalize comparable quantities, note missing cells, preserve source_ids, distinguish facts from judgments, and flag any cross-report conflicts.",
+            'Return ONLY JSON: { "digest_points": [{ "topic": "...", "normalized_quantity": "...", "assignment_id": "...", "summary": "...", "source_ids": ["S1"], "fact_or_judgment": "fact"|"judgment" }], "potential_conflicts": ["..."] }'
+          ].join("\n\n"),
+          validator: (obj) => obj && Array.isArray(obj.digest_points) ? { ok: true, value: obj } : { ok: false, errors: ["digest_points array required"] },
+          allowTools: false,
+          maxToolRounds: 1,
+          maxRepairs: 2,
+          signal
+        });
+        digests.push(batchRes);
+      }
+
+      await compactAgentHistoryIfNeeded(run, planner, { tools: [], minGenTokens: 1024, threshold, signal });
+      const matrixRes = await runJsonWithRepair(run, cur, planner, {
+        prompt: [
+          `Build the unified Evidence Matrix across all 6 assignments for: ${run.originalQuestion}`,
+          `Batched digests:\n${JSON.stringify(digests)}`,
+          `Missing/failed assignments: ${missingAssignments.map((m) => m.assignment_id).join(", ") || "none"}`,
+          'Return ONLY JSON: { "evidence_matrix": [{ "criterion_or_topic": "...", "normalized_quantity": "...", "cells": [{ "assignment_id": "a1", "finding_summary": "...", "source_ids": ["S1"], "fact_or_judgment": "fact"|"judgment", "status": "supported"|"missing"|"conflicting" }], "missing_cells": ["..."], "conflict_detected": false, "conflict_summary": "..." }], "decisive_conflicts": [{ "id": "c1", "claim_a": "...", "claim_b": "...", "involved_source_ids": ["S1"], "recheck_query": "..." }] }'
+        ].join("\n\n"),
+        validator: validateEvidenceMatrix,
+        allowTools: false,
+        maxToolRounds: 1,
+        maxRepairs: 2,
+        signal
+      });
+
+      let resolutions = [];
+      const hasDisagreements = matrixRes.decisive_conflicts.length > 0 ||
+        reports.some((r) => (r.unresolved_disagreements || []).length > 0);
+      if (hasDisagreements) {
+        await compactAgentHistoryIfNeeded(run, planner, { tools: teamResearchTools(), minGenTokens: 1024, threshold, signal });
+        const recheckRes = await runJsonWithRepair(run, cur, planner, {
+          prompt: [
+            "Decisive conflicts or disagreements were detected across researcher reports. Use find_urls and read_page to recheck primary/authoritative sources for these decisive claims, then classify each conflict as 'resolved' or 'unresolved' with verified source IDs and fact-vs-judgment separation.",
+            `Conflicts:\n${JSON.stringify(matrixRes.decisive_conflicts)}`,
+            `Worker disagreements:\n${JSON.stringify(reports.map((r) => ({ id: r.assignment_id, disagreements: r.unresolved_disagreements })))}`,
+            'Return ONLY JSON: { "conflict_resolutions": [{ "id": "c1", "resolution_status": "resolved"|"unresolved", "verified_conclusion": "...", "fact_vs_judgment_note": "...", "supporting_source_ids": ["S1"], "opposing_source_ids": ["S2"] }] }'
+          ].join("\n\n"),
+          validator: validateConflictResolutions,
+          allowTools: true,
+          maxToolRounds: 4,
+          maxRepairs: 2,
+          signal
+        });
+        resolutions = recheckRes.conflict_resolutions;
+      }
+
+      run.reconcile = {
+        batchedDigests: digests,
+        matrix: matrixRes.evidence_matrix,
+        decisive_conflicts: matrixRes.decisive_conflicts,
+        conflict_resolutions: resolutions
+      };
+      await teamStore.saveRun(run);
+      refreshCardDom(run.runId);
+    }
+
+    // 2. Write final synthesis section-by-section (resumable & immune to output ceiling truncation)
+    const sectionPlan = [
+      {
+        id: "summary",
+        title: run.questionType === "decision" ? "Decision Summary & Recommendation" : "Executive Summary",
+        guidance: run.questionType === "decision"
+          ? "Give the clear decision recommendation tied to evaluation criteria, citing [S#] source IDs."
+          : "Directly answer the question and summarize the highest-confidence verified findings with [S#] citations."
+      },
+      {
+        id: "comparison",
+        title: run.questionType === "decision" ? "Alternatives & Criteria Comparison" : "Cross-Angle Synthesis & Evidence Matrix",
+        guidance: "Compare options or themes in a structured Markdown table using normalized quantities, noting missing cells and [S#] citations."
+      },
+      {
+        id: "analysis",
+        title: "Detailed Analysis & Conflict Reconciliation",
+        guidance: "Synthesize detailed evidence across assignments, explicitly separating verified facts from planner judgments, and detail how decisive conflicts were resolved or remain open."
+      },
+      {
+        id: "sensitivity",
+        title: "Assumptions, Sensitivity & Unresolved Uncertainty",
+        guidance: "Analyze how explicit/skipped user assumptions could flip conclusions, document unavailable material, and flag unresolved gaps."
+      }
+    ];
+
+    if (!Array.isArray(run.sectionDrafts)) run.sectionDrafts = [];
+    if (!Array.isArray(run.citationFlags)) run.citationFlags = [];
+
+    for (const sec of sectionPlan) {
+      if (run.sectionDrafts.some((s) => s.id === sec.id)) continue;
+      const priorSummary = run.sectionDrafts.map((s) => `- ${s.title}: ${s.text.slice(0, 260)}`).join("\n");
+      const prompt = [
+        `Write ONLY Section "${sec.title}" (Markdown body without duplicating other sections) for: ${run.originalQuestion}`,
+        `Guidance: ${sec.guidance}`,
+        run.partialApproved
+          ? `IMPORTANT PARTIAL SYNTHESIS NOTICE: Failed/missing assignments are [${missingAssignments.map((m) => `${m.assignment_id}: ${m.title}`).join("; ")}]. Explicitly note affected gaps where relevant.`
+          : "",
+        `Approved assumptions:\n${(run.assumptions || []).map((a) => `- ${a.text}`).join("\n") || "(none)"}`,
+        `Evidence matrix & conflict resolutions:\n${JSON.stringify(run.reconcile)}`,
+        `Verified sources available to cite by [S#] or exact URL:\n${(run.evidence || []).map((e) => `[${e.sourceId}] ${e.canonicalUrl} (${e.title})`).join("\n")}`,
+        priorSummary ? `Already drafted sections:\n${priorSummary}` : "",
+        "Cite ONLY verified [S#] source IDs or exact verified URLs listed above. Flag any unverified point as Uncertainty/Judgment rather than guessing."
+      ].filter(Boolean).join("\n\n");
+
+      const rawSection = await generateSectionWithContinuations(run, cur, planner, sec, prompt, signal);
+      const verified = verifySectionCitations(rawSection, run);
+      if (verified.flags.length) run.citationFlags.push(...verified.flags);
+      run.sectionDrafts.push({ id: sec.id, title: sec.title, text: verified.text });
+      await teamStore.saveRun(run);
+      refreshCardDom(run.runId);
+    }
+
+    const partialBanner = run.partialApproved
+      ? `> **Partial Synthesis Notice (User-Approved):** Some assignments failed and are omitted: ${missingAssignments.map((m) => `${m.assignment_id.toUpperCase()} (${sanitizeMarkdownContent(m.title)})`).join(", ")}.\n\n`
+      : "";
+    const sourcesLedgerMd = buildSourcesLedgerMarkdown(run);
+    const fullMarkdown = [
+      partialBanner + run.sectionDrafts.map((s) => `## ${s.title}\n\n${s.text}`).join("\n\n"),
+      `## Verified Sources Ledger\n\n${sourcesLedgerMd}`
+    ].join("\n\n");
+
+    run.report = {
+      partial: !!run.partialApproved,
+      missingAssignments,
+      sections: run.sectionDrafts,
+      sourcesLedger: (run.evidence || []).map((s) => ({
+        sourceId: s.sourceId, title: s.title, url: s.canonicalUrl, retrievedAt: s.retrievedAt, agentIds: s.agentIds
+      })),
+      citationFlags: run.citationFlags,
+      markdown: fullMarkdown
+    };
+    run.state = "complete";
+    run.inFlight = false;
+    run.stopReason = run.partialApproved ? "complete_partial" : "complete";
+    planner.status = "completed";
+
+    // Update compact chat message reference (keeping localStorage compact; full archive stays in IndexedDB)
+    const ownerChat = cur?.owner || chat;
+    if (ownerChat && Array.isArray(ownerChat.msgs)) {
+      const msg = ownerChat.msgs.find((m) => m._teamRunId === run.runId);
+      if (msg) {
+        const firstSection = run.sectionDrafts[0]?.text?.slice(0, 600) || "Research team completed.";
+        msg.parts = [{ type: "text", text: (run.partialApproved ? "[Partial Synthesis] " : "") + firstSection }];
+        if (ownerChat.id === chat?.id || index.some((c) => c.id === ownerChat.id)) {
+          persist(ownerChat);
+        }
+      }
+    }
+
+    await teamStore.saveRun(run);
+    refreshCardDom(run.runId);
+  }
+
+  function buildExportMarkdown(run) {
+    if (!run) return "";
+    const statusText = run.partialApproved ? "Complete (Partial — User Approved)" : stateLabel(run);
+    const lines = [
+      `# Deep Research Team Report`,
+      ``,
+      `- **Question:** ${sanitizeMarkdownContent(run.originalQuestion)}`,
+      `- **Type:** ${run.questionType || "open_topic"}`,
+      `- **Status:** ${statusText}`,
+      `- **Plan Revision:** ${run.revision} (Approved: ${run.approvalRevision ?? "none"})`,
+      `- **Exported:** ${new Date().toISOString()}`,
+      ``
+    ];
+
+    if (run.partialApproved && run.report?.missingAssignments?.length) {
+      lines.push(
+        `> **Partial Synthesis Warning:** User approved synthesis despite failed scopes: ${run.report.missingAssignments.map((m) => `${m.assignment_id.toUpperCase()} (${sanitizeMarkdownContent(m.title)}: ${sanitizeMarkdownContent(m.error)})`).join("; ")}`,
+        ``
+      );
+    }
+
+    if (run.guide) {
+      lines.push(`## 1. Sourced Methods Guide`, ``, sanitizeMarkdownContent(run.guide.summary), ``);
+      if (run.guide.credible_evidence_types?.length) {
+        lines.push(`**Credible evidence types:** ${run.guide.credible_evidence_types.map(sanitizeMarkdownContent).join("; ")}`, ``);
+      }
+      if (run.guide.sources?.length) {
+        lines.push(`**Method sources:**`, ...run.guide.sources.map((s) => `- [${sanitizeMarkdownContent(s.title || s.url)}](${normalizeHttpUrl(s.url) || "#blocked"})`), ``);
+      }
+    }
+
+    if (run.plan) {
+      const p = run.plan;
+      lines.push(`## 2. Approved Research Plan (Revision ${run.revision})`, ``);
+      lines.push(`- **Scope:** ${sanitizeMarkdownContent(p.revised_scope)}`);
+      lines.push(`- **Assumptions:** ${(run.assumptions || []).map((a) => sanitizeMarkdownContent(a.text)).join("; ") || "None"}`);
+      lines.push(`- **Criteria:** ${(p.evaluation_criteria || []).map(sanitizeMarkdownContent).join("; ")}`);
+      lines.push(`- **Stopping conditions:** ${(p.stopping_conditions || []).map(sanitizeMarkdownContent).join("; ")}`, ``);
+      lines.push(`### Assignments`, ``);
+      for (const a of p.assignments || []) {
+        lines.push(`- **${a.id.toUpperCase()} — ${sanitizeMarkdownContent(a.title)}:** ${sanitizeMarkdownContent(a.objective)} (Boundaries: ${sanitizeMarkdownContent(a.boundaries)})`);
+      }
+      lines.push(``);
+    }
+
+    lines.push(`## 3. Individual Researcher Reports`, ``);
+    for (const a of run.assignments || []) {
+      const ag = run.agents?.[a.agentId];
+      lines.push(`### ${a.id.toUpperCase()}: ${sanitizeMarkdownContent(a.title)} [${ag?.status || "pending"}]`, ``);
+      if (!ag || ag.status === "failed") {
+        lines.push(`- **Status:** Failed (${sanitizeMarkdownContent(ag?.error || "unavailable")})`, ``);
+        continue;
+      }
+      const r = ag.report;
+      if (r) {
+        lines.push(`- **Confidence:** ${r.confidence}`);
+        lines.push(`- **Summary:** ${sanitizeMarkdownContent(r.summary)}`);
+        for (const f of r.findings || []) {
+          lines.push(`  - ${sanitizeMarkdownContent(f.claim)} ${(f.source_ids || []).map((id) => `[${id}]`).join(" ")}`);
+        }
+        if (r.limitations?.length) lines.push(`- **Limitations:** ${r.limitations.map(sanitizeMarkdownContent).join("; ")}`);
+        if (r.unresolved_disagreements?.length) lines.push(`- **Disagreements:** ${r.unresolved_disagreements.map(sanitizeMarkdownContent).join("; ")}`);
+        if (r.remaining_gaps?.length) lines.push(`- **Remaining gaps:** ${r.remaining_gaps.map(sanitizeMarkdownContent).join("; ")}`);
+      } else {
+        lines.push(`- No report recorded.`);
+      }
+      lines.push(``);
+    }
+
+    if (run.reconcile?.matrix?.length) {
+      lines.push(`## 4. Evidence Matrix & Conflicts`, ``);
+      lines.push(`| Topic / Criterion | Normalized Quantity | Missing Cells | Conflict |`, `| --- | --- | --- | --- |`);
+      for (const row of run.reconcile.matrix) {
+        lines.push(`| ${sanitizeMarkdownContent(row.criterion_or_topic)} | ${sanitizeMarkdownContent(row.normalized_quantity || "—")} | ${(row.missing_cells || []).join(", ") || "None"} | ${row.conflict_detected ? sanitizeMarkdownContent(row.conflict_summary || "Yes") : "No"} |`);
+      }
+      lines.push(``);
+      for (const c of run.reconcile.conflict_resolutions || []) {
+        lines.push(`- **Conflict ${sanitizeMarkdownContent(c.id)} (${c.resolution_status}):** ${sanitizeMarkdownContent(c.verified_conclusion)} (${sanitizeMarkdownContent(c.fact_vs_judgment_note)})`);
+      }
+      lines.push(``);
+    }
+
+    lines.push(`## 5. Final Synthesis`, ``, run.report?.markdown || "_Synthesis not yet completed._", ``);
+    return lines.join("\n");
+  }
+
+  async function exportMarkdown(runId) {
+    const run = runCache.get(runId) || await teamStore.getRun(runId);
+    if (!run) return null;
+    const markdown = buildExportMarkdown(run);
+    const slug = (run.originalQuestion || "research").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "report";
+    const filename = `research-team-${slug}.md`;
+    try {
+      if (typeof Blob !== "undefined" && typeof URL !== "undefined" && URL.createObjectURL) {
+        const a = el("a");
+        a.href = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+    } catch (e) {}
+    return { filename, markdown };
   }
 
   async function runResearchStage(run, cur) {
@@ -7201,6 +7660,42 @@ const StudioTeam = (() => {
       }
     }
 
+    if (run.state === "complete" && run.report) {
+      const tabKey = activeReportTab.get(run.runId) || "synthesis";
+      actionButtons.push(`<button type="button" class="team-btn" data-team-act="export-md" data-run-id="${esc(run.runId)}">Export Markdown</button>`);
+      const tabsHtml = `<div class="team-tabs" role="tablist">
+        <button type="button" class="team-tab${tabKey === "synthesis" ? " on" : ""}" data-team-act="switch-tab" data-tab="synthesis" data-run-id="${esc(run.runId)}">Final Synthesis</button>
+        <button type="button" class="team-tab${tabKey === "reports" ? " on" : ""}" data-team-act="switch-tab" data-tab="reports" data-run-id="${esc(run.runId)}">Individual Reports (${(run.assignments || []).length})</button>
+        <button type="button" class="team-tab${tabKey === "matrix" ? " on" : ""}" data-team-act="switch-tab" data-tab="matrix" data-run-id="${esc(run.runId)}">Evidence Matrix</button>
+      </div>`;
+
+      let tabBody = "";
+      if (tabKey === "synthesis") {
+        tabBody = `<div class="team-report-md md" style="margin-top:10px"></div>`;
+      } else if (tabKey === "reports") {
+        tabBody = (run.assignments || []).map((a) => {
+          const ag = run.agents?.[a.agentId];
+          const r = ag?.report;
+          return `<div class="team-box" style="margin-top:8px">
+            <strong>${esc(a.id.toUpperCase())}: ${esc(a.title)}</strong> <span class="team-badge">${esc(ag?.status || "pending")}</span>
+            ${r ? `<div style="margin-top:4px">${esc(r.summary)}</div>
+              <ul style="margin:6px 0">${(r.findings || []).map((f) => `<li>${esc(f.claim)} ${(f.source_ids || []).map((id) => `[${esc(id)}]`).join(" ")}</li>`).join("")}</ul>
+              <div class="tb-meta">Confidence: ${esc(r.confidence)}${r.limitations?.length ? ` · Limitations: ${r.limitations.map(esc).join("; ")}` : ""}${r.unresolved_disagreements?.length ? ` · Disagreements: ${r.unresolved_disagreements.map(esc).join("; ")}` : ""}</div>` : `<div class="err" style="margin-top:4px">${esc(ag?.error || "No report")}</div>`}
+          </div>`;
+        }).join("");
+      } else if (tabKey === "matrix") {
+        const rows = run.reconcile?.matrix || [];
+        const conflicts = run.reconcile?.conflict_resolutions || [];
+        tabBody = `${rows.length ? `<table class="team-table"><thead><tr><th>Topic</th><th>Normalized Quantity</th><th>Missing Cells</th><th>Conflict</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.criterion_or_topic)}</td><td>${esc(row.normalized_quantity || "—")}</td><td>${esc((row.missing_cells || []).join(", ") || "None")}</td><td>${row.conflict_detected ? esc(row.conflict_summary || "Yes") : "No"}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">No matrix rows recorded.</p>`}
+          ${conflicts.length ? `<div style="margin-top:8px"><strong>Reconciled Conflicts:</strong><ul>${conflicts.map((c) => `<li><b>${esc(c.id)} (${esc(c.resolution_status)}):</b> ${esc(c.verified_conclusion)} — ${esc(c.fact_vs_judgment_note)}</li>`).join("")}</ul></div>` : ""}`;
+      }
+
+      partsHtml.push(`<div class="team-section">
+        ${tabsHtml}
+        ${tabBody}
+      </div>`);
+    }
+
     const statusNote = run.error
       ? `<p class="err" style="margin:8px 0 0">${esc(run.error)}</p>`
       : run.stopReason
@@ -7217,6 +7712,11 @@ const StudioTeam = (() => {
       ${statusNote}
       <div class="team-actions">${actionButtons.join("")}</div>
     </div>`;
+
+    if (run.state === "complete" && run.report?.markdown) {
+      const mdEl = slot.querySelector(".team-report-md");
+      if (mdEl) mdInto(mdEl, run.report.markdown);
+    }
   }
 
   function renderInto(slot, runId, msgEl) {
@@ -7609,6 +8109,14 @@ const StudioTeam = (() => {
           const cb = card?.querySelector(`[data-team-partial-consent="${runId}"]`);
           return void proceedToSynthesisWithGaps(runId, { explicitPartialConsent: !!cb?.checked });
         }
+        if (act === "switch-tab") {
+          activeReportTab.set(runId, b.dataset.tab || "synthesis");
+          refreshCardDom(runId);
+          return;
+        }
+        if (act === "export-md") {
+          return void exportMarkdown(runId);
+        }
       });
     }
   }
@@ -7642,6 +8150,9 @@ const StudioTeam = (() => {
     retryFailedResearchers,
     extendResearchTranche,
     proceedToSynthesisWithGaps,
+    exportMarkdown,
+    buildExportMarkdown,
+    verifySectionCitations,
     normalizeHttpUrl,
     validatePlanPayload,
     pauseActive,

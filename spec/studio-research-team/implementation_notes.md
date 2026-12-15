@@ -127,3 +127,21 @@ Coordinator reran node spec/studio-research-team/test.mjs at T3 from the main ch
   - `partial_consent_bypass` (`if (false)` allowing partial without consent) -> failed `AssertionError`
 - Snapshot written: `spec/studio-research-team/work/checkpoints/T4/{studio.html,test.mjs,READY}`.
 Coordinator reran node spec/studio-research-team/test.mjs at T4 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
+## T5 Synthesis & Export (worker handover)
+- Implemented Synthesis, Verification & Export in `spec/studio-research-team/work/studio.html`:
+  - `compactAgentHistoryIfNeeded` updated to preserve active trailing prompt / continuation pair (`keepTailCount`) while archiving older middle turns, preventing compaction from dropping active section/continuation instructions.
+  - `runReconcileAndSynthesize`: reopens original planner state, reads all 6 worker reports (including failed/missing labels if partial) in bounded batches (`reconcileBatchSize`), builds validated `evidence_matrix` (`validateEvidenceMatrix`) with normalized quantities and fact-vs-judgment cells, runs tool-enabled `find_urls`/`read_page` conflict recheck whenever decisive conflicts or worker disagreements exist (`validateConflictResolutions`), and drafts sections incrementally (`summary`, `comparison`, `analysis`, `sensitivity`) via `generateSectionWithContinuations` (handling `finish_reason === "length"` continuations and empty-response retry within 64K).
+  - `verifySectionCitations` & `sanitizeMarkdownContent`: validates every Markdown link, bare URL, and `[S#]` citation against the verified `read_page` ledger (`run.evidence`), strips unsafe schemes (`javascript:`, `data:`, `vbscript:`), escapes injected HTML tags (`<script>`, etc.), and flags unread/unknown references explicitly.
+  - `renderRunCard` & `exportMarkdown` / `buildExportMarkdown`: tabbed UI (`Final Synthesis`, `Individual Reports (6)`, `Evidence Matrix`), `mdInto` rendering, and safe local `.md` download containing question, guide, approved plan, all 6 reports, evidence matrix, reconciled conflicts, synthesis, and sources ledger without secrets or private reasoning.
+- Commands & results:
+  - `node spec/studio-research-team/test.mjs` -> PASS (7/7)
+  - `node spec/studio-research-team/work/checkpoints/T5/test.mjs` -> PASS (7/7)
+  - `node spec/studio-prompt-rewrite/suite.mjs --selftest --html spec/studio-research-team/work/checkpoints/T5/studio.html` -> `SELFTEST OK`
+- Sabotage checks (`work/_sabotage_t5.html`, deleted after):
+  - `citation_unread_url_bypass` (`validByUrl.has(canon)` skipped) -> failed `AssertionError: unread Markdown link stripped/flagged`
+  - `citation_unknown_sid_bypass` (`validById.has(sid)` skipped) -> failed `AssertionError: unknown [S99] explicitly flagged`
+  - `section_continuation_bypass` (`break;` ignoring `finish_reason === "length"`) -> failed `AssertionError: section continuation avoided output-ceiling clipping`
+  - `conflict_recheck_bypass` (`if (false && hasDisagreements)`) -> failed `AssertionError: planner rechecked decisive conflict via read_page`
+  - `export_xss_sanitize_bypass` (HTML tag escape disabled) -> failed `AssertionError: raw script tag escaped`
+- Snapshot written: `spec/studio-research-team/work/checkpoints/T5/{studio.html,test.mjs,READY}`.
+Coordinator reran node spec/studio-research-team/test.mjs at T5 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
