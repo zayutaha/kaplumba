@@ -8,4 +8,5 @@
 - [x] T6a (3494f4bc3) qualification. browser.mjs and notes. Exercise real UI and both workflows, regression and mutation tests.
 - [x] T6b (e680ad616) work/studio.html, test.mjs, browser.mjs. Enforce supported findings and sectioned researcher depth, test repair, export and visible controls.
 - [x] T6c1 (d2cf3c612) work/studio.html and test.mjs, browser.mjs as needed. Verify exact phase planner retry, extensions, incomplete synthesis labels and resume through deterministic failure injection.
+- [ ] T6c2 work/studio.html, tests. Verify live report formatting cases for multiline source links, duplicate headings and status display.
 - [ ] T6c Verify active file drift, browser workflow and regression, back up and atomically install work/studio.html, smoke test. Log results and rollback in implementation_notes.md.
