@@ -14,3 +14,4 @@ None.
 ## Confirmed expansion
 4. A local event trigger waits without LLM calls. Luna handles the completed download handoff. Only after all four hashes pass, Claude Code Opus at medium orchestrates, implements and tests the ideas in plan.md. Use OpenCode opencode/muse-ember-1.1-free first for implementation, agy gemini-4-hydrogen-medium on exhaustion, then Claude's Haiku subagents. Do not delegate to other models.
 5. At the existing roughly 10 GB profile require at least 30 generated tokens/s on EACH long prose prompt on EACH repeated run. Preserve target output quality. Record misses honestly. Never label an estimate, draft throughput or peak burst as achieved.
+6. User ended 30 t/s campaign. Deploy the measured T6 Q4 and Q8 engine to the existing Studio picker entries, allow normal Studio cache selection, leave Q4 ready.
