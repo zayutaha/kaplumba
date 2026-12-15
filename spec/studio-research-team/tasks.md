@@ -7,4 +7,5 @@
 - [x] T5 (062088cfe) synthesis. Same files. Sectioned reports, verification and export. Test overflow, missing evidence, conflicts and partial consent.
 - [x] T6a (3494f4bc3) qualification. browser.mjs and notes. Exercise real UI and both workflows, regression and mutation tests.
 - [x] T6b (e680ad616) work/studio.html, test.mjs, browser.mjs. Enforce supported findings and sectioned researcher depth, test repair, export and visible controls.
+- [ ] T6c1 work/studio.html and test.mjs, browser.mjs as needed. Verify exact phase planner retry, extensions, incomplete synthesis labels and resume through deterministic failure injection.
 - [ ] T6c Verify active file drift, browser workflow and regression, back up and atomically install work/studio.html, smoke test. Log results and rollback in implementation_notes.md.
