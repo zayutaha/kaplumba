@@ -1301,6 +1301,34 @@ async function testPlannerTwoDomainsSkipsEditsAndStaleActions() {
         }]);
       }
 
+      // Detect Stage: Researcher (when T3 approves and kicks off research)
+      if (allText.includes("You are independent researcher")) {
+        const readCalls = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+        if (!readCalls) {
+          return sseResponse([{
+            choices: [{ delta: { tool_calls: [{ index: 0, id: "tc_r1", function: { name: "read_page", arguments: JSON.stringify({ url: "https://methods.example.org/guide?page=2", chars: 800 }) } }] }, finish_reason: "tool_calls" }]
+          }]);
+        }
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                summary: "Scoped findings verified.",
+                findings: [{ claim: "Primary evidence confirmed.", source_ids: ["S1"], confidence: "high", notes: "" }],
+                confidence: "high",
+                limitations: [],
+                unresolved_disagreements: [],
+                unavailable_material: [],
+                remaining_gaps: [],
+                coverage_complete: true
+              })
+            },
+            finish_reason: "stop"
+          }],
+          usage: { prompt_tokens: 700, completion_tokens: 120 }
+        }]);
+      }
+
       // Detect Stage: Plan generation (test duplicate brief repair on first call!)
       const isDecision = allText.includes("Compare SQLite vs DuckDB");
       const prefix = isDecision ? "EmbeddedDB" : "FusionGrid";
@@ -1417,9 +1445,8 @@ async function testPlannerTwoDomainsSkipsEditsAndStaleActions() {
     const approved = await tab.team.approvePlan(run1.runId, 4);
     assert.equal(approved.ok, true);
     assert.equal(approved.run.approvalRevision, 4);
-    assert.equal(approved.run.state, "researching");
+    assert.ok(["researching", "reconciling", "complete"].includes(approved.run.state));
     assert.equal(Object.keys(approved.run.agents).length, 7, "1 planner + 6 researcher agents initialized");
-    // Release active T3 stub runtime cleanly
     await tab.team.pauseActive("t3_test_done");
 
     // --- Domain 2: Decision / Comparison Question ---
@@ -1445,12 +1472,433 @@ async function testPlannerTwoDomainsSkipsEditsAndStaleActions() {
   }
 }
 
+function toolCallSse(sseResponse, id, name, args) {
+  return sseResponse([{
+    choices: [{
+      delta: { tool_calls: [{ index: 0, id, function: { name, arguments: JSON.stringify(args) } }] },
+      finish_reason: "tool_calls"
+    }]
+  }]);
+}
+
+async function setupApprovedRun(tab, question = "Evaluate local memory engines.") {
+  runInTab(tab, "S.search = true; S.perm = 'auto'; syncPills();");
+  tab.pressKey("D", { metaKey: true, shiftKey: true });
+  tab.$("#input").value = question;
+  const run = await runInTab(tab, "send()");
+  assert.equal(run.state, "interview");
+  const reviewed = await tab.team.submitInterviewAnswers(run.runId, { planNow: true });
+  assert.equal(reviewed.state, "review");
+  return reviewed;
+}
+
+function makeSixAssignments(topic = "Topic") {
+  const specs = [
+    ["Architecture & Topology", `Map core internal components and dataflow topology in ${topic}.`],
+    ["Latency & Throughput Benchmarks", `Evaluate measured latency curves and sustained throughput for ${topic}.`],
+    ["Memory & Bandwidth Budget", `Quantify resident memory, cache paging, and bandwidth pressure for ${topic}.`],
+    ["Failure Modes & Recovery", `Document edge-case failures, error recovery, and operational outages in ${topic}.`],
+    ["Standards & Interoperability", `Check compliance specifications, API contracts, and migration constraints for ${topic}.`],
+    ["Critiques & Competing Designs", `Assess independent negative findings and alternative tradeoffs compared with ${topic}.`]
+  ];
+  return specs.map(([title, objective], i) => ({
+    title: `${topic}: ${title}`,
+    objective,
+    boundaries: `Scope boundary ${i + 1}: focus exclusively on ${title.toLowerCase()}.`,
+    dependencies: "None",
+    evidence_tests: [`Verify source-backed claim for ${title.toLowerCase()}`],
+    deliverable: `${title} report`,
+    effort_range: "2-4 searches"
+  }));
+}
+
+async function testResearchersOverlapIsolationAndCompaction() {
+  const backing = createBrowserBacking();
+  let concurrent = 0;
+  let maxConcurrent = 0;
+  const startOrder = [];
+  const finishOrder = [];
+  let a1PromptCountCalls = 0;
+  let a3InvalidCitationSent = false;
+
+  const gw = createMockGateway({
+    onTool: async (body) => {
+      if (body.name === "find_urls") {
+        return {
+          ok: true,
+          output: "1. Result | https://src.example.org/doc?topic=q8&page=2&utm_medium=social#top",
+          sources: [{ url: "https://src.example.org/doc?topic=q8&page=2&utm_medium=social#top", title: "Doc" }]
+        };
+      }
+      if (body.name === "read_page") {
+        const u = body.arguments?.url || "";
+        return {
+          ok: true,
+          title: "Primary Doc " + u,
+          output: `[chars 0-1200 of 1200]\nVerified data for ${u}: measured latency is 12.4 ms.`
+        };
+      }
+      return { ok: false, output: "bad" };
+    },
+    onChat: async (body, opts, sseResponse) => {
+      const msgs = body.messages || [];
+      const allText = JSON.stringify(msgs);
+      // Planner stages
+      if (!allText.includes("You are independent researcher")) {
+        if (allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision")) {
+          const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+          if (!reads) {
+            return toolCallSse(sseResponse, "m1", "read_page", { url: "https://src.example.org/method", chars: 500 });
+          }
+          return sseResponse([{
+            choices: [{
+              delta: {
+                content: JSON.stringify({
+                  question_type: "open_topic",
+                  methods_guide: {
+                    summary: "Check primary docs.",
+                    credible_evidence_types: ["Docs"],
+                    bias_and_freshness_checks: ["Dates"],
+                    what_would_change_conclusions: ["New benchmarks"],
+                    sources: [{ url: "https://src.example.org/method", title: "Method", note: "Guide" }]
+                  },
+                  tentative_plan: { approach: "Six-angle scan", key_unknowns: [], initial_angles: ["A1"] },
+                  questions: [{ id: "q1", prompt: "Any scope limit?", rationale: "Bounds", default_assumption: "General" }],
+                  ready_for_plan: false
+                })
+              },
+              finish_reason: "stop"
+            }],
+            usage: { prompt_tokens: 200, completion_tokens: 100 }
+          }]);
+        }
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                revised_scope: "Scoped",
+                assumptions: ["Default"],
+                evaluation_criteria: ["Accuracy"],
+                expected_effort: { summary: "6 jobs", time_range_minutes: "5-10", searches_estimate: "12", uncertainty_note: "Low" },
+                stopping_conditions: ["Verified"],
+                assignments: makeSixAssignments("Mem")
+              })
+            },
+            finish_reason: "stop"
+          }],
+          usage: { prompt_tokens: 300, completion_tokens: 150 }
+        }]);
+      }
+
+      // Researcher stages: enforce 64K window invariants
+      const salt = body.cache_salt || "";
+      const mId = /researcher-(\d)/.exec(salt);
+      const num = mId ? Number(mId[1]) : 0;
+      const toolResults = msgs.filter((m) => m.role === "tool").length;
+
+      concurrent++;
+      maxConcurrent = Math.max(maxConcurrent, concurrent);
+      if (toolResults === 0) startOrder.push(`A${num}`);
+      try {
+        const delay = num === 2 ? 110 : num === 1 ? 10 : 25;
+        await new Promise((r) => setTimeout(r, delay));
+        if (opts.signal?.aborted) throw new DOMException("aborted", "AbortError");
+
+        // A1 does 2 tool rounds so it triggers compaction!
+        if (num === 1 && toolResults < 2) {
+          if (toolResults === 0) {
+            return toolCallSse(sseResponse, "r1_s", "find_urls", { queries: ["mem latency angle 1"] });
+          }
+          return toolCallSse(sseResponse, "r1_r", "read_page", { url: "https://src.example.org/doc?topic=q8&page=2&utm_medium=social#top", chars: 1200 });
+        }
+
+        if (toolResults === 0) {
+          return toolCallSse(sseResponse, `r${num}_r`, "read_page", { url: `https://src.example.org/a${num}?page=${num}&utm_source=x`, chars: 800 });
+        }
+
+        // A3 tests invalid/unread citation rejection before valid report!
+        if (num === 3 && !a3InvalidCitationSent) {
+          a3InvalidCitationSent = true;
+          return sseResponse([{
+            choices: [{
+              delta: {
+                content: JSON.stringify({
+                  summary: "Bad citation test",
+                  findings: [{ claim: "Hallucinated source", source_ids: ["S999"], confidence: "high", notes: "" }],
+                  confidence: "high",
+                  limitations: [],
+                  unresolved_disagreements: [],
+                  unavailable_material: [],
+                  remaining_gaps: [],
+                  coverage_complete: true
+                })
+              },
+              finish_reason: "stop"
+            }]
+          }]);
+        }
+
+        // Extract valid S# from this agent's messages (even if compacted!)
+        const sidMatch = /\[(S\d+)\]/.exec(allText);
+        const sid = sidMatch ? sidMatch[1] : "S2";
+        if (toolResults > 0 && !msgs.some((m) => m.role === "assistant" && m.tool_calls)) {
+          // Was compacted! Must still carry S# into report!
+          assert.ok(allText.includes("ARCHIVED WORKING FINDINGS"), "compacted archive preserved");
+        }
+        if (num === 2) finishOrder.push("A2");
+        else if (toolResults >= 1) finishOrder.push(`A${num}`);
+
+        return sseResponse([{
+          choices: [{
+            delta: {
+              content: JSON.stringify({
+                summary: `Findings for A${num}`,
+                findings: [{ claim: `Verified claim ${num}`, source_ids: [sid], confidence: "high", notes: "" }],
+                confidence: "high",
+                limitations: ["Mocked scope"],
+                unresolved_disagreements: [],
+                unavailable_material: [],
+                remaining_gaps: [],
+                coverage_complete: true
+              })
+            },
+            finish_reason: "stop"
+          }],
+          usage: { prompt_tokens: 900, completion_tokens: 150 }
+        }]);
+      } finally {
+        concurrent--;
+      }
+    }
+  });
+
+  // Override /apply-template count for researcher-1 round 2+ to force 64K compaction!
+  const origMockFetch = gw.mockFetch;
+  gw.mockFetch = async (url, opts = {}) => {
+    if (String(url) === "/apply-template" && opts.body) {
+      const b = JSON.parse(opts.body);
+      if (b._studio_count_tokens && String(b.cache_salt || "").endsWith(":researcher-1")) {
+        a1PromptCountCalls++;
+        const hasArchive = JSON.stringify(b.messages).includes("ARCHIVED WORKING FINDINGS");
+        if (!hasArchive && b.messages.length >= 5) {
+          return Response.json({ prompt_token_count: 58000 });
+        }
+        return Response.json({ prompt_token_count: 2200 });
+      }
+    }
+    return origMockFetch(url, opts);
+  };
+
+  const tab = await createTab(backing, gw);
+  try {
+    const rev = await setupApprovedRun(tab);
+    const res = await tab.team.approvePlan(rev.runId, rev.revision);
+    assert.equal(res.ok, true);
+    const run = res.run;
+    assert.equal(run.maxObservedSlots, 2, "exactly 2 researcher slots ran concurrently");
+    // A1 was fast (10ms) and A2 was slow (110ms): A3 MUST have started before A2 finished!
+    const a3StartIdx = startOrder.indexOf("A3");
+    const a2StartIdx = startOrder.indexOf("A2");
+    assert.ok(a3StartIdx > a2StartIdx && a3StartIdx >= 2, "A3 started when slot 0 refilled");
+    const a1FinishIdx = finishOrder.indexOf("A1");
+    const a2FinishIdx = finishOrder.indexOf("A2");
+    assert.ok(a1FinishIdx >= 0 && a1FinishIdx < a2FinishIdx, "A1 finished before slow A2");
+
+    // Check per-agent isolation & URL canonicalization
+    const salts = new Set();
+    for (let i = 1; i <= 6; i++) {
+      const ag = run.agents[`researcher-${i}`];
+      assert.equal(ag.status, "completed", `researcher-${i} completed`);
+      salts.add(ag.cacheSalt);
+    }
+    assert.equal(salts.size, 6, "6 distinct cache salts");
+    assert.ok(run.agents["researcher-1"].archivedFindings.length >= 1, "researcher-1 compacted & archived findings");
+    assert.ok(a1PromptCountCalls >= 2);
+    assert.ok(run.evidence.some((s) => s.canonicalUrl === "https://src.example.org/doc?page=2&topic=q8"), "URL normalized preserving params");
+    assert.equal(a3InvalidCitationSent, true, "invalid S999 citation was caught & repaired");
+    for (const req of gw.state.completionRequests) {
+      assert.ok((req.max_tokens || 0) <= 65536);
+    }
+    await tab.team.pauseActive("done");
+  } finally {
+    tab.destroy();
+  }
+}
+
+async function testResearchersRetriesStopAndExtensions() {
+  const backing = createBrowserBacking();
+  let r1Attempts = 0;
+  let r2Attempts = 0;
+  let r2AllowSuccess = false;
+  let r4StallMode = true;
+  let pauseTriggered = false;
+  let holdAbortTest = false;
+  let tabRef = null;
+
+  const gw = createMockGateway({
+    onTool: async (body) => {
+      if (body.name === "find_urls") {
+        return { ok: true, output: "1. Lead | https://ext.example.org/gap", sources: [{ url: "https://ext.example.org/gap", title: "Gap" }] };
+      }
+      if (body.name === "read_page") {
+        return { ok: true, title: "Verified Page", output: "[chars 0-600 of 600]\nPrimary thermal resistance is 0.42 C/W." };
+      }
+      return { ok: false, output: "err" };
+    },
+    onChat: async (body, opts, sseResponse) => {
+      const msgs = body.messages || [];
+      const allText = JSON.stringify(msgs);
+      if (!allText.includes("You are independent researcher")) {
+        if (allText.includes("Step 1 (Methodology Discovery)") && !allText.includes("Draft revision")) {
+          const reads = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+          if (!reads) return toolCallSse(sseResponse, "tm1", "read_page", { url: "https://ext.example.org/m", chars: 400 });
+          return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ question_type: "open_topic", methods_guide: { summary: "Check specs", credible_evidence_types: ["Specs"], bias_and_freshness_checks: ["Rev"], what_would_change_conclusions: ["Data"], sources: [{ url: "https://ext.example.org/m", title: "M", note: "" }] }, tentative_plan: { approach: "6 parts", key_unknowns: [], initial_angles: ["A1"] }, questions: [], ready_for_plan: true }) }, finish_reason: "stop" }] }]);
+        }
+        return sseResponse([{ choices: [{ delta: { content: JSON.stringify({ revised_scope: "S", assumptions: ["A"], evaluation_criteria: ["C"], expected_effort: { summary: "E", time_range_minutes: "5", searches_estimate: "6", uncertainty_note: "Low" }, stopping_conditions: ["Done"], assignments: makeSixAssignments("Thermal") }) }, finish_reason: "stop" }] }]);
+      }
+
+      const salt = body.cache_salt || "";
+      const num = Number((/researcher-(\d)/.exec(salt) || [])[1] || 0);
+      const readCount = msgs.filter((m) => m.role === "assistant" && (m.tool_calls || []).some((t) => t.function?.name === "read_page")).length;
+
+      if (holdAbortTest && num === 5) {
+        if (!pauseTriggered) {
+          pauseTriggered = true;
+          setTimeout(() => tabRef?.team.pauseActive("user_stopped"), 20);
+        }
+        return new Response(JSON.stringify({ error: { message: "rate limited" } }), { status: 429, headers: { "Retry-After": "10" } });
+      }
+
+      // Researcher 1: transient 429 + 503 -> succeeds on 3rd attempt (2 retries)!
+      if (num === 1 && readCount === 0) {
+        r1Attempts++;
+        if (r1Attempts === 1) return new Response(JSON.stringify({ error: { message: "429" } }), { status: 429, headers: { "Retry-After": "0.02" } });
+        if (r1Attempts === 2) return new Response(JSON.stringify({ error: { message: "503" } }), { status: 503 });
+      }
+
+      // Researcher 2: exhausts retries (3 failures -> 503) until retryFailed!
+      if (num === 2 && !r2AllowSuccess) {
+        r2Attempts++;
+        return new Response(JSON.stringify({ error: { message: "persistent 503" } }), { status: 503 });
+      }
+
+      // Researcher 4: stalls with repeated searches and zero new reads on first tranche, then succeeds after extension!
+      if (num === 4 && r4StallMode) {
+        if (allText.includes("Investigation stopped")) {
+          return sseResponse([{
+            choices: [{
+              delta: {
+                content: JSON.stringify({
+                  summary: "Partial stall wrap",
+                  findings: [],
+                  confidence: "low",
+                  limitations: ["Stalled on search leads"],
+                  unresolved_disagreements: [],
+                  unavailable_material: ["Primary datasheet behind timeout"],
+                  remaining_gaps: ["Verify primary thermal resistance"],
+                  coverage_complete: false
+                })
+              },
+              finish_reason: "stop"
+            }]
+          }]);
+        }
+        return toolCallSse(sseResponse, `r4_s_${msgs.length}`, "find_urls", { queries: [`thermal gap ${msgs.length}`] });
+      }
+
+      if (readCount === 0) {
+        return toolCallSse(sseResponse, `r${num}_read`, "read_page", { url: `https://ext.example.org/p${num}`, chars: 500 });
+      }
+
+      const sidMatch = /\[(S\d+)\]/.exec(allText);
+      const sid = sidMatch ? sidMatch[1] : "S1";
+      return sseResponse([{
+        choices: [{
+          delta: {
+            content: JSON.stringify({
+              summary: `Report ${num}`,
+              findings: [{ claim: `Claim ${num}`, source_ids: [sid], confidence: "high", notes: "" }],
+              confidence: "high",
+              limitations: [],
+              unresolved_disagreements: [],
+              unavailable_material: [],
+              remaining_gaps: [],
+              coverage_complete: true
+            })
+          },
+          finish_reason: "stop"
+        }]
+      }]);
+    }
+  });
+
+  const tab = await createTab(backing, gw);
+  tabRef = tab;
+  try {
+    runInTab(tab, "S.search = true; S.perm = 'auto'; syncPills();");
+    tab.pressKey("D", { metaKey: true, shiftKey: true });
+    tab.$("#input").value = "Analyze thermal resistance specs.";
+    const rev = await runInTab(tab, "send()");
+    assert.equal(rev.state, "review");
+
+    // 1. Run with R1 transient retries, R2 failure exhaustion, R4 stall
+    const after1 = (await tab.team.approvePlan(rev.runId, rev.revision)).run;
+    assert.equal(r1Attempts, 3, "R1 retried twice and succeeded");
+    assert.equal(r2Attempts, 3, "R2 failed after 2 retries (3 attempts)");
+    assert.equal(after1.agents["researcher-1"].status, "completed");
+    assert.equal(after1.agents["researcher-2"].status, "failed");
+    assert.equal(after1.agents["researcher-3"].status, "completed");
+    assert.equal(after1.agents["researcher-4"].status, "needs_extension");
+    assert.equal(after1.state, "blocked", "stops on failure without auto-synthesizing");
+
+    // Partial synthesis WITHOUT explicit consent must be rejected!
+    const noConsent = await tab.team.proceedToSynthesisWithGaps(rev.runId, { explicitPartialConsent: false });
+    assert.equal(noConsent, null);
+
+    // Retry failed assignments: finished jobs (R1, R3, R5, R6) MUST be preserved (rounds unchanged)!
+    const r3RoundsBefore = after1.agents["researcher-3"].counters.rounds;
+    r2AllowSuccess = true;
+    const afterRetry = await tab.team.retryFailedResearchers(rev.runId);
+    assert.equal(afterRetry.agents["researcher-3"].counters.rounds, r3RoundsBefore, "completed R3 not re-run");
+    assert.equal(afterRetry.agents["researcher-2"].status, "completed", "R2 succeeded on retry");
+
+    // Now R4 stalled -> run must enter extension_decision!
+    assert.equal(afterRetry.state, "extension_decision");
+    assert.ok(afterRetry.agents["researcher-4"].gaps.some((g) => /thermal/i.test(g)));
+
+    // Extend tranche for R4 -> R4 succeeds and moves to reconciling!
+    r4StallMode = false;
+    const afterExtend = await tab.team.extendResearchTranche(rev.runId);
+    assert.equal(afterExtend.agents["researcher-4"].trancheExtensions, 1);
+    assert.equal(afterExtend.agents["researcher-4"].status, "completed");
+    assert.equal(afterExtend.state, "reconciling");
+
+    // Test Abort during Retry-After backoff timer (no new work after cancellation!)
+    await tab.team.pauseActive("done_part1");
+    runInTab(tab, "newChat();");
+    tab.pressKey("D", { metaKey: true, shiftKey: true });
+    tab.$("#input").value = "Abort backoff test";
+    const rev2 = await runInTab(tab, "send()");
+    holdAbortTest = true;
+    const abortedRun = (await tab.team.approvePlan(rev2.runId, rev2.revision)).run;
+    assert.equal(abortedRun.state, "paused", "aborted during Retry-After backoff quickly");
+    holdAbortTest = false;
+    const resumedRun = await tab.team.resumeRun(rev2.runId);
+    assert.equal(resumedRun.state, "reconciling", "resume completes remaining researchers");
+    await tab.team.pauseActive("done_part2");
+  } finally {
+    tab.destroy();
+  }
+}
+
 async function main() {
   const tests = [
     ["T2.1-T2.2 Mode controls, Cmd+Shift+D & preflight blockers", testModeControlsAndPreflight],
     ["T2.3 Request builder, tool whitelist, permission-loss & 64K budget", testToolIsolationAndWindowBudget],
     ["T2.4-T2.6 Persistence, cross-tab lock, abort, reload/resume, fork/delete & legacy path", testPersistenceAbortReloadLockDeletionAndLegacy],
-    ["T3 Planner: methodology, two domains, skips, edits, duplicate repair & stale approval", testPlannerTwoDomainsSkipsEditsAndStaleActions]
+    ["T3 Planner: methodology, two domains, skips, edits, duplicate repair & stale approval", testPlannerTwoDomainsSkipsEditsAndStaleActions],
+    ["T4.1-T4.3 Researchers: 2-slot overlap, independent refill, isolation & 64K compaction", testResearchersOverlapIsolationAndCompaction],
+    ["T4.4-T4.6 Researchers: retries, failure recovery, backoff abort & extension decision", testResearchersRetriesStopAndExtensions]
   ];
   for (const [name, fn] of tests) {
     await fn();

@@ -109,3 +109,21 @@ Coordinator reran node spec/studio-research-team/test.mjs at T2 from the main ch
   - `url_param_loss` (`qs = ""` in `normalizeHttpUrl`) -> failed `AssertionError` (`?page=2` lost)
 - Snapshot written: `spec/studio-research-team/work/checkpoints/T3/{studio.html,test.mjs,READY}`.
 Coordinator reran node spec/studio-research-team/test.mjs at T3 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
+## T4 Researchers (worker handover)
+- Implemented Researcher stage in `spec/studio-research-team/work/studio.html`:
+  - `runResearchStage`: `Promise.allSettled([consumeSlot(0), consumeSlot(1)])` pulls unfinished assignments from the 6-brief queue, refills each slot independently as soon as a worker finishes, preserves `"completed"`/`"completed_with_gaps"` jobs across retries/resumes/extensions, and asserts `activeSlotCount <= 2`.
+  - Per-worker isolation (`runSingleResearcher`, `ensureResearcherInitialized`, `validateResearcherReport`): private `cacheSalt`, private append-only `messages`, private `toolSeq`/`searchedQueries`/`readRanges`/`readUrls`, and strict citation validation against `read_page` evidence IDs (`S#`).
+  - `compactAgentHistoryIfNeeded`: checks `/apply-template` token count before rounds, archives verified read sources/excerpts, gaps, and notes into `agent.archivedFindings`, compacts older tool turns while keeping the prefix stable and preserving source IDs/constraints, and re-verifies `<= 65536`.
+  - Depth, stalls & recovery: tracks zero-new-evidence rounds (`stallLimit`), budget tranches (`maxRoundsPerTranche`, `maxSearchesPerTranche`, `maxReadsPerTranche`), transient retries (`withRetry`, max 2 with `Retry-After` and abortable sleep), `extension_decision` (`extendResearchTranche`, `proceedToSynthesisWithGaps`), and failure recovery (`retryFailedResearchers`, explicit `explicitPartialConsent` required before partial synthesis).
+- Commands & results:
+  - `node spec/studio-research-team/test.mjs` -> PASS (6/6)
+  - `node spec/studio-research-team/work/checkpoints/T4/test.mjs` -> PASS (6/6)
+  - `node spec/studio-prompt-rewrite/suite.mjs --selftest --html spec/studio-research-team/work/checkpoints/T4/studio.html` -> `SELFTEST OK`
+- Sabotage checks (`work/_sabotage_t4.html`, deleted after):
+  - `queue_slots_3` (`[consumeSlot(0), consumeSlot(1), consumeSlot(2)]`) -> failed `AssertionError: exactly 2 researcher slots ran concurrently`
+  - `retry_limit_bypass` (`attempt >= 5`) -> failed `AssertionError: R2 failed after 2 retries (3 attempts)`
+  - `preserve_finished_bypass` (re-queue completed workers) -> failed `AssertionError: completed R3 not re-run`
+  - `compaction_bypass` (`if (true)` skipping compaction) -> failed `AssertionError: researcher-1 compacted & archived findings`
+  - `partial_consent_bypass` (`if (false)` allowing partial without consent) -> failed `AssertionError`
+- Snapshot written: `spec/studio-research-team/work/checkpoints/T4/{studio.html,test.mjs,READY}`.
+Coordinator reran node spec/studio-research-team/test.mjs at T4 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
