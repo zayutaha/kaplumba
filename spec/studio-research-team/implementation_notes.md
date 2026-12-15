@@ -75,3 +75,19 @@ Reproduce from repository root with an isolated temporary copy
     sed -e 's/120 numbered lines/900 numbered lines/g' -e 's/1 to 120/1 to 900/g' -e 's/crypto.randomBytes(4).toString("hex")/"cobalt"/' -e 's/600_000/1800_000/g' spec/studio-research-team/probe.mjs > /tmp/long-probe.mjs
     PROBE_FULL_PROMPT_TOKENS=55000 PROBE_FULL_MAX_TOKENS=10536 node /tmp/long-probe.mjs
 Actual run also logged markers and timing to stderr. No change to assertions. Each stream had 54,920 prompt and 9,903 generated tokens, 64,823 total. Sampled both in decode, A at 7,929 and B at 3,122 generated. 928 paired steps and 104.658 s overlap. No resource suspensions. Engine-reported peak sampled footprint 15.24 GiB, minimum host headroom zero, 188 reservations declined by governor. Keep guards. See paired-long.json. Not a promise of constant simultaneous decode. Two independent requests can occupy 64K Q8 windows with the existing scheduler. Prefill queues remain possible. No lower context limit.
+## T2 Foundation (worker handover)
+- Implemented `StudioTeam` foundation in `spec/studio-research-team/work/studio.html` and deterministic Node VM harness `spec/studio-research-team/test.mjs`.
+- Mode controls & shortcut: `#teamPill`, `#teamBanner`, `#teamBlocker`, shared `toggleArmed()` on `Cmd/Ctrl+Shift+D` (ignoring `repeat` and `isComposing`) and button click; one-shot armed clearing on valid submission only.
+- Preflight (`StudioTeam.preflight`): checks active run/busy, saved chat (`!temp && !chat?.temp`), `/status` (`ready`, `backend === "splash"`, `>= 65536`), live Q8 (`int8` via manager/status), enabled web (`S.search`, `find_urls`, `read_page`), permissions (`!== "ask"`), cross-tab lock, storage availability, and non-empty draft without mutating draft or `S.*` settings.
+- Persistence & ownership: IndexedDB `studio-research-team` (`runs` store with `by_chatId` index), serialized `enqueueWrite` chain, sanitization stripping `apiKey`/`authorization`/`reasoning_content`/`headers`, cross-tab `localStorage` lock (`studio.team.lock.<chatId>`), reload normalization (`interrupted_reload` -> `paused`, manual Resume with preflight recheck), `delChat` tombstone + cleanup, `fork` stripping `_teamRunId`, and 64K window clamping (`enforceTeamWindow`) + `find_urls`/`read_page` tool whitelist (`TEAM_ALLOWED_TOOLS`).
+- Commands & results:
+  - `node spec/studio-research-team/test.mjs` -> PASS (3/3), `ALL_PASS`
+  - `node spec/studio-prompt-rewrite/suite.mjs --selftest --html spec/studio-research-team/work/studio.html` -> `SELFTEST OK`
+  - `node spec/studio-research-team/work/checkpoints/T2/test.mjs` -> PASS (3/3)
+- Sabotage checks (disposable copy `work/_sabotage_t2.html`, deleted after):
+  - `q8_preflight_bypass` (`activeKv !== "int8"` disabled) -> failed with `AssertionError: /Q8 \(int8\)/i`
+  - `tool_whitelist_bypass` (`TEAM_ALLOWED_TOOLS.has` disabled) -> failed with `AssertionError` (disallowed tools reached gateway)
+  - `delchat_cleanup_bypass` (`StudioTeam.deleteChat(id)` removed) -> failed with `AssertionError: delChat deleted IndexedDB run`
+  - `window_64k_bypass` (`remaining < minGen` disabled) -> failed with `AssertionError: Missing expected rejection`
+- Snapshot written: `spec/studio-research-team/work/checkpoints/T2/{studio.html,test.mjs,READY}`.
+Coordinator reran node spec/studio-research-team/test.mjs at T2 from the main checkout. Checkpoint verified locally. Live deployment deferred to qualification.
