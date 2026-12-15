@@ -6859,7 +6859,7 @@ const StudioTeam = (() => {
       agent.sectionDrafts.push({
         id: sec.id,
         title: sec.title,
-        text: verified.text,
+        text: sectionBody(sec.title, verified.text),
         citationFlags: verified.flags
       });
       structuredReport.sections = agent.sectionDrafts;
@@ -7092,6 +7092,39 @@ const StudioTeam = (() => {
       .replace(/\((?:\s*)(?:javascript|data|vbscript):[^)]*\)/gi, "(#blocked-unsafe-url)");
   }
 
+  // Keep raw titles and verified URLs in the ledger. Only format at the Markdown boundary.
+  function sourceLink(label, url) {
+    const safeLabel = String(label || "").replace(/\s+/g, " ").trim()
+      .replace(/\[/g, "(").replace(/\]/g, ")").replace(/[\\*`~|<>$]/g, " ")
+      .replace(/_{2,}/g, " ").replace(/\s+/g, " ").trim();
+    return "[" + (safeLabel || "Source") + "](" + markdownDestination(url) + ")";
+  }
+
+  function markdownDestination(url) {
+    return url.replace(/\(/g, "%28").replace(/\)/g, "%29");
+  }
+
+  function sectionBody(title, text) {
+    const heading = /^\s*#{1,6}[ \t]+([^\r\n]+)(?:\r?\n|$)/.exec(text);
+    if (!heading) return text;
+    const key = s => s.trim().replace(/[ \t]+#+$/, "").replace(/^\*\*(.*)\*\*$/, "$1")
+      .replace(/\s+/g, " ").toLowerCase();
+    return key(heading[1]) === key(title) ? text.slice(heading[0].length).trimStart() : text;
+  }
+
+  function progressLabel(value) {
+    const labels = {
+      completed_with_gaps: "Completed with gaps", needs_extension: "More research needed",
+      tranche_exhausted: "Research budget reached", stalled: "No new evidence found",
+      extension_decision: "Choose whether to continue research", incomplete_coverage: "Open questions remain",
+      interrupted_reload: "Interrupted by page reload", permission_lost: "Web access disabled",
+      complete_partial: "Finished with gaps", researcher_failures: "Some assignments failed",
+      lock_lost: "Another tab took over", chat_switch: "Switched chats", new_chat: "Opened a new chat"
+    };
+    const readable = String(value || "").replace(/_/g, " ");
+    return labels[value] || readable.charAt(0).toUpperCase() + readable.slice(1);
+  }
+
   function verifySectionCitations(rawText, run, opts = {}) {
     const text = sanitizeMarkdownContent(String(rawText || "").replace(/\u0000/g, ""));
     const allowedIds = opts.allowedSourceIds || null;
@@ -7099,6 +7132,7 @@ const StudioTeam = (() => {
     const validByUrl = new Map();
     for (const s of run.evidence || []) {
       validByUrl.set(s.canonicalUrl, s);
+      validByUrl.set(markdownDestination(s.canonicalUrl), s);
       for (const al of s.aliasUrls || []) validByUrl.set(al, s);
     }
     const flags = [];
@@ -7110,7 +7144,7 @@ const StudioTeam = (() => {
     };
 
     // 1. Verify Markdown links [label](url)
-    let out = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (full, label, rawUrl) => {
+    let out = text.replace(/\[([^\]]+)\]\(((?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\))+)(?:\s+"[^"]*")?\)/g, (full, label, rawUrl) => {
       if (/^(?:javascript|data|vbscript):/i.test(rawUrl)) {
         flags.push({ type: "unsafe_scheme", url: rawUrl });
         return `${label} [Unverified link removed]`;
@@ -7125,11 +7159,11 @@ const StudioTeam = (() => {
         flags.push({ type: "unowned_source_id", sourceId: src.sourceId, url: src.canonicalUrl });
         return `${label} [Unverified citation — source ${src.sourceId} not read by this agent]`;
       }
-      return holdVerified(`[${label}](${src.canonicalUrl})`);
+      return holdVerified(sourceLink(label, src.canonicalUrl));
     });
 
     // 2. Verify bare http(s) URLs not already verified or wrapped in backticks
-    out = out.replace(/(^|[^`])(https?:\/\/[^\s<)\]`"']+)/g, (full, prefix, rawUrl) => {
+    out = out.replace(/(^|[^`])(https?:\/\/(?:[^\s<()\]`"']|\((?:[^\s()]|\([^\s()]*\))*\))+)/g, (full, prefix, rawUrl) => {
       const cleanRaw = rawUrl.replace(/[.,;:!?]+$/, "");
       const punct = rawUrl.slice(cleanRaw.length);
       const canon = normalizeHttpUrl(cleanRaw);
@@ -7142,7 +7176,7 @@ const StudioTeam = (() => {
         flags.push({ type: "unowned_source_id", sourceId: src.sourceId, url: src.canonicalUrl });
         return `${prefix}\`${cleanRaw}\` [Unverified — source ${src.sourceId} not read by this agent]${punct}`;
       }
-      return `${prefix}${holdVerified(`[${src.canonicalUrl}](${src.canonicalUrl})`)}${punct}`;
+      return `${prefix}${holdVerified(sourceLink(src.canonicalUrl, src.canonicalUrl))}${punct}`;
     });
 
     // 3. Verify [S#] and multi-citation [S1, S2] references and bind exact verified URLs
@@ -7158,7 +7192,7 @@ const StudioTeam = (() => {
           flags.push({ type: "unowned_source_id", sourceId: sid, url: src.canonicalUrl });
           return `[Unverified ref ${sid} — not read by this agent]`;
         }
-        return `[${sid}](${src.canonicalUrl})`;
+        return sourceLink(sid, src.canonicalUrl);
       });
       return parts.join(", ");
     });
@@ -7172,7 +7206,7 @@ const StudioTeam = (() => {
     if (!items.length) return "_No verified pages were read._";
     return items.map((s) => {
       const agents = (s.agentIds || []).join(", ") || "unknown";
-      return `- **[${s.sourceId}]** [${sanitizeMarkdownContent(s.title || s.canonicalUrl)}](${s.canonicalUrl}) — retrieved ${s.retrievedAt || "n/a"} · read by: ${agents}`;
+      return `- **[${s.sourceId}]** ${sourceLink(s.title || s.canonicalUrl, s.canonicalUrl)} — retrieved ${s.retrievedAt || "n/a"} · read by: ${agents}`;
     }).join("\n");
   }
 
@@ -7645,7 +7679,7 @@ const StudioTeam = (() => {
       });
       const verified = verifySectionCitations(rawSection, run);
       if (verified.flags.length) run.citationFlags.push(...verified.flags);
-      run.sectionDrafts.push({ id: sec.id, title: sec.title, text: verified.text });
+      run.sectionDrafts.push({ id: sec.id, title: sec.title, text: sectionBody(sec.title, verified.text) });
       await teamStore.saveRun(run);
       refreshCardDom(run.runId);
     }
@@ -7696,7 +7730,7 @@ const StudioTeam = (() => {
   function formatMarkdownSourceLinks(ids, evidenceMap) {
     return (ids || []).map((id) => {
       const src = evidenceMap.get(id);
-      return src ? `[${id}](${src.canonicalUrl})` : `[${id}]`;
+      return src ? sourceLink(id, src.canonicalUrl) : `[${id}]`;
     }).join(" ");
   }
 
@@ -7734,7 +7768,7 @@ const StudioTeam = (() => {
         lines.push(`**What would change conclusions:** ${run.guide.what_would_change_conclusions.map(sanitizeMarkdownContent).join("; ")}`, ``);
       }
       if (run.guide.sources?.length) {
-        lines.push(`**Method sources:**`, ...run.guide.sources.map((s) => `- [${sanitizeMarkdownContent(s.title || s.url)}](${normalizeHttpUrl(s.url) || "#blocked"})${s.note ? ` — ${sanitizeMarkdownContent(s.note)}` : ""}`), ``);
+        lines.push(`**Method sources:**`, ...run.guide.sources.map((s) => `- ${sourceLink(s.title || s.url, normalizeHttpUrl(s.url) || "#blocked")}${s.note ? ` — ${sanitizeMarkdownContent(s.note)}` : ""}`), ``);
       }
     }
 
@@ -7757,7 +7791,7 @@ const StudioTeam = (() => {
     for (const a of run.assignments || []) {
       const ag = run.agents?.[a.agentId];
       const c = ag?.counters || {};
-      lines.push(`### ${a.id.toUpperCase()}: ${sanitizeMarkdownContent(a.title)} [${ag?.status || "pending"}]`, ``);
+      lines.push(`### ${a.id.toUpperCase()}: ${sanitizeMarkdownContent(a.title)} [${progressLabel(ag?.status || "pending")}]`, ``);
       lines.push(`- **Activity:** ${c.searches || 0} searches · ${c.reads || 0} verified reads · ${c.rounds || 0} rounds`);
       if (!ag || ag.status === "failed") {
         lines.push(`- **Status:** Failed (${sanitizeMarkdownContent(ag?.error || "unavailable")})`, ``);
@@ -7791,7 +7825,7 @@ const StudioTeam = (() => {
         if ((ag.evidence || []).length) {
           const agentSrcLinks = ag.evidence.map((id) => {
             const s = evidenceMap.get(id);
-            return s ? `[${id}: ${sanitizeMarkdownContent(s.title || s.canonicalUrl)}](${s.canonicalUrl})` : id;
+            return s ? sourceLink(id + ": " + (s.title || s.canonicalUrl), s.canonicalUrl) : id;
           }).join("; ");
           lines.push(`- **Sources read by ${a.id.toUpperCase()}:** ${agentSrcLinks}`);
         }
@@ -8281,7 +8315,7 @@ const StudioTeam = (() => {
     if (!slot || !run) return;
     const isLive = !!(active && active.runId === run.runId && run.inFlight);
     if (msgEl) msgEl.classList.toggle("busy", isLive);
-    const completedCount = (run.assignments || []).filter((a) => run.agents?.[a.agentId]?.status === "completed").length;
+    const completedCount = (run.assignments || []).filter((a) => ["completed", "completed_with_gaps"].includes(run.agents?.[a.agentId]?.status)).length;
     const totalCount = (run.assignments || []).length || 6;
     const evidenceMap = new Map((run.evidence || []).map((s) => [s.sourceId, s]));
 
@@ -8400,7 +8434,7 @@ const StudioTeam = (() => {
             const rep = ag.report;
             return `<div class="team-box" data-agent-id="${esc(a.agentId)}" data-agent-status="${esc(st)}">
               <strong>${esc(a.id.toUpperCase())}: ${esc(a.title)}</strong>
-              <div class="tb-meta">Status: <b>${esc(st)}</b> · Rounds: ${c.rounds || 0} · Searches: ${c.searches || 0} · Reads: ${c.reads || 0} · Peak: ${c.peakTotalTokens || 0} tok</div>
+              <div class="tb-meta">Status: <b>${esc(progressLabel(st))}</b> · Rounds: ${c.rounds || 0} · Searches: ${c.searches || 0} · Reads: ${c.reads || 0} · Peak: ${c.peakTotalTokens || 0} tok</div>
               ${rep ? `<div class="tb-meta">Findings: ${(rep.findings || []).length} · Sections: ${(rep.sections || []).length} · Coverage: ${rep.coverage_complete ? "complete" : "incomplete"}</div>` : ""}
               ${ag.gaps?.length && st !== "completed" ? `<div class="tb-meta"><strong>Resumable gaps:</strong> ${ag.gaps.map(esc).join("; ")}</div>` : ""}
               ${rep?.unavailable_material?.length ? `<div class="tb-meta"><strong>Unavailable:</strong> ${rep.unavailable_material.map(esc).join("; ")}</div>` : ""}
@@ -8419,7 +8453,7 @@ const StudioTeam = (() => {
         <ul>${extWorkers.map((ag) => {
           const c = ag.counters || {};
           const unavail = ag.report?.unavailable_material || [];
-          return `<li><strong>${esc(ag.assignmentId?.toUpperCase())}</strong> (${esc(ag.stopReason || "incomplete")} · Searches: ${c.searches || 0}, Verified reads: ${c.reads || 0}): ${(ag.gaps || []).map(esc).join("; ") || "Unresolved evidence gaps"}${unavail.length ? ` <em>(Unavailable: ${unavail.map(esc).join("; ")})</em>` : ""}</li>`;
+          return `<li><strong>${esc(ag.assignmentId?.toUpperCase())}</strong> (${esc(progressLabel(ag.stopReason || "incomplete"))} · Searches: ${c.searches || 0}, Verified reads: ${c.reads || 0}): ${(ag.gaps || []).map(esc).join("; ") || "Unresolved evidence gaps"}${unavail.length ? ` <em>(Unavailable: ${unavail.map(esc).join("; ")})</em>` : ""}</li>`;
         }).join("")}</ul>
         <div class="team-actions">
           <button type="button" class="team-btn primary" data-team-act="extend-research" data-run-id="${esc(run.runId)}">Extend budget (+1 tranche)</button>
@@ -8479,7 +8513,7 @@ const StudioTeam = (() => {
             return src ? `<a href="${esc(src.canonicalUrl)}" target="_blank" rel="noopener noreferrer">[${esc(id)}] ${esc(src.title || src.canonicalUrl)}</a>` : esc(id);
           }).join(" · ");
           return `<div class="team-box" style="margin-top:8px" data-report-agent="${esc(a.agentId)}">
-            <strong>${esc(a.id.toUpperCase())}: ${esc(a.title)}</strong> <span class="${stCls}">${esc(st)}</span>
+            <strong>${esc(a.id.toUpperCase())}: ${esc(a.title)}</strong> <span class="${stCls}">${esc(progressLabel(st))}</span>
             <div class="tb-meta">Searches: ${c.searches || 0} · Verified reads: ${c.reads || 0}${r ? ` · Coverage: ${r.coverage_complete ? "Complete" : "Incomplete"} · Overall confidence: ${esc(r.confidence)}` : ""}</div>
             ${r ? `<div style="margin-top:6px">${esc(r.summary)}</div>
               ${(r.findings || []).length ? `<ul style="margin:6px 0">${r.findings.map((f) => `<li><strong>[${esc(f.confidence || "medium")}]</strong> ${esc(f.claim)} ${(f.source_ids || []).map((id) => renderSourceRefHtml(id, evidenceMap)).join(" ")}${f.notes ? `<div class="team-finding-note">Notes: ${esc(f.notes)}</div>` : ""}</li>`).join("")}</ul>` : `<div class="tb-meta" style="margin-top:6px">No verified findings recorded.</div>`}
@@ -8507,7 +8541,7 @@ const StudioTeam = (() => {
     const statusNote = run.error
       ? `<p class="err" style="margin:8px 0 0">${esc(run.error)}</p>`
       : run.stopReason
-      ? `<p class="hint" style="margin:6px 0 0">Status detail: ${esc(run.stopReason)}</p>`
+      ? `<p class="hint" style="margin:6px 0 0">Status detail: ${esc(progressLabel(run.stopReason))}</p>`
       : "";
 
     slot.innerHTML = `<div class="team-card" data-run-id="${esc(run.runId)}" data-state="${esc(run.state)}">

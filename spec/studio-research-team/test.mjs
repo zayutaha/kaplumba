@@ -2008,6 +2008,8 @@ async function testResearchersRetriesStopAndExtensions() {
     assert.equal(afterRetry.agents["researcher-4"].counters.rounds, after1.agents["researcher-4"].counters.rounds);
     assert.ok(afterRetry.agents["researcher-4"].gaps.some((g) => /thermal/i.test(g)));
     assert.match(tab.$(".team-card").textContent, /Verify primary thermal resistance/);
+    assert.match(tab.$(".team-card").textContent, /More research needed/);
+    assert.doesNotMatch(tab.$(".team-card").textContent, /extension_decision|needs_extension/);
 
     // Extend tranche for R4 -> R4 succeeds and completes synthesis!
     r4StallMode = false;
@@ -2048,6 +2050,11 @@ async function testResearchersRetriesStopAndExtensions() {
     assert.match(withGaps.report.markdown, /Incomplete synthesis.*A4.*Verify primary thermal resistance/);
     assert.match(tab.team.buildExportMarkdown(withGaps), /Status:\*\* Incomplete synthesis/);
     assert.match(tab.$(".team-card-head").textContent, /Incomplete synthesis/);
+    assert.match(tab.$(".team-card").textContent, /6\/6 finished/, "accepted gaps counted as finished");
+    assert.match(tab.$(".team-card").textContent, /Completed with gaps/);
+    assert.doesNotMatch(tab.$(".team-card").textContent, /completed_with_gaps|complete_partial/);
+    assert.match(tab.team.buildExportMarkdown(withGaps), /\[Completed with gaps\]/);
+    assert.equal(withGaps.agents["researcher-4"].status, "completed_with_gaps", "persisted status unchanged");
   } finally {
     tab.destroy();
   }
@@ -2074,7 +2081,7 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
         if (u.includes("recheck")) {
           return { ok: true, title: "Primary Spec", output: "[chars 0-400 of 400]\nAuthoritative measurement: 14.2 ms under Q8 steady state." };
         }
-        return { ok: true, title: "Worker Source " + u, output: `[chars 0-400 of 400]\nSource evidence from ${u}.` };
+        return { ok: true, title: "Worker [Source] \n\n**Publisher**", output: `[chars 0-400 of 400]\nSource evidence from ${u}.` };
       }
       return { ok: false, output: "err" };
     },
@@ -2099,7 +2106,7 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
                   credible_evidence_types: ["Primary measurements"],
                   bias_and_freshness_checks: ["Check test harness versions"],
                   what_would_change_conclusions: ["Workload shift"],
-                  sources: [{ url: "https://primary.example.org/method", title: "Method", note: "" }]
+                  sources: [{ url: "https://primary.example.org/method", title: "Method\n\n[Primary]", note: "" }]
                 },
                 tentative_plan: { approach: "Compare 6 dimensions", key_unknowns: [], initial_angles: ["Latency"] },
                 questions: [],
@@ -2250,12 +2257,12 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
       }
       if (last.includes("Write ONLY Section")) {
         if (allText.includes("ARCHIVED WORKING FINDINGS")) plannerCompactedInReconcile = true;
-        if (last.includes("Detailed Analysis")) {
+        if (last.includes('Write ONLY Section "Detailed Analysis')) {
           // Simulate finish_reason="length" AND inject fabricated/unread URL, [S99], javascript: URL, and <script>!
           return sseResponse([{
             choices: [{
               delta: {
-                content: "Part 1: Valid claim [S2] and [Fake Link](https://unread-hallucination.example.net/x) and [S99] and [Bad](javascript:alert(1)) <script>alert('xss')</script>."
+                content: "\n## **Detailed Analysis & Conflict Reconciliation**\r\n\n### Specific Results\nPart 1: Valid claim [S2] and [Fake Link](https://unread-hallucination.example.net/x) and [S99] and [Bad](javascript:alert(1)) <script>alert('xss')</script>."
               },
               finish_reason: "length"
             }]
@@ -2302,6 +2309,9 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
     assert.equal(run.report.sections.length, 4, "all 4 sections drafted and checkpointed");
 
     const md = run.report.markdown;
+    assert.equal((md.match(/Detailed Analysis & Conflict Reconciliation/g) || []).length, 1, "duplicate model heading dropped");
+    assert.match(md, /### Specific Results/, "distinct heading preserved");
+    assert.ok(md.includes("[Worker (Source) Publisher](https://primary.example.org/a1)"), "source ledger title on one line");
     assert.match(md, /Part 1:.*Continued analysis/, "continued section assembled without clipping");
     assert.doesNotMatch(md, /\[Fake Link\]\(https:\/\/unread-hallucination/, "unread Markdown link stripped/flagged");
     assert.match(md, /Unverified citation/, "unread citation explicitly flagged");
@@ -2313,6 +2323,8 @@ async function testSynthesisOverflowMissingConflictsPartialAndExport() {
     const exp = await tab.team.exportMarkdown(run.runId);
     assert.match(exp.markdown, /# Deep Search Report/);
     assert.match(exp.markdown, /1\. Sourced Methods Guide/);
+    assert.ok(exp.markdown.includes("[Method (Primary)](https://primary.example.org/method)"), "method link title normalized");
+    assert.ok(exp.markdown.includes("Worker (Source) Publisher](https://primary.example.org/a1)"), "worker link normalized");
     assert.match(exp.markdown, /2\. Approved Research Plan/);
     assert.match(exp.markdown, /3\. Individual Researcher Reports/);
     assert.match(exp.markdown, /A6:/);
@@ -2518,6 +2530,15 @@ async function testT6bValidationDepthAndRecovery() {
     assert.match(citRes.text, /\[Unverified ref S1 — not read by this agent\]/);
     assert.match(citRes.text, /\[Unverified ref S99\]/);
     assert.equal(citRes.flags.length, 2);
+    const source = "https://ex.org/Path_(Outer_(Inner))?page=2";
+    const destination = "https://ex.org/Path_%28Outer_%28Inner%29%29?page=2";
+    const evidence = [{sourceId:"S1", canonicalUrl:source}];
+    const formatted = tab.team.verifySectionCitations("[Title\n\nPublisher](" + source + ") [S1] (" + source + ").", {evidence});
+    assert.equal(formatted.flags.length, 0);
+    assert.ok(formatted.text.startsWith("[Title Publisher]("));
+    assert.equal(formatted.text.split("](" + destination + ")").length, 4, "parentheses preserved in all three Markdown destinations");
+    assert.equal(evidence[0].canonicalUrl, source);
+    assert.ok(runInTab(tab, "inline(" + JSON.stringify(formatted.text) + ")").includes('href="' + destination + '"'), "Studio parses full URL");
 
     // 5. Legacy deepPlanAction still preserved
     assert.equal(runInTab(tab, `deepPlanAction({ _studioDeepPlan: "pending" }, "ok run it")`), "research");
