@@ -5,4 +5,4 @@
 - [ ] T3 compare both options, test tuning and restore.
 - [x] T4 run.sh and handoff, test failed hashes and one-shot dispatch.
 - [ ] T5 Opus orchestrate plan experiments, validate on held-out prose, report and restore.
-- [ ] T7 studio.sh and deploy.sh, compare binary hashes, picker and live generation.
+- [x] T7 studio.sh and deploy.sh, compare binary hashes, picker and live generation.
