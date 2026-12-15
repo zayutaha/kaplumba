@@ -1,0 +1,49 @@
+{
+  "fullWindow": {
+    "calibratedPromptTokens": [
+      54920,
+      54920
+    ],
+    "a": {
+      "requestId": null,
+      "promptTokens": 54920,
+      "completionTokens": 9903,
+      "firstContentAt": 1797355511112,
+      "doneAt": 1797355792810,
+      "durationMs": 392874
+    },
+    "b": {
+      "requestId": null,
+      "promptTokens": 54920,
+      "completionTokens": 9903,
+      "firstContentAt": 1797355688152,
+      "doneAt": 1797355857859,
+      "durationMs": 457922
+    },
+    "stats": {
+      "overlapMs": 104658,
+      "b1Delta": 1750,
+      "b2Delta": 928,
+      "resourceSuspensionsDelta": 0,
+      "deniedReservationsDelta": 188,
+      "maxConcurrentActive": 2,
+      "maxSimultaneousTokens": 124830,
+      "maxKvAllocatedBytes": 2941255680,
+      "maxChargedBytes": 16223024656,
+      "minHostHeadroomBytes": 0,
+      "maxPhysFootprintBytes": 16364491888,
+      "maxKvAllocatedGiB": "2.74 GiB",
+      "maxChargedGiB": "15.11 GiB",
+      "minHostHeadroomMiB": "0.0 MiB",
+      "maxPhysFootprintGiB": "15.24 GiB"
+    }
+  },
+  "negativeControls": {
+    "agent64kGuardRejected": true,
+    "model128kOverflowStatus": 400,
+    "model128kOverflowPromptTokens": 414427,
+    "zeroMaxTokensStatus": 400,
+    "invalidReasoningEffortStatus": 400,
+    "toolHeaderGuardStatus": 403
+  }
+}
