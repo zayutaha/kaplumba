@@ -4,5 +4,5 @@
 - [x] T2 (59c1f3552) foundation. work/studio.html and test.mjs. Mode controls, preflight, state, persistence, abort and ownership. Exercise reload, deletion, unauthorized and legacy paths.
 - [x] T3 (fea49b73e) planner. Same files. Sourced method, interview, versioned review, approval. Test two domains, skips, edits and stale actions.
 - [x] T4 (958cf64fa) researchers. Same files. Paired queue for six independent assignments, tools, evidence, accounting, depth and failures. Test overlap, boundaries, retries, stop, extensions and isolation.
-- [ ] T5 synthesis. Same files. Sectioned reports, verification and export. Test overflow, missing evidence, conflicts and partial consent.
+- [x] T5 (062088cfe) synthesis. Same files. Sectioned reports, verification and export. Test overflow, missing evidence, conflicts and partial consent.
 - [ ] T6 qualification. browser.mjs and notes. Exercise real UI and both workflows, regression and mutation tests. Coordinator checks diff, backs up and deploys verified page, smoke tests.
