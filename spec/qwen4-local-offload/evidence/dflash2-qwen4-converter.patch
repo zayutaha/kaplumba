@@ -1,0 +1,40 @@
+diff --git a/conversion/qwen.py b/conversion/qwen.py
+index 02e4cb3..135eb54 100644
+--- a/conversion/qwen.py
++++ b/conversion/qwen.py
+@@ -924,7 +924,13 @@ class DFlashModel(Qwen3Model):
+         target_arch = get_model_architecture(target_hparams, ModelType.TEXT)
+         target_cls = get_model_class(target_arch)
+ 
+-        if target_cls is not type(self):
++        if target_arch.startswith("Qwen4"):
++            # Qwen4's tokenizer lives under tokenizer-compat/. Its own model
++            # converter class is not in this draft class's MRO, so calling
++            # target_cls.set_vocab(self) fails at zero-argument super().
++            self.dir_model = self.target_model_dir / "tokenizer-compat"
++            self._set_vocab_gpt2()
++        elif target_cls is not type(self):
+             if target_arch == "NemotronHForCausalLM":
+                 setattr(self, "is_moe", "num_experts_per_tok" in target_hparams)
+             target_cls.set_vocab(self)  # ty: ignore[missing-attribute]
+@@ -932,11 +938,19 @@ class DFlashModel(Qwen3Model):
+             super().set_vocab()
+ 
+         self.dir_model = original_dir
+-
+         mask_token_id = self.hparams.get("dflash_config", {}).get("mask_token_id")
+         if mask_token_id is not None:
+             self.gguf_writer.add_mask_token_id(mask_token_id)
+ 
++    def get_vocab_base_pre(self, tokenizer) -> str:
++        res = super().get_vocab_base_pre(tokenizer)
++        tokenizer_json = self.dir_model / "tokenizer.json"
++        if res == "qwen35" and tokenizer_json.is_file():
++            with open(tokenizer_json, encoding="utf-8") as f:
++                if json.load(f).get("model", {}).get("ignore_merges"):
++                    res = "qwen4"
++        return res
++
+     def set_gguf_parameters(self):
+         super().set_gguf_parameters()
+ 

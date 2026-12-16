@@ -318,6 +318,7 @@ mod tests {
                 uuid: [pid as u8; 16],
                 start_abstime: u64::from(pid),
             },
+            resident_bytes: current_bytes,
             current_bytes,
             lifetime_peak_bytes: current_bytes.saturating_add(100),
             interval_peak_bytes: current_bytes.saturating_add(50),

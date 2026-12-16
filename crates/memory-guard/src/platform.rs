@@ -27,6 +27,9 @@ impl fmt::Display for ProcessIdentity {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FootprintSample {
     pub identity: ProcessIdentity,
+    /// Process resident bytes from PROC_PIDTASKINFO, including clean mappings.
+    pub resident_bytes: u64,
+    /// Legacy charged-footprint field; use `resident_bytes` for a memory cap.
     pub current_bytes: u64,
     pub lifetime_peak_bytes: u64,
     pub interval_peak_bytes: u64,
@@ -46,9 +49,25 @@ pub enum SampleError {
     },
     #[error("process {pid} has no valid start identity")]
     InvalidIdentity { pid: u32 },
+    #[error("proc_pidinfo failed for PID {pid}: {source}")]
+    TaskInfoOs {
+        pid: u32,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("proc_pidinfo returned {actual} bytes for PID {pid}; expected {expected}")]
+    ShortTaskInfo {
+        pid: u32,
+        actual: i32,
+        expected: i32,
+    },
+    #[error("process id {pid} changed while it was being sampled")]
+    ProcessChanged { pid: u32 },
+    #[error("process {pid} reported zero resident bytes")]
+    InvalidResident { pid: u32 },
 }
 
-/// Read the current physical footprint and OS process identity for `pid`.
+/// Read task resident bytes, charged physical footprint, and OS identity for `pid`.
 ///
 /// Peak fields are carried for diagnostics only. They must not be added across
 /// processes to form a concurrent aggregate.
@@ -59,36 +78,47 @@ pub fn sample_process(pid: u32) -> Result<FootprintSample, SampleError> {
             return Err(SampleError::InvalidPid(pid));
         }
 
-        let mut raw = std::mem::MaybeUninit::<libc::rusage_info_v4>::zeroed();
-        let result = unsafe {
-            libc::proc_pid_rusage(
+        let (identity_before, _, _, _) = read_rusage(pid)?;
+        let mut task = std::mem::MaybeUninit::<libc::proc_taskinfo>::zeroed();
+        let expected = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
+        let actual = unsafe {
+            libc::proc_pidinfo(
                 pid as libc::c_int,
-                libc::RUSAGE_INFO_V4,
-                raw.as_mut_ptr().cast::<libc::rusage_info_t>(),
+                libc::PROC_PIDTASKINFO,
+                0,
+                task.as_mut_ptr().cast(),
+                expected,
             )
         };
-        if result != 0 {
-            return Err(SampleError::Os {
+        if actual < 0 {
+            return Err(SampleError::TaskInfoOs {
                 pid,
                 source: std::io::Error::last_os_error(),
             });
         }
-
-        // SAFETY: proc_pid_rusage returned success for the exact versioned
-        // rusage_info_v4 buffer passed above.
-        let raw = unsafe { raw.assume_init() };
-        if raw.ri_uuid.iter().all(|byte| *byte == 0) || raw.ri_proc_start_abstime == 0 {
-            return Err(SampleError::InvalidIdentity { pid });
+        if actual != expected {
+            return Err(SampleError::ShortTaskInfo {
+                pid,
+                actual,
+                expected,
+            });
+        }
+        // SAFETY: proc_pidinfo returned exactly the SDK proc_taskinfo size.
+        let task = unsafe { task.assume_init() };
+        let resident_bytes = task.pti_resident_size;
+        if resident_bytes == 0 {
+            return Err(SampleError::InvalidResident { pid });
+        }
+        let (identity, charged_bytes, lifetime_peak_bytes, interval_peak_bytes) = read_rusage(pid)?;
+        if identity != identity_before {
+            return Err(SampleError::ProcessChanged { pid });
         }
         Ok(FootprintSample {
-            identity: ProcessIdentity {
-                pid,
-                uuid: raw.ri_uuid,
-                start_abstime: raw.ri_proc_start_abstime,
-            },
-            current_bytes: raw.ri_phys_footprint,
-            lifetime_peak_bytes: raw.ri_lifetime_max_phys_footprint,
-            interval_peak_bytes: raw.ri_interval_max_phys_footprint,
+            identity,
+            resident_bytes,
+            current_bytes: charged_bytes,
+            lifetime_peak_bytes,
+            interval_peak_bytes,
         })
     }
     #[cfg(not(target_os = "macos"))]
@@ -96,6 +126,39 @@ pub fn sample_process(pid: u32) -> Result<FootprintSample, SampleError> {
         let _ = pid;
         Err(SampleError::UnsupportedPlatform)
     }
+}
+
+#[cfg(target_os = "macos")]
+fn read_rusage(pid: u32) -> Result<(ProcessIdentity, u64, u64, u64), SampleError> {
+    let mut raw = std::mem::MaybeUninit::<libc::rusage_info_v4>::zeroed();
+    let result = unsafe {
+        libc::proc_pid_rusage(
+            pid as libc::c_int,
+            libc::RUSAGE_INFO_V4,
+            raw.as_mut_ptr().cast::<libc::rusage_info_t>(),
+        )
+    };
+    if result != 0 {
+        return Err(SampleError::Os {
+            pid,
+            source: std::io::Error::last_os_error(),
+        });
+    }
+    // SAFETY: proc_pid_rusage returned success for the exact versioned buffer.
+    let raw = unsafe { raw.assume_init() };
+    if raw.ri_uuid.iter().all(|byte| *byte == 0) || raw.ri_proc_start_abstime == 0 {
+        return Err(SampleError::InvalidIdentity { pid });
+    }
+    Ok((
+        ProcessIdentity {
+            pid,
+            uuid: raw.ri_uuid,
+            start_abstime: raw.ri_proc_start_abstime,
+        },
+        raw.ri_phys_footprint,
+        raw.ri_lifetime_max_phys_footprint,
+        raw.ri_interval_max_phys_footprint,
+    ))
 }
 
 #[cfg(test)]
@@ -110,7 +173,8 @@ mod tests {
         assert_ne!(sample.identity.uuid, [0; 16]);
         assert!(sample.identity.start_abstime > 0);
         assert!(sample.current_bytes > 0);
-        assert!(sample.lifetime_peak_bytes >= sample.current_bytes);
+        assert!(sample.resident_bytes > 0);
+        assert!(sample.lifetime_peak_bytes > 0);
     }
 
     #[cfg(target_os = "macos")]

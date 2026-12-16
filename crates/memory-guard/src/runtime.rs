@@ -279,6 +279,7 @@ mod tests {
                 uuid: [7; 16],
                 start_abstime: 1,
             },
+            resident_bytes: current_bytes,
             current_bytes,
             lifetime_peak_bytes: current_bytes,
             interval_peak_bytes: current_bytes,
