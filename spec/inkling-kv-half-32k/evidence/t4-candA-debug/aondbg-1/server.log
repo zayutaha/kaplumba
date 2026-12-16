@@ -1,0 +1,461 @@
+18:11:37 Loading · local/inkling-2-mini
+18:11:37 --max-memory capped: its 17.0 GiB exceed the most it can set on this Mac, 16.8 GiB, Metal's recommended working set less its margin.
+18:11:38 Weights loaded in 1.16 s.
+18:11:38 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+18:11:38 SSD cache: up to 4.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (its quota, while its volume has room beyond the 10.0 GiB it keeps free); KV pages of 6144 KiB and states of 4 MiB, a state's write staging through 4 MiB of the memory plan; --max-cache-disk 0 turns it off.
+18:11:38 Routed experts stream from their files: 2567 slots for 3072 experts (83%) in 7721 MiB, a store of 8191 MiB in 8 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8191 MiB, 100% of its slots, being all of it.
+18:11:38 Kernel policy for GPU family 9 with 20 cores.
+18:11:38 Warming up · 0 of 12 steps
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+18:11:39 Chat template · renders later system messages in place, generation prompt 0 tokens
+18:11:41 Warming up · 1 of 12 steps
+18:11:41 Warning · Metal host steps run without keeping the GPU awake (unable to read metallib /Users/zayaantaha/.kaplumba/work/kvhalf-a-build/host-step.metallib: The file “host-step.metallib” couldn’t be opened because there is no such file.), so the work after each step starts later
+18:11:41 Warming up · 2 of 12 steps
+18:11:41 Warming up · 3 of 12 steps
+18:11:42 Warming up · 4 of 12 steps
+18:11:42 Warming up · 5 of 12 steps
+18:11:42 Warming up · 6 of 12 steps
+18:11:42 Warming up · 7 of 12 steps
+18:11:42 Warming up · 8 of 12 steps
+18:11:42 Warming up · 9 of 12 steps
+18:11:42 Warming up · 10 of 12 steps
+18:11:43 Warming up · 11 of 12 steps
+18:11:43 Warming up · 12 of 12 steps
+18:11:43 Ready · local/inkling-2-mini · context 64K · http://127.0.0.1:19321
+18:11:44 Started · request 1 · input 4,040 · cached 0 · effort absent
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:50 TTFT of request 1: 6516.98 ms: own prefill 6514.75, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 2.22804
+KV_COPY_AUDIT pages=126 old=0 durable=0
+KV_COPY_AUDIT pages=126 old=0 durable=0
+KV_COPY_AUDIT pages=127 old=1 durable=0
+18:11:51 Done · request 1 · input 4,040 · cached 0 · output 32 · TTFT 6.5s · 45.8 tok/s · 4.0 tok/cycle
+18:11:51 Started · request 2 · input 7,984 · cached 0 · effort absent
+18:11:51 Memory: in-service claim of request 2 needs 108.0 MiB, 14 pages: met past the host, took cache 0.0 (0.0 MiB now, 0.0 later)
+18:11:51 Memory: optional claim of request 2 needs 108.0 MiB, 119 pages: met past the host (0.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:51 Memory: host claim needs 44.7 MiB: pending, took cache 108.0 (0.0 MiB now, 108.0 later)
+18:11:51 Memory: growth paused; waiting=0; suspended=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:52 Memory: host claim needs 216.0 MiB: pending, took cache 108.0 cache 18.0 (108.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:54 Memory: host claim needs 108.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:55 Memory: host claim needs 90.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:56 Memory: host claim needs 72.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:57 Memory: host claim needs 54.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:11:59 Memory: host claim needs 36.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:12:00 Memory: host claim needs 18.0 MiB: met, took cache 18.0 (18.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+KV_COPY_AUDIT pages=0 old=0 durable=0
+18:12:04 TTFT of request 2: 12950.4 ms: own prefill 12942.1, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 8.28275
+KV_COPY_AUDIT pages=249 old=32 durable=0
+18:12:04 Memory: host claim needs 680.3 MiB: met, took cache 756.0 (756.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=250 old=33 durable=0
+18:12:04 Done · request 2 · input 7,984 · cached 0 · output 32 · TTFT 13.0s · 67.1 tok/s · 4.3 tok/cycle
+18:12:04 Started · request 3 · input 32,468 · cached 4,000 · effort absent
+18:12:04 Memory: in-service claim of request 3 needs 108.0 MiB, 43 pages: met past the host (0.0 MiB now, 0.0 later)
+18:12:04 Memory: optional claim of request 3 needs 4.4 MiB, 1 state buffers: short (0.0 MiB now, 0.0 later)
+18:12:04 Memory: in-service claim of request 3: granted
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+18:12:05 Memory: host claim needs 90.0 MiB: pending, took cache 18.0 (0.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+18:12:06 Memory: host claim needs 90.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+18:12:07 Memory: host claim needs 72.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+18:12:09 Memory: host claim needs 54.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+18:12:10 Memory: host claim needs 36.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+KV_COPY_AUDIT pages=125 old=0 durable=0
+18:12:11 Memory: host claim needs 22.4 MiB: pending, took cache 18.0 (18.0 MiB now, 0.0 later)
+18:12:11 Memory: in-service claim of request 3 needs 108.0 MiB, 1 pages: met past the host (0.0 MiB now, 0.0 later)
+18:12:11 Memory: optional claim of request 3 needs 108.0 MiB, 111 pages: met past the host (0.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+18:12:12 Memory: host claim needs 4.4 MiB: met, took cache 0.0 (4.4 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+KV_COPY_AUDIT pages=256 old=39 durable=0
+18:12:26 Memory: optional claim of request 3 needs 108.0 MiB, 9 pages: met past the host (0.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=512 old=63 durable=0
+KV_COPY_AUDIT pages=768 old=63 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+18:12:41 Memory: host claim needs 648.0 MiB: met, took cache 648.0 (648.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=768 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+18:12:49 Memory: host claim needs 108.0 MiB: met, took cache 108.0 (108.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=896 old=62 durable=0
+KV_COPY_AUDIT pages=1014 old=62 durable=0
+18:12:57 TTFT of request 3: 52591.4 ms: own prefill 52575.2, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 16.1853
+18:12:57 Memory: host claim needs 648.0 MiB: met, took cache 648.0 (648.0 MiB now, 0.0 later)
+KV_COPY_AUDIT pages=1015 old=63 durable=0
+KV_COPY_AUDIT pages=1015 old=63 durable=0
+KV_COPY_AUDIT pages=1015 old=63 durable=0
+KV_COPY_AUDIT pages=1016 old=64 durable=0
+KV_COPY_AUDIT pages=1016 old=64 durable=0
+KV_COPY_AUDIT pages=1017 old=65 durable=0
+KV_COPY_AUDIT pages=1017 old=65 durable=0
+KV_COPY_AUDIT pages=1017 old=65 durable=0
+KV_COPY_AUDIT pages=1018 old=66 durable=0
+KV_COPY_AUDIT pages=1018 old=66 durable=0
+KV_COPY_AUDIT pages=1018 old=66 durable=0
+KV_COPY_AUDIT pages=1019 old=67 durable=0
+KV_COPY_AUDIT pages=1019 old=67 durable=0
+KV_COPY_AUDIT pages=1020 old=68 durable=0
+18:13:00 Done · request 3 · input 32,468 · cached 4,000 · output 183 · TTFT 52.6s · 61.4 tok/s · 4.2 tok/cycle
+18:13:00 Started · request 4 · input 32,658 · cached 32,448 · effort absent
+KV_COPY_AUDIT pages=1014 old=62 durable=0
+KV_COPY_AUDIT pages=1014 old=62 durable=0
+KV_COPY_AUDIT pages=1014 old=62 durable=0
+18:13:00 TTFT of request 4: 654.386 ms: own prefill 654.053, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.333458
+KV_COPY_AUDIT pages=1020 old=68 durable=0
+KV_COPY_AUDIT pages=1021 old=69 durable=0
+KV_COPY_AUDIT pages=1021 old=69 durable=0
+KV_COPY_AUDIT pages=1021 old=69 durable=0
+KV_COPY_AUDIT pages=1021 old=69 durable=0
+18:13:01 Done · request 4 · input 32,658 · cached 32,448 · output 59 · TTFT 0.7s · 57.1 tok/s · 3.6 tok/cycle
+18:13:02 Started · request 5 · input 32,466 · cached 32,448 · effort absent
+KV_COPY_AUDIT pages=1014 old=62 durable=0
+18:13:02 TTFT of request 5: 196.669 ms: own prefill 194.776, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 1.89246
+KV_COPY_AUDIT pages=1014 old=62 durable=0
+KV_COPY_AUDIT pages=1015 old=63 durable=0
+KV_COPY_AUDIT pages=1015 old=63 durable=0
+KV_COPY_AUDIT pages=1016 old=64 durable=0
+KV_COPY_AUDIT pages=1016 old=64 durable=0
+18:13:03 Done · request 5 · input 32,466 · cached 32,448 · output 78 · TTFT 0.2s · 81.5 tok/s · 5.1 tok/cycle
+18:13:03 Stopping · releasing engine resources

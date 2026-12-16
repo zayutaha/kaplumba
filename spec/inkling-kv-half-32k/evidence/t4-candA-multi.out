@@ -1,0 +1,18 @@
+{"arm": "aoff2", "rep": 1, "prompt_tokens": 32468, "kv_active_MiB": 1566, "kv_alloc_MiB": 1692, "full": 102, "slim": 918, "footprint_MiB": 13710, "r1_ttft": 53.007, "r1_tps": 72.35, "r2_ttft": 0.655, "r2_tps": 64.04, "r3_ttft": 0.262, "r3_tps": 78.14, "samples": 10, "text_hash": "1077a82313da"}
+{"arm": "aon2", "rep": 1, "prompt_tokens": 32468, "kv_active_MiB": 1692, "kv_alloc_MiB": 2358, "full": 101, "slim": 920, "footprint_MiB": 14375, "r1_ttft": 52.678, "r1_tps": 68.26, "r2_ttft": 0.708, "r2_tps": 59.98, "r3_ttft": 0.287, "r3_tps": 90.56, "samples": 13, "text_hash": "d7b8d68676c9"}
+{"arm": "aoff2", "rep": 2, "prompt_tokens": 32468, "kv_active_MiB": 1674, "kv_alloc_MiB": 2340, "full": 102, "slim": 918, "footprint_MiB": 14355, "r1_ttft": 52.743, "r1_tps": 72.61, "r2_ttft": 0.647, "r2_tps": 64.85, "r3_ttft": 0.233, "r3_tps": 79.06, "samples": 10, "text_hash": "1077a82313da"}
+{"arm": "aon2", "rep": 2, "prompt_tokens": 32468, "kv_active_MiB": 1584, "kv_alloc_MiB": 1710, "full": 100, "slim": 920, "footprint_MiB": 14375, "r1_ttft": 52.675, "r1_tps": 70.14, "r2_ttft": 0.682, "r2_tps": 71.5, "r3_ttft": 0.265, "r3_tps": 85.76, "samples": 11, "text_hash": "243ab4bfe6b5"}
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/inkling-kv-half-32k/kvbench.py", line 172, in <module>
+    r = run(arm, ARMS[arm], d)
+  File "/Users/zayaantaha/coding/kaplumba/spec/inkling-kv-half-32k/kvbench.py", line 140, in run
+    r1 = stream([{"role": "user", "content": P + Q1}]); r1["kv"] = dict(sampler.mx); sampler.reset()
+  File "/Users/zayaantaha/coding/kaplumba/spec/inkling-kv-half-32k/kvbench.py", line 57, in stream
+    for raw in r:
+               ^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.3_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 711, in readline
+    result = self.fp.readline(limit)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.3_1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+KeyboardInterrupt

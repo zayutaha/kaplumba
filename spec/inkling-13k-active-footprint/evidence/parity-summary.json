@@ -1,0 +1,12 @@
+{
+  "match": true,
+  "first_difference": null,
+  "token_count": 512,
+  "original_build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+  "fixed_build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+  "seed": 43210,
+  "prompt_tokens": 13008,
+  "verify_rows": "all",
+  "verified_token_count": 512,
+  "mode": "--verify-rows all"
+}

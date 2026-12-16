@@ -1,0 +1,3247 @@
+{
+  "processes": {
+    "api": 80724,
+    "engine": 80725,
+    "gateways": [
+      80798,
+      93743,
+      93816
+    ],
+    "manager": [
+      80606
+    ],
+    "all": [
+      80606,
+      80724,
+      80725,
+      80798,
+      93743,
+      93816
+    ]
+  },
+  "footprint": [
+    {
+      "start": 414183.628269166,
+      "end": 414183.701607416,
+      "by_pid": {
+        "80725": 14102155656,
+        "80724": 509512104,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14680581072
+    },
+    {
+      "start": 414183.98526925,
+      "end": 414184.039303125,
+      "by_pid": {
+        "80725": 13597217016,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14175658816
+    },
+    {
+      "start": 414184.342378791,
+      "end": 414184.396727375,
+      "by_pid": {
+        "80725": 13597348088,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14175789888
+    },
+    {
+      "start": 414184.699580416,
+      "end": 414184.753872583,
+      "by_pid": {
+        "80725": 13463048344,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14041490144
+    },
+    {
+      "start": 414185.056414208,
+      "end": 414185.11142825,
+      "by_pid": {
+        "80725": 13463048344,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14041490144
+    },
+    {
+      "start": 414185.413055833,
+      "end": 414185.467543916,
+      "by_pid": {
+        "80725": 13467160728,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14045602528
+    },
+    {
+      "start": 414185.770081833,
+      "end": 414185.825140916,
+      "by_pid": {
+        "80725": 13468455064,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14046896864
+    },
+    {
+      "start": 414186.126194958,
+      "end": 414186.180982416,
+      "by_pid": {
+        "80725": 13468455064,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14046896864
+    },
+    {
+      "start": 414186.482610708,
+      "end": 414186.536677,
+      "by_pid": {
+        "80725": 13468455064,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14046896864
+    },
+    {
+      "start": 414186.839729916,
+      "end": 414186.895149166,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414187.193235791,
+      "end": 414187.247875125,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414187.550315666,
+      "end": 414187.605027833,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414187.907403791,
+      "end": 414187.962715166,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414188.264571166,
+      "end": 414188.319487708,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414188.621607333,
+      "end": 414188.676017458,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414188.974564208,
+      "end": 414189.031146541,
+      "by_pid": {
+        "80725": 13469601944,
+        "80724": 509528488,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048043744
+    },
+    {
+      "start": 414189.331650166,
+      "end": 414189.386836291,
+      "by_pid": {
+        "80725": 13469913240,
+        "80724": 509544872,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048371424
+    },
+    {
+      "start": 414189.684396583,
+      "end": 414189.740346375,
+      "by_pid": {
+        "80725": 13469913240,
+        "80724": 509561256,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048387808
+    },
+    {
+      "start": 414190.041693833,
+      "end": 414190.097664666,
+      "by_pid": {
+        "80725": 13469913240,
+        "80724": 509561256,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048387808
+    },
+    {
+      "start": 414190.398721041,
+      "end": 414190.454285166,
+      "by_pid": {
+        "80725": 13469913240,
+        "80724": 509577640,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048404192
+    },
+    {
+      "start": 414190.755709916,
+      "end": 414190.810953583,
+      "by_pid": {
+        "80725": 13469929624,
+        "80724": 509577640,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048420576
+    },
+    {
+      "start": 414191.1128575,
+      "end": 414191.168075333,
+      "by_pid": {
+        "80725": 13469929624,
+        "80724": 509577640,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048420576
+    },
+    {
+      "start": 414191.469946208,
+      "end": 414191.525414416,
+      "by_pid": {
+        "80725": 13469929624,
+        "80724": 509577640,
+        "93743": 22069848,
+        "93816": 22004336,
+        "80798": 21971448,
+        "80606": 3375584
+      },
+      "total": 14048420576
+    }
+  ],
+  "accounts": [
+    {
+      "at": 414183.703540125,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13198423568,
+        "current_bytes": 13214072832,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 14003729936,
+        "headroom_bytes": 4249881072,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 3890561024,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 3269083136,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 1121599488,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13492556024,
+          "compressed_bytes": 185892864,
+          "file_backed_bytes": 2526658560,
+          "inactive_bytes": 2499837952,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3371417600,
+            "cap_bytes": 3371417600,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 57573376,
+            "cap_bytes": 57573376,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414184.0413575,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13202994704,
+        "current_bytes": 13218643968,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 14008301072,
+        "headroom_bytes": 4245309936,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4771987456,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4202741760,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2055258112,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13597217016,
+          "compressed_bytes": 151633920,
+          "file_backed_bytes": 2500755456,
+          "inactive_bytes": 2381856768,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3371417600,
+            "cap_bytes": 3371417600,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 62144512,
+            "cap_bytes": 62144512,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414184.398882041,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13064107536,
+        "current_bytes": 13079756800,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13869413904,
+        "headroom_bytes": 4384197104,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4771987456,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4202741760,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2055258112,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13458395288,
+          "compressed_bytes": 151420928,
+          "file_backed_bytes": 2500755456,
+          "inactive_bytes": 2381856768,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 62144512,
+            "cap_bytes": 62144512,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414184.755969916,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4771987456,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4202741760,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2055258112,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13463048344,
+          "compressed_bytes": 151339008,
+          "file_backed_bytes": 2500755456,
+          "inactive_bytes": 2381856768,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414185.113545791,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4803870720,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4230004736,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2082521088,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13463048344,
+          "compressed_bytes": 151339008,
+          "file_backed_bytes": 2501394432,
+          "inactive_bytes": 2392145920,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414185.4695285,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4803870720,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4230004736,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2082521088,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13467160728,
+          "compressed_bytes": 150274048,
+          "file_backed_bytes": 2501394432,
+          "inactive_bytes": 2392145920,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414185.8272,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4803870720,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4230004736,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2082521088,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13468455064,
+          "compressed_bytes": 150257664,
+          "file_backed_bytes": 2501394432,
+          "inactive_bytes": 2392145920,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414186.183040291,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4791713792,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4214210560,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2066726912,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13468455064,
+          "compressed_bytes": 150241280,
+          "file_backed_bytes": 2501410816,
+          "inactive_bytes": 2395291648,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414186.538751166,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4791713792,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4214210560,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2066726912,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13468455064,
+          "compressed_bytes": 150241280,
+          "file_backed_bytes": 2501410816,
+          "inactive_bytes": 2395291648,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414186.897153916,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4791713792,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4214210560,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2066726912,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150224896,
+          "file_backed_bytes": 2501410816,
+          "inactive_bytes": 2395291648,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414187.2499165,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4792287232,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4210786304,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2063302656,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150208512,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2410266624,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414187.607066,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4792287232,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4210786304,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2063302656,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150208512,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2410266624,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414187.964840333,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4792287232,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4210786304,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2063302656,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150208512,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2410266624,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414188.321479625,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4797464576,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4214980608,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2067496960,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150208512,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2411970560,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414188.677993625,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4797464576,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4214980608,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2067496960,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150208512,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2411970560,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414189.0331825,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4797464576,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4214980608,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2067496960,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469601944,
+          "compressed_bytes": 150208512,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2411970560,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414189.388839916,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4794630144,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4208590848,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2061107200,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469913240,
+          "compressed_bytes": 150077440,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2418802688,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414189.742596,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4794630144,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4208590848,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2061107200,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469913240,
+          "compressed_bytes": 150077440,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2418802688,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414190.099644416,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4794630144,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4208590848,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2061107200,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469913240,
+          "compressed_bytes": 150077440,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2418802688,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414190.45631825,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4791746560,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4204822528,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2057338880,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469913240,
+          "compressed_bytes": 150077440,
+          "file_backed_bytes": 2501591040,
+          "inactive_bytes": 2420129792,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414190.813057875,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4791746560,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4204822528,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2057338880,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469929624,
+          "compressed_bytes": 150077440,
+          "file_backed_bytes": 2501591040,
+          "inactive_bytes": 2420129792,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414191.170099916,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4792877056,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4204707840,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2057224192,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469929624,
+          "compressed_bytes": 148832256,
+          "file_backed_bytes": 2501574656,
+          "inactive_bytes": 2424406016,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    },
+    {
+      "at": 414191.527475041,
+      "ready": true,
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "active": 1,
+      "memory_actual": {
+        "allocated_bytes": 13068678672,
+        "current_bytes": 13084327936,
+        "peak_bytes": 14225244160
+      },
+      "memory_governor": {
+        "limit_bytes": 18253611008,
+        "charged_bytes": 13873985040,
+        "headroom_bytes": 4379625968,
+        "growth_allowed": true,
+        "denied_reservations": 0,
+        "system_pressure": "normal",
+        "host_measurement_valid": true,
+        "host_available_bytes": 4791697408,
+        "host_reserve_bytes": 2147483648,
+        "host_spare_bytes": 4203233280,
+        "host_spare_reserve_bytes": 2147483648,
+        "host_headroom_bytes": 2055749632,
+        "host_telemetry": {
+          "phys_footprint_bytes": 13469929624,
+          "compressed_bytes": 148832256,
+          "file_backed_bytes": 2501591040,
+          "inactive_bytes": 2424750080,
+          "filecache_min_bytes": 1946517504
+        },
+        "accounts": [
+          {
+            "name": "fixed",
+            "floor_bytes": 0,
+            "current_bytes": 3232530432,
+            "cap_bytes": 3232530432,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "kv",
+            "floor_bytes": 0,
+            "current_bytes": 1984954368,
+            "cap_bytes": 1984954368,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "states",
+            "floor_bytes": 0,
+            "current_bytes": 66715648,
+            "cap_bytes": 66715648,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "experts",
+            "floor_bytes": 8589784592,
+            "current_bytes": 8589784592,
+            "cap_bytes": 8589784592,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_arena",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "vision_weights",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          },
+          {
+            "name": "embeddings",
+            "floor_bytes": 0,
+            "current_bytes": 0,
+            "cap_bytes": 0,
+            "unit_bytes": 0,
+            "grows": 0,
+            "shrinks": 0
+          }
+        ],
+        "owed": {
+          "transfers": 0,
+          "bytes": 0,
+          "to_claims_bytes": 0,
+          "oldest_ms": 0
+        },
+        "claims": {
+          "waiting": 0,
+          "bytes": 0,
+          "oldest_ms": 0
+        },
+        "count_checks": {
+          "covered": 0,
+          "overcounted": 0,
+          "short_releases": 0
+        }
+      },
+      "memory_plan_fixed": 13612217872,
+      "memory_plan_model": {
+        "target_weights_bytes": 10491508240,
+        "draft_weights_bytes": 428015616,
+        "vision_weights_bytes": 639844352,
+        "lane_state_bytes": 48431104,
+        "shared_prefill_bytes": 1150091264,
+        "shared_decode_bytes": 92880896,
+        "pipeline_reserve_bytes": 268435456,
+        "runtime_overhead_reserve_bytes": 536870912,
+        "streamed_table_bytes": 0,
+        "ane_ffn_bytes": 0,
+        "state_staging_bytes": 4571136
+      }
+    }
+  ],
+  "errors": []
+}

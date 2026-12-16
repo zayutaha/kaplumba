@@ -1,0 +1,59 @@
+{
+  "build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+  "seed": 43212,
+  "prompt_tokens": 13008,
+  "processes": {
+    "api": 77331,
+    "engine": 77341,
+    "gateways": [
+      77402,
+      93743,
+      93816
+    ],
+    "manager": [
+      77219
+    ],
+    "all": [
+      77219,
+      77331,
+      77341,
+      77402,
+      93743,
+      93816
+    ]
+  },
+  "cold_prefill": {
+    "ttft_ms": 21810.401541995816,
+    "timings": {
+      "prompt_n": 13008,
+      "prompt_ms": 21807.99,
+      "prompt_per_second": 596.4786300800761,
+      "predicted_n": 1,
+      "predicted_ms": 0.028,
+      "predicted_per_second": 0.0,
+      "cache_n": 0
+    }
+  },
+  "cached_decode": {
+    "cache_n": 12992,
+    "ttft_ms": 485.54583301302046,
+    "timings": {
+      "prompt_n": 13008,
+      "prompt_ms": 268.367,
+      "prompt_per_second": 59.619848938207745,
+      "predicted_n": 512,
+      "predicted_ms": 7864.76,
+      "predicted_per_second": 64.97337490273065,
+      "cache_n": 12992,
+      "draft_n": 876,
+      "draft_n_accepted": 382
+    },
+    "engine_footprint_peak_bytes": 14570230008,
+    "engine_footprint_steady_peak_bytes": 14570230008,
+    "service_footprint_peak_bytes": 15142462200,
+    "active_samples": 21,
+    "active_status_samples": 21,
+    "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+    "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+  }
+}

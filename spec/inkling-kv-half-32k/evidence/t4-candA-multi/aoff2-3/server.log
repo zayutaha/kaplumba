@@ -1,0 +1,45 @@
+18:10:27 Loading · local/inkling-2-mini
+18:10:28 --max-memory capped: its 17.0 GiB exceed the most it can set on this Mac, 16.8 GiB, Metal's recommended working set less its margin.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+18:10:29 Weights loaded in 1.22 s.
+18:10:29 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+18:10:29 SSD cache: up to 4.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (its quota, while its volume has room beyond the 10.0 GiB it keeps free); KV pages of 6144 KiB and states of 4 MiB, a state's write staging through 4 MiB of the memory plan; --max-cache-disk 0 turns it off.
+18:10:29 Routed experts stream from their files: 2567 slots for 3072 experts (83%) in 7721 MiB, a store of 8191 MiB in 8 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8191 MiB, 100% of its slots, being all of it.
+18:10:29 Kernel policy for GPU family 9 with 20 cores.
+18:10:29 Warming up · 0 of 12 steps
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+18:10:30 Chat template · renders later system messages in place, generation prompt 0 tokens
+18:10:32 Warming up · 1 of 12 steps
+18:10:32 Warning · Metal host steps run without keeping the GPU awake (unable to read metallib /Users/zayaantaha/.kaplumba/work/kvhalf-a-build/host-step.metallib: The file “host-step.metallib” couldn’t be opened because there is no such file.), so the work after each step starts later
+18:10:32 Warming up · 2 of 12 steps
+18:10:32 Warming up · 3 of 12 steps
+18:10:32 Warming up · 4 of 12 steps
+18:10:32 Warming up · 5 of 12 steps
+18:10:32 Warming up · 6 of 12 steps
+18:10:33 Warming up · 7 of 12 steps
+18:10:33 Warming up · 8 of 12 steps
+18:10:33 Warming up · 9 of 12 steps
+18:10:33 Warming up · 10 of 12 steps
+18:10:34 Warming up · 11 of 12 steps
+18:10:34 Warming up · 12 of 12 steps
+18:10:34 Ready · local/inkling-2-mini · context 64K · http://127.0.0.1:19321
+18:10:34 Started · request 1 · input 4,040 · cached 0 · effort absent
+18:10:41 TTFT of request 1: 6548.05 ms: own prefill 6545.64, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 2.40841
+18:10:41 Done · request 1 · input 4,040 · cached 0 · output 32 · TTFT 6.5s · 46.9 tok/s · 4.1 tok/cycle
+18:10:42 Started · request 2 · input 7,984 · cached 0 · effort absent
+18:10:42 Memory: in-service claim of request 2 needs 108.0 MiB, 14 pages: met past the host, took cache 0.0 (0.0 MiB now, 0.0 later)
+18:10:42 Memory: optional claim of request 2 needs 108.0 MiB, 119 pages: met past the host (0.0 MiB now, 0.0 later)
+18:10:42 Memory: growth paused; waiting=0; suspended=0
+18:10:54 TTFT of request 2: 12921.3 ms: own prefill 12918.1, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 3.18041
+18:10:54 Memory: host claim needs 224.7 MiB: pending, took cache 216.0 cache 0.0 (220.4 MiB now, 0.0 later)
+18:10:55 Done · request 2 · input 7,984 · cached 0 · output 32 · TTFT 12.9s · 61.1 tok/s · 4.3 tok/cycle
+18:10:55 Started · request 3 · input 32,468 · cached 4,096 · effort absent
+18:10:56 Memory: host claim needs 332.7 MiB: met, took cache 324.0 cache 0.0 (332.7 MiB now, 0.0 later)
+18:11:01 Memory: host claim needs 306.0 MiB: met, took cache 306.0 (306.0 MiB now, 0.0 later)
+18:11:01 Memory: optional claim of request 3 needs 108.0 MiB, 22 pages: met past the host (0.0 MiB now, 0.0 later)
+18:11:01 Memory: optional claim of request 3 needs 108.0 MiB, 106 pages: met past the host (0.0 MiB now, 0.0 later)
+18:11:16 Memory: host claim needs 216.0 MiB: met, took cache 216.0 (216.0 MiB now, 0.0 later)
+18:11:24 Memory: host claim needs 216.0 MiB: met, took cache 216.0 (216.0 MiB now, 0.0 later)
+18:11:27 Stopping · releasing engine resources
+18:11:27 Error · request 3 · server_shutdown

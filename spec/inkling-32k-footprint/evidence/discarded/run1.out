@@ -1,0 +1,9 @@
+base rep1: prompt_tokens=30044 tree_peak_MiB=0 answer='The ledger’s last entry says it records 27,185 units moved o'
+Traceback (most recent call last):
+  File "/Users/zayaantaha/coding/kaplumba/spec/inkling-32k-footprint/bench.py", line 86, in <module>
+    for arm, lanes in ARMS.items():
+              ^^^^^^^^^^^^^^^^^^
+  File "/Users/zayaantaha/coding/kaplumba/spec/inkling-32k-footprint/bench.py", line 74, in run
+    res = {"arm": arm, "lanes": lanes, "load_s": round(load_s, 1), "request_s": round(wall, 2),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'evidence/run1/one-1/result.json'

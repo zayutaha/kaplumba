@@ -1,0 +1,20 @@
+[
+ {
+  "arm": "aondbg",
+  "rep": 1,
+  "prompt_tokens": 32468,
+  "kv_active_MiB": 1584,
+  "kv_alloc_MiB": 1710,
+  "full": 101,
+  "slim": 920,
+  "footprint_MiB": 13727,
+  "r1_ttft": 52.703,
+  "r1_tps": 63.26,
+  "r2_ttft": 0.726,
+  "r2_tps": 61.14,
+  "r3_ttft": 0.287,
+  "r3_tps": 87.53,
+  "samples": 14,
+  "text_hash": "dc6a4e0db925"
+ }
+]

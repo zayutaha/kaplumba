@@ -38,6 +38,20 @@ Running log. Newest facts first; keep specifics (paths, numbers, commands).
   request, so a browser reload fetches the fix without a service restart.
   A browser race test verified that a second sidebar selection cancels the
   first selection's busy retry and reselecting the open chat sends no purge.
+- Live 32,768-token synthetic text completion on the deployed build recorded
+  13 isolated decode samples. All showed 1,392 MiB / 1,459,617,792 bytes of
+  active KV and 2,277 MiB / 2,387,607,552 bytes of total KV allocation. Engine
+  identity reported `bf16`, `quantization: none`, and `scale_type: none`.
+  Eight attention applications retain the full sequence and 40 use a
+  1,024-token window. The BF16 payload floor at 32K is 1,184 MiB before
+  retained replay windows and extent allocation.
+- Clicked New Chat after the 32K test to remove its synthetic branch.
+  Total allocations fell from 2,312,110,080 to 22,020,096 bytes and the
+  purge reported 2,290,089,984 bytes returned. OS memory pressure during
+  prefill had moved the Studio prefix off RAM. The purge retained all 87
+  logical blocks and one state. The subsequent reply reused 2,784 tokens
+  at 398 ms TTFT and left the restored prefix resident. The next reply
+  reused 2,784 tokens at 236 ms. The model restore count stayed at one.
 - Explicit POST to /v1/memory/release reported `released=true` with the
   idle timer disabled. A matching request restored the weights in PID
   `50008` and increased the restore counter from zero to one. A subsequent

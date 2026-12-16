@@ -1,0 +1,139 @@
+diff --git a/runtime/engine/Cache.cpp b/runtime/engine/Cache.cpp
+index dcf40ed..b8e14be 100644
+--- a/runtime/engine/Cache.cpp
++++ b/runtime/engine/Cache.cpp
+@@ -6,6 +6,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <chrono>
++#include <cstdio>
+ #include <compare>
+ #include <functional>
+ #include <limits>
+@@ -2607,12 +2608,20 @@ TokenAdmission Cache::restoreRequest(uint64_t requestId, const CacheLookup &look
+   std::array<uint32_t, 3> restored{};
+   std::array<std::vector<uint32_t>, 3> taken;
+   std::vector<uint32_t> unspilled;
++  size_t restoredLocalTails = 0;
+   for (uint32_t position = 0; position < chain.blocks.size(); ++position) {
+     const uint32_t page = chain.pages[position];
+     const uint64_t block = chain.blocks[position];
+     if (page == KvCache::noPage)
+       ++restored[static_cast<size_t>(restoredForm(position))];
+-    else if (!spills && pool_.form(page) == kv::PageForm::Index && !kv_.held(block) &&
++    else if (testDiskBackedWindows() && window_ && pool_.form(page) == kv::PageForm::Slim &&
++             chain.blocks.size() - position <= window_->windowPages) {
++      if (!kv_.kvCopied(block) || kv_.copyForm(block) != kv::PageForm::Full ||
++          kv_.transfer(block) != KvCache::Transfer::None || pool_.pageActive(page))
++        throw std::logic_error("local restore requires an exact idle full-page copy");
++      unspilled.push_back(page);
++      ++restoredLocalTails;
++    } else if (!spills && pool_.form(page) == kv::PageForm::Index && !kv_.held(block) &&
+              kv_.transfer(block) == KvCache::Transfer::None)
+       unspilled.push_back(page);
+   }
+@@ -2649,7 +2658,9 @@ TokenAdmission Cache::restoreRequest(uint64_t requestId, const CacheLookup &look
+       return refused({TokenAdmissionFailure::Denied, static_cast<uint32_t>(unspilled.size()),
+                       pool_.freePageCount(), moved.failure});
+     followMoves(moved.moves);
+-    spilled_.unspills += unspilled.size();
++    spilled_.unspills += unspilled.size() - restoredLocalTails;
++    if (restoredLocalTails)
++      std::fprintf(stderr, "KV_LOCAL_RESTORE pages=%zu\n", restoredLocalTails);
+   }
+   kv_.retainActive(chain.blocks.back());
+   std::array<size_t, 3> next{};
+@@ -3185,6 +3196,23 @@ bool Cache::holdsOrdinaryState(uint64_t block) const {
+ }
+ 
+ CacheSnapshot Cache::snapshot() const {
++  // One request on the measurement server. Count only its distinct published pages.
++  if (window_ && requests_.size() == 1) {
++    const Request &lane = requests_.begin()->second;
++    uint32_t oldFull = 0, backed = 0;
++    for (uint32_t i = 0; i < lane.cachedBlocks.size(); ++i) {
++      const uint64_t block = lane.cachedBlocks[i];
++      const uint32_t page = lane.pages[i];
++      if (pool_.form(page) != kv::PageForm::Full || !windowsPassed(page, i) ||
++          kv_.page(block) != page || kv_.transfer(block) != KvCache::Transfer::None)
++        continue;
++      ++oldFull;
++      if (kv_.kvCopied(block) && kv_.copyForm(block) == kv::PageForm::Full)
++        ++backed;
++    }
++    std::fprintf(stderr,"KV_COPY_AUDIT pages=%zu old=%u durable=%u\n",
++                 lane.cachedBlocks.size(),oldFull,backed);
++  }
+   KvTierSnapshot tier = kvTier_;
+   tier.pendingPages = pendingPages(kv::PageForm::Full);
+   tier.diskBlocks = kv_.diskBlocks();
+diff --git a/runtime/engine/KvCache.cpp b/runtime/engine/KvCache.cpp
+index 7cc6db2..7ca8927 100644
+--- a/runtime/engine/KvCache.cpp
++++ b/runtime/engine/KvCache.cpp
+@@ -437,7 +437,10 @@ bool KvCache::heldReply(uint64_t blockId) const { return block(blockId).heldRepl
+ bool KvCache::tailFull(uint64_t blockId) const {
+   for (uint32_t index = 0; blockId && index < windowPages_; ++index) {
+     const Block &entry = block(blockId);
+-    if (entry.page != noPage ? entry.form != kv::PageForm::Full
++    const bool exactFullCopy = entry.slot && entry.copyForm == kv::PageForm::Full &&
++                               !entry.foreignCopy && entry.transfer != Transfer::Draining;
++    if (entry.page != noPage ? entry.form != kv::PageForm::Full &&
++                                   !(testDiskBackedWindows() && exactFullCopy)
+                              : !entry.slot || entry.copyForm != kv::PageForm::Full)
+       return false;
+     blockId = entry.parent;
+@@ -1122,7 +1125,13 @@ KvCache::Orders KvCache::orders(const Block &entry) const noexcept {
+   Orders result;
+   if (paged && !entry.residentChildren && !used)
+     result.leaf = leafOrder(leafKind(entry));
+-  result.trimmable = windowPages_ && paged && entry.form == kv::PageForm::Full && !entry.windowPins;
++  const bool exactWindowCopy = testDiskBackedWindows() && entry.slot && !entry.foreignCopy &&
++                               entry.copyForm == kv::PageForm::Full;
++  result.trimmable = windowPages_ && paged && entry.form == kv::PageForm::Full &&
++                     (!entry.windowPins || exactWindowCopy);
++  // This is the only copy of the local layers until the state releases its last window pin.
++  if (entry.windowPins && entry.form == kv::PageForm::Slim && exactWindowCopy)
++    return result;
+   if (!entry.slot || (used && !entry.foreignCopy))
+     return result;
+   result.duplicate = holdsKv;
+diff --git a/runtime/engine/KvCache.hpp b/runtime/engine/KvCache.hpp
+index 407abea..e6a88f3 100644
+--- a/runtime/engine/KvCache.hpp
++++ b/runtime/engine/KvCache.hpp
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <cstdlib>
++
+ #include "engine/CacheRecency.hpp"
+ #include "engine/KvPool.hpp"
+ #include "engine/KvTier.hpp"
+@@ -21,6 +23,13 @@
+ 
+ namespace splash::engine {
+ 
++// Diagnostic switch. Startup enforces a single lane so promotion cannot write
++// the global region of a page another request is reading.
++inline bool testDiskBackedWindows() {
++  static const bool enabled = std::getenv("SPLASH_TEST_DISK_BACKED_WINDOWS") != nullptr;
++  return enabled;
++}
++
+ struct BlockIdentity final {
+   uint64_t lo = 0;
+   uint64_t hi = 0;
+diff --git a/runtime/engine/RuntimeResources.mm b/runtime/engine/RuntimeResources.mm
+index 1e0ec05..f501ef6 100644
+--- a/runtime/engine/RuntimeResources.mm
++++ b/runtime/engine/RuntimeResources.mm
+@@ -773,6 +773,8 @@ throw RuntimeResourcesError(RuntimeResourceStage::CapabilityValidation,
+   std::array<std::array<uint64_t, 2>, 2> arenaBytes{}, spillArenaBytes{};
+   // The arenas' lanes, the start's (the default's where a start compares what
+   // its lanes cost, below), and the target's geometry that plans them.
++  if (testDiskBackedWindows() && config.lanes != 1)
++    throw std::invalid_argument("disk-backed window experiment requires one lane");
+   uint32_t lanes = config.lanes;
+   model::QwenTargetGeometry plannedTarget;
+   // The room for active KV, which only a target whose KV may spill plans

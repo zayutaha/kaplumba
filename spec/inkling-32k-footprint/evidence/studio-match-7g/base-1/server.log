@@ -1,0 +1,36 @@
+20:55:03 Loading · local/inkling-2-mini
+20:55:03 --max-memory capped: its 17.0 GiB exceed the most it can set on this Mac, 16.8 GiB, Metal's recommended working set less its margin.
+20:55:04 Weights loaded in 1.18 s.
+20:55:04 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+20:55:04 SSD cache: up to 4.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (its quota, while its volume has room beyond the 10.0 GiB it keeps free); KV pages of 6144 KiB and states of 4 MiB, a state's write staging through 4 MiB of the memory plan; --max-cache-disk 0 turns it off.
+20:55:04 Routed experts stream from their files: 2236 slots for 3072 experts (72%) in 6696 MiB, a store of 7166 MiB in 8 chunks, the 7168 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 7166 MiB, 100% of its slots, being all of it.
+20:55:04 Kernel policy for GPU family 9 with 20 cores.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+20:55:04 Warming up · 0 of 12 steps
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+20:55:05 Chat template · renders later system messages in place, generation prompt 0 tokens
+20:55:08 Warming up · 1 of 12 steps
+20:55:08 Warming up · 2 of 12 steps
+20:55:08 Warming up · 3 of 12 steps
+20:55:08 Warming up · 4 of 12 steps
+20:55:08 Warming up · 5 of 12 steps
+20:55:08 Warming up · 6 of 12 steps
+20:55:08 Warming up · 7 of 12 steps
+20:55:08 Warming up · 8 of 12 steps
+20:55:08 Warming up · 9 of 12 steps
+20:55:09 Warming up · 10 of 12 steps
+20:55:09 Warming up · 11 of 12 steps
+20:55:09 Warming up · 12 of 12 steps
+20:55:09 Ready · local/inkling-2-mini · context 32K · http://127.0.0.1:19321
+20:55:10 Started · request 1 · input 30,044 · cached 0 · effort absent
+20:55:23 Memory: optional claim of request 1 needs 138.0 MiB, 12 pages: met past the host (0.0 MiB now, 0.0 later)
+20:55:24 Memory: growth paused; waiting=0; suspended=0
+20:55:53 Memory: host claim needs 414.0 MiB: met, took cache 414.0 (414.0 MiB now, 0.0 later)
+20:56:04 TTFT of request 1: 54237.6 ms: own prefill 54223.8, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 13.8049
+20:56:04 Memory: host claim needs 258.9 MiB: met, took cache 276.0 (276.0 MiB now, 0.0 later)
+20:56:05 Memory: host claim needs 191.4 MiB: met, took cache 276.0 (276.0 MiB now, 0.0 later)
+20:56:07 Memory: host claim needs 99.6 MiB: met, took cache 138.0 (138.0 MiB now, 0.0 later)
+20:56:07 Memory: growth available; resource wait cleared
+20:56:07 Done · request 1 · input 30,044 · cached 0 · output 164 · TTFT 54.2s · 50.9 tok/s · 4.0 tok/cycle
+20:56:07 Stopping · releasing engine resources

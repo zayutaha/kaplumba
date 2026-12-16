@@ -1,0 +1,632 @@
+[
+  [
+    {
+      "build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+      "seed": 43211,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 75969,
+        "engine": 75970,
+        "gateways": [
+          76039,
+          93743,
+          93816
+        ],
+        "manager": [
+          75851
+        ],
+        "all": [
+          75851,
+          75969,
+          75970,
+          76039,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21960.242708970327,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21952.34,
+          "prompt_per_second": 592.5564199534082,
+          "predicted_n": 1,
+          "predicted_ms": 0.021,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 497.45125003391877,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 270.057,
+          "prompt_per_second": 59.24675161169679,
+          "predicted_n": 512,
+          "predicted_ms": 7652.826,
+          "predicted_per_second": 66.77271899295764,
+          "cache_n": 12992,
+          "draft_n": 794,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 14593315160,
+        "engine_footprint_steady_peak_bytes": 14481346832,
+        "service_footprint_peak_bytes": 15200461728,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "original",
+      "pair": 1,
+      "binary_sha256": "a824b0f6e72dcc4d5b7d4a500d741045a17b0d0eb9c4f6c80a7c153c880dee77"
+    },
+    {
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "seed": 43211,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 76658,
+        "engine": 76659,
+        "gateways": [
+          76720,
+          93743,
+          93816
+        ],
+        "manager": [
+          76532
+        ],
+        "all": [
+          76532,
+          76658,
+          76659,
+          76720,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21816.16012501763,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21813.154,
+          "prompt_per_second": 596.3374209891884,
+          "predicted_n": 1,
+          "predicted_ms": 0.045,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 499.72362496191636,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 303.945,
+          "prompt_per_second": 52.64110283110431,
+          "predicted_n": 512,
+          "predicted_ms": 7663.866,
+          "predicted_per_second": 66.6765311397668,
+          "cache_n": 12992,
+          "draft_n": 794,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 13603131616,
+        "engine_footprint_steady_peak_bytes": 13469831296,
+        "service_footprint_peak_bytes": 14216061736,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "fixed",
+      "pair": 1,
+      "binary_sha256": "935d6274c08d9401c96050afcb23f15655b33b1414c0da998b6028a2c6765c63"
+    }
+  ],
+  [
+    {
+      "build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+      "seed": 43212,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 77331,
+        "engine": 77341,
+        "gateways": [
+          77402,
+          93743,
+          93816
+        ],
+        "manager": [
+          77219
+        ],
+        "all": [
+          77219,
+          77331,
+          77341,
+          77402,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21810.401541995816,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21807.99,
+          "prompt_per_second": 596.4786300800761,
+          "predicted_n": 1,
+          "predicted_ms": 0.028,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 485.54583301302046,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 268.367,
+          "prompt_per_second": 59.619848938207745,
+          "predicted_n": 512,
+          "predicted_ms": 7864.76,
+          "predicted_per_second": 64.97337490273065,
+          "cache_n": 12992,
+          "draft_n": 876,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 14570230008,
+        "engine_footprint_steady_peak_bytes": 14570230008,
+        "service_footprint_peak_bytes": 15142462200,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "original",
+      "pair": 2,
+      "binary_sha256": "a824b0f6e72dcc4d5b7d4a500d741045a17b0d0eb9c4f6c80a7c153c880dee77"
+    },
+    {
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "seed": 43212,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 78005,
+        "engine": 78013,
+        "gateways": [
+          78084,
+          93743,
+          93816
+        ],
+        "manager": [
+          77887
+        ],
+        "all": [
+          77887,
+          78005,
+          78013,
+          78084,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21853.411875024904,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21851.067,
+          "prompt_per_second": 595.3027373903526,
+          "predicted_n": 1,
+          "predicted_ms": 0.02,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 513.0812920397148,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 272.453,
+          "prompt_per_second": 58.72572517094692,
+          "predicted_n": 512,
+          "predicted_ms": 7602.725,
+          "predicted_per_second": 67.21274279945678,
+          "cache_n": 12992,
+          "draft_n": 634,
+          "draft_n_accepted": 375
+        },
+        "engine_footprint_peak_bytes": 13546754248,
+        "engine_footprint_steady_peak_bytes": 13416206440,
+        "service_footprint_peak_bytes": 14155522808,
+        "active_samples": 20,
+        "active_status_samples": 20,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "fixed",
+      "pair": 2,
+      "binary_sha256": "935d6274c08d9401c96050afcb23f15655b33b1414c0da998b6028a2c6765c63"
+    }
+  ],
+  [
+    {
+      "build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+      "seed": 43213,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 78692,
+        "engine": 78693,
+        "gateways": [
+          78763,
+          93743,
+          93816
+        ],
+        "manager": [
+          78562
+        ],
+        "all": [
+          78562,
+          78692,
+          78693,
+          78763,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21871.923749975394,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21869.203,
+          "prompt_per_second": 594.8090563702756,
+          "predicted_n": 1,
+          "predicted_ms": 0.028,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 481.2140419962816,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 271.997,
+          "prompt_per_second": 58.82417820784788,
+          "predicted_n": 512,
+          "predicted_ms": 7737.677,
+          "predicted_per_second": 66.04049251474312,
+          "cache_n": 12992,
+          "draft_n": 822,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 14614696232,
+        "engine_footprint_steady_peak_bytes": 14581698856,
+        "service_footprint_peak_bytes": 15226102640,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "original",
+      "pair": 3,
+      "binary_sha256": "a824b0f6e72dcc4d5b7d4a500d741045a17b0d0eb9c4f6c80a7c153c880dee77"
+    },
+    {
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "seed": 43213,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 79369,
+        "engine": 79370,
+        "gateways": [
+          79438,
+          93743,
+          93816
+        ],
+        "manager": [
+          79242
+        ],
+        "all": [
+          79242,
+          79369,
+          79370,
+          79438,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21898.578665975947,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21896.015,
+          "prompt_per_second": 594.080703726226,
+          "predicted_n": 1,
+          "predicted_ms": 0.029,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 504.59429202601314,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 287.565,
+          "prompt_per_second": 55.639594526454886,
+          "predicted_n": 512,
+          "predicted_ms": 7734.545,
+          "predicted_per_second": 66.06723472421454,
+          "cache_n": 12992,
+          "draft_n": 794,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 13016272760,
+        "engine_footprint_steady_peak_bytes": 13016272760,
+        "service_footprint_peak_bytes": 13631168960,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "fixed",
+      "pair": 3,
+      "binary_sha256": "935d6274c08d9401c96050afcb23f15655b33b1414c0da998b6028a2c6765c63"
+    }
+  ],
+  [
+    {
+      "build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+      "seed": 43214,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 80057,
+        "engine": 80058,
+        "gateways": [
+          80129,
+          93743,
+          93816
+        ],
+        "manager": [
+          79936
+        ],
+        "all": [
+          79936,
+          80057,
+          80058,
+          80129,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21872.703750035726,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21870.321,
+          "prompt_per_second": 594.7786500253014,
+          "predicted_n": 1,
+          "predicted_ms": 0.024,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 474.93633400881663,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 260.157,
+          "prompt_per_second": 61.50132420038669,
+          "predicted_n": 512,
+          "predicted_ms": 7347.745,
+          "predicted_per_second": 69.5451461638911,
+          "cache_n": 12992,
+          "draft_n": 571,
+          "draft_n_accepted": 376
+        },
+        "engine_footprint_peak_bytes": 14527549640,
+        "engine_footprint_steady_peak_bytes": 14527549640,
+        "service_footprint_peak_bytes": 15063278352,
+        "active_samples": 20,
+        "active_status_samples": 20,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "original",
+      "pair": 4,
+      "binary_sha256": "a824b0f6e72dcc4d5b7d4a500d741045a17b0d0eb9c4f6c80a7c153c880dee77"
+    },
+    {
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "seed": 43214,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 80724,
+        "engine": 80725,
+        "gateways": [
+          80798,
+          93743,
+          93816
+        ],
+        "manager": [
+          80606
+        ],
+        "all": [
+          80606,
+          80724,
+          80725,
+          80798,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21848.65041601006,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21846.227,
+          "prompt_per_second": 595.4346258509536,
+          "predicted_n": 1,
+          "predicted_ms": 0.028,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 506.7192080314271,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 289.636,
+          "prompt_per_second": 55.24175171594691,
+          "predicted_n": 512,
+          "predicted_ms": 7652.879,
+          "predicted_per_second": 66.77225655861017,
+          "cache_n": 12992,
+          "draft_n": 794,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 13597348088,
+        "engine_footprint_steady_peak_bytes": 13469929624,
+        "service_footprint_peak_bytes": 14175789888,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "fixed",
+      "pair": 4,
+      "binary_sha256": "935d6274c08d9401c96050afcb23f15655b33b1414c0da998b6028a2c6765c63"
+    }
+  ],
+  [
+    {
+      "build": "src-3b1123a2be82affaed41c201a65867e5f5434c78a97f0ede721a77606fad428c",
+      "seed": 43215,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 81408,
+        "engine": 81409,
+        "gateways": [
+          81480,
+          93743,
+          93816
+        ],
+        "manager": [
+          81281
+        ],
+        "all": [
+          81281,
+          81408,
+          81409,
+          81480,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21891.38254203135,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21888.918,
+          "prompt_per_second": 594.2733213217757,
+          "predicted_n": 1,
+          "predicted_ms": 0.039,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 487.2877090238035,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 270.52,
+          "prompt_per_second": 59.14534969688009,
+          "predicted_n": 512,
+          "predicted_ms": 7677.525,
+          "predicted_per_second": 66.55790765904376,
+          "cache_n": 12992,
+          "draft_n": 794,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 14620627264,
+        "engine_footprint_steady_peak_bytes": 14620627264,
+        "service_footprint_peak_bytes": 15228822432,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "original",
+      "pair": 5,
+      "binary_sha256": "a824b0f6e72dcc4d5b7d4a500d741045a17b0d0eb9c4f6c80a7c153c880dee77"
+    },
+    {
+      "build": "src-2500904cfb14167e050c61c13a5b52d9c72d792bb0c79a7b8a4b01c1792710a8",
+      "seed": 43215,
+      "prompt_tokens": 13008,
+      "processes": {
+        "api": 82082,
+        "engine": 82086,
+        "gateways": [
+          82153,
+          93743,
+          93816
+        ],
+        "manager": [
+          81964
+        ],
+        "all": [
+          81964,
+          82082,
+          82086,
+          82153,
+          93743,
+          93816
+        ]
+      },
+      "cold_prefill": {
+        "ttft_ms": 21859.763208951335,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 21857.297,
+          "prompt_per_second": 595.1330578524875,
+          "predicted_n": 1,
+          "predicted_ms": 0.02,
+          "predicted_per_second": 0.0,
+          "cache_n": 0
+        }
+      },
+      "cached_decode": {
+        "cache_n": 12992,
+        "ttft_ms": 495.13208301505074,
+        "timings": {
+          "prompt_n": 13008,
+          "prompt_ms": 279.409,
+          "prompt_per_second": 57.263724504221415,
+          "predicted_n": 512,
+          "predicted_ms": 7631.266,
+          "predicted_per_second": 66.96136656748698,
+          "cache_n": 12992,
+          "draft_n": 794,
+          "draft_n_accepted": 382
+        },
+        "engine_footprint_peak_bytes": 13536055472,
+        "engine_footprint_steady_peak_bytes": 13413290112,
+        "service_footprint_peak_bytes": 14193943312,
+        "active_samples": 21,
+        "active_status_samples": 21,
+        "output_sha256": "a063b18777cd88a3b3180f90ad14d4ccbeb8f02f8ed5e799d4baa336ffb708c5",
+        "text": "We need answer user asks: \"Using the ledger above, explain its pattern and cite two entries.\" Need analyze data. We have 541 entries. Need infer pattern. Let's inspect carefully.\n\nEntries: Entry 1: 7919 units moved on day 1; no action needed. Entry 2: 15838 day 2; Entry3 23757 day3; Entry4 31676 day4; Entry5 39595 day5; Entry6 47514 day6; Entry7 55433 day7; Entry8 63352 day8; Entry9 71271 day9; Entry10 79190 day10; Entry11 87109 day11; Entry12 95028 day12; Entry13 2944 day13; Entry14 10863 day14; Entry15 18782 day15; Entry16 26701 day16; Entry17 34620 day17; Entry18 42539 day18; Entry19 50458 day19; Entry20 58377 day20; Entry21 66296 day21; Entry22 74215 day22; Entry23 82134 day23; Entry24 90053 day24; Entry25 97972 day25; Entry26 5888 day26; Entry27 13807 day27; Entry28 21726 day28; Entry29 29645 day29; Entry30 37564 day30; Entry31 45483 day31; Entry32 53402 day32; Entry33 61321 day33; Entry34 69240 day34; Entry35 77159 day35; Entry36 85078 day36; Entry37 92997 day37; Entry38 913 day38; Entry39 8832 day39; Entry40 16751 day40; Entry41 24670 day41; Entry42 32589 day42; Entry43 40508 day43; Entry44 48427 day44; Entry45 56346 day45; Entry46 64265 day46; Entry47 72184 day47; Entry48 80103 day48; Entry49 88022 day49; Entry50 95941 day50; Entry51 3857 day51; Entry52 11776 day52; Entry53 19695 day53; Entry54 27614 day54; Entry55 35533 day55; Entry56 43452 day56; Entry57 51371"
+      },
+      "arm": "fixed",
+      "pair": 5,
+      "binary_sha256": "935d6274c08d9401c96050afcb23f15655b33b1414c0da998b6028a2c6765c63"
+    }
+  ]
+]

@@ -1,0 +1,50 @@
+{
+ "arm": "one",
+ "lanes": 1,
+ "load_s": 7.0,
+ "request_s": 56.75,
+ "usage": {
+  "prompt_tokens": 30044,
+  "completion_tokens": 161,
+  "total_tokens": 30205,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "prefix_tokens": 0,
+   "state_source": null,
+   "lost_state": false
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 130
+  }
+ },
+ "message": {
+  "role": "assistant",
+  "content": "The ledger\u2019s last entry records 27,185 units moved on day 146, with no action needed.",
+  "reasoning_content": "The user asks: \"In one sentence, what does the ledger's last entry say?\"\n\nThe last entry is Entry 1241: \"the ledger records 27185 units moved on day 146; no action is needed.\"\n\nNeed answer in one sentence. We should just state it. Ensure no extra. Could say: \"The ledger's last entry records 27,185 units moved on day 146, with no action needed.\" That's one sentence.\n\nNeed be careful: The entries are long; last entry is Entry 1241. Yes.\n\nFinal answer one sentence."
+ },
+ "text": "The user asks: \"In one sentence, what does the ledger's last entry say?\"\n\nThe last entry is Entry 1241: \"the ledger records 27185 units moved on day 146; no action is needed.\"\n\nNeed answer in one sentence. We should just state it. Ensure no extra. Could say: \"The ledger's last entry records 27,185 units moved on day 146, with no action needed.\" That's one sentence.\n\nNeed be careful: The entries are long; last entry is Entry 1241. Yes.\n\nFinal answer one sentence.\n||\nThe ledger\u2019s last entry records 27,185 units moved on day 146, with no action needed.",
+ "footprint_before_request": {
+  "59467": {
+   "cmd": "/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8",
+   "now": 501991824,
+   "peak": 630475128
+  },
+  "59468": {
+   "cmd": "/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8",
+   "now": 12113939432,
+   "peak": 12445813736
+  }
+ },
+ "footprint_after_request": {
+  "59467": {
+   "cmd": "/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8",
+   "now": 255445320,
+   "peak": 630475128
+  },
+  "59468": {
+   "cmd": "/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8",
+   "now": 13496995872,
+   "peak": 14666322216
+  }
+ }
+}

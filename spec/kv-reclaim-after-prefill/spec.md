@@ -30,4 +30,4 @@ During long decode, release empty KV pool extents when the engine releases prefi
 
 ## Open questions
 
-None. The user confirmed the scope on 2026-12-04.
+- The user set a 0.65 GiB live-KV ceiling at 16k. The measured BF16 layout needs about 0.8 GiB before decode advances and 0.903 GiB at the end of a 512-token active decode; only about 3 MiB was reclaimable then. Meeting 0.65 GiB appears to require changing KV representation or attention/context semantics, which conflicts with the standing no-KV-quantization and no-quality-loss restrictions. Should the work preserve those restrictions and report the measured BF16 floor, or should a new, explicitly approved scope investigate a different KV representation with a quality gate?

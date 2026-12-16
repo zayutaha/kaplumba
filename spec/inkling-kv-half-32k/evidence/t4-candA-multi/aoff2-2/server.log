@@ -1,0 +1,67 @@
+18:07:31 Loading · local/inkling-2-mini
+18:07:31 --max-memory capped: its 17.0 GiB exceed the most it can set on this Mac, 16.8 GiB, Metal's recommended working set less its margin.
+18:07:32 Weights loaded in 1.22 s.
+18:07:32 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+18:07:32 SSD cache: up to 4.0 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (its quota, while its volume has room beyond the 10.0 GiB it keeps free); KV pages of 6144 KiB and states of 4 MiB, a state's write staging through 4 MiB of the memory plan; --max-cache-disk 0 turns it off.
+18:07:32 Routed experts stream from their files: 2567 slots for 3072 experts (83%) in 7721 MiB, a store of 8191 MiB in 8 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8191 MiB, 100% of its slots, being all of it.
+18:07:32 Kernel policy for GPU family 9 with 20 cores.
+18:07:32 Warming up · 0 of 12 steps
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] You are using a model of type `inkling2_loop` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/.kaplumba/verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+18:07:33 Chat template · renders later system messages in place, generation prompt 0 tokens
+18:07:36 Warming up · 1 of 12 steps
+18:07:36 Warning · Metal host steps run without keeping the GPU awake (unable to read metallib /Users/zayaantaha/.kaplumba/work/kvhalf-a-build/host-step.metallib: The file “host-step.metallib” couldn’t be opened because there is no such file.), so the work after each step starts later
+18:07:36 Warming up · 2 of 12 steps
+18:07:36 Warming up · 3 of 12 steps
+18:07:36 Warming up · 4 of 12 steps
+18:07:36 Warming up · 5 of 12 steps
+18:07:36 Warming up · 6 of 12 steps
+18:07:36 Warming up · 7 of 12 steps
+18:07:36 Warming up · 8 of 12 steps
+18:07:37 Warming up · 9 of 12 steps
+18:07:37 Warming up · 10 of 12 steps
+18:07:37 Warming up · 11 of 12 steps
+18:07:37 Warming up · 12 of 12 steps
+18:07:38 Ready · local/inkling-2-mini · context 64K · http://127.0.0.1:19321
+18:07:38 Started · request 1 · input 4,040 · cached 0 · effort absent
+18:07:41 Memory: growth paused; waiting=0; suspended=0
+18:07:44 TTFT of request 1: 6501.52 ms: own prefill 6499.17, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 2.34604
+18:07:45 Memory: host claim needs 75.0 MiB: met, took cache 108.0 (108.0 MiB now, 0.0 later)
+18:07:45 Done · request 1 · input 4,040 · cached 0 · output 32 · TTFT 6.5s · 43.9 tok/s · 4.1 tok/cycle
+18:07:45 Started · request 2 · input 7,984 · cached 0 · effort absent
+18:07:45 Memory: in-service claim of request 2 needs 108.0 MiB, 31 pages: met past the host (0.0 MiB now, 0.0 later)
+18:07:45 Memory: optional claim of request 2 needs 4.4 MiB, 1 state buffers: short (0.0 MiB now, 0.0 later)
+18:07:45 Memory: in-service claim of request 2: granted
+18:07:46 Memory: host claim needs 88.0 MiB: pending, took cache 18.0 (0.0 MiB now, 18.0 later)
+18:07:47 Memory: host claim needs 108.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:07:48 Memory: host claim needs 90.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:07:49 Memory: host claim needs 72.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:07:51 Memory: host claim needs 54.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:07:58 TTFT of request 2: 13027.9 ms: own prefill 13022.5, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 5.35367
+18:07:58 Memory: host claim needs 356.1 MiB: met, took cache 432.0 (432.0 MiB now, 0.0 later)
+18:07:58 Done · request 2 · input 7,984 · cached 0 · output 32 · TTFT 13.0s · 79.9 tok/s · 4.3 tok/cycle
+18:07:59 Started · request 3 · input 32,468 · cached 4,096 · effort absent
+18:07:59 Memory: in-service claim of request 3 needs 108.0 MiB, 97 pages: met past the host (0.0 MiB now, 0.0 later)
+18:07:59 Memory: host claim needs 43.1 MiB: pending, took cache 108.0 (0.0 MiB now, 108.0 later)
+18:08:00 Memory: host claim needs 198.0 MiB: pending, took cache 108.0 cache 18.0 (108.0 MiB now, 18.0 later)
+18:08:02 Memory: host claim needs 90.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:08:03 Memory: host claim needs 72.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:08:04 Memory: host claim needs 54.0 MiB: pending, took cache 18.0 cache 18.0 (18.0 MiB now, 18.0 later)
+18:08:05 Memory: optional claim of request 3 needs 108.0 MiB, 20 pages: met past the host (0.0 MiB now, 0.0 later)
+18:08:05 Memory: optional claim of request 3 needs 108.0 MiB, 104 pages: met past the host (0.0 MiB now, 0.0 later)
+18:08:20 Memory: host claim needs 216.0 MiB: met, took cache 216.0 (216.0 MiB now, 0.0 later)
+18:08:28 Memory: host claim needs 216.0 MiB: met, took cache 216.0 (216.0 MiB now, 0.0 later)
+18:08:44 Memory: host claim needs 108.0 MiB: met, took cache 108.0 (108.0 MiB now, 0.0 later)
+18:08:51 TTFT of request 3: 52655.7 ms: own prefill 52630.3, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 25.4093
+18:08:51 Memory: host claim needs 648.0 MiB: met, took cache 648.0 (648.0 MiB now, 0.0 later)
+18:08:53 Done · request 3 · input 32,468 · cached 4,096 · output 140 · TTFT 52.7s · 70.3 tok/s · 4.5 tok/cycle
+18:08:53 Started · request 4 · input 32,615 · cached 32,448 · effort absent
+18:08:53 Memory: host claim needs 18.0 MiB: met, took cache 18.0 (18.0 MiB now, 0.0 later)
+18:08:54 TTFT of request 4: 571.089 ms: own prefill 570.646, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.442958
+18:08:55 Done · request 4 · input 32,615 · cached 32,448 · output 60 · TTFT 0.6s · 60.5 tok/s · 3.5 tok/cycle
+18:08:55 Started · request 5 · input 32,466 · cached 32,448 · effort absent
+18:08:55 TTFT of request 5: 144.531 ms: own prefill 142.649, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 1.88225
+18:08:55 Memory: host claim needs 18.0 MiB: met, took cache 18.0 (18.0 MiB now, 0.0 later)
+18:08:56 Done · request 5 · input 32,466 · cached 32,448 · output 78 · TTFT 0.1s · 74.2 tok/s · 4.5 tok/cycle
+18:08:56 Stopping · releasing engine resources

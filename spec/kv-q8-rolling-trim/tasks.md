@@ -1,0 +1,6 @@
+# Tasks: `kv-q8-rolling-trim`
+
+- [x] **T1:** Enable `RollingPrefillKv` for `int8`/`q8` slimmable layouts (`runtime/ops/PageStorage.cpp`, `runtime/model/Runtime.cpp`), add Q8 rolling test (`dev/tests/engine/q8_page_storage_test.mm`), sabotage-verify, and commit in `~/.kaplumba/work/kv-opt-lossless` (`dba5033`).
+- [x] **T2:** Parameterize `ExpertStore` `stagingPlaces` preserving resident expert slots (`runtime/model/ExpertStore.{hpp,cpp}`, `ModelSizing.{hpp,cpp}`, `ModelFactory.{hpp,cpp}`, `RuntimeResources.mm`), add unit tests (`dev/tests/engine/expert_store_test.mm`), sabotage-verify, and commit in `~/.kaplumba/work/kv-opt-lossless` (`27ca48a`).
+- [x] **T3:** Lower KV extent compaction threshold (`2*extent` -> `extent`) and release idle/excess empty Full KV runway past window headroom (`runtime/engine/Cache.cpp`), add unit tests (`dev/tests/engine/engine_cache_test.cpp`), sabotage-verify, and commit in `~/.kaplumba/work/kv-opt-lossless` (`caaad9b`).
+- [ ] **T4:** Tune `kPrefillGroupChunks` (`4 -> 2` in `RuntimeArenas.hpp` + `prefill_scratch_test.cpp`) and Studio single-user flags (`studio_model_manager.rs`), run interleaved Q8 parity/speed/memory A/B benchmark, deploy `splash` + `studio-model-manager`, and verify live `:9321/status`.

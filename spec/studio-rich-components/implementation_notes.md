@@ -123,3 +123,22 @@ Rollback: copy the backup dir's files back over the live ones and restart the ga
 
 ## Partial T4 battery
 The high-effort run comparing the previous and new builds was stopped early. `evidence/battery-final.log` contains 14 scored responses for the previous build and 13 for the new build. Full marks on prompts that called for components were 1/14 and 11/13 respectively. The run did not reach the plain-text cases.
+
+## Kindle/LAN usability pass 2026-12-04 (live page only, no engine change)
+Live page: `~/.kaplumba/bin/stack-s93/root/server/studio.html` (served by `studio_gateway.py`, per-request reads, no rebuild). Repo copy synced to `work/studio.html`, `work/studio-assets/*`, `work/studio_gateway.py`.
+
+Bugs found and fixed (all client-side):
+- `?.`/`??`/`||=` in inline script + widget assets: Kindle Silk parse error, every button dead. Transpiled with esbuild to ES2015; backups `*.pre-kindle-20261204-161628`.
+- `replaceChildren`/`replaceWith`/`findLast`/`matchAll`/`TextDecoder`/`AbortSignal.any` etc. missing in old Kindle: first chat render threw, so the first message and reply never appeared (second message used another path). `studio-assets/compat.js` now shims these and loads **before** `widgets.js` (load order matters: widgets call `document.head.append`).
+- Send button: relied on the textarea `input` event, which Silk does not always fire -> stayed disabled and swallowed taps. Now never uses the `disabled` attribute, only `aria-disabled` for styling, reads `input.value` at tap time, and sends on the first `touchend` (with an 800 ms click suppressor so the synthetic click cannot double-send). `updateSend` also no longer rewrites `sendBtn.innerHTML` every touch (that removed the element under the finger).
+- Run-settings drawer was under the top bar: its close button was covered by the top bar's panel button, and the drawer covered Send. Drawer now z-index 40, top bar hidden while it is open.
+- Sidebar: drawer breakpoint raised 760 -> 1024 px (`isNarrow()` + `@media (max-width:1024px)`, must stay in sync). Drawer width `86vw` capped at 320px, closed with `margin-left:-100%` (a fixed -280px left a sliver on very narrow viewports), `border-right:0`. Closing on resize/orientationchange. Kindle-only rules let nav labels wrap instead of ellipsising, and `text-size-adjust:100%` stops Silk font boosting.
+- Kindle detection: UA regex (Kindle|Silk|KF** model codes) sets `html.kindle`; stronger palette for light and dark, visible borders on icon buttons/pills/composer, `.pill.on` gets a filled background, `.pill.perm.full` gets an orange chip.
+
+Verification (Playwright Chromium, Kindle Fire UA, widths 300/360/600/800/900/1024 + desktop 1100/1280):
+- zero `pageerror` at every width; sidebar drawer opens/closes, close button hit-tests true, `scrollWidth == innerWidth` (no horizontal overflow);
+- one tap on Send produces exactly one `/v1/chat/completions` call (2 messages) and a following synthetic click is ignored;
+- with those DOM/JS APIs deleted on purpose, first message + streamed reply still render;
+- contrast screenshots: kindle light/dark at 360 and 1024.
+
+Not done: no git commit (user has not asked); server files are live-set only.
