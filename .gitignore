@@ -10,3 +10,7 @@ scripts/__pycache__/
 __pycache__/
 *.pyc
 .DS_Store
+spec/ideas-25tps/74-expert-major-layout/evidence/gate0/trace/trace.slots.jsonl
+spec/ideas-25tps/73-decode-2x-verified/evidence/p0/trace.slots.jsonl
+spec/splash-iq3-read-ahead-42-47tps/evidence/t3-traces/run1/pairs.jsonl.gz
+spec/splash-iq3-read-ahead-42-47tps/evidence/t3-traces/run1/predictor.jsonl.gz
