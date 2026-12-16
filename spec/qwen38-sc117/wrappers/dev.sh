@@ -71,7 +71,7 @@ case "${3##*/}" in
     for _x in ${SC117_EXTRA:-}; do export "$_x"; done
     # per-arm overrides: SC117_SET_<KEY>=VAL exports KEY=VAL last (harness arm env "Q4X=HASH:SC117_SET_SPLASH_X=1")
     for _x in $(env | grep '^SC117_SET_'); do export "${_x#SC117_SET_}"; done
-    exec "$HOME/.kaplumba/splash-runtime/.venv/bin/python" -m server.server "$selection" --model "$model" --port "$port" --binary "${SC117_BINARY:-$ENGINE/build/splash}" --max-memory "$mem" --expert-memory "${SC117_EXPERT_MEMORY:-4540M}" --ple-memory 25165824 --max-context "$ctx" --kv-format "$kv" --state-format fp32 --verify-rows auto --idle-release off
+    exec "$HOME/.kaplumba/splash-runtime/.venv/bin/python" -m server.server "$selection" --model "$model" --port "$port" --binary "${SC117_BINARY:-$ENGINE/build/splash}" --max-memory "$mem" --expert-memory "${SC117_EXPERT_MEMORY:-4540M}" --ple-memory 25165824 --max-context "$ctx" --kv-format "$kv" --state-format fp32 --verify-rows "${SC117_VERIFY_ROWS:-auto}" --idle-release off
     ;;
 esac
 fi
