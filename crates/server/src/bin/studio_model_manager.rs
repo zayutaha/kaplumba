@@ -32,6 +32,7 @@ struct Paths {
     python: PathBuf,
     gateway_root: PathBuf,
     gateway_python: PathBuf,
+    studio_memory_dir: PathBuf,
     engine: PathBuf,
     llama_server: PathBuf,
     memory_guard: PathBuf,
@@ -56,9 +57,55 @@ enum BackendKind {
     Qwen4Llama { model_path: PathBuf },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum KvFormat {
+    Bf16,
+    Int8,
+}
+
+impl KvFormat {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "bf16" => Some(Self::Bf16),
+            "int8" | "q8" | "q8_0" => Some(Self::Int8),
+            _ => None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Bf16 => "bf16",
+            Self::Int8 => "int8",
+        }
+    }
+
+    fn splash_context(self) -> &'static str {
+        match self {
+            Self::Bf16 => "65536",
+            Self::Int8 => "131072",
+        }
+    }
+
+    fn llama_context(self) -> &'static str {
+        match self {
+            Self::Bf16 => "16384",
+            Self::Int8 => "32768",
+        }
+    }
+
+    fn llama_cache_type(self) -> &'static str {
+        match self {
+            Self::Bf16 => "bf16",
+            Self::Int8 => "q8_0",
+        }
+    }
+}
+
 #[derive(Clone, Serialize)]
 struct PublicState {
     active_id: String,
+    kv_format: String,
     switching: bool,
     target_name: Option<String>,
     error: Option<String>,
@@ -69,6 +116,7 @@ struct Supervisor {
     paths: Paths,
     entries: HashMap<String, Entry>,
     active: Entry,
+    kv_format: KvFormat,
     backend: Option<Child>,
     gateway: Option<Child>,
 }
@@ -84,6 +132,11 @@ struct AppState {
 #[derive(Deserialize)]
 struct SelectRequest {
     id: String,
+}
+
+#[derive(Deserialize)]
+struct KvFormatRequest {
+    kv_format: String,
 }
 
 #[derive(Serialize)]
@@ -117,6 +170,10 @@ fn paths() -> Result<Paths, String> {
         current_model_dir: path_env("KAPLUMBA_STUDIO_CURRENT_MODEL", kaplumba.join("verify/inkling/diagnostic.PZTUD8/splash-models/.resolved/d73ee533f066c279fc7893a6ba628547eb501f6472571da1516ca93903c6a057")),
         gateway_python: path_env("KAPLUMBA_STUDIO_PYTHON", kaplumba.join("splash-runtime/.venv/bin/python")),
         gateway_root,
+        studio_memory_dir: path_env(
+            "KAPLUMBA_STUDIO_MEMORY_DIR",
+            kaplumba.join("studio-memory"),
+        ),
         log_root: kaplumba.join("bin"),
         release,
     })
@@ -382,13 +439,7 @@ fn cached_prepared_model(splash_models: &Path, source: &Path) -> Option<(PathBuf
     None
 }
 
-fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
-    let log = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(paths.log_root.join("studio-model-manager-backend.log"))
-        .map_err(|e| format!("cannot open backend log: {e}"))?;
-    let stderr = log.try_clone().map_err(|e| e.to_string())?;
+fn backend_command(paths: &Paths, entry: &Entry, kv_format: KvFormat) -> Command {
     let mut command = if uses_shared_model_lock(&entry.backend_kind) {
         let mut command = Command::new("/usr/bin/lockf");
         command.args(["-k", "-t", "0"]).arg(&paths.lock);
@@ -416,9 +467,9 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
                     "--max-memory",
                     "17G",
                     "--max-context",
-                    "65536",
+                    kv_format.splash_context(),
                     "--kv-format",
-                    "bf16",
+                    kv_format.as_str(),
                     "--verify-rows",
                     "auto",
                     "--max-cache-disk",
@@ -433,6 +484,7 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
                 .env("PYTHONPATH", &paths.release);
         }
         BackendKind::Qwen4Llama { model_path } => {
+            let cache_type = kv_format.llama_cache_type();
             command
                 .arg(&paths.memory_guard)
                 .arg("12000000000")
@@ -449,15 +501,15 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
                     "--parallel",
                     "1",
                     "--ctx-size",
-                    "16384",
+                    kv_format.llama_context(),
                     "--batch-size",
                     "2048",
                     "--ubatch-size",
                     "1024",
                     "--cache-type-k",
-                    "bf16",
+                    cache_type,
                     "--cache-type-v",
-                    "bf16",
+                    cache_type,
                     "--flash-attn",
                     "on",
                     "--load-mode",
@@ -481,6 +533,17 @@ fn spawn_backend(paths: &Paths, entry: &Entry) -> Result<Child, String> {
         }
     }
     command
+}
+
+fn spawn_backend(paths: &Paths, entry: &Entry, kv_format: KvFormat) -> Result<Child, String> {
+    let log = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(paths.log_root.join("studio-model-manager-backend.log"))
+        .map_err(|e| format!("cannot open backend log: {e}"))?;
+    let stderr = log.try_clone().map_err(|e| e.to_string())?;
+    let mut command = backend_command(paths, entry, kv_format);
+    command
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(stderr))
         .process_group(0);
@@ -494,13 +557,7 @@ fn uses_shared_model_lock(kind: &BackendKind) -> bool {
     matches!(kind, BackendKind::Qwen4Llama { .. })
 }
 
-fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
-    let log = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(paths.log_root.join("studio-model-manager-gateway.log"))
-        .map_err(|e| format!("cannot open gateway log: {e}"))?;
-    let stderr = log.try_clone().map_err(|e| e.to_string())?;
+fn gateway_command(paths: &Paths, entry: &Entry) -> Command {
     let backend = format!("http://127.0.0.1:{BACKEND_PORT}");
     let backend_kind = match &entry.backend_kind {
         BackendKind::Splash => "splash",
@@ -524,9 +581,20 @@ fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
             &entry.served_id,
         ])
         .env("PYTHONPATH", &paths.gateway_root)
-        .stdout(Stdio::from(log))
-        .stderr(Stdio::from(stderr))
+        .env("KAPLUMBA_STUDIO_MEMORY_DIR", &paths.studio_memory_dir)
         .process_group(0);
+    command
+}
+
+fn spawn_gateway(paths: &Paths, entry: &Entry) -> Result<Child, String> {
+    let log = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(paths.log_root.join("studio-model-manager-gateway.log"))
+        .map_err(|e| format!("cannot open gateway log: {e}"))?;
+    let stderr = log.try_clone().map_err(|e| e.to_string())?;
+    let mut command = gateway_command(paths, entry);
+    command.stdout(Stdio::from(log)).stderr(Stdio::from(stderr));
     command
         .spawn()
         .map_err(|e| format!("cannot launch Studio gateway: {e}"))
@@ -634,8 +702,8 @@ fn backend_active_requests(kind: &BackendKind) -> Option<u64> {
 }
 
 impl Supervisor {
-    fn start(&mut self, entry: &Entry) -> Result<(), String> {
-        let mut backend = spawn_backend(&self.paths, entry)?;
+    fn start(&mut self, entry: &Entry, kv_format: KvFormat) -> Result<(), String> {
+        let mut backend = spawn_backend(&self.paths, entry, kv_format)?;
         if let Err(error) = wait_ready(
             BACKEND_PORT,
             &mut backend,
@@ -667,7 +735,45 @@ impl Supervisor {
         }
         self.gateway = Some(gateway);
         self.active = entry.clone();
+        self.kv_format = kv_format;
         Ok(())
+    }
+
+    fn restart_with(
+        &mut self,
+        selected: &Entry,
+        next_kv: KvFormat,
+    ) -> Result<(Entry, KvFormat), String> {
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while backend_active_requests(&self.active.backend_kind).unwrap_or(0) > 0 {
+            if Instant::now() >= deadline {
+                return Err("the current model is still handling a request".into());
+            }
+            thread::sleep(Duration::from_millis(250));
+        }
+        let previous = self.active.clone();
+        let previous_kv = self.kv_format;
+        stop_child(&mut self.gateway);
+        stop_child(&mut self.backend);
+        match self.start(selected, next_kv) {
+            Ok(()) => Ok((selected.clone(), next_kv)),
+            Err(error) => match self.start(&previous, previous_kv) {
+                Ok(()) => Err(format!(
+                    "Could not start {} ({}): {error}. Restored {} ({}).",
+                    selected.choice.name,
+                    next_kv.as_str(),
+                    previous.choice.name,
+                    previous_kv.as_str()
+                )),
+                Err(restore) => Err(format!(
+                    "Could not start {} ({}): {error}. Restoring {} ({}) also failed: {restore}.",
+                    selected.choice.name,
+                    next_kv.as_str(),
+                    previous.choice.name,
+                    previous_kv.as_str()
+                )),
+            },
+        }
     }
 
     fn switch(&mut self, id: &str) -> Result<Entry, String> {
@@ -680,17 +786,16 @@ impl Supervisor {
             .filter(|entry| entry.choice.enabled)
             .cloned()
             .ok_or("model is not available")?;
-        let deadline = Instant::now() + Duration::from_secs(120);
-        while backend_active_requests(&self.active.backend_kind).unwrap_or(0) > 0 {
-            if Instant::now() >= deadline {
-                return Err("the current model is still handling a request".into());
-            }
-            thread::sleep(Duration::from_millis(250));
+        let kv_format = self.kv_format;
+        self.restart_with(&selected, kv_format).map(|(entry, _)| entry)
+    }
+
+    fn set_kv_format(&mut self, kv_format: KvFormat) -> Result<KvFormat, String> {
+        if self.kv_format == kv_format {
+            return Ok(kv_format);
         }
-        let previous = self.active.clone();
-        stop_child(&mut self.gateway);
-        stop_child(&mut self.backend);
-        start_with_rollback(&previous, &selected, |entry| self.start(entry))
+        let active = self.active.clone();
+        self.restart_with(&active, kv_format).map(|(_, kv)| kv)
     }
 }
 
@@ -834,6 +939,64 @@ async fn select_model(
     (StatusCode::ACCEPTED, Json(json!({"switching":true}))).into_response()
 }
 
+async fn set_kv_format(
+    State(state): State<AppState>,
+    Json(request): Json<KvFormatRequest>,
+) -> Response {
+    let Some(kv_format) = KvFormat::parse(&request.kv_format) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error":"unsupported kv_format; expected bf16 or int8"})),
+        )
+            .into_response();
+    };
+    {
+        let mut public = state.public.write().unwrap();
+        if public.switching {
+            return (
+                StatusCode::CONFLICT,
+                Json(json!({"error":"a backend reload is already running"})),
+            )
+                .into_response();
+        }
+        if public.kv_format == kv_format.as_str() {
+            return (
+                StatusCode::OK,
+                Json(json!({"kv_format":kv_format.as_str(),"unchanged":true})),
+            )
+                .into_response();
+        }
+        public.switching = true;
+        public.error = None;
+        public.target_name = Some(format!("KV {}", kv_format.as_str()));
+        public.ready = false;
+    }
+    let supervisor = state.supervisor.clone();
+    let public = state.public.clone();
+    tokio::task::spawn_blocking(move || {
+        let result = supervisor.lock().unwrap().set_kv_format(kv_format);
+        let mut status = public.write().unwrap();
+        status.switching = false;
+        status.target_name = None;
+        match result {
+            Ok(applied) => {
+                status.kv_format = applied.as_str().into();
+                status.ready = true;
+                status.error = None;
+            }
+            Err(error) => {
+                status.ready = supervisor.lock().unwrap().gateway.is_some();
+                status.error = Some(error);
+            }
+        }
+    });
+    (
+        StatusCode::ACCEPTED,
+        Json(json!({"switching":true,"kv_format":kv_format.as_str()})),
+    )
+        .into_response()
+}
+
 fn main() -> Result<(), String> {
     let paths = paths()?;
     fs::create_dir_all(&paths.log_root).map_err(|e| e.to_string())?;
@@ -849,16 +1012,19 @@ fn main() -> Result<(), String> {
         .get(CURRENT_ID)
         .cloned()
         .ok_or("current model is absent from the catalog")?;
+    let initial_kv = KvFormat::Int8;
     let mut supervisor = Supervisor {
         paths,
         entries: entries.clone(),
         active: active.clone(),
+        kv_format: initial_kv,
         backend: None,
         gateway: None,
     };
-    supervisor.start(&active)?;
+    supervisor.start(&active, initial_kv)?;
     let public = Arc::new(RwLock::new(PublicState {
         active_id: active.choice.id.clone(),
+        kv_format: initial_kv.as_str().into(),
         switching: false,
         target_name: None,
         error: None,
@@ -876,7 +1042,13 @@ fn main() -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
     runtime.block_on(async move {
-        let app = Router::new().route("/models", get(get_models)).route("/status", get(get_status)).route("/select", post(select_model)).layer(middleware::from_fn(cors)).with_state(state);
+        let app = Router::new()
+            .route("/models", get(get_models))
+            .route("/status", get(get_status))
+            .route("/select", post(select_model))
+            .route("/kv-format", post(set_kv_format))
+            .layer(middleware::from_fn(cors))
+            .with_state(state);
         let listener = tokio::net::TcpListener::bind(("0.0.0.0", 18822)).await.map_err(|e| format!("cannot bind model manager at 0.0.0.0:18822: {e}"))?;
         println!("Studio model manager listening at http://0.0.0.0:18822 (local: http://{CONTROL_ADDR}); page http://127.0.0.1:{GATEWAY_PORT}/",);
         if !no_open { let _ = Command::new("open").arg(format!("http://127.0.0.1:{GATEWAY_PORT}/")).spawn(); }
@@ -900,6 +1072,39 @@ mod tests {
     use super::*;
     use axum::body::Body;
     use tower::ServiceExt;
+
+    #[test]
+    fn both_gateway_backends_use_the_configured_memory_directory() {
+        let mut paths = paths().unwrap();
+        paths.studio_memory_dir = "/tmp/studio memory test".into();
+        let mut entry = Entry {
+            choice: ModelChoice {
+                id: "test".into(),
+                name: "Test".into(),
+                family: None,
+                enabled: true,
+                reason: None,
+                current: false,
+            },
+            model_dir: PathBuf::new(),
+            served_id: "test".into(),
+            backend_kind: BackendKind::Splash,
+        };
+        for kind in [
+            BackendKind::Splash,
+            BackendKind::Qwen4Llama {
+                model_path: PathBuf::new(),
+            },
+        ] {
+            entry.backend_kind = kind;
+            let command = gateway_command(&paths, &entry);
+            let memory_dir = command
+                .get_envs()
+                .find(|(name, _)| *name == "KAPLUMBA_STUDIO_MEMORY_DIR")
+                .and_then(|(_, value)| value);
+            assert_eq!(memory_dir, Some(paths.studio_memory_dir.as_os_str()));
+        }
+    }
 
     #[test]
     fn draft_gguf_architectures_are_not_selectable_targets() {
@@ -1095,5 +1300,118 @@ mod tests {
         );
         fs::write(&source, b"changed size").unwrap();
         assert!(cached_prepared_model(&splash_models, &source).is_none());
+    }
+
+    #[test]
+    fn kv_format_parses_supported_values_and_scales_backend_context() {
+        assert_eq!(KvFormat::parse("bf16"), Some(KvFormat::Bf16));
+        assert_eq!(KvFormat::parse("int8"), Some(KvFormat::Int8));
+        assert_eq!(KvFormat::parse("Q8"), Some(KvFormat::Int8));
+        assert_eq!(KvFormat::parse("q4"), None);
+        assert_eq!(KvFormat::parse("q6"), None);
+
+        let paths = paths().unwrap();
+        let make_entry = |kind: BackendKind| Entry {
+            choice: ModelChoice {
+                id: "test".into(),
+                name: "Test".into(),
+                family: None,
+                enabled: true,
+                reason: None,
+                current: false,
+            },
+            model_dir: PathBuf::from("/tmp/model"),
+            served_id: "local/test".into(),
+            backend_kind: kind,
+        };
+        let arg_after = |cmd: &Command, flag: &str| -> Option<String> {
+            let args: Vec<_> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+            args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
+        };
+
+        let splash_bf16 = backend_command(&paths, &make_entry(BackendKind::Splash), KvFormat::Bf16);
+        assert_eq!(arg_after(&splash_bf16, "--kv-format").as_deref(), Some("bf16"));
+        assert_eq!(arg_after(&splash_bf16, "--max-context").as_deref(), Some("65536"));
+
+        let splash_int8 = backend_command(&paths, &make_entry(BackendKind::Splash), KvFormat::Int8);
+        assert_eq!(arg_after(&splash_int8, "--kv-format").as_deref(), Some("int8"));
+        assert_eq!(arg_after(&splash_int8, "--max-context").as_deref(), Some("131072"));
+
+        let llama_int8 = backend_command(
+            &paths,
+            &make_entry(BackendKind::Qwen4Llama { model_path: PathBuf::from("/tmp/m.gguf") }),
+            KvFormat::Int8,
+        );
+        assert_eq!(arg_after(&llama_int8, "--cache-type-k").as_deref(), Some("q8_0"));
+        assert_eq!(arg_after(&llama_int8, "--cache-type-v").as_deref(), Some("q8_0"));
+        assert_eq!(arg_after(&llama_int8, "--ctx-size").as_deref(), Some("32768"));
+    }
+
+    #[tokio::test]
+    async fn kv_format_route_validates_format_and_reports_unchanged_or_conflict() {
+        let paths = paths().unwrap();
+        let active = Entry {
+            choice: ModelChoice {
+                id: "test".into(),
+                name: "Test".into(),
+                family: None,
+                enabled: true,
+                reason: None,
+                current: true,
+            },
+            model_dir: PathBuf::from("/tmp/model"),
+            served_id: "local/test".into(),
+            backend_kind: BackendKind::Splash,
+        };
+        let state = AppState {
+            choices: Arc::new(vec![active.choice.clone()]),
+            entries: Arc::new(HashMap::from([(active.choice.id.clone(), active.clone())])),
+            supervisor: Arc::new(Mutex::new(Supervisor {
+                paths,
+                entries: HashMap::new(),
+                active: active.clone(),
+                kv_format: KvFormat::Bf16,
+                backend: None,
+                gateway: None,
+            })),
+            public: Arc::new(RwLock::new(PublicState {
+                active_id: active.choice.id,
+                kv_format: "bf16".into(),
+                switching: false,
+                target_name: None,
+                error: None,
+                ready: true,
+            })),
+        };
+        let app = Router::new()
+            .route("/kv-format", post(set_kv_format))
+            .route("/status", get(get_status))
+            .with_state(state.clone());
+
+        let invalid = Request::builder()
+            .method(Method::POST)
+            .uri("/kv-format")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(r#"{"kv_format":"q4"}"#))
+            .unwrap();
+        assert_eq!(app.clone().oneshot(invalid).await.unwrap().status(), StatusCode::BAD_REQUEST);
+
+        let unchanged = Request::builder()
+            .method(Method::POST)
+            .uri("/kv-format")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(r#"{"kv_format":"bf16"}"#))
+            .unwrap();
+        let resp = app.clone().oneshot(unchanged).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        state.public.write().unwrap().switching = true;
+        let busy = Request::builder()
+            .method(Method::POST)
+            .uri("/kv-format")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(r#"{"kv_format":"int8"}"#))
+            .unwrap();
+        assert_eq!(app.oneshot(busy).await.unwrap().status(), StatusCode::CONFLICT);
     }
 }

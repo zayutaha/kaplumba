@@ -1,0 +1,10 @@
+# Implementation plan
+
+- T1 covers requirement 1. The deployed gateway package gains a synchronized JSON store. Projects use generated IDs. Project deletion removes the project from the active scope and cleans up its memory rows.
+- T2 covers requirement 2's API. The gateway routes local requests before backend dispatch. The epoch endpoint returns the prompt block and digest from one store read.
+- T3 covers requirement 4. The Rust model manager supplies one store path to every gateway child.
+- T4 covers the browser portion of requirement 2 and requirement 3. Studio stores each chat's opt-in, project ID and frozen block with the saved chat metadata. The shared request builder uses the snapshot in both system prompt and cache salt. Settings edits the live store independently.
+- T5 covers requirement 5. The gateway checks local origin and receives the owning chat's memory state separately from model arguments. The tool uses the store's locked operations with an exact scope. New snapshots include stable note IDs. Older snapshots can target a unique note by exact text.
+- T6 finishes requirement 3 and connects requirement 5 to the browser. Default regular drafts to on, filter tool schemas against the request owner, and pass the owner's memory state only for memory tool calls. Read memory availability from the tool catalog so nonlocal clients and the standalone backend page can chat without the local memory API. Verify that a tool write leaves the active snapshot and salt untouched.
+- T7 covers requirement 6. Resolve the destination draft's memory snapshot inside the existing cancellable purge. Build its keep request with an empty history and the same prompt builder as completion. First send still resolves its own snapshot. If memory lookup fails, skip the purge to avoid discarding the reusable prefix under a different salt.
+- Test Python with temporary directories and in-memory HTTP request streams. Test browser logic with mocked requests and storage. Live HTTP and browser integration are reserved for the user outside the sandbox.
