@@ -1,0 +1,28 @@
+#!/bin/sh
+# SC117 (spec/qwen38-sc117): stock engine 1.7.3 at its minimum expert memory (8G; 4540M is refused).
+# stack-s110 cannot start on macOS 27 (Metal compile hang); see implementation_notes.md.
+if [ "$2" = server.server ]; then
+case "${3##*/}" in
+  c4fb2c299e5014ddb6bcbc561f28940a3be44bc12e335beabb035e4f04867e9d|0cd8daa7d45efab27b8da52a27e9e8f0a352e636e5e033621e24199c20dceee1)
+    selection="$3"; shift 3
+    out=""
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --binary) ;;
+        --model|--port|--max-memory|--max-context|--kv-format|--verify-rows|--max-cache-disk|--max-concurrent-requests|--idle-release)
+          out="$out $1 $2";;
+        --expert-memory) ;;
+        *) echo "Unexpected Studio flag $1" >&2; exit 2;;
+      esac
+      shift 2
+    done
+    # shellcheck disable=SC2086
+    export PYTHONPATH="$HOME/.kaplumba/studio-runtime"
+    exec "$HOME/.kaplumba/splash-runtime/.venv/bin/python" -m server.server "$selection" $out --binary "$HOME/.kaplumba/studio-runtime/engine/splash" --expert-memory "${SC117_EXPERT_MEMORY:-8G}" --ple-memory 25165824
+    ;;
+esac
+fi
+if [ "$2" = server.server ] && [ "$3" = "$HOME/.kaplumba/studio-runtime/inkling-unbound-model" ]; then
+  set -- "$@" --chat-template-file "$HOME/.kaplumba/studio-runtime/studio-inkling.jinja"
+fi
+exec "$HOME/.kaplumba/splash-runtime/.venv/bin/python" "$@"

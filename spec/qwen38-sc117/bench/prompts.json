@@ -1,0 +1,41 @@
+{
+  "warmup": {
+    "id": "warmup",
+    "category": "warmup",
+    "prompt": "Say hello in one short sentence."
+  },
+  "timed": [
+    {
+      "id": "story",
+      "category": "story",
+      "prompt": "Write a detailed, atmospheric short story of at least 900 words about a coastal lighthouse keeper who discovers an uncharted mechanical beacon washing ashore after a winter storm. Include dialogue, sensory details of the sea and weather, and a clear narrative arc from discovery to resolution."
+    },
+    {
+      "id": "explanatory_essay",
+      "category": "explanatory_essay",
+      "prompt": "Write a comprehensive explanatory essay of at least 900 words describing how modern municipal water treatment plants turn raw river water into safe drinking water. Cover intake screening, coagulation and flocculation, sedimentation, multi-media filtration, disinfection, pH stabilization, and distribution monitoring."
+    },
+    {
+      "id": "argument",
+      "category": "argument",
+      "prompt": "Write a structured persuasive argument of at least 900 words examining whether mid-sized cities should replace minimum parking mandates with congestion-based curb pricing. Present a clear thesis, supporting economic and urban-planning evidence, the strongest counterarguments with rebuttals, and a concrete conclusion."
+    }
+  ],
+  "heldout": [
+    {
+      "id": "heldout_story",
+      "category": "story",
+      "prompt": "Write a vivid short story of at least 900 words set in an alpine railway station during an unexpected snowbound night, following a clockmaker and a cartographer who piece together why their maps and timetables disagree. Develop both characters through dialogue and concrete detail."
+    },
+    {
+      "id": "heldout_essay",
+      "category": "explanatory_essay",
+      "prompt": "Write a thorough explanatory essay of at least 900 words explaining how submarine fiber-optic cables are designed, laid across ocean trenches, powered by repeaters, and repaired at sea. Explain the engineering trade-offs between armor, optical amplification, and deep-water retrieval."
+    },
+    {
+      "id": "heldout_argument",
+      "category": "argument",
+      "prompt": "Write a well-reasoned argumentative essay of at least 900 words on whether public libraries should prioritize open-access digital lending over physical archival collections when budgets are fixed. Address equity of access, long-term preservation, licensing costs, and community space."
+    }
+  ]
+}
