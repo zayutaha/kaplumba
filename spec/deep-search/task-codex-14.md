@@ -1,0 +1,10 @@
+spec/deep-search R17 (remove wide search) + baselines (read WORKER-RULES.md, spec.md R11–R17, results.md, worker_report.md). STATE (coordinator, 2026-12-09 08:10): R17 is DONE and DEPLOYED to the live Studio (see implementation_notes.md "T9 interim deploy"); work/server equals the deployed files. Do not redo it. read_page PDFs now go through work/server/web_pdf_worker.py (a text-only copy of the worker; document_worker.py is no longer used by read_page). Earlier partial task-14 runs are kept.
+
+1. Check R17 against spec and the tests (all tests/ must pass); fix only real gaps, with tests + sabotage. Do not change behaviour the coordinator deployed without writing why in worker_report.md.
+2. Harness: variant "normal" (Search on, Deep off). Rename existing runs/wide* dirs to runs/wide-removed*/ (do not delete).
+3. Baselines on the current code, ≤ 2 concurrent conversations, for each of {normal, deep-min} × {instant, high}: the 40-question battery, faults S1–S6 × 2 trials, hard × 1. Re-run deep-min@instant too (its runs predate R17); keep the old ones as runs/deep-min@instant-pre-r17/.
+4. Judge every rubric item with a quote from the answer (R16). Run harness/verify.py on every variant@effort and put its output in results.md beside your scores. Tables per area / per scenario / hard, split by instant and high: correctness, give-up (R11), loop, got-result, cited-unread, minutes.
+5. Failure-pattern table from transcripts (loops, early give-up, citing unread pages, wrong source, PDF/TLS failures, instant-specific failures) with counts and example ids.
+6. Stop the gateway and browsers; update tasks.md, implementation_notes.md, worker_report.md.
+
+Never touch the deployed trees or live services (WORKER-RULES.md rule 3). Do not stage or commit. Do NOT end your session at a natural stopping point: end only when every numbered step below is done or genuinely blocked (write the blocker in worker_report.md). The coordinator verifies independently with harness/verify.py (do not edit it or tests/test_verify.py) and by re-testing your changes.

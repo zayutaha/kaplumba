@@ -1,0 +1,3 @@
+{"pass": true, "quote": "**gpt-5**", "reason": "Quote from answer: “**gpt-5**.” The answer also names **gpt-5-mini** and **gpt-5-nano** in the same three-item list."}
+{"pass": true, "quote": "GPT-5 was the default model for all free ChatGPT users at launch", "reason": "Quote from answer: “GPT-5 was the default model for all free ChatGPT users at launch.” This identifies GPT-5 as the default for logged-in free users."}
+{"pass": false, "quote": "OpenAI's announcement page returned only a title/date", "reason": "Quote from answer: “OpenAI's announcement page returned only a title/date.” It describes an OpenAI launch date but supplies no dated official announcement link or citation."}

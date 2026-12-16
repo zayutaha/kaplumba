@@ -1,0 +1,1764 @@
+{
+  "id": "recent-07",
+  "variant": "wide",
+  "effort": "instant",
+  "scenario": "",
+  "effort_verified": true,
+  "actual_efforts": [
+    "none",
+    "none",
+    "none"
+  ],
+  "nosearch_verified": false,
+  "question": "What was the outcome of the 2025 Nobel Prize in Literature, and what phrase did the Nobel citation use to characterize the writing?",
+  "started_at": "2026-12-08T23:18:28.220Z",
+  "ended_at": "2026-12-08T23:19:26.858Z",
+  "elapsed_seconds": 58.637,
+  "research_elapsed_seconds": null,
+  "plan": {
+    "text": null,
+    "source": null,
+    "appeared_at": null,
+    "started_at": null
+  },
+  "plan_failure": false,
+  "research_timed_out": false,
+  "messages": [
+    {
+      "role": "user",
+      "content": "What was the outcome of the 2025 Nobel Prize in Literature, and what phrase did the Nobel citation use to characterize the writing?"
+    },
+    {
+      "role": "assistant",
+      "parts": [
+        {
+          "type": "reasoning",
+          "text": "The user asks about the 2025 Nobel Prize in Literature outcome and the phrase used in the citation. This is a recent factual question. I should search.",
+          "live": false,
+          "round": 0,
+          "dur": 1.073600000023842
+        },
+        {
+          "type": "tool",
+          "id": "call_404bb22e51a72f4617d97065fa89ee51_0",
+          "name": "find_urls",
+          "args": "{\"mode\":\"quick\",\"queries\":[\"2025 Nobel Prize in Literature citation phrase\",\"2025 Nobel Literature laureate citation\"]}",
+          "status": "done",
+          "round": 0,
+          "result": "=== Search 1 ===\nSearch results for '2025 Nobel Prize in Literature citation phrase':\n- 2025 Nobel Prize in Literature - Wikipedia | https://en.wikipedia.org/wiki/2025_Nobel_Prize_in_Literature\n  The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai (born 1954) \"for his compelling and visionary oeuvre that, in the midst of apocalyptic\n- PDF The Nobel Prize in Literature 2025 | https://www.nobelprize.org/uploads/2025/10/Enpress25.pdf\n  The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai, \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, r\n- Nobel Prize in Literature 2025 - NobelPrize.org | https://www.nobelprize.org/prizes/literature/2025/summary/\n  The Nobel Prize in Literature 2025 was awarded to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\n- 2025 Nobel Prizes - Wikipedia | https://en.wikipedia.org/wiki/2025_Nobel_Prizes\n  2025 Nobel Prizes The 2025 Nobel Prizes were awarded by the Nobel Foundation, based in Sweden, and the Norwegian Nobel Institute, based in Oslo, to 14 individuals. Six categories w\n- 2025 Nobel Prize in Literature - Wikiwand | https://www.wikiwand.com/en/2025_Nobel_Prize_in_Literature\n  The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, rea\n- Nobel Prize in Literature 2025 - Lindau Nobel Laureate Meetings | https://www.lindau-nobel.org/news-nobel-prize-in-literature-2025/\n  On Thursday, 9 October 2025, the Swedish Academy awarded the 2025 Nobel Prize in Literature to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of a\n- Nobel Prize 2025 in Literature, Winner Name, Contribution | https://vajiramandravi.com/current-affairs/nobel-prize-in-literature/\n  Nobel Prize in Literature 2025 awarded to László Krasznahorkai for his visionary works that highlight art, culture, and humanity, continuing a legacy of excellence.\n- László Krasznahorkai Wins 2025 Nobel Prize for Literature | https://www.publishersweekly.com/pw/by-topic/industry-news/awards-and-prizes/article/98809-l-szl-krasznahorkai-wins-2025-nobel-prize-for-literature.html\n  Over his career, he's won numerous prizes, including the 2019 National Book Award for Translated Literature for Baron Wenckheim's Homecoming and the 2015 Man Booker International P\n\n=== Search 2 ===\nSearch results for '2025 Nobel Literature laureate citation':\n- Nobel Prize in Literature 2025 | https://www.nobelprize.org/prizes/literature/2025/ceremony-speech/\n  English Swedish Presentation speech by Professor Anders Olsson Member of the Swedish Academy Chair of the Nobel Committee for Literature Your Majesties, Dear Nobel Prize Laureates,\n- 2025 Nobel Prize in Literature — László Krasznahorkai | https://www.nobelists.org/en/literature-2025/\n  The 2025 Nobel Prize in Literature laureate László Krasznahorkai, the official motivation and the distinctive qualities of his prose.\n- Citation Laureates 2026 — Nobel-Class Researchers | Clarivate | https://clarivate.com/citation-laureates/\n  Discover the Citation Laureates 2026, researchers identified through citation analysis whose Nobel-class work has shaped science and society.\n- Nobel Prize in Literature 2025 - Press release - NobelPrize.org | https://www.nobelprize.org/prizes/literature/2025/press-release/\n  Press Release 9 October 2025 The Nobel Prize in Literature 2025 László Krasznahorkai The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai,\n- The Nobel Prize in Literature | https://www.nobelprize.org/prizes/literature/\n  Alfred Nobel had broad cultural interests. During his early youth, he developed his literary interests which lasted throughout his life. His library consisted of a rich and broad s",
+          "secs": 1.43,
+          "sources": [
+            {
+              "title": "2025 Nobel Prize in Literature - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/2025_Nobel_Prize_in_Literature",
+              "snippet": "The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai (born 1954) \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art.\" He is the second Hungarian Nobel laureate in Literature after Imre Kertész in 2002."
+            },
+            {
+              "title": "PDF The Nobel Prize in Literature 2025",
+              "url": "https://www.nobelprize.org/uploads/2025/10/Enpress25.pdf",
+              "snippet": "The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai, \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\"."
+            },
+            {
+              "title": "Nobel Prize in Literature 2025 - NobelPrize.org",
+              "url": "https://www.nobelprize.org/prizes/literature/2025/summary/",
+              "snippet": "The Nobel Prize in Literature 2025 was awarded to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\" To cite this section MLA style: Nobel Prize in Literature 2025. NobelPrize.org. Nobel Prize Outreach 2026."
+            },
+            {
+              "title": "2025 Nobel Prizes - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/2025_Nobel_Prizes",
+              "snippet": "2025 Nobel Prizes The 2025 Nobel Prizes were awarded by the Nobel Foundation, based in Sweden, and the Norwegian Nobel Institute, based in Oslo, to 14 individuals. Six categories were awarded: Physics, Chemistry, Physiology or Medicine, Literature, Peace, and Economic Sciences."
+            },
+            {
+              "title": "2025 Nobel Prize in Literature - Wikiwand",
+              "url": "https://www.wikiwand.com/en/2025_Nobel_Prize_in_Literature",
+              "snippet": "The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art.\" He is the second Hungarian Nobel laureate in Literature after Imre Kertész in 2002."
+            },
+            {
+              "title": "Nobel Prize in Literature 2025 - Lindau Nobel Laureate Meetings",
+              "url": "https://www.lindau-nobel.org/news-nobel-prize-in-literature-2025/",
+              "snippet": "On Thursday, 9 October 2025, the Swedish Academy awarded the 2025 Nobel Prize in Literature to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art.\""
+            },
+            {
+              "title": "Nobel Prize 2025 in Literature, Winner Name, Contribution",
+              "url": "https://vajiramandravi.com/current-affairs/nobel-prize-in-literature/",
+              "snippet": "Nobel Prize in Literature 2025 awarded to László Krasznahorkai for his visionary works that highlight art, culture, and humanity, continuing a legacy of excellence."
+            },
+            {
+              "title": "László Krasznahorkai Wins 2025 Nobel Prize for Literature",
+              "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/awards-and-prizes/article/98809-l-szl-krasznahorkai-wins-2025-nobel-prize-for-literature.html",
+              "snippet": "Over his career, he's won numerous prizes, including the 2019 National Book Award for Translated Literature for Baron Wenckheim's Homecoming and the 2015 Man Booker International Prize."
+            },
+            {
+              "title": "Nobel Prize in Literature 2025",
+              "url": "https://www.nobelprize.org/prizes/literature/2025/ceremony-speech/",
+              "snippet": "English Swedish Presentation speech by Professor Anders Olsson Member of the Swedish Academy Chair of the Nobel Committee for Literature Your Majesties, Dear Nobel Prize Laureates, Ladies and Gentlemen! This year's award of the literature prize to Hungarian author László Krasznahorkai recognises a rare force in contemporary literature. His debut work from 1985, Satantango, created a ..."
+            },
+            {
+              "title": "2025 Nobel Prize in Literature — László Krasznahorkai",
+              "url": "https://www.nobelists.org/en/literature-2025/",
+              "snippet": "The 2025 Nobel Prize in Literature laureate László Krasznahorkai, the official motivation and the distinctive qualities of his prose."
+            },
+            {
+              "title": "Citation Laureates 2026 — Nobel-Class Researchers | Clarivate",
+              "url": "https://clarivate.com/citation-laureates/",
+              "snippet": "Discover the Citation Laureates 2026, researchers identified through citation analysis whose Nobel-class work has shaped science and society."
+            },
+            {
+              "title": "Nobel Prize in Literature 2025 - Press release - NobelPrize.org",
+              "url": "https://www.nobelprize.org/prizes/literature/2025/press-release/",
+              "snippet": "Press Release 9 October 2025 The Nobel Prize in Literature 2025 László Krasznahorkai The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai, \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\". To cite this section MLA style: Press release."
+            },
+            {
+              "title": "The Nobel Prize in Literature",
+              "url": "https://www.nobelprize.org/prizes/literature/",
+              "snippet": "Alfred Nobel had broad cultural interests. During his early youth, he developed his literary interests which lasted throughout his life. His library consisted of a rich and broad selection of literature in different languages. During the last years of his life, he tried his hand as an author and began writing fiction. Literature was the fourth prize area Nobel mentioned in his will."
+            }
+          ]
+        },
+        {
+          "type": "tool",
+          "id": "call_9c6929fb478fb34f40d76a12e75bfdca_0",
+          "name": "read_page",
+          "args": "{\"url\":\"https://www.nobelprize.org/prizes/literature/2025/summary/\"}",
+          "status": "done",
+          "round": 1,
+          "result": "[chars 0–294 of 294]\n\nNobel Prize in Literature 2025 - NobelPrize.org\nhttps://www.nobelprize.org/prizes/literature/2025/summary/\n\n© Nobel Prize Outreach. Photo: Clément Morin\n\nLászló Krasznahorkai\n\nPrize share: 1/1\n\nThe Nobel Prize in Literature 2025 was awarded to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\"\n\nGo to the top of the page\n\n End of page.",
+          "secs": 1.08,
+          "sources": [
+            {
+              "title": "Nobel Prize in Literature 2025 - NobelPrize.org",
+              "url": "https://www.nobelprize.org/prizes/literature/2025/summary/",
+              "snippet": ""
+            }
+          ]
+        },
+        {
+          "type": "reasoning",
+          "text": "Answer directly.",
+          "live": false,
+          "round": 2,
+          "dur": 0.17009999990463257
+        },
+        {
+          "type": "text",
+          "text": "The 2025 Nobel Prize in Literature was awarded to the Hungarian author **László Krasznahorkai** (born 1954).\n\nThe citation reads:\n\n> \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\"\n\nSource: [NobelPrize.org — Nobel Prize in Literature 2025](https://www.nobelprize.org/prizes/literature/2025/summary/)",
+          "round": 2
+        }
+      ]
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "find_urls",
+      "args": "{\"mode\":\"quick\",\"queries\":[\"2025 Nobel Prize in Literature citation phrase\",\"2025 Nobel Literature laureate citation\"]}",
+      "result_bytes": 3982
+    },
+    {
+      "name": "read_page",
+      "args": "{\"url\":\"https://www.nobelprize.org/prizes/literature/2025/summary/\"}",
+      "result_bytes": 447
+    }
+  ],
+  "request_logs": [
+    {
+      "url": "http://127.0.0.1:18841/studio-assets/component-schemas.json",
+      "started": 1796771908615,
+      "request": null,
+      "finished": 1796771908634,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/skills",
+      "started": 1796771908620,
+      "request": null,
+      "finished": 1796771908634,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/projects",
+      "started": 1796771908627,
+      "request": null,
+      "finished": 1796771908634,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/status",
+      "started": 1796771908632,
+      "request": null,
+      "finished": 1796771908638,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/models",
+      "started": 1796771908638,
+      "request": null,
+      "finished": 1796771908645,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio-assets/models.json",
+      "started": 1796771908646,
+      "request": null,
+      "finished": 1796771908647,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/tools",
+      "started": 1796771908647,
+      "request": null,
+      "finished": 1796771908649,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908647,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "none",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "finished": 1796771908651,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/memory-epoch",
+      "started": 1796771908650,
+      "request": null,
+      "finished": 1796771908651,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/tools",
+      "started": 1796771908653,
+      "request": null,
+      "finished": 1796771908654,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908653,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "minimal",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796771908655,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/memory-epoch",
+      "started": 1796771908654,
+      "request": null,
+      "finished": 1796771908655,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908655,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "low",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796771908657,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908658,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "medium",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796771908660,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908656,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Read the next part when needed text is nearby; use mode=full only for complete sets, tables, answer keys, or chapters. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Wed Dec 09 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "What was the outcome of the 2025 Nobel Prize in Literature, and what phrase did the Nobel citation use to characterize the writing?"
+          }
+        ],
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "reasoning_effort": "none",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "memory",
+              "description": "Save, update, or delete a note for future chats. Use only when the user asks to remember, change, or forget a saved note. Use Personal for general notes and Project for this chat's project. Changes take effect in new chats.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "save",
+                      "update",
+                      "delete"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "project"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Note to save or replacement text for an update."
+                  },
+                  "memory_id": {
+                    "type": "string",
+                    "description": "ID of the saved note to update or delete."
+                  },
+                  "previous_text": {
+                    "type": "string",
+                    "description": "For update or delete, the exact saved text if the note has no visible ID."
+                  }
+                },
+                "required": [
+                  "action",
+                  "scope"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "draw_svg",
+              "description": "Draw one SVG in the chat. ONLY when the user explicitly asks for a drawing/picture/sketch. Read skill svg-drawing first. Once per request; explanations stay in text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "svg": {
+                    "type": "string",
+                    "description": "One complete SVG, <50 KB, no fences/prose/comments. Allowed elements: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. No styles, scripts, images, gradients, links."
+                  }
+                },
+                "required": [
+                  "svg"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "render_component",
+              "description": "Chart or diagram in the chat. ONLY when the user explicitly asks for one. Read skill charts or diagrams first. Plain-text data; tables and lists go in Markdown. Shapes:\nchart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?,unit?} up to 200 points\nstats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\nprogress {items:[{label,value,max?,note?}] 1-8}\nflowchart {direction?:TB|LR,nodes:[{id,label,sub?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\nsequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?} or {over,note}] 1-30}\nstate {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\ntree {root:{label,sub?,children?:[...]}} up to 40 nodes\narchitecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\ncycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\ngantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\ntimeline {events:[{when,title,text?}] 2-12}",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "enum": [
+                      "chart",
+                      "stats",
+                      "progress",
+                      "flowchart",
+                      "sequence",
+                      "state",
+                      "tree",
+                      "architecture",
+                      "cycle",
+                      "matrix",
+                      "venn",
+                      "gantt",
+                      "timeline"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "component",
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_skills",
+              "description": "List skills (built-in and user) with ids.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_skill",
+              "description": "Read a skill by id: chemistry (MUST call first for any chemistry question, reaction, or method of preparation), charts, diagrams, svg-drawing, web-research.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "find_urls",
+              "description": "Web search: titles, URLs, snippets only; read_page the best hit before relying on it. Up to 4 queries run in parallel.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "One search query"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 different search queries, run in parallel"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "wide",
+                      "deep"
+                    ],
+                    "description": "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide."
+                  },
+                  "clarification": {
+                    "type": "string",
+                    "description": "For wide mode, send one scope question here instead of queries if needed."
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_page",
+              "description": "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. Default mode part returns up to 6,000 characters; use start/end to continue. Use mode full only when you need a complete set, table, answer key, or chapter. urls: up to 4 pages, at most 6,000 characters each.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "One page's http or https URL"
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 page URLs, read in parallel"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "description": "Character offset to read from, for one url (default 0)"
+                  },
+                  "end": {
+                    "type": "integer",
+                    "description": "Exclusive character offset; default start + 6,000"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "part",
+                      "full"
+                    ],
+                    "description": "part (default) reads a 6,000-character range; full reads one page up to 60,000 characters"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "python",
+              "description": "Run Python 3; print() results. When asked, or for math/data too long by hand. Fresh process per call; files persist. User files only when asked.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The Python code to run"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "terminal",
+              "description": "Run a short zsh command (macOS). Only when asked or needed. User files only when asked. If denied, don't retry. Files persist, shell state doesn't.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The command to run"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "_splash_token_ids": true,
+        "_studio_count_tokens": true
+      },
+      "finished": 1796771908662,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908660,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "high",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796771908665,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796771908665,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "max",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796771908668,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/chat/completions",
+      "started": 1796771908664,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Read the next part when needed text is nearby; use mode=full only for complete sets, tables, answer keys, or chapters. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Wed Dec 09 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "What was the outcome of the 2025 Nobel Prize in Literature, and what phrase did the Nobel citation use to characterize the writing?"
+          }
+        ],
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "reasoning_effort": "none",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "memory",
+              "description": "Save, update, or delete a note for future chats. Use only when the user asks to remember, change, or forget a saved note. Use Personal for general notes and Project for this chat's project. Changes take effect in new chats.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "save",
+                      "update",
+                      "delete"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "project"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Note to save or replacement text for an update."
+                  },
+                  "memory_id": {
+                    "type": "string",
+                    "description": "ID of the saved note to update or delete."
+                  },
+                  "previous_text": {
+                    "type": "string",
+                    "description": "For update or delete, the exact saved text if the note has no visible ID."
+                  }
+                },
+                "required": [
+                  "action",
+                  "scope"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "draw_svg",
+              "description": "Draw one SVG in the chat. ONLY when the user explicitly asks for a drawing/picture/sketch. Read skill svg-drawing first. Once per request; explanations stay in text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "svg": {
+                    "type": "string",
+                    "description": "One complete SVG, <50 KB, no fences/prose/comments. Allowed elements: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. No styles, scripts, images, gradients, links."
+                  }
+                },
+                "required": [
+                  "svg"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "render_component",
+              "description": "Chart or diagram in the chat. ONLY when the user explicitly asks for one. Read skill charts or diagrams first. Plain-text data; tables and lists go in Markdown. Shapes:\nchart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?,unit?} up to 200 points\nstats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\nprogress {items:[{label,value,max?,note?}] 1-8}\nflowchart {direction?:TB|LR,nodes:[{id,label,sub?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\nsequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?} or {over,note}] 1-30}\nstate {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\ntree {root:{label,sub?,children?:[...]}} up to 40 nodes\narchitecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\ncycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\ngantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\ntimeline {events:[{when,title,text?}] 2-12}",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "enum": [
+                      "chart",
+                      "stats",
+                      "progress",
+                      "flowchart",
+                      "sequence",
+                      "state",
+                      "tree",
+                      "architecture",
+                      "cycle",
+                      "matrix",
+                      "venn",
+                      "gantt",
+                      "timeline"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "component",
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_skills",
+              "description": "List skills (built-in and user) with ids.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_skill",
+              "description": "Read a skill by id: chemistry (MUST call first for any chemistry question, reaction, or method of preparation), charts, diagrams, svg-drawing, web-research.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "find_urls",
+              "description": "Web search: titles, URLs, snippets only; read_page the best hit before relying on it. Up to 4 queries run in parallel.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "One search query"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 different search queries, run in parallel"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "wide",
+                      "deep"
+                    ],
+                    "description": "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide."
+                  },
+                  "clarification": {
+                    "type": "string",
+                    "description": "For wide mode, send one scope question here instead of queries if needed."
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_page",
+              "description": "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. Default mode part returns up to 6,000 characters; use start/end to continue. Use mode full only when you need a complete set, table, answer key, or chapter. urls: up to 4 pages, at most 6,000 characters each.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "One page's http or https URL"
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 page URLs, read in parallel"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "description": "Character offset to read from, for one url (default 0)"
+                  },
+                  "end": {
+                    "type": "integer",
+                    "description": "Exclusive character offset; default start + 6,000"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "part",
+                      "full"
+                    ],
+                    "description": "part (default) reads a 6,000-character range; full reads one page up to 60,000 characters"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "python",
+              "description": "Run Python 3; print() results. When asked, or for math/data too long by hand. Fresh process per call; files persist. User files only when asked.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The Python code to run"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "terminal",
+              "description": "Run a short zsh command (macOS). Only when asked or needed. User files only when asked. If denied, don't retry. Files persist, shell state doesn't.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The command to run"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "return_progress": true,
+        "_splash_answer_now": true
+      },
+      "finished": 1796771921671,
+      "status": 200,
+      "response": ": splash-keepalive\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":3008,\"cache\":2976,\"processed\":2976,\"time_ms\":0.02}}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":3008,\"cache\":2976,\"processed\":3008,\"time_ms\":10101.548}}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"The\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" user\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" asks\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" about\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"202\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"5\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Nobel\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Prize\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" in\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Literature\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" outcome\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" and\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" phrase\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" used\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" in\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" citation\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" This\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" is\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" a\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" recent\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" fact\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"ual\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" question\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" I\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" should\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" search\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_404bb22e51a72f4617d97065fa89ee51_0\",\"type\":\"function\",\"function\":{\"name\":\"find_urls\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"mode\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"quick\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\",\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"queries\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"[\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"202\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"5\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" Nobel\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" Prize\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" in\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" Literature\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" citation\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" phrase\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\",\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"202\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"5\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" Nobel\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" Literature\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" laure\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"ate\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" citation\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"]\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"timings\":{\"prompt_n\":3008,\"prompt_ms\":10101.552,\"prompt_per_second\":3.1678300522533567,\"predicted_n\":95,\"predicted_ms\":2476.046,\"predicted_per_second\":37.96375350054078,\"cache_n\":2976,\"draft_n\":79,\"draft_n_accepted\":64}}\n\ndata: {\"id\":\"chatcmpl-404bb22e51a72f4617d97065fa89ee51\",\"object\":\"chat.completion.chunk\",\"created\":1796771908,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[],\"usage\":{\"prompt_tokens\":3008,\"completion_tokens\":95,\"total_tokens\":3103,\"prompt_tokens_details\":{\"cached_tokens\":2976,\"prefix_tokens\":2976,\"state_source\":\"disk\",\"lost_state\":false},\"completion_tokens_details\":{\"reasoning_tokens\":33}},\"metrics\":{\"prefill\":{\"tokens\":32},\"decode\":{\"tokens\":94},\"request_latency\":{\"start_to_first_token_ms\":10101.552,\"first_token_to_done_ms\":2476.046,\"wall_ms\":13000.744,\"ttft_ms\":10524.698,\"queue_to_start_ms\":423.14600000000064,\"stream_tokens_per_second\":37.96375350054078},\"cache\":{\"status\":\"hit\",\"matched_tokens\":2976,\"deduplicated_tokens\":0,\"lane\":0},\"speculation\":{\"drafted_tokens\":79,\"accepted_draft_tokens\":64,\"cycles\":25}}}\n\ndata: [DONE]\n\n",
+      "response_bytes": 24688
+    },
+    {
+      "url": "/studio/tool",
+      "started": 1796771921670,
+      "request": {
+        "name": "find_urls",
+        "arguments": {
+          "mode": "quick",
+          "queries": [
+            "2025 Nobel Prize in Literature citation phrase",
+            "2025 Nobel Literature laureate citation"
+          ]
+        },
+        "level": "auto",
+        "approved": false
+      },
+      "finished": 1796771923104,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/status",
+      "started": 1796771923652,
+      "request": null,
+      "finished": 1796771923657,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/status",
+      "started": 1796771938658,
+      "request": null,
+      "finished": 1796771938663,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/chat/completions",
+      "started": 1796771923105,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Read the next part when needed text is nearby; use mode=full only for complete sets, tables, answer keys, or chapters. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Wed Dec 09 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "What was the outcome of the 2025 Nobel Prize in Literature, and what phrase did the Nobel citation use to characterize the writing?"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "reasoning_content": "The user asks about the 2025 Nobel Prize in Literature outcome and the phrase used in the citation. This is a recent factual question. I should search.",
+            "tool_calls": [
+              {
+                "id": "call_404bb22e51a72f4617d97065fa89ee51_0",
+                "type": "function",
+                "function": {
+                  "name": "find_urls",
+                  "arguments": "{\"mode\":\"quick\",\"queries\":[\"2025 Nobel Prize in Literature citation phrase\",\"2025 Nobel Literature laureate citation\"]}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_404bb22e51a72f4617d97065fa89ee51_0",
+            "content": "=== Search 1 ===\nSearch results for '2025 Nobel Prize in Literature citation phrase':\n- 2025 Nobel Prize in Literature - Wikipedia | https://en.wikipedia.org/wiki/2025_Nobel_Prize_in_Literature\n  The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai (born 1954) \"for his compelling and visionary oeuvre that, in the midst of apocalyptic\n- PDF The Nobel Prize in Literature 2025 | https://www.nobelprize.org/uploads/2025/10/Enpress25.pdf\n  The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai, \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, r\n- Nobel Prize in Literature 2025 - NobelPrize.org | https://www.nobelprize.org/prizes/literature/2025/summary/\n  The Nobel Prize in Literature 2025 was awarded to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\n- 2025 Nobel Prizes - Wikipedia | https://en.wikipedia.org/wiki/2025_Nobel_Prizes\n  2025 Nobel Prizes The 2025 Nobel Prizes were awarded by the Nobel Foundation, based in Sweden, and the Norwegian Nobel Institute, based in Oslo, to 14 individuals. Six categories w\n- 2025 Nobel Prize in Literature - Wikiwand | https://www.wikiwand.com/en/2025_Nobel_Prize_in_Literature\n  The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, rea\n- Nobel Prize in Literature 2025 - Lindau Nobel Laureate Meetings | https://www.lindau-nobel.org/news-nobel-prize-in-literature-2025/\n  On Thursday, 9 October 2025, the Swedish Academy awarded the 2025 Nobel Prize in Literature to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of a\n- Nobel Prize 2025 in Literature, Winner Name, Contribution | https://vajiramandravi.com/current-affairs/nobel-prize-in-literature/\n  Nobel Prize in Literature 2025 awarded to László Krasznahorkai for his visionary works that highlight art, culture, and humanity, continuing a legacy of excellence.\n- László Krasznahorkai Wins 2025 Nobel Prize for Literature | https://www.publishersweekly.com/pw/by-topic/industry-news/awards-and-prizes/article/98809-l-szl-krasznahorkai-wins-2025-nobel-prize-for-literature.html\n  Over his career, he's won numerous prizes, including the 2019 National Book Award for Translated Literature for Baron Wenckheim's Homecoming and the 2015 Man Booker International P\n\n=== Search 2 ===\nSearch results for '2025 Nobel Literature laureate citation':\n- Nobel Prize in Literature 2025 | https://www.nobelprize.org/prizes/literature/2025/ceremony-speech/\n  English Swedish Presentation speech by Professor Anders Olsson Member of the Swedish Academy Chair of the Nobel Committee for Literature Your Majesties, Dear Nobel Prize Laureates,\n- 2025 Nobel Prize in Literature — László Krasznahorkai | https://www.nobelists.org/en/literature-2025/\n  The 2025 Nobel Prize in Literature laureate László Krasznahorkai, the official motivation and the distinctive qualities of his prose.\n- Citation Laureates 2026 — Nobel-Class Researchers | Clarivate | https://clarivate.com/citation-laureates/\n  Discover the Citation Laureates 2026, researchers identified through citation analysis whose Nobel-class work has shaped science and society.\n- Nobel Prize in Literature 2025 - Press release - NobelPrize.org | https://www.nobelprize.org/prizes/literature/2025/press-release/\n  Press Release 9 October 2025 The Nobel Prize in Literature 2025 László Krasznahorkai The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai,\n- The Nobel Prize in Literature | https://www.nobelprize.org/prizes/literature/\n  Alfred Nobel had broad cultural interests. During his early youth, he developed his literary interests which lasted throughout his life. His library consisted of a rich and broad s\n\nIf this output is only find_urls links, call read_page next (never answer from snippets). If needed text is near the end of a part, read the next part; use mode=full only when you need a complete set, table, answer key, or chapter. If weak or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode)."
+          }
+        ],
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "reasoning_effort": "none",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "memory",
+              "description": "Save, update, or delete a note for future chats. Use only when the user asks to remember, change, or forget a saved note. Use Personal for general notes and Project for this chat's project. Changes take effect in new chats.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "save",
+                      "update",
+                      "delete"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "project"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Note to save or replacement text for an update."
+                  },
+                  "memory_id": {
+                    "type": "string",
+                    "description": "ID of the saved note to update or delete."
+                  },
+                  "previous_text": {
+                    "type": "string",
+                    "description": "For update or delete, the exact saved text if the note has no visible ID."
+                  }
+                },
+                "required": [
+                  "action",
+                  "scope"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "draw_svg",
+              "description": "Draw one SVG in the chat. ONLY when the user explicitly asks for a drawing/picture/sketch. Read skill svg-drawing first. Once per request; explanations stay in text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "svg": {
+                    "type": "string",
+                    "description": "One complete SVG, <50 KB, no fences/prose/comments. Allowed elements: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. No styles, scripts, images, gradients, links."
+                  }
+                },
+                "required": [
+                  "svg"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "render_component",
+              "description": "Chart or diagram in the chat. ONLY when the user explicitly asks for one. Read skill charts or diagrams first. Plain-text data; tables and lists go in Markdown. Shapes:\nchart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?,unit?} up to 200 points\nstats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\nprogress {items:[{label,value,max?,note?}] 1-8}\nflowchart {direction?:TB|LR,nodes:[{id,label,sub?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\nsequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?} or {over,note}] 1-30}\nstate {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\ntree {root:{label,sub?,children?:[...]}} up to 40 nodes\narchitecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\ncycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\ngantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\ntimeline {events:[{when,title,text?}] 2-12}",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "enum": [
+                      "chart",
+                      "stats",
+                      "progress",
+                      "flowchart",
+                      "sequence",
+                      "state",
+                      "tree",
+                      "architecture",
+                      "cycle",
+                      "matrix",
+                      "venn",
+                      "gantt",
+                      "timeline"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "component",
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_skills",
+              "description": "List skills (built-in and user) with ids.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_skill",
+              "description": "Read a skill by id: chemistry (MUST call first for any chemistry question, reaction, or method of preparation), charts, diagrams, svg-drawing, web-research.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "find_urls",
+              "description": "Web search: titles, URLs, snippets only; read_page the best hit before relying on it. Up to 4 queries run in parallel.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "One search query"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 different search queries, run in parallel"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "wide",
+                      "deep"
+                    ],
+                    "description": "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide."
+                  },
+                  "clarification": {
+                    "type": "string",
+                    "description": "For wide mode, send one scope question here instead of queries if needed."
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_page",
+              "description": "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. Default mode part returns up to 6,000 characters; use start/end to continue. Use mode full only when you need a complete set, table, answer key, or chapter. urls: up to 4 pages, at most 6,000 characters each.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "One page's http or https URL"
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 page URLs, read in parallel"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "description": "Character offset to read from, for one url (default 0)"
+                  },
+                  "end": {
+                    "type": "integer",
+                    "description": "Exclusive character offset; default start + 6,000"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "part",
+                      "full"
+                    ],
+                    "description": "part (default) reads a 6,000-character range; full reads one page up to 60,000 characters"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "python",
+              "description": "Run Python 3; print() results. When asked, or for math/data too long by hand. Fresh process per call; files persist. User files only when asked.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The Python code to run"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "terminal",
+              "description": "Run a short zsh command (macOS). Only when asked or needed. User files only when asked. If denied, don't retry. Files persist, shell state doesn't.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The command to run"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "return_progress": true,
+        "_splash_answer_now": true
+      },
+      "finished": 1796771941363,
+      "status": 200,
+      "response": ": splash-keepalive\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":4325,\"cache\":2976,\"processed\":2976,\"time_ms\":0.016}}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":4325,\"cache\":2976,\"processed\":4325,\"time_ms\":17270.018}}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_9c6929fb478fb34f40d76a12e75bfdca_0\",\"type\":\"function\",\"function\":{\"name\":\"read_page\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"url\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"https\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"//\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"www\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"nobel\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"prize\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"org\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"pri\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"zes\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"literature\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"202\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"5\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"summary\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"timings\":{\"prompt_n\":4325,\"prompt_ms\":17270.026,\"prompt_per_second\":78.11221592833733,\"predicted_n\":51,\"predicted_ms\":933.562,\"predicted_per_second\":53.55830678626594,\"cache_n\":2976,\"draft_n\":47,\"draft_n_accepted\":42}}\n\ndata: {\"id\":\"chatcmpl-9c6929fb478fb34f40d76a12e75bfdca\",\"object\":\"chat.completion.chunk\",\"created\":1796771923,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[],\"usage\":{\"prompt_tokens\":4325,\"completion_tokens\":51,\"total_tokens\":4376,\"prompt_tokens_details\":{\"cached_tokens\":2976,\"prefix_tokens\":2976,\"state_source\":\"memory\",\"lost_state\":false},\"completion_tokens_details\":{\"reasoning_tokens\":0}},\"metrics\":{\"prefill\":{\"tokens\":1349},\"decode\":{\"tokens\":50},\"request_latency\":{\"start_to_first_token_ms\":17270.026,\"first_token_to_done_ms\":933.562,\"wall_ms\":18251.09,\"ttft_ms\":17317.528,\"queue_to_start_ms\":47.50199999999677,\"stream_tokens_per_second\":53.55830678626594},\"cache\":{\"status\":\"hit\",\"matched_tokens\":2976,\"deduplicated_tokens\":0,\"lane\":1},\"speculation\":{\"drafted_tokens\":47,\"accepted_draft_tokens\":42,\"cycles\":8}}}\n\ndata: [DONE]\n\n",
+      "response_bytes": 13700
+    },
+    {
+      "url": "/studio/tool",
+      "started": 1796771941362,
+      "request": {
+        "name": "read_page",
+        "arguments": "{\"url\":\"https://www.nobelprize.org/prizes/literature/2025/summary/\"}",
+        "level": "auto",
+        "approved": false
+      },
+      "finished": 1796771942448,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/status",
+      "started": 1796771953665,
+      "request": null,
+      "finished": 1796771953670,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/chat/completions",
+      "started": 1796771942449,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Read the next part when needed text is nearby; use mode=full only for complete sets, tables, answer keys, or chapters. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Wed Dec 09 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "What was the outcome of the 2025 Nobel Prize in Literature, and what phrase did the Nobel citation use to characterize the writing?"
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "reasoning_content": "The user asks about the 2025 Nobel Prize in Literature outcome and the phrase used in the citation. This is a recent factual question. I should search.",
+            "tool_calls": [
+              {
+                "id": "call_404bb22e51a72f4617d97065fa89ee51_0",
+                "type": "function",
+                "function": {
+                  "name": "find_urls",
+                  "arguments": "{\"mode\":\"quick\",\"queries\":[\"2025 Nobel Prize in Literature citation phrase\",\"2025 Nobel Literature laureate citation\"]}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_404bb22e51a72f4617d97065fa89ee51_0",
+            "content": "=== Search 1 ===\nSearch results for '2025 Nobel Prize in Literature citation phrase':\n- 2025 Nobel Prize in Literature - Wikipedia | https://en.wikipedia.org/wiki/2025_Nobel_Prize_in_Literature\n  The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai (born 1954) \"for his compelling and visionary oeuvre that, in the midst of apocalyptic\n- PDF The Nobel Prize in Literature 2025 | https://www.nobelprize.org/uploads/2025/10/Enpress25.pdf\n  The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai, \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, r\n- Nobel Prize in Literature 2025 - NobelPrize.org | https://www.nobelprize.org/prizes/literature/2025/summary/\n  The Nobel Prize in Literature 2025 was awarded to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\n- 2025 Nobel Prizes - Wikipedia | https://en.wikipedia.org/wiki/2025_Nobel_Prizes\n  2025 Nobel Prizes The 2025 Nobel Prizes were awarded by the Nobel Foundation, based in Sweden, and the Norwegian Nobel Institute, based in Oslo, to 14 individuals. Six categories w\n- 2025 Nobel Prize in Literature - Wikiwand | https://www.wikiwand.com/en/2025_Nobel_Prize_in_Literature\n  The 2025 Nobel Prize in Literature was awarded to the Hungarian novelist László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, rea\n- Nobel Prize in Literature 2025 - Lindau Nobel Laureate Meetings | https://www.lindau-nobel.org/news-nobel-prize-in-literature-2025/\n  On Thursday, 9 October 2025, the Swedish Academy awarded the 2025 Nobel Prize in Literature to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of a\n- Nobel Prize 2025 in Literature, Winner Name, Contribution | https://vajiramandravi.com/current-affairs/nobel-prize-in-literature/\n  Nobel Prize in Literature 2025 awarded to László Krasznahorkai for his visionary works that highlight art, culture, and humanity, continuing a legacy of excellence.\n- László Krasznahorkai Wins 2025 Nobel Prize for Literature | https://www.publishersweekly.com/pw/by-topic/industry-news/awards-and-prizes/article/98809-l-szl-krasznahorkai-wins-2025-nobel-prize-for-literature.html\n  Over his career, he's won numerous prizes, including the 2019 National Book Award for Translated Literature for Baron Wenckheim's Homecoming and the 2015 Man Booker International P\n\n=== Search 2 ===\nSearch results for '2025 Nobel Literature laureate citation':\n- Nobel Prize in Literature 2025 | https://www.nobelprize.org/prizes/literature/2025/ceremony-speech/\n  English Swedish Presentation speech by Professor Anders Olsson Member of the Swedish Academy Chair of the Nobel Committee for Literature Your Majesties, Dear Nobel Prize Laureates,\n- 2025 Nobel Prize in Literature — László Krasznahorkai | https://www.nobelists.org/en/literature-2025/\n  The 2025 Nobel Prize in Literature laureate László Krasznahorkai, the official motivation and the distinctive qualities of his prose.\n- Citation Laureates 2026 — Nobel-Class Researchers | Clarivate | https://clarivate.com/citation-laureates/\n  Discover the Citation Laureates 2026, researchers identified through citation analysis whose Nobel-class work has shaped science and society.\n- Nobel Prize in Literature 2025 - Press release - NobelPrize.org | https://www.nobelprize.org/prizes/literature/2025/press-release/\n  Press Release 9 October 2025 The Nobel Prize in Literature 2025 László Krasznahorkai The Nobel Prize in Literature for 2025 is awarded to the Hungarian author László Krasznahorkai,\n- The Nobel Prize in Literature | https://www.nobelprize.org/prizes/literature/\n  Alfred Nobel had broad cultural interests. During his early youth, he developed his literary interests which lasted throughout his life. His library consisted of a rich and broad s\n\nIf this output is only find_urls links, call read_page next (never answer from snippets). If needed text is near the end of a part, read the next part; use mode=full only when you need a complete set, table, answer key, or chapter. If weak or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode)."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_9c6929fb478fb34f40d76a12e75bfdca_0",
+                "type": "function",
+                "function": {
+                  "name": "read_page",
+                  "arguments": "{\"url\":\"https://www.nobelprize.org/prizes/literature/2025/summary/\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_9c6929fb478fb34f40d76a12e75bfdca_0",
+            "content": "[chars 0–294 of 294]\n\nNobel Prize in Literature 2025 - NobelPrize.org\nhttps://www.nobelprize.org/prizes/literature/2025/summary/\n\n© Nobel Prize Outreach. Photo: Clément Morin\n\nLászló Krasznahorkai\n\nPrize share: 1/1\n\nThe Nobel Prize in Literature 2025 was awarded to László Krasznahorkai \"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\"\n\nGo to the top of the page\n\n End of page.\n\nIf this output is only find_urls links, call read_page next (never answer from snippets). If needed text is near the end of a part, read the next part; use mode=full only when you need a complete set, table, answer key, or chapter. If weak or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode)."
+          }
+        ],
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "reasoning_effort": "none",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "memory",
+              "description": "Save, update, or delete a note for future chats. Use only when the user asks to remember, change, or forget a saved note. Use Personal for general notes and Project for this chat's project. Changes take effect in new chats.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "save",
+                      "update",
+                      "delete"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "project"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Note to save or replacement text for an update."
+                  },
+                  "memory_id": {
+                    "type": "string",
+                    "description": "ID of the saved note to update or delete."
+                  },
+                  "previous_text": {
+                    "type": "string",
+                    "description": "For update or delete, the exact saved text if the note has no visible ID."
+                  }
+                },
+                "required": [
+                  "action",
+                  "scope"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "draw_svg",
+              "description": "Draw one SVG in the chat. ONLY when the user explicitly asks for a drawing/picture/sketch. Read skill svg-drawing first. Once per request; explanations stay in text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "svg": {
+                    "type": "string",
+                    "description": "One complete SVG, <50 KB, no fences/prose/comments. Allowed elements: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. No styles, scripts, images, gradients, links."
+                  }
+                },
+                "required": [
+                  "svg"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "render_component",
+              "description": "Chart or diagram in the chat. ONLY when the user explicitly asks for one. Read skill charts or diagrams first. Plain-text data; tables and lists go in Markdown. Shapes:\nchart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?,unit?} up to 200 points\nstats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\nprogress {items:[{label,value,max?,note?}] 1-8}\nflowchart {direction?:TB|LR,nodes:[{id,label,sub?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\nsequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?} or {over,note}] 1-30}\nstate {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\ntree {root:{label,sub?,children?:[...]}} up to 40 nodes\narchitecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\ncycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\ngantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\ntimeline {events:[{when,title,text?}] 2-12}",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "enum": [
+                      "chart",
+                      "stats",
+                      "progress",
+                      "flowchart",
+                      "sequence",
+                      "state",
+                      "tree",
+                      "architecture",
+                      "cycle",
+                      "matrix",
+                      "venn",
+                      "gantt",
+                      "timeline"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "component",
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_skills",
+              "description": "List skills (built-in and user) with ids.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_skill",
+              "description": "Read a skill by id: chemistry (MUST call first for any chemistry question, reaction, or method of preparation), charts, diagrams, svg-drawing, web-research.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "find_urls",
+              "description": "Web search: titles, URLs, snippets only; read_page the best hit before relying on it. Up to 4 queries run in parallel.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "One search query"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 different search queries, run in parallel"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "wide",
+                      "deep"
+                    ],
+                    "description": "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide."
+                  },
+                  "clarification": {
+                    "type": "string",
+                    "description": "For wide mode, send one scope question here instead of queries if needed."
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_page",
+              "description": "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. Default mode part returns up to 6,000 characters; use start/end to continue. Use mode full only when you need a complete set, table, answer key, or chapter. urls: up to 4 pages, at most 6,000 characters each.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "One page's http or https URL"
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 page URLs, read in parallel"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "description": "Character offset to read from, for one url (default 0)"
+                  },
+                  "end": {
+                    "type": "integer",
+                    "description": "Exclusive character offset; default start + 6,000"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "part",
+                      "full"
+                    ],
+                    "description": "part (default) reads a 6,000-character range; full reads one page up to 60,000 characters"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "python",
+              "description": "Run Python 3; print() results. When asked, or for math/data too long by hand. Fresh process per call; files persist. User files only when asked.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The Python code to run"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "terminal",
+              "description": "Run a short zsh command (macOS). Only when asked or needed. User files only when asked. If denied, don't retry. Files persist, shell state doesn't.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The command to run"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "return_progress": true,
+        "_splash_answer_now": true
+      },
+      "finished": 1796771965625,
+      "status": 200,
+      "response": ": splash-keepalive\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":4647,\"cache\":2976,\"processed\":2976,\"time_ms\":0.019}}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":4647,\"cache\":2976,\"processed\":4647,\"time_ms\":20751.92}}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"Answer\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" directly\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"202\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"5\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Nobel\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Prize\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" in\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Literature\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" was\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" awarded\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" to\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Hung\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"arian\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" author\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" **\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"L\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ászló\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Kras\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"zna\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hor\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"kai\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"**\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" (\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"born\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"195\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"4\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\")\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\n\\n\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" citation\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" reads\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\":\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\n\\n\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\">\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \\\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"for\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" his\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" compelling\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" and\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" vision\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ary\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"oeuvre\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" that\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\",\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" in\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"midst\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" of\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" apo\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"calypt\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ic\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" terror\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\",\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" re\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"affir\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ms\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" power\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" of\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" art\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\n\\n\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Source\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\":\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" [\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Nobel\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Prize\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"org\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" —\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Nobel\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Prize\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" in\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Literature\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"202\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"5\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"]\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"(\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"https\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\":\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"//\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"www\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"nobel\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"prize\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"org\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"/\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"pri\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"zes\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"/\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"literature\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"/\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"202\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"5\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"/\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"summary\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"/\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\")\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"timings\":{\"prompt_n\":4647,\"prompt_ms\":20751.924,\"prompt_per_second\":80.52265418859476,\"predicted_n\":116,\"predicted_ms\":2384.97,\"predicted_per_second\":48.21863587382651,\"cache_n\":2976,\"draft_n\":108,\"draft_n_accepted\":91}}\n\ndata: {\"id\":\"chatcmpl-fc036c5399b462f5938cbbba517307fd\",\"object\":\"chat.completion.chunk\",\"created\":1796771942,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[],\"usage\":{\"prompt_tokens\":4647,\"completion_tokens\":116,\"total_tokens\":4763,\"prompt_tokens_details\":{\"cached_tokens\":2976,\"prefix_tokens\":4352,\"state_source\":\"memory\",\"lost_state\":true},\"completion_tokens_details\":{\"reasoning_tokens\":3}},\"metrics\":{\"prefill\":{\"tokens\":1671},\"decode\":{\"tokens\":115},\"request_latency\":{\"start_to_first_token_ms\":20751.924,\"first_token_to_done_ms\":2384.97,\"wall_ms\":23169.617,\"ttft_ms\":20784.646999999997,\"queue_to_start_ms\":32.72299999999814,\"stream_tokens_per_second\":48.21863587382651},\"cache\":{\"status\":\"hit\",\"matched_tokens\":2976,\"deduplicated_tokens\":0,\"lane\":1},\"speculation\":{\"drafted_tokens\":108,\"accepted_draft_tokens\":91,\"cycles\":22}}}\n\ndata: [DONE]\n\n",
+      "response_bytes": 35045
+    }
+  ],
+  "answer": "Worked for 1s\nSearched the web 2×:\n2025 Nobel Prize in Literature citation phrase · 2025 Nobel Literature laureate citation\nRead page (chars 0–6,000):\nnobelprize.org\nWorked for 0s\n\nThe 2025 Nobel Prize in Literature was awarded to the Hungarian author László Krasznahorkai (born 1954).\n\nThe citation reads:\n\n\"for his compelling and visionary oeuvre that, in the midst of apocalyptic terror, reaffirms the power of art\"\n\nSource: NobelPrize.org — Nobel Prize in Literature 2025\n\n262 tokens · 49.6 tok/s · TTFT 10.6s",
+  "citation_urls": [
+    "https://en.wikipedia.org/wiki/2025_Nobel_Prize_in_Literature",
+    "https://www.nobelprize.org/uploads/2025/10/Enpress25.pdf",
+    "https://www.nobelprize.org/prizes/literature/2025/summary/",
+    "https://en.wikipedia.org/wiki/2025_Nobel_Prizes",
+    "https://www.wikiwand.com/en/2025_Nobel_Prize_in_Literature",
+    "https://www.lindau-nobel.org/news-nobel-prize-in-literature-2025/",
+    "https://vajiramandravi.com/current-affairs/nobel-prize-in-literature/",
+    "https://www.publishersweekly.com/pw/by-topic/industry-news/awards-and-prizes/article/98809-l-szl-krasznahorkai-wins-2025-nobel-prize-for-literature.html",
+    "https://www.nobelprize.org/prizes/literature/2025/ceremony-speech/",
+    "https://www.nobelists.org/en/literature-2025/",
+    "https://clarivate.com/citation-laureates/",
+    "https://www.nobelprize.org/prizes/literature/2025/press-release/",
+    "https://www.nobelprize.org/prizes/literature/",
+    "https://www.nobelprize.org/prizes/literature/2025/summary/",
+    "https://www.nobelprize.org/prizes/literature/2025/summary/"
+  ],
+  "budget_exits": [],
+  "errors": [],
+  "usage": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "prompt_tokens": 3008,
+      "completion_tokens": 95,
+      "total_tokens": 3103,
+      "prompt_tokens_details": {
+        "cached_tokens": 2976,
+        "prefix_tokens": 2976,
+        "state_source": "disk",
+        "lost_state": false
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 33
+      }
+    },
+    null,
+    null,
+    null,
+    {
+      "prompt_tokens": 4325,
+      "completion_tokens": 51,
+      "total_tokens": 4376,
+      "prompt_tokens_details": {
+        "cached_tokens": 2976,
+        "prefix_tokens": 2976,
+        "state_source": "memory",
+        "lost_state": false
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    null,
+    null,
+    {
+      "prompt_tokens": 4647,
+      "completion_tokens": 116,
+      "total_tokens": 4763,
+      "prompt_tokens_details": {
+        "cached_tokens": 2976,
+        "prefix_tokens": 4352,
+        "state_source": "memory",
+        "lost_state": true
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+Small, concrete job in spec/deep-search (read WORKER-RULES.md and spec/deep-search/spec.md R2, R9 only). Start editing immediately; do not write a report until the steps below are done.
+
+Step 1 (T2, file spec/deep-search/work/server/studio.html and work/server/skills/web-research/SKILL.md): finish renaming the CURRENT deep mode to "wide". Use `grep -n -i deep` on both files and go through every hit. For each hit that belongs to today's fan-out mode, rename it (user text "Wide search", model text "wide", mode value "wide", identifiers *Wide*). Keep `mode: "deep"` accepted as an alias that behaves exactly like wide for now (the new deep mode is a later job). Saved parts with `searchMode: "deep"` and messages with `_studioDeepSearch` must render as wide. Write the list of every remaining "deep" hit and why it stays into implementation_notes.md.
+
+Step 2 (T2 test): create spec/deep-search/tests/test_rename.mjs (node, no deps) that extracts the second inline <script> of work/server/studio.html, runs `node --check` on it, and asserts: the find_urls schema enum contains "wide"; no user-visible label string contains "Deep search"/"Deep searching"; searchDecision({mode:"deep"}) and ({mode:"wide"}) both enter the wide path (extract the function text with a regex and eval it with stubs). Run it until it passes. Sabotage: reintroduce one "Deep search" label, see it fail, restore; record the failure message.
+
+Step 3 (T4 test): create spec/deep-search/tests/test_test_mode.py: start work/server studio_gateway (overlay as in plan.md "Running the work copy") on a free port with --test-mode and a fake backend (copy the FakeBackend idea from spec/multi-tab-kv/test_gateway_kv.py); assert POST /v1/cache/purge → 403 and never reaches the backend, GET /studio/kv/lease → 404, POST /studio/kv/keep → 404. Run it, sabotage-check it, record.
+
+Step 4: tick T2 and T4 in tasks.md, append results to implementation_notes.md, rewrite worker_report.md.

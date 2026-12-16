@@ -1,0 +1,11 @@
+spec/deep-search T7b fixes + T7d + T7c code (read WORKER-RULES.md, spec.md R12–R16 incl. the "Coordinator check of T7b" and "TLS trust" paragraphs, worker_report.md). No model batteries in this task except step 6.
+
+1. PDFs (R13): text-only extraction through the sandboxed worker (no page rendering), PDF download cap 32 MB, ≤ 30 s per PDF. Acceptance script harness/pdf_check.py reads ≥ 6 real public PDFs (ncert.nic.in/textbook/pdf/jemh101.pdf, arxiv.org/pdf/1706.03762, irs.gov/pub/irs-pdf/fw4.pdf, escholarship.org/content/qt0cj684r8/qt0cj684r8.pdf, one > 10 MB, one more of your choice) and prints chars/seconds per PDF; all must return text. Record output in implementation_notes.md. Fixture tests for size cap and scanned/no-text PDFs.
+2. TLS: verify against the macOS system trust store (truststore: already installed in the Splash venv by the coordinator and pinned in its requirements.txt; do not install anything into that venv) with certifi fallback; never disable verification. Certificate failures get their own message; "network filter or DNS block" only for real DNS failures. Test with a local fixture (self-signed CA) + live check that ncert.nic.in reads.
+3. Finish T7b leftovers listed in worker_report.md (exact 60,000 cap fixture, per-group sabotage, inline-script syntax check of studio.html).
+4. T7d: harness --effort instant|high (runs/<variant>@<effort>/), R15 Studio-side repeat-query/re-read guard and answer-on-budget-exit, tests + sabotage.
+5. T7c code: --search-faults in the test gateway (+ test that nothing changes without --test-mode / scenario header), harness --scenario, score.py pass rules, battery/faults.jsonl S1–S6 (references verified at URLs), battery/hard.jsonl ≥ 16.
+6. hard.jsonl no-search check at high through the test gateway (≤ 2 concurrent); replace any answered correctly. Stop the gateway and browsers.
+7. Update tasks.md, implementation_notes.md, worker_report.md.
+
+Never touch the deployed trees or live services (WORKER-RULES.md rule 3). Do not stage or commit. Do NOT end your session at a natural stopping point: end only when every numbered step below is done or genuinely blocked (write the blocker in worker_report.md). The coordinator verifies independently with harness/verify.py (do not edit it or tests/test_verify.py) and by re-testing your changes against real pages.

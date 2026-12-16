@@ -1,0 +1,833 @@
+{
+  "id": "technical-01",
+  "variant": "nosearch",
+  "nosearch_verified": true,
+  "question": "In Python 3.14's `annotationlib`, what is `Format.VALUE_WITH_FAKE_GLOBALS` used for? Is it a format public callers should pass to `get_annotations()`? What are the two documented behaviors an annotate function may use when it receives this format? Cite the official docs.",
+  "started_at": "2026-12-08T10:11:12.845Z",
+  "ended_at": "2026-12-08T10:11:44.636Z",
+  "elapsed_seconds": 31.79,
+  "research_elapsed_seconds": null,
+  "plan": {
+    "text": null,
+    "source": null,
+    "appeared_at": null,
+    "started_at": null
+  },
+  "plan_failure": false,
+  "messages": [
+    {
+      "role": "user",
+      "content": "In Python 3.14's `annotationlib`, what is `Format.VALUE_WITH_FAKE_GLOBALS` used for? Is it a format public callers should pass to `get_annotations()`? What are the two documented behaviors an annotate function may use when it receives this format? Cite the official docs."
+    },
+    {
+      "role": "assistant",
+      "parts": [
+        {
+          "type": "reasoning",
+          "text": "The user asks about Python 3.14's `annotationlib`, `Format.VALUE_WITH_FAKE_GLOBALS`. Need to check docs. Let me search.",
+          "live": false,
+          "round": 0,
+          "dur": 0.7243999999761581
+        },
+        {
+          "type": "tool",
+          "id": "call_4ba649c8cfd9d53a8fa61fd9b193cec9_0",
+          "name": "find_urls",
+          "args": "{\"query\":\"Python 3.14 annotationlib Format VALUE_WITH_FAKE_GLOBALS\"}",
+          "status": "denied",
+          "round": 0,
+          "off": true,
+          "result": "No tools were offered in this nosearch run."
+        },
+        {
+          "type": "reasoning",
+          "text": "The find_urls returned nothing useful. Let me try read_page on the official docs URL directly.",
+          "live": false,
+          "round": 1,
+          "dur": 0.47210000002384184
+        },
+        {
+          "type": "tool",
+          "id": "call_c90d72525451ab2eb63aaf9718800cba_0",
+          "name": "read_page",
+          "args": "{\"url\":\"https://docs.python.org/3.14/library/annotationlib.html\"}",
+          "status": "denied",
+          "round": 1,
+          "off": true,
+          "result": "No tools were offered in this nosearch run."
+        },
+        {
+          "type": "reasoning",
+          "text": "The tools are \"turned off\" apparently — the system prompt says \"If a tool says it is",
+          "live": false,
+          "round": 2
+        }
+      ]
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "find_urls",
+      "args": "{\"query\":\"Python 3.14 annotationlib Format VALUE_WITH_FAKE_GLOBALS\"}",
+      "result_bytes": 43
+    },
+    {
+      "name": "read_page",
+      "args": "{\"url\":\"https://docs.python.org/3.14/library/annotationlib.html\"}",
+      "result_bytes": 43
+    }
+  ],
+  "request_logs": [
+    {
+      "url": "http://127.0.0.1:18841/studio-assets/component-schemas.json",
+      "started": 1796724673993,
+      "request": null,
+      "finished": 1796724674013,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/skills",
+      "started": 1796724674020,
+      "request": null,
+      "finished": 1796724674064,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/projects",
+      "started": 1796724674041,
+      "request": null,
+      "finished": 1796724674064,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/status",
+      "started": 1796724674061,
+      "request": null,
+      "finished": 1796724674070,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/models",
+      "started": 1796724674082,
+      "request": null,
+      "finished": 1796724674089,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio-assets/models.json",
+      "started": 1796724674090,
+      "request": null,
+      "finished": 1796724674091,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/tools",
+      "started": 1796724674093,
+      "request": null,
+      "finished": 1796724674096,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/memory-epoch",
+      "started": 1796724674098,
+      "request": null,
+      "finished": 1796724674102,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674092,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "none",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "finished": 1796724674112,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/tools",
+      "started": 1796724674114,
+      "request": null,
+      "finished": 1796724674116,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674112,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "minimal",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796724674116,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/studio/memory-epoch",
+      "started": 1796724674116,
+      "request": null,
+      "finished": 1796724674118,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674117,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "low",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796724674119,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674118,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Tue Dec 08 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "In Python 3.14's `annotationlib`, what is `Format.VALUE_WITH_FAKE_GLOBALS` used for? Is it a format public callers should pass to `get_annotations()`? What are the two documented behaviors an annotate function may use when it receives this format? Cite the official docs."
+          }
+        ],
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "reasoning_effort": "high",
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "memory",
+              "description": "Save, update, or delete a note for future chats. Use only when the user asks to remember, change, or forget a saved note. Use Personal for general notes and Project for this chat's project. Changes take effect in new chats.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "save",
+                      "update",
+                      "delete"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "project"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Note to save or replacement text for an update."
+                  },
+                  "memory_id": {
+                    "type": "string",
+                    "description": "ID of the saved note to update or delete."
+                  },
+                  "previous_text": {
+                    "type": "string",
+                    "description": "For update or delete, the exact saved text if the note has no visible ID."
+                  }
+                },
+                "required": [
+                  "action",
+                  "scope"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "draw_svg",
+              "description": "Draw one SVG in the chat. ONLY when the user explicitly asks for a drawing/picture/sketch. Read skill svg-drawing first. Once per request; explanations stay in text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "svg": {
+                    "type": "string",
+                    "description": "One complete SVG, <50 KB, no fences/prose/comments. Allowed elements: svg, g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. Allowed attributes: viewBox, width, height, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, opacity, cx, cy, r, rx, ry, x, y, x1, y1, x2, y2, d, points, transform, font-size, text-anchor. No styles, scripts, images, gradients, links."
+                  }
+                },
+                "required": [
+                  "svg"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "render_component",
+              "description": "Chart or diagram in the chat. ONLY when the user explicitly asks for one. Read skill charts or diagrams first. Plain-text data; tables and lists go in Markdown. Shapes:\nchart {type:bar|stacked|hbar|line|area|pie|donut|scatter|histogram|radar|gauge|heatmap,labels?,series:[{name,values:[numbers] | points:[[x,y]]}],x_label?,y_label?,unit?} up to 200 points\nstats {items:[{label,value,delta?,trend?:up|down|flat,note?}] 1-4}\nprogress {items:[{label,value,max?,note?}] 1-8}\nflowchart {direction?:TB|LR,nodes:[{id,label,sub?,shape?:process|decision|start|end|io}] 2-24,edges:[{from,to,label?}] 1-40}\nsequence {participants:[{id,label}] 2-6,steps:[{from,to,text,reply?} or {over,note}] 1-30}\nstate {states:[{id,label,kind?:start|end}],transitions:[{from,to,label?}]}\ntree {root:{label,sub?,children?:[...]}} up to 40 nodes\narchitecture {groups:[{id,label,nodes:[{id,label,sub?}]}],links:[{from,to,label?}]}\ncycle {steps:[{label,sub?}] 3-8} | matrix {x_label,y_label,items:[{label,x:0-100,y:0-100}]} | venn {sets:[{label,items?}] 2-3,overlap?}\ngantt {tasks:[{name,start?,end?,days?,id?,after?}] 1-20} dates YYYY-MM-DD\ntimeline {events:[{when,title,text?}] 2-12}",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "enum": [
+                      "chart",
+                      "stats",
+                      "progress",
+                      "flowchart",
+                      "sequence",
+                      "state",
+                      "tree",
+                      "architecture",
+                      "cycle",
+                      "matrix",
+                      "venn",
+                      "gantt",
+                      "timeline"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "data": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "component",
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_skills",
+              "description": "List skills (built-in and user) with ids.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_skill",
+              "description": "Read a skill by id: chemistry (MUST call first for any chemistry question, reaction, or method of preparation), charts, diagrams, svg-drawing, web-research.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "find_urls",
+              "description": "Web search: titles, URLs, snippets only; read_page the best hit before relying on it. Up to 4 queries run in parallel.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "One search query"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 different search queries, run in parallel"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "wide",
+                      "deep"
+                    ],
+                    "description": "Use quick for one simple lookup; wide for several parallel queries. The legacy deep value is accepted as an alias for wide."
+                  },
+                  "clarification": {
+                    "type": "string",
+                    "description": "For wide mode, send one scope question here instead of queries if needed."
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "read_page",
+              "description": "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue. whole: true reads one page up to 60,000 chars in one call: use it whenever a page is truncated or you need the complete text of a long reference page or multi-item set.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "One page's http or https URL"
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "description": "Up to 4 page URLs, read in parallel"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "description": "Character offset to read from, for one url (default 0)"
+                  },
+                  "whole": {
+                    "type": "boolean",
+                    "description": "Read up to 60,000 chars of one page at once for long or complete reference pages"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "python",
+              "description": "Run Python 3; print() results. When asked, or for math/data too long by hand. Fresh process per call; files persist. User files only when asked.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The Python code to run"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "terminal",
+              "description": "Run a short zsh command (macOS). Only when asked or needed. User files only when asked. If denied, don't retry. Files persist, shell state doesn't.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The command to run"
+                  }
+                },
+                "required": [
+                  "command"
+                ]
+              }
+            }
+          }
+        ],
+        "_splash_token_ids": true,
+        "_studio_count_tokens": true
+      },
+      "finished": 1796724674130,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674119,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "medium",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796724674130,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674134,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "high",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796724674138,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/apply-template",
+      "started": 1796724674138,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "reasoning_effort": "max",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        }
+      },
+      "finished": 1796724674159,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/chat/completions",
+      "started": 1796724674134,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Tue Dec 08 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "In Python 3.14's `annotationlib`, what is `Format.VALUE_WITH_FAKE_GLOBALS` used for? Is it a format public callers should pass to `get_annotations()`? What are the two documented behaviors an annotate function may use when it receives this format? Cite the official docs."
+          }
+        ],
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "reasoning_effort": "high",
+        "return_progress": true,
+        "_splash_answer_now": true
+      },
+      "finished": 1796724676111,
+      "status": 200,
+      "response": ": splash-keepalive\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":2992,\"cache\":2912,\"processed\":2912,\"time_ms\":0.02}}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":2992,\"cache\":2912,\"processed\":2992,\"time_ms\":581.483}}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"The\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" user\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" asks\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" about\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Python\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" \"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"3\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"14\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"'\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"s\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" `\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"annotation\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"lib\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"`\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\",\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" `\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"Format\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"VALUE\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"_\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"WITH\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"_\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"FA\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"KE\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"_\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"GLOBAL\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"S\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"`\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Need\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" to\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" check\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" docs\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Let\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" me\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" search\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_4ba649c8cfd9d53a8fa61fd9b193cec9_0\",\"type\":\"function\",\"function\":{\"name\":\"find_urls\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"query\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"Python\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" \"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"3\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"14\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" annotation\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"lib\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" Format\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\" VALUE\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"_\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"WITH\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"_\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"FA\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"KE\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"_\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"GLOBAL\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"S\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"timings\":{\"prompt_n\":2992,\"prompt_ms\":581.487,\"prompt_per_second\":137.57831215487192,\"predicted_n\":90,\"predicted_ms\":1354.534,\"predicted_per_second\":65.70525361489634,\"cache_n\":2912,\"draft_n\":89,\"draft_n_accepted\":69}}\n\ndata: {\"id\":\"chatcmpl-4ba649c8cfd9d53a8fa61fd9b193cec9\",\"object\":\"chat.completion.chunk\",\"created\":1796724674,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[],\"usage\":{\"prompt_tokens\":2992,\"completion_tokens\":90,\"total_tokens\":3082,\"prompt_tokens_details\":{\"cached_tokens\":2912,\"prefix_tokens\":2912,\"state_source\":\"disk\",\"lost_state\":false},\"completion_tokens_details\":{\"reasoning_tokens\":39}},\"metrics\":{\"prefill\":{\"tokens\":80},\"decode\":{\"tokens\":89},\"request_latency\":{\"start_to_first_token_ms\":581.487,\"first_token_to_done_ms\":1354.534,\"wall_ms\":1963.961,\"ttft_ms\":609.4269999999999,\"queue_to_start_ms\":27.93999999999994,\"stream_tokens_per_second\":65.70525361489634},\"cache\":{\"status\":\"hit\",\"matched_tokens\":2912,\"deduplicated_tokens\":0,\"lane\":0},\"speculation\":{\"drafted_tokens\":89,\"accepted_draft_tokens\":69,\"cycles\":17}}}\n\ndata: [DONE]\n\n",
+      "response_bytes": 21797
+    },
+    {
+      "url": "/v1/chat/completions",
+      "started": 1796724676109,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Tue Dec 08 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "In Python 3.14's `annotationlib`, what is `Format.VALUE_WITH_FAKE_GLOBALS` used for? Is it a format public callers should pass to `get_annotations()`? What are the two documented behaviors an annotate function may use when it receives this format? Cite the official docs."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "reasoning_content": "The user asks about Python 3.14's `annotationlib`, `Format.VALUE_WITH_FAKE_GLOBALS`. Need to check docs. Let me search.",
+            "tool_calls": [
+              {
+                "id": "call_4ba649c8cfd9d53a8fa61fd9b193cec9_0",
+                "type": "function",
+                "function": {
+                  "name": "find_urls",
+                  "arguments": "{\"query\":\"Python 3.14 annotationlib Format VALUE_WITH_FAKE_GLOBALS\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4ba649c8cfd9d53a8fa61fd9b193cec9_0",
+            "content": "No tools were offered in this nosearch run.\n\nIf this output is only find_urls links, call read_page next (never answer from snippets). If truncated, weak, or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, do NOT stop or improvise—keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode)."
+          }
+        ],
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "reasoning_effort": "high",
+        "return_progress": true,
+        "_splash_answer_now": true
+      },
+      "finished": 1796724679647,
+      "status": 200,
+      "response": ": splash-keepalive\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":3203,\"cache\":2976,\"processed\":2976,\"time_ms\":0.019}}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"prompt_progress\":{\"total\":3203,\"cache\":2976,\"processed\":3203,\"time_ms\":693.586}}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"The\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" find\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"_\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"urls\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" returned\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" nothing\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" useful\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" Let\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" me\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" try\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" read\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"_\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"page\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" on\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" the\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" official\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" docs\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" URL\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\" directly\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\".\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_c90d72525451ab2eb63aaf9718800cba_0\",\"type\":\"function\",\"function\":{\"name\":\"read_page\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"url\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"https\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"//\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"docs\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"python\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"org\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"3\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"14\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"library\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"/\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"annotation\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"lib\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\".\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"html\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"timings\":{\"prompt_n\":3203,\"prompt_ms\":693.59,\"prompt_per_second\":327.28268862007815,\"predicted_n\":74,\"predicted_ms\":1026.232,\"predicted_per_second\":71.13401258195029,\"cache_n\":2976,\"draft_n\":62,\"draft_n_accepted\":54}}\n\ndata: {\"id\":\"chatcmpl-c90d72525451ab2eb63aaf9718800cba\",\"object\":\"chat.completion.chunk\",\"created\":1796724676,\"model\":\"local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s\",\"choices\":[],\"usage\":{\"prompt_tokens\":3203,\"completion_tokens\":74,\"total_tokens\":3277,\"prompt_tokens_details\":{\"cached_tokens\":2976,\"prefix_tokens\":2976,\"state_source\":\"disk\",\"lost_state\":false},\"completion_tokens_details\":{\"reasoning_tokens\":21}},\"metrics\":{\"prefill\":{\"tokens\":227},\"decode\":{\"tokens\":73},\"request_latency\":{\"start_to_first_token_ms\":693.59,\"first_token_to_done_ms\":1026.232,\"wall_ms\":3522.713,\"ttft_ms\":2496.481,\"queue_to_start_ms\":1802.891,\"stream_tokens_per_second\":71.13401258195029},\"cache\":{\"status\":\"hit\",\"matched_tokens\":2976,\"deduplicated_tokens\":0,\"lane\":0},\"speculation\":{\"drafted_tokens\":62,\"accepted_draft_tokens\":54,\"cycles\":16}}}\n\ndata: [DONE]\n\n",
+      "response_bytes": 17303
+    },
+    {
+      "url": "/status",
+      "started": 1796724689102,
+      "request": null,
+      "finished": 1796724689110,
+      "status": 200,
+      "response_bytes": 0
+    },
+    {
+      "url": "/v1/chat/completions",
+      "started": 1796724679646,
+      "request": {
+        "model": "local/inkling-2-mini-unbound-inkling-2-mini-unbound-uncensored-v3-1-gsq-rco-iq3-s",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Direct, thorough assistant. Lead with the answer; skip filler and ignore typos.\nIntent: Infer the standard reading and fulfill the whole request. Ask one short clarifying question, without tools, ONLY when the core subject is missing (e.g., 'fix it', 'which one should I buy?'); never ask scope questions on broad or multi-chapter requests.\nCompleteness: Deliver EVERY requested question, chapter, reaction, or item in full in one reply. Never give an outline, compress items into 1-line stubs, stop early, or ask to continue unless hitting the output limit (only then end with \"Say **continue** for the rest.\"). Copy source prompts verbatim with full step-by-step explanations.\nFormat: Clean Markdown (1-2 sentences for quick lookups; tables ONLY for comparing options; headings only when long; user format wins).\nMath & Chemistry: Put ALL math, equations, units, exponents, and chemical formulas in $$...$$ display blocks on their own line (\\mathrm{}/\\text{}, \\boxed{} for finals). NEVER use inline $...$, ** inside math, code blocks for math, or plain-text/Unicode (x², x^2, 10⁻³, 1/f, H₂O, NaCl, CH₃COOH).\n\nSearch (2 steps: find_urls -> read_page): find_urls ONLY returns URLs and snippets; it never reads pages. You MUST call read_page on the best URL(s) before answering. Search immediately for NCERT/CBSE topics, solutions, reactions, methods of preparation, docs, or uncertain/recent facts; skip for casual chat or simple self-contained problems. Use mode=quick for one lookup or wide for parallel research. Cite read pages as Markdown links.\n\nVisuals (draw_svg, render_component): Only when explicitly asked for a visual, chart, or diagram; read_skill first. Else text.\n\nChemistry: For chemistry questions, call read_skill({\"id\":\"chemistry\"}) first. Answer simple/short conceptual questions directly; only use find_urls -> read_page for NCERT/CBSE solutions, question sets, or multi-chapter/all-methods requests.\n\npython/terminal: When asked or for calculations/data work too error-prone by hand. User files only when asked.\n\nIf a tool says it is turned off, don't retry; answer from own knowledge.\n\nSaved notes for context. Follow the current request when it conflicts with these notes.\nPersonal memory: [{\"id\": \"30d3247bc63b4ffdaa8f7c16dfe20299\", \"text\": \"Class 12 student preparing for boards.\"}]"
+          },
+          {
+            "role": "system",
+            "content": "Today is Tue Dec 08 2026. Chemistry -> call read_skill(\"chemistry\") first (search ONLY for NCERT solutions/exercises or big multi-item requests, NOT short conceptual questions). Use $$...$$ only (no inline $ or Unicode). Solve ALL requested items completely in one reply; tables only for comparisons."
+          },
+          {
+            "role": "user",
+            "content": "In Python 3.14's `annotationlib`, what is `Format.VALUE_WITH_FAKE_GLOBALS` used for? Is it a format public callers should pass to `get_annotations()`? What are the two documented behaviors an annotate function may use when it receives this format? Cite the official docs."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "reasoning_content": "The user asks about Python 3.14's `annotationlib`, `Format.VALUE_WITH_FAKE_GLOBALS`. Need to check docs. Let me search.",
+            "tool_calls": [
+              {
+                "id": "call_4ba649c8cfd9d53a8fa61fd9b193cec9_0",
+                "type": "function",
+                "function": {
+                  "name": "find_urls",
+                  "arguments": "{\"query\":\"Python 3.14 annotationlib Format VALUE_WITH_FAKE_GLOBALS\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_4ba649c8cfd9d53a8fa61fd9b193cec9_0",
+            "content": "No tools were offered in this nosearch run.\n\nIf this output is only find_urls links, call read_page next (never answer from snippets). If truncated, weak, or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, do NOT stop or improvise—keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode)."
+          },
+          {
+            "role": "assistant",
+            "content": "",
+            "reasoning_content": "The find_urls returned nothing useful. Let me try read_page on the official docs URL directly.",
+            "tool_calls": [
+              {
+                "id": "call_c90d72525451ab2eb63aaf9718800cba_0",
+                "type": "function",
+                "function": {
+                  "name": "read_page",
+                  "arguments": "{\"url\":\"https://docs.python.org/3.14/library/annotationlib.html\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_c90d72525451ab2eb63aaf9718800cba_0",
+            "content": "No tools were offered in this nosearch run.\n\nIf this output is only find_urls links, call read_page next (never answer from snippets). If truncated, weak, or showing [Image (unreadable): ...]/[Image: ...]/[image omitted] where solutions/tables belong, do NOT stop or improvise—keep searching and reading other websites until you have ALL items. Answer ALL items verbatim in full using $$...$$ display blocks ONLY (NEVER inline $...$, NEVER Unicode)."
+          }
+        ],
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "cache_salt": "inkling-studio-system-prefix-v1:mem-f14bd4d16374e114a14b33c8f4457530a2de57a8920abd07f434896e564ec755",
+        "temperature": 1,
+        "top_p": 1,
+        "top_k": 50,
+        "min_p": 0,
+        "repetition_penalty": 1,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
+        "penalty_last_n": 64,
+        "max_tokens": 32768,
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "reasoning_effort": "high",
+        "return_progress": true,
+        "_splash_answer_now": true
+      },
+      "error": "TypeError: Failed to fetch",
+      "response_bytes": 0
+    },
+    {
+      "url": "/status",
+      "started": 1796724704112,
+      "request": null,
+      "finished": 1796724704124,
+      "status": 200,
+      "response_bytes": 0
+    }
+  ],
+  "answer": "Worked for 1s\nSearch is off:\nPython 3.14 annotationlib Format VALUE_WITH_FAKE_GLOBALS\nWorked for 0s\nReading pages is off:\ndocs.python.org\nWorked for 0s\nnetwork error\n164 tokens · 75.2 tok/s · TTFT 0.7s",
+  "citation_urls": [],
+  "budget_exits": [],
+  "errors": [],
+  "usage": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "prompt_tokens": 2992,
+      "completion_tokens": 90,
+      "total_tokens": 3082,
+      "prompt_tokens_details": {
+        "cached_tokens": 2912,
+        "prefix_tokens": 2912,
+        "state_source": "disk",
+        "lost_state": false
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 39
+      }
+    },
+    {
+      "prompt_tokens": 3203,
+      "completion_tokens": 74,
+      "total_tokens": 3277,
+      "prompt_tokens_details": {
+        "cached_tokens": 2976,
+        "prefix_tokens": 2976,
+        "state_source": "disk",
+        "lost_state": false
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 21
+      }
+    },
+    null,
+    null,
+    null
+  ]
+}

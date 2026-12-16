@@ -18,6 +18,7 @@ the workspace (default ~/.kaplumba/studio-workspace).
 """
 
 import difflib
+import base64
 import html
 import ipaddress
 import math
@@ -66,6 +67,9 @@ OUTPUT_LIMIT = 16_000          # characters of stdout/stderr returned to the mod
 PAGE_LIMIT = 6_000             # characters of page text per read_page call (about 1.7k tokens): every
                                # character returned is prompt the engine must prefill before replying
 FETCH_BYTES = 2_000_000        # bytes read from a fetched page
+PDF_FETCH_BYTES = 32 * 1024 * 1024
+PDF_TOTAL_SECONDS = 30.0
+PDF_DOWNLOAD_SECONDS = 15.0
 # A generic browser User-Agent: DuckDuckGo's HTML endpoint refuses unknown clients.
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
@@ -206,7 +210,7 @@ TOOLS = [
             "function": {
                 "name": "read_page",
                 "description": (
-                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. urls: up to 4 in parallel, shorter excerpts. One url: ~6,000-char parts; pass start to continue. whole: true reads one page up to 60,000 chars in one call: use it whenever a page is truncated or you need the complete text of a long reference page or multi-item set."
+                    "Read web pages' main text (from find_urls or a user URL); cite read pages as Markdown links. Default mode part returns up to 6,000 characters; use start/end to continue. Use mode full only when you need a complete set, table, answer key, or chapter. urls: up to 4 pages, at most 6,000 characters each."
                 ),
                 "parameters": {
                     "type": "object",
@@ -215,7 +219,8 @@ TOOLS = [
                         "urls": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
                                  "description": "Up to 4 page URLs, read in parallel"},
                         "start": {"type": "integer", "description": "Character offset to read from, for one url (default 0)"},
-                        "whole": {"type": "boolean", "description": "Read up to 60,000 chars of one page at once for long or complete reference pages"},
+                        "end": {"type": "integer", "description": "Exclusive character offset; default start + 6,000"},
+                        "mode": {"type": "string", "enum": ["part", "full"], "description": "part (default) reads a 6,000-character range; full reads one page up to 60,000 characters"},
                     },
                     "required": [],
                 },
@@ -1349,7 +1354,7 @@ def _extract_html_selectolax(raw_html):
     if omitted_images >= 5:
         banner = (
             f"[INCOMPLETE IMAGE-BASED PAGE: {omitted_images} solutions/equations on this page are unreadable images. "
-            "DO NOT answer from this page or skip those questions. Call read_page(whole=true) on the text-based "
+            "DO NOT answer from this page or skip those questions. Read a text-based source in parts; use mode=full only if the complete set is required. Search the following "
             "fallback URLs below or search another text-based website.]"
         )
         text = f"{banner}\n\n{text}\n\n{banner}"
@@ -1390,11 +1395,15 @@ class _NoRedirectToPrivate(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirectToPrivate)
 
 
-try:  # the bundled CA list where the venv has one; some Python installs ship an incomplete store
-    import certifi
-    _SSL = ssl.create_default_context(cafile=certifi.where())
+try:  # Prefer macOS system roots; use certifi on platforms without truststore.
+    import truststore
+    _SSL = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 except Exception:  # noqa: BLE001
-    _SSL = ssl.create_default_context()
+    try:
+        import certifi
+        _SSL = ssl.create_default_context(cafile=certifi.where())
+    except Exception:  # noqa: BLE001
+        _SSL = ssl.create_default_context()
 _opener.add_handler(urllib.request.HTTPSHandler(context=_SSL))
 HEADERS = {
     "User-Agent": USER_AGENT,
@@ -1433,23 +1442,36 @@ def _get_http_client():
         return _HTTP_CLIENT
 
 
-def _get(url, data=None, timeout=15):
+def _get(url, data=None, timeout=15, binary_pdf=False):
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("only http and https URLs can be fetched")
     _public_host(parts.hostname)
+    pdf_download_deadline = time.monotonic() + PDF_DOWNLOAD_SECONDS if binary_pdf else None
 
     if not _HAS_HTTPX:
         body_data = urllib.parse.urlencode(data).encode() if data else None
-        for attempt in range(3):
+        for attempt in range(1 if binary_pdf else 3):
             request = urllib.request.Request(url, data=body_data, headers=HEADERS)
             try:
                 with _opener.open(request, timeout=timeout) as response:
-                    raw = response.read(FETCH_BYTES)
+                    if binary_pdf:
+                        chunks = []; downloaded = 0
+                        while True:
+                            if time.monotonic() >= pdf_download_deadline:
+                                raise Blocked("PDF download exceeded its 15-second time budget")
+                            chunk = response.read(64 * 1024)
+                            if not chunk: break
+                            chunks.append(chunk); downloaded += len(chunk)
+                            if downloaded >= PDF_FETCH_BYTES: break
+                        raw = b"".join(chunks)[:PDF_FETCH_BYTES]
+                    else:
+                        raw = response.read(FETCH_BYTES)
                     if response.headers.get("Content-Encoding", "").lower() == "gzip":
                         raw = gzip.decompress(raw)
                     charset = response.headers.get_content_charset() or "utf-8"
-                    return raw.decode(charset, "replace"), response.headers.get_content_type(), response.geturl()
+                    kind = response.headers.get_content_type()
+                    return (raw if binary_pdf and kind == "application/pdf" else raw.decode(charset, "replace")), kind, response.geturl()
             except urllib.error.HTTPError as error:
                 if error.code in RETRY_STATUSES and attempt < 2:
                     wait = error.headers.get("Retry-After", "")
@@ -1460,12 +1482,13 @@ def _get(url, data=None, timeout=15):
                 raise
             except urllib.error.URLError as error:
                 if isinstance(error.reason, ssl.SSLCertVerificationError):
-                    raise Blocked(f"{parts.hostname} could not be verified; a network filter or DNS block "
-                                  "(such as NextDNS or a firewall) is likely blocking it on this network") from error
+                    raise Blocked(f"TLS certificate verification failed for {parts.hostname}") from error
+                if isinstance(error.reason, socket.gaierror):
+                    raise Blocked(f"DNS lookup failed for {parts.hostname}; a network filter or DNS block may be blocking it") from error
                 raise
 
     client = _get_http_client()
-    for attempt in range(3):
+    for attempt in range(1 if binary_pdf else 3):
         current_url = url
         method = "POST" if data else "GET"
         post_data = data
@@ -1493,21 +1516,25 @@ def _get(url, data=None, timeout=15):
                     response.raise_for_status()
                     chunks = []
                     total = 0
+                    cap = PDF_FETCH_BYTES if binary_pdf else FETCH_BYTES
                     for chunk in response.iter_bytes():
+                        if binary_pdf and time.monotonic() >= pdf_download_deadline:
+                            raise Blocked("PDF download exceeded its 15-second time budget")
                         chunks.append(chunk)
                         total += len(chunk)
-                        if total >= FETCH_BYTES:
+                        if total >= cap:
                             break
-                    raw = b"".join(chunks)[:FETCH_BYTES]
+                    raw = b"".join(chunks)[:cap]
                     ctype = (response.headers.get("content-type") or "").split(";")[0].strip().lower()
                     charset = response.charset_encoding or "utf-8"
-                    return raw.decode(charset, "replace"), ctype, str(response.url)
+                    return (raw if binary_pdf and ctype == "application/pdf" else raw.decode(charset, "replace")), ctype, str(response.url)
             else:
                 raise ValueError(f"too many redirects for {url}")
         except httpx.ConnectError as error:
-            if isinstance(error.__cause__, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(error):
-                raise Blocked(f"{parts.hostname} could not be verified; a network filter or DNS block "
-                              "(such as NextDNS or a firewall) is likely blocking it on this network") from error
+            if isinstance(error.__cause__, ssl.SSLCertVerificationError) or "certificate" in str(error).lower() and "trusted" in str(error).lower() or "CERTIFICATE_VERIFY_FAILED" in str(error):
+                raise Blocked(f"TLS certificate verification failed for {parts.hostname}") from error
+            if isinstance(error.__cause__, socket.gaierror) or "Name or service not known" in str(error):
+                raise Blocked(f"DNS lookup failed for {parts.hostname}; a network filter or DNS block may be blocking it") from error
             raise
     raise Blocked(f"{parts.hostname} kept answering 'too many requests'")
 
@@ -1615,19 +1642,39 @@ def _page(url):
         if hit and now - hit[0] < PAGE_TTL:
             return hit[1]
     note = ""
+    pdf_deadline = time.monotonic() + PDF_TOTAL_SECONDS if urllib.parse.urlsplit(url).path.lower().endswith(".pdf") else None
     try:
-        body, kind, final = _get(url)
+        body, kind, final = _get(url, timeout=15, binary_pdf=True)
         if kind in ("text/html", "application/xhtml+xml") and CHALLENGE.search(body[:20000]) and len(body) < 60000:
             raise Blocked(f"{urllib.parse.urlsplit(url).hostname} showed a bot check")
     except Blocked as blocked:
-        if "network filter" in str(blocked):
+        if ("DNS lookup failed" in str(blocked) or "TLS certificate" in str(blocked)
+                or urllib.parse.urlsplit(url).path.lower().endswith(".pdf")):
             raise
         try:
             body, kind, _ = _get(ARCHIVE + url, timeout=12)
             final, note = url, f"(The site blocked automated reading, so this is the Internet Archive's latest copy: {blocked}.)"
         except Exception as error:  # noqa: BLE001
             raise Blocked(f"{blocked}; no Internet Archive copy either ({error})") from error
-    if kind in ("text/html", "application/xhtml+xml"):
+    if kind == "application/pdf" or urllib.parse.urlsplit(final).path.lower().endswith(".pdf"):
+        try:
+            # Use the same isolated PDFium worker and byte/page limits as document attachments.
+            from . import documents
+            from .web_pdf_worker import extract_text as worker_extract_text
+            payload = body if isinstance(body, bytes) else (base64.b64decode(body.split(",", 1)[1]) if body.startswith("data:") else body.encode("latin1"))
+            if len(payload) > PDF_FETCH_BYTES:
+                raise ValueError("PDF exceeds the 32 MB download limit")
+            remaining = (pdf_deadline - time.monotonic()) if pdf_deadline else 15.0
+            if remaining <= 0: raise ValueError("PDF exceeded the 30-second total time limit")
+            page_texts = [p.get("text", "") for p in worker_extract_text(payload, remaining)]
+            text = "\n\n".join(page_texts).strip()
+            if not any(re.sub(r"^PDF page \d+:\s*", "", value).strip() for value in page_texts):
+                text = "[This PDF has no extractable text (it may be scanned or image-only).]"
+            title = "PDF document"
+        except Exception as error:
+            raise ValueError(f"PDF text extraction failed: {error}") from error
+        entry = (title, text, final, note)
+    elif kind in ("text/html", "application/xhtml+xml"):
         if _HAS_SELECTOLAX:
             title, text = _extract_html_selectolax(body)
         else:
@@ -1646,19 +1693,23 @@ def _page(url):
     return entry
 
 
-def fetch(url, start=0, limit=None):
-    limit = limit or PAGE_LIMIT
+def fetch(url, start=0, limit=None, end=None):
+    limit = PAGE_LIMIT if limit is None else limit
     try:
         title, text, final, note = _page(url)
     except (Blocked, ValueError) as error:
         return {"ok": False, "output": f"Could not read the page: {error}. Try another result."}
     total = len(text)
-    start = max(0, min(int(start or 0), total))
-    end = min(total, start + limit)
-    part = text[start:end]
-    if start or end < total:
-        more = (f" Page truncated: call read_page with whole=true for the full page, or start={end} for the next part." if start == 0 else f" Call read_page again with start={end} for the next part.") if end < total else " This is the end of the page."
-        part = f"[Characters {start:,}–{end:,} of {total:,}.{more}]\n\n{part}"
+    start = max(0, int(start or 0))
+    if start > total:
+        return {"ok": True, "output": f"Start {start} is past the end of this page ({total} characters).", "sources": [{"title": title or final, "url": final, "snippet": ""}]}
+    requested_end = start + limit if end is None else max(start, int(end))
+    cap = min(limit, FULL_PAGE_LIMIT)
+    actual_end = min(total, start + cap, requested_end)
+    part = text[start:actual_end]
+    clamp_note = f" (requested range clamped to {cap:,} characters)" if requested_end - start > cap else ""
+    next_step = f' Next: call read_page with start={actual_end} for the next part, or mode:"full" for the complete page (full list, table, answer key, chapter).' if actual_end < total else " End of page."
+    part = f"[chars {start}–{actual_end} of {total}]" + (f"\n[Requested span clamped to {cap:,} characters.]" if clamp_note else "") + f"\n\n{title}\n{final}\n{note}\n\n{part}\n\n{next_step}"
     if start == 0:
         m = re.search(r"\[INCOMPLETE IMAGE-BASED PAGE: (\d+)", text)
         if m and int(m.group(1)) >= 6 and title:
@@ -1673,7 +1724,7 @@ def fetch(url, start=0, limit=None):
                     part += "\n\n[Text-based fallback URLs:\n" + "\n".join(f"- {u}" for u in fb_urls) + "\n]"
             except Exception:  # noqa: BLE001
                 pass
-    return {"ok": True, "output": f"{title}\n{final}\n{note}\n\n{part}".replace("\n\n\n", "\n\n").strip(),
+    return {"ok": True, "output": part.replace("\n\n\n", "\n\n").strip(),
             "sources": [{"title": title or final, "url": final, "snippet": ""}]}
 
 
@@ -1882,11 +1933,17 @@ def run(body, *, memory_store=None, project_id=None):
                 start = 0
             if not urls:
                 result = {"ok": False, "output": "read_page needs a url or urls."}
+            elif args.get("mode") == "full" or args.get("whole") in (True, "true", 1, "1"):
+                if len(urls) != 1:
+                    result = {"ok": False, "output": "mode full accepts exactly one URL."}
+                else:
+                    result = fetch(urls[0], start, FULL_PAGE_LIMIT)
             elif len(urls) == 1:
-                whole = args.get("whole") in (True, "true", 1, "1")
-                result = fetch(urls[0], start, FULL_PAGE_LIMIT if whole else None)
+                try: end = int(args["end"]) if "end" in args else None
+                except (TypeError, ValueError): end = None
+                result = fetch(urls[0], start, PAGE_LIMIT, end)
             else:
-                result = _combine(_parallel(lambda u: fetch(u, 0, MULTI_PAGE_LIMIT), urls), "Page")
+                result = _combine(_parallel(lambda u: fetch(u, 0, PAGE_LIMIT), urls), "Page")
         elif name in ("find_urls", "web_search"):   # web_search: the old name, still accepted for saved chats
             queries = _many(args, "queries", "query", "q", "search_query", "search", "text")
             if not queries:

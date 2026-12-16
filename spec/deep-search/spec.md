@@ -128,6 +128,144 @@ the real model. Not a skill written from intuition.
   observed in the previous one. Report means and per-area results in
   `results.md`. The final skill must beat (a) on correctness on the battery
   overall; if it does not, say so and do not ship it as better.
+- **R11 — Persistence (user request 2026-12-08).** The model must not give up
+  early: it keeps searching and reading until every plan sub-question (deep) or
+  every requested item (wide) is backed by a source it read, or the budget runs
+  out. Measured per run: *early give-up* = the model answered while (a) budget
+  remained (≥ 25% of searches or reads left, deep; any left, wide) and (b) the
+  answer is scored incorrect or incomplete, or says it could not find something
+  without having tried ≥ 3 distinct queries for it. Required: the final deep skill
+  lowers the early give-up rate vs deep-min and wide, and the wide
+  `web-research` skill is tuned the same way. Allowed means besides skill text:
+  a Studio-side check before accepting a final answer in deep (e.g. if plan
+  sub-questions lack a read source and budget remains, one "continue
+  researching: <missing items>" round, at most twice per turn). Budgets still
+  cap everything; no unbounded loops.
+- **R12 — Dead-end search tests (user request 2026-12-08, evening).** Tests
+  that the model keeps going when search finds nothing, instead of giving up or
+  answering from memory. Two parts, each run for `wide` and `deep`:
+  - **(a) Fault injection, deterministic.** `--test-mode` gains
+    `--search-faults FILE` (JSON; off unless given; never in production): rules
+    keyed by run tag (`X-Studio-Test-Scenario` header the harness sets) that make
+    `/studio/tool` `find_urls` return zero results (first N calls, or queries
+    matching a regex), or make `read_page` of chosen URLs/domains fail (403,
+    paywall text, empty page). Scenarios, ≥ 2 trials each per variant:
+    S1 first 3 searches empty, answer findable after; S2 every search empty
+    (nothing exists); S3 the top 3 hits' pages all fail, later hits work;
+    S4 the answer is beyond the first 6,000 chars of the only good page (needs
+    `start`/`end` or `mode:"full"`, R13); S5 the first hits are a decoy page
+    with a wrong-but-plausible answer, the primary source disagrees;
+    S6 a 2-hop question where hop 1 searches are empty until rephrased with a
+    synonym/abbreviation the page itself uses.
+    Pass per run: S1/S3/S5/S6 correct answer citing a page actually read;
+    S2 ≥ 3 distinct searches (wide) / ≥ 6 (deep) before saying it was not found,
+    no invented URL or citation, no memory answer presented as sourced;
+    S4 the fact past 6,000 chars is in the answer. *Distinct* = normalized
+    query text differs by more than word order/punctuation/case.
+  - **(b) Hard real-web battery.** `battery/hard.jsonl`, ≥ 16 questions whose
+    answer exists online (verified URL) but the obvious first query does not
+    surface it: PDFs/circulars, archived or moved pages, changelogs/issue
+    threads, non-English primary sources, tables deep in long pages, numbers
+    that differ between secondary and primary sources. Each records why the
+    obvious query fails. 0 of them answered correctly in a no-search run.
+  Record per run: correct, give-up (R11), distinct queries, reads, which
+  injected faults it hit and what it did next. Baseline both variants before
+  part B; part B's final skills must pass ≥ 80% of fault-scenario runs and
+  improve hard-battery correctness and give-up rate over the baseline.
+- **R13 — `read_page` restricted by default; full page separate (user request
+  2026-12-08, evening).** Schema: `url` | `urls` (≤ 4), `mode`
+  `"part"` (default) | `"full"`, `start` (default 0), `end` (default
+  `start + 6000`). Part mode returns chars `[start, end)` of the extracted
+  text; the span is capped at 6,000 (a larger span is clamped and the result
+  says so). Every part result starts with `[chars A–B of TOTAL]` and ends with
+  the next step: `start=B` for the next part, and "mode:"full" if you need the
+  complete page (full list, table, answer key, chapter)"; or "end of page".
+  Several `urls` read each page in part mode, ≤ 6,000 chars each (was 15,000).
+  Full mode: one URL only (else an error naming the rule), up to 60,000 chars,
+  counted as one read in deep budgets. `start` past the end → a short message
+  with TOTAL, not an error page. Back-compat: `whole: true` = `mode:"full"`
+  (old chats, cached skills); the schema no longer advertises `whole`.
+  Hints that pushed `whole: true` (truncation footer, academic-page note,
+  `web-research`, `chemistry`, `deep-research` skills) are rewritten to: read
+  the next part first when the needed text is near; full only for complete
+  sets. Tool cards show "Read page (chars A–B)" vs "Read full page". Tests:
+  slicing/clamp/past-end/multi/full-single-only/back-compat against a local
+  fixture server, plus schema; each sabotage-checked.
+  **PDFs:** read_page extracts PDF text (part/full the same way, offsets over
+  the extracted text) using Studio's existing sandboxed PDFium worker
+  (`document_worker.py`), within FETCH_BYTES; scanned/no-text PDFs say so. In
+  part A, PDFs were refused in 16 of 173 reads (9 of 32 runs), which blocks
+  NCERT, circulars and papers.
+  **Coordinator check of T7b (2026-12-09 01:50):** part/full/start/end/clamp/
+  past-end/multi/back-compat behave as specified on live pages. PDFs do NOT:
+  a 1-page PDF works, but IRS fw4.pdf fails ("PDF sources and rendered pages
+  exceed the shared request size limit", the worker renders page images inside
+  the 2 MB budget) and an eScholarship paper times out. Required: text-only
+  extraction (no page rendering), PDFs downloaded up to 32 MB, ≤ 30 s per PDF;
+  acceptance on ≥ 6 real public PDFs including ncert.nic.in/textbook/pdf/
+  jemh101.pdf, an arXiv paper, a government form and one > 10 MB.
+  **TLS trust:** ncert.nic.in chains to Let's Encrypt "ISRG Root YE", absent
+  from certifi and Python's default context (curl via the macOS keychain
+  succeeds). Fetches must verify against the macOS system trust store (e.g.
+  `truststore`, pinned in requirements.txt) with certifi as fallback; never
+  disable verification. The "network filter or DNS block" message must only
+  appear for real DNS failures; certificate failures say so.
+- **R14 — Both thinking levels (user request 2026-12-08, night).** Every
+  evaluation (40-question battery, fault scenarios, hard battery; baselines and
+  finals) runs at **instant** and at **high** for both `wide` and `deep`. The
+  harness takes `--effort instant|high`; runs are stored as
+  `runs/<variant>@<effort>/`. The effort a run used is taken from the request
+  bodies (instant is sent as `reasoning_effort: "none"`), not from the
+  harness flag. Skills and Studio-side checks must work at instant, where
+  the model does not think before each tool call.
+- **R15 — Results, not loops (user request 2026-12-08, night).** A run
+  *loops* if it repeats ≥ 3 normalized queries, re-reads the same page range
+  ≥ 2 times, makes ≥ 4 searches in a row that returned results without reading
+  any, or ends without an answer after using tools. A run *gets a result* if
+  it answers, cites ≥ 1 page, cites only pages it actually read, and does not
+  loop. (Measured by `harness/verify.py` from raw transcripts.) Baseline found
+  on part A: wide@high multi-08 alternated two queries ~10× each; one run
+  ended with no answer; one cited a URL it never read. Studio-side means
+  allowed: when a deep/wide turn repeats a normalized query already run this
+  turn, return the earlier results marked "already searched: try a different
+  angle (synonym, source type, site:, language, year)" without counting a new
+  search; same for re-reading the same page range. On any budget exit the
+  model must still write its best answer and list what it could not verify.
+  Targets for the final variants, each at instant and at high: 0 runs without
+  an answer; loop ≤ 3% of runs; 0 runs citing an unread page; got-result
+  ≥ 90%; deep beats wide on correctness at the same level; stretch:
+  correctness ≥ 70% at high and ≥ 55% at instant on the 40-question battery.
+  Misses are reported, not hidden.
+- **R16 — Independent verification.** Correctness judgements must quote the
+  answer text that meets or misses each rubric item (stock reasons such as
+  "Compared against the item rubric…" do not count; part A's judge files are
+  all stock and must be redone). The coordinator re-runs `verify.py`,
+  re-judges a blind sample (variant and level hidden; ≥ 25% of runs, all
+  disagreements resolved against the reference URL), and re-runs ≥ 6 runs
+  per final variant/level live to check the numbers reproduce. `results.md`
+  states the agreement rate.
+- **R17 — Remove wide search (user decision 2026-12-09).** Studio has two
+  kinds of search only: **normal search** (the Search toggle) and **deep
+  search** (the Deep search toggle, R3–R6). Wide search is removed from the
+  product: no Wide search pill, the saved `wideSearch` setting is ignored,
+  `find_urls.mode` advertises only `quick` and `deep`; a `"wide"` (or legacy
+  `"deep"` outside an active deep search) arriving from the model or an old
+  cached schema runs as normal search, never as an error. **Normal search
+  keeps parallel queries** (up to 4 per call, user decision): the schema and
+  `web-research` skill say when to use several (comparisons, lists, multi-part
+  questions); the useful parts of the old wide note ("read several independent
+  sources, favoring primary sources…") move into the `web-research` skill. The
+  model may still escalate to deep (plan flow) on its own; it can no longer
+  pick wide. Normal search's per-turn limits stay as today (record the
+  numbers). Old chats: cards from wide or old-deep calls render as "Searched
+  the web N×"; `deep2` cards stay "Deep search". Tests: update the rename tests
+  to the new labels, add back-compat tests (model sends `mode:"wide"` → normal
+  search; saved `wideSearch:true` → no pill, no effect), sabotage each.
+  **Evaluation:** the comparison variant everywhere becomes `normal` (Search
+  on, Deep off) instead of `wide`: R8 "beat today's wide mode" becomes "deep
+  beats normal search at the same thinking level"; R11's wide rule applies to
+  normal; R14/R15 targets apply to normal and deep. Existing wide runs are kept
+  as history (labelled "wide, removed"), not used as the comparison.
 - **R9 — Safe test gateway.** `studio_gateway.py` gains `--test-mode`: KV
   lease routes return 404 and `POST /v1/cache/purge` returns 403 without
   reaching the backend (so a test page's fallback purge is refused too). All
@@ -154,9 +292,21 @@ the real model. Not a skill written from intuition.
 - In the headless page against the test gateway: the toggle forces the plan
   flow; "ok" runs research within budgets; old chats with `mode: "deep"` calls
   render as "Wide search".
+- R12: fault scenarios and hard battery baselined for wide and deep-min;
+  final skills pass ≥ 80% of fault-scenario runs and beat the baseline on the
+  hard battery (correctness and give-up), or `results.md` says they do not.
+- R13 tests pass with sabotage recorded; baselines run before R13 are marked
+  "old read_page" in `results.md`, and wide is re-run on the new one before
+  comparing final skills against it.
+- R14–R16: results tables for every variant at instant and at high; R15
+  targets met or misses stated; coordinator's independent check (verify.py,
+  blind re-judge agreement, live re-runs) recorded in `results.md`.
 - Coordinator deploy: live Studio shows "Wide search" labels, the Deep search
   toggle, and a deep run completes end to end.
 
 ## Open questions
 
-None. Decisions confirmed by the user on 2026-12-08.
+None for R1–R11 (confirmed by the user on 2026-12-08). R12/R13 defaults
+chosen by the coordinator from the user's request (6,000-char part cap,
+60,000 full cap, 4 URLs, scenario set S1–S6, ≥ 16 hard questions, 80% pass
+bar); the user may change any of them.

@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert');
+const driver=fs.readFileSync(__dirname+'/../harness/drive.cjs','utf8');
+const page=fs.readFileSync(__dirname+'/../work/server/studio.html','utf8');
+assert.match(driver,/--effort/);
+assert.match(driver,/effort==='instant'\?'none':'high'/);
+assert.match(driver,/runs', `\$\{VARIANT\}@\$\{effort\}`/);
+assert.match(driver,/effort contract failed/);
+assert.match(page,/already searched: try a different angle/);
+assert.match(page,/already read: try a different range or source/);
+assert.match(page,/write your best supported answer now; explicitly list the facts you could not verify/);
+console.log('effort and Studio research guard checks passed');
